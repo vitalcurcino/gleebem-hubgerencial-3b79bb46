@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
+import { Form } from '@/components/ui/form';
 import { WizardCard } from '@/components/ui/wizard-card';
 import { ChevronLeft, ChevronRight, Building2, Users, User, Stethoscope, UserMinus, CheckCircle } from 'lucide-react';
 import { CompanyStep } from './wizard-steps/CompanyStep';
@@ -214,18 +215,19 @@ export function RegistrationWizard() {
         </div>
 
         {/* Form Content */}
-        <form onSubmit={form.handleSubmit(onSubmit)}>
-          <WizardCard className="mb-6">
-            {renderStep()}
-          </WizardCard>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)}>
+            <WizardCard className="mb-6">
+              {renderStep()}
+            </WizardCard>
 
-          {/* Navigation Buttons */}
-          {currentStep !== 5 && (
-            <div className="flex justify-between">
-              <Button
-                type="button"
-                variant="wizard-outline"
-                onClick={prevStep}
+            {/* Navigation Buttons */}
+            {currentStep !== 5 && (
+              <div className="flex justify-between">
+                <Button
+                  type="button"
+                  variant="wizard-outline"
+                  onClick={prevStep}
                 disabled={visibleStepIndex === 0}
                 className="flex items-center gap-2"
               >
@@ -245,7 +247,8 @@ export function RegistrationWizard() {
               </Button>
             </div>
           )}
-        </form>
+          </form>
+        </Form>
       </div>
     </div>
   );
