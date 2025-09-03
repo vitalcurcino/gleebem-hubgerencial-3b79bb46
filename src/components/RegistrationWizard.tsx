@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Form } from '@/components/ui/form';
 import { WizardCard } from '@/components/ui/wizard-card';
+import { useToast } from '@/hooks/use-toast';
 import { ChevronLeft, ChevronRight, Building2, Users, User, Stethoscope, UserMinus, CheckCircle } from 'lucide-react';
 import { CompanyStep } from './wizard-steps/CompanyStep';
 import { RegistrationTypeStep } from './wizard-steps/RegistrationTypeStep';
@@ -12,6 +13,9 @@ import { IndividualStep } from './wizard-steps/IndividualStep';
 import { ServicesStep } from './wizard-steps/ServicesStep';
 import { CancellationStep } from './wizard-steps/CancellationStep';
 import { ConfirmationStep } from './wizard-steps/ConfirmationStep';
+import { isValidCPF, isValidEmail, isValidCell, sanitizeDigits } from '@/lib/validations';
+import logoBlue from '@/assets/logo-gleebem-blue.png';
+import logoWhite from '@/assets/logo-gleebem-white.png';
 
 const steps = [
   { id: 'company', title: 'Dados da Empresa', icon: Building2 },
@@ -25,8 +29,11 @@ const steps = [
 export const formSchema = z.object({
   // Company data
   companyName: z.string().min(1, 'Nome da empresa é obrigatório'),
-  companyCellphone: z.string().min(10, 'Celular corporativo é obrigatório'),
-  companyEmail: z.string().email('E-mail corporativo inválido'),
+  companyCellphone: z.string()
+    .refine((val) => isValidCell(val), 'Informe um celular válido (apenas números)'),
+  companyEmail: z.string()
+    .email('E-mail corporativo inválido')
+    .refine((val) => isValidEmail(val), 'Informe um e-mail válido'),
   desiredAction: z.enum(['Cadastro', 'Cancelamento']),
   
   // Registration type
@@ -35,19 +42,27 @@ export const formSchema = z.object({
   
   // Individual data
   fullName: z.string().optional(),
-  cpf: z.string().optional(),
+  cpf: z.string()
+    .optional()
+    .refine((val) => !val || isValidCPF(val), 'CPF inválido'),
   birthDate: z.date().optional(),
   motherName: z.string().optional(),
   gender: z.enum(['Masculino', 'Feminino', 'Outro']).optional(),
-  cellphone: z.string().optional(),
-  email: z.string().email().optional().or(z.literal('')),
+  cellphone: z.string()
+    .optional()
+    .refine((val) => !val || isValidCell(val), 'Informe um celular válido (apenas números)'),
+  email: z.string()
+    .optional()
+    .refine((val) => !val || val === '' || isValidEmail(val), 'Informe um e-mail válido'),
   address: z.string().optional(),
   neighborhood: z.string().optional(),
   city: z.string().optional(),
   state: z.string().optional(),
   zipCode: z.string().optional(),
   holderType: z.enum(['Titular', 'Dependente']).optional(),
-  holderCpf: z.string().optional(),
+  holderCpf: z.string()
+    .optional()
+    .refine((val) => !val || isValidCPF(val), 'CPF inválido'),
   
   // Services
   serviceType: z.enum(['plano-completo', 'telemedicina']).optional(),
@@ -56,7 +71,9 @@ export const formSchema = z.object({
   
   // Cancellation
   cancellationName: z.string().optional(),
-  cancellationCpf: z.string().optional(),
+  cancellationCpf: z.string()
+    .optional()
+    .refine((val) => !val || isValidCPF(val), 'CPF inválido'),
   cancellationFile: z.any().optional(),
 });
 
@@ -65,6 +82,8 @@ export type FormData = z.infer<typeof formSchema>;
 export function RegistrationWizard() {
   const [currentStep, setCurrentStep] = useState(0);
   const [completedSteps, setCompletedSteps] = useState<number[]>([]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { toast } = useToast();
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -134,9 +153,32 @@ export function RegistrationWizard() {
     }
   };
 
-  const onSubmit = (data: FormData) => {
-    console.log('Form submitted:', data);
-    nextStep();
+  const onSubmit = async (data: FormData) => {
+    if (currentStep !== visibleSteps[visibleSteps.length - 2]) return;
+    
+    setIsSubmitting(true);
+    try {
+      // Simulate API call
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      
+      // Store data locally for now (until Supabase is connected)
+      localStorage.setItem('gleebem_form_data', JSON.stringify(data));
+      
+      toast({
+        title: "Sucesso!",
+        description: "Cadastro enviado com sucesso.",
+      });
+      
+      nextStep();
+    } catch (error) {
+      toast({
+        title: "Erro",
+        description: "Ocorreu um erro ao enviar o cadastro. Tente novamente.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const renderStep = () => {
@@ -164,13 +206,34 @@ export function RegistrationWizard() {
     <div className="min-h-screen bg-gradient-background py-8">
       <div className="container max-w-4xl mx-auto px-4">
         {/* Header */}
-        <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold text-foreground mb-2">
-            Gleebem
-          </h1>
-          <p className="text-muted-foreground text-lg">
-            Plataforma de Telemedicina
-          </p>
+        <div className="mb-8">
+          {/* Desktop Layout */}
+          <div className="hidden md:flex items-center justify-between mb-4">
+            <div>
+              <h1 className="text-4xl font-bold text-foreground mb-2">
+                Formulário de Cadastro
+              </h1>
+              <p className="text-muted-foreground text-lg">
+                Plataforma de Telemedicina
+              </p>
+            </div>
+            <div className="flex-shrink-0">
+              <img src={logoBlue} alt="Gleebem" className="h-16 w-auto" />
+            </div>
+          </div>
+          
+          {/* Mobile Layout */}
+          <div className="md:hidden text-center">
+            <div className="mb-4">
+              <img src={logoBlue} alt="Gleebem" className="h-12 w-auto mx-auto" />
+            </div>
+            <h1 className="text-3xl font-bold text-foreground mb-2">
+              Formulário de Cadastro
+            </h1>
+            <p className="text-muted-foreground">
+              Plataforma de Telemedicina
+            </p>
+          </div>
         </div>
 
         {/* Progress Bar */}
@@ -187,7 +250,7 @@ export function RegistrationWizard() {
                   <div
                     className={`flex items-center justify-center w-12 h-12 rounded-full border-2 transition-all duration-300 ${
                       isActive
-                        ? 'bg-primary border-primary text-primary-foreground shadow-elevated'
+                        ? 'bg-gradient-primary border-transparent text-white shadow-elevated'
                         : isCompleted
                         ? 'bg-secondary border-secondary text-secondary-foreground'
                         : 'bg-background border-border text-muted-foreground'
@@ -239,10 +302,10 @@ export function RegistrationWizard() {
                 type={currentStep === visibleSteps[visibleSteps.length - 2] ? 'submit' : 'button'}
                 variant="wizard"
                 onClick={currentStep === visibleSteps[visibleSteps.length - 2] ? undefined : nextStep}
-                disabled={!canProceed()}
+                disabled={!canProceed() || isSubmitting}
                 className="flex items-center gap-2"
               >
-                {currentStep === visibleSteps[visibleSteps.length - 2] ? 'Enviar' : 'Próximo'}
+                {isSubmitting ? 'Enviando...' : (currentStep === visibleSteps[visibleSteps.length - 2] ? 'Enviar' : 'Próximo')}
                 <ChevronRight size={16} />
               </Button>
             </div>

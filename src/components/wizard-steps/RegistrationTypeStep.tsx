@@ -3,7 +3,9 @@ import { FormData } from '../RegistrationWizard';
 import { FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Input } from '@/components/ui/input';
-import { Users, User, FileSpreadsheet, Upload } from 'lucide-react';
+import { Users, User, FileSpreadsheet, Upload, ExternalLink } from 'lucide-react';
+import { useState } from 'react';
+import { isAllowedFileType, getFileTypeError } from '@/lib/validations';
 
 interface RegistrationTypeStepProps {
   form: UseFormReturn<FormData>;
@@ -11,12 +13,59 @@ interface RegistrationTypeStepProps {
 
 export function RegistrationTypeStep({ form }: RegistrationTypeStepProps) {
   const registrationType = form.watch('registrationType');
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [fileError, setFileError] = useState<string>('');
+  const [dragActive, setDragActive] = useState(false);
+
+  const handleFileSelect = (file: File | null) => {
+    if (!file) {
+      setSelectedFile(null);
+      setFileError('');
+      form.setValue('uploadFile', null);
+      return;
+    }
+
+    if (!isAllowedFileType(file)) {
+      setFileError(getFileTypeError());
+      return;
+    }
+
+    setSelectedFile(file);
+    setFileError('');
+    form.setValue('uploadFile', file);
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+    
+    const file = e.dataTransfer.files?.[0];
+    handleFileSelect(file || null);
+  };
+
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    handleFileSelect(file || null);
+  };
 
   return (
     <div className="space-y-6">
       <div className="text-center mb-6">
-        <div className="mx-auto w-16 h-16 bg-gradient-secondary rounded-full flex items-center justify-center mb-4">
-          <Users className="w-8 h-8 text-secondary-foreground" />
+        <div className="mx-auto w-16 h-16 bg-gradient-primary rounded-full flex items-center justify-center mb-4">
+          <Users className="w-8 h-8 text-white" />
         </div>
         <h3 className="text-2xl font-semibold text-foreground mb-2">
           Tipo de Cadastro
@@ -75,35 +124,83 @@ export function RegistrationTypeStep({ form }: RegistrationTypeStepProps) {
       />
 
       {registrationType === 'Importacao' && (
-        <FormField
-          control={form.control}
-          name="uploadFile"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className="text-base font-medium">Upload da Planilha</FormLabel>
-              <FormControl>
-                <div className="border-2 border-dashed border-border rounded-lg p-6 text-center hover:border-primary transition-colors">
-                  <Upload className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-                  <div className="space-y-2">
-                    <p className="text-sm font-medium">
-                      Clique para fazer upload ou arraste o arquivo aqui
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      Formatos aceitos: .xls, .xlsx, .csv (máx. 10MB)
-                    </p>
+        <div className="space-y-4">
+          <div className="flex items-center gap-2 text-sm text-primary">
+            <ExternalLink size={16} />
+            <a 
+              href="https://docs.google.com/spreadsheets/d/1xIcVRbbxkrehtmsMmx5KgSEeBkW55omj/edit?usp=sharing"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline hover:no-underline"
+            >
+              Baixar planilha modelo (Google Sheets)
+            </a>
+          </div>
+
+          <FormField
+            control={form.control}
+            name="uploadFile"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="text-base font-medium">Upload da Planilha</FormLabel>
+                <FormControl>
+                  <div 
+                    className={`border-2 border-dashed rounded-lg p-6 text-center transition-colors cursor-pointer ${
+                      dragActive 
+                        ? 'border-primary bg-primary/5' 
+                        : selectedFile 
+                        ? 'border-primary' 
+                        : 'border-border hover:border-primary'
+                    }`}
+                    onDrop={handleDrop}
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                    onClick={() => document.getElementById('file-upload')?.click()}
+                  >
+                    <Upload className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+                    {selectedFile ? (
+                      <div className="space-y-2">
+                        <p className="text-sm font-medium text-primary">
+                          Arquivo selecionado: {selectedFile.name}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleFileSelect(null);
+                          }}
+                          className="text-xs text-destructive hover:underline"
+                        >
+                          Remover arquivo
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        <p className="text-sm font-medium">
+                          Clique para fazer upload ou arraste o arquivo aqui
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          Formatos aceitos: .xls, .xlsx, .csv (máx. 10MB)
+                        </p>
+                      </div>
+                    )}
+                    <Input
+                      id="file-upload"
+                      type="file"
+                      accept=".xls,.xlsx,.csv"
+                      className="hidden"
+                      onChange={handleFileChange}
+                    />
                   </div>
-                  <Input
-                    type="file"
-                    accept=".xls,.xlsx,.csv"
-                    className="hidden"
-                    onChange={(e) => field.onChange(e.target.files?.[0])}
-                  />
-                </div>
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+                </FormControl>
+                {fileError && (
+                  <p className="text-sm text-destructive mt-2">{fileError}</p>
+                )}
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
       )}
     </div>
   );
