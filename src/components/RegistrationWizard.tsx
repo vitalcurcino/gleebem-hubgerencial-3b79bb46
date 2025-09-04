@@ -139,7 +139,10 @@ export function RegistrationWizard() {
     const values = form.getValues();
     switch (currentStep) {
       case 0:
-        return values.companyName && values.companyCellphone && values.companyEmail;
+        return values.companyName && 
+               values.companyCellphone && isValidCell(values.companyCellphone) &&
+               values.companyEmail && isValidEmail(values.companyEmail) &&
+               values.desiredAction;
       case 1:
         return values.registrationType;
       case 2:

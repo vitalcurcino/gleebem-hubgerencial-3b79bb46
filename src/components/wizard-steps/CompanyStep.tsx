@@ -4,6 +4,7 @@ import { FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/comp
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Building2, Phone, Mail } from 'lucide-react';
+import { sanitizeDigits, isValidEmail, isValidCell } from '@/lib/validations';
 
 interface CompanyStepProps {
   form: UseFormReturn<FormData>;
@@ -56,9 +57,17 @@ export function CompanyStep({ form }: CompanyStepProps) {
                 <div className="relative">
                   <Phone className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                   <Input 
-                    placeholder="(11) 99999-9999" 
+                    placeholder="Apenas números: 11999999999" 
                     className="pl-10"
-                    {...field} 
+                    inputMode="numeric"
+                    pattern="\d*"
+                    maxLength={11}
+                    value={field.value || ''}
+                    onChange={(e) => {
+                      const sanitized = sanitizeDigits(e.target.value);
+                      field.onChange(sanitized);
+                    }}
+                    aria-invalid={field.value && !isValidCell(field.value)}
                   />
                 </div>
               </FormControl>
@@ -80,7 +89,9 @@ export function CompanyStep({ form }: CompanyStepProps) {
                     type="email" 
                     placeholder="empresa@exemplo.com" 
                     className="pl-10"
-                    {...field} 
+                    value={field.value || ''}
+                    onChange={field.onChange}
+                    aria-invalid={field.value && !isValidEmail(field.value)}
                   />
                 </div>
               </FormControl>
