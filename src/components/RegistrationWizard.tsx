@@ -14,8 +14,7 @@ import { ServicesStep } from './wizard-steps/ServicesStep';
 import { CancellationStep } from './wizard-steps/CancellationStep';
 import { ConfirmationStep } from './wizard-steps/ConfirmationStep';
 import { isValidCPF, isValidEmail, isValidCell, sanitizeDigits } from '@/lib/validations';
-import logoBlue from '@/assets/logo-gleebem-blue.png';
-import logoWhite from '@/assets/logo-gleebem-white.png';
+import { BrandLogo } from '@/components/BrandLogo';
 
 const steps = [
   { id: 'company', title: 'Dados da Empresa', icon: Building2 },
@@ -221,14 +220,14 @@ export function RegistrationWizard() {
               </p>
             </div>
             <div className="flex-shrink-0">
-              <img src={logoBlue} alt="Gleebem" className="h-16 w-auto" />
+              <BrandLogo variant="light" className="h-16" />
             </div>
           </div>
           
           {/* Mobile Layout */}
           <div className="md:hidden text-center">
             <div className="mb-4">
-              <img src={logoBlue} alt="Gleebem" className="h-12 w-auto mx-auto" />
+              <BrandLogo variant="light" className="h-12 mx-auto" />
             </div>
             <h1 className="text-3xl font-bold text-foreground mb-2">
               Formulário de Cadastro
