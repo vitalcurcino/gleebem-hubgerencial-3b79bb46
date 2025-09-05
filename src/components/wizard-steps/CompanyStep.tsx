@@ -3,7 +3,7 @@ import { FormData } from '../RegistrationWizard';
 import { FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Building2, Phone, Mail } from 'lucide-react';
+import { AppIcon } from '@/components/AppIcon';
 import { sanitizeDigits, isValidEmail, isValidCell } from '@/lib/validations';
 
 interface CompanyStepProps {
@@ -14,8 +14,8 @@ export function CompanyStep({ form }: CompanyStepProps) {
   return (
     <div className="space-y-6">
       <div className="text-center mb-6">
-        <div className="mx-auto w-16 h-16 bg-gradient-primary rounded-full flex items-center justify-center mb-4">
-          <Building2 className="w-8 h-8 text-primary-foreground" />
+        <div className="mx-auto w-16 h-16 bg-[#4fb8e6] rounded-full flex items-center justify-center mb-4">
+          <AppIcon name="company" className="w-8 h-8 text-white" />
         </div>
         <h3 className="text-2xl font-semibold text-foreground mb-2">
           Dados da Empresa
@@ -34,7 +34,7 @@ export function CompanyStep({ form }: CompanyStepProps) {
               <FormLabel className="text-base font-medium">Nome da Empresa *</FormLabel>
               <FormControl>
                 <div className="relative">
-                  <Building2 className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                  <AppIcon name="company" className="absolute left-3 top-3 h-4 w-4 text-[#4fb8e6]" />
                   <Input 
                     placeholder="Digite o nome da empresa" 
                     className="pl-10"
@@ -55,7 +55,7 @@ export function CompanyStep({ form }: CompanyStepProps) {
               <FormLabel className="text-base font-medium">Celular Corporativo *</FormLabel>
               <FormControl>
                 <div className="relative">
-                  <Phone className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                  <AppIcon name="phone" className="absolute left-3 top-3 h-4 w-4 text-[#4fb8e6]" />
                   <Input 
                     placeholder="Apenas números: 11999999999" 
                     className="pl-10"
@@ -84,7 +84,7 @@ export function CompanyStep({ form }: CompanyStepProps) {
               <FormLabel className="text-base font-medium">E-mail Corporativo *</FormLabel>
               <FormControl>
                 <div className="relative">
-                  <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                  <AppIcon name="mail" className="absolute left-3 top-3 h-4 w-4 text-[#4fb8e6]" />
                   <Input 
                     type="email" 
                     placeholder="empresa@exemplo.com" 

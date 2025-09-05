@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Form } from '@/components/ui/form';
 import { WizardCard } from '@/components/ui/wizard-card';
 import { useToast } from '@/hooks/use-toast';
-import { ChevronLeft, ChevronRight, Building2, Users, User, Stethoscope, UserMinus, CheckCircle } from 'lucide-react';
+import { Building2, Users, User, Stethoscope, UserMinus, CheckCircle } from 'lucide-react';
+import { AppIcon } from '@/components/AppIcon';
 import { CompanyStep } from './wizard-steps/CompanyStep';
 import { RegistrationTypeStep } from './wizard-steps/RegistrationTypeStep';
 import { IndividualStep } from './wizard-steps/IndividualStep';
@@ -205,7 +206,7 @@ export function RegistrationWizard() {
   const StepIcon = steps[currentStep].icon;
 
   return (
-    <div className="min-h-screen bg-gradient-background py-8">
+    <div className="min-h-screen bg-background py-8">
       <div className="container max-w-4xl mx-auto px-4">
         {/* Header */}
         <div className="mb-8">
@@ -252,7 +253,7 @@ export function RegistrationWizard() {
                   <div
                     className={`flex items-center justify-center w-12 h-12 rounded-full border-2 transition-all duration-300 ${
                       isActive
-                        ? 'bg-gradient-primary border-transparent text-white shadow-elevated'
+                        ? 'bg-[#4fb8e6] border-transparent text-white shadow-elevated'
                         : isCompleted
                         ? 'bg-secondary border-secondary text-secondary-foreground'
                         : 'bg-background border-border text-muted-foreground'
@@ -291,24 +292,23 @@ export function RegistrationWizard() {
               <div className="flex justify-between">
                 <Button
                   type="button"
-                  variant="wizard-outline"
+                  variant="outline"
                   onClick={prevStep}
                 disabled={visibleStepIndex === 0}
-                className="flex items-center gap-2"
+                className="flex items-center gap-2 border-[#4fb8e6] text-[#4fb8e6] hover:bg-[#4fb8e6] hover:text-white"
               >
-                <ChevronLeft size={16} />
+                <AppIcon name="back" className="w-4 h-4" />
                 Voltar
               </Button>
 
               <Button
                 type={currentStep === visibleSteps[visibleSteps.length - 2] ? 'submit' : 'button'}
-                variant="wizard"
                 onClick={currentStep === visibleSteps[visibleSteps.length - 2] ? undefined : nextStep}
                 disabled={!canProceed() || isSubmitting}
-                className="flex items-center gap-2"
+                className="flex items-center gap-2 bg-[#4fb8e6] text-white hover:bg-[#4fb8e6]/80"
               >
                 {isSubmitting ? 'Enviando...' : (currentStep === visibleSteps[visibleSteps.length - 2] ? 'Enviar' : 'Próximo')}
-                <ChevronRight size={16} />
+                <AppIcon name={currentStep === visibleSteps[visibleSteps.length - 2] ? 'success' : 'next'} className="w-4 h-4" />
               </Button>
             </div>
           )}

@@ -2,7 +2,7 @@ import { UseFormReturn } from 'react-hook-form';
 import { FormData } from '../RegistrationWizard';
 import { FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { UserMinus, User, FileSpreadsheet, Upload } from 'lucide-react';
+import { AppIcon } from '@/components/AppIcon';
 
 interface CancellationStepProps {
   form: UseFormReturn<FormData>;
@@ -12,8 +12,8 @@ export function CancellationStep({ form }: CancellationStepProps) {
   return (
     <div className="space-y-6">
       <div className="text-center mb-6">
-        <div className="mx-auto w-16 h-16 bg-gradient-to-br from-orange-500 to-red-500 rounded-full flex items-center justify-center mb-4">
-          <UserMinus className="w-8 h-8 text-white" />
+        <div className="mx-auto w-16 h-16 bg-[#4fb8e6] rounded-full flex items-center justify-center mb-4">
+          <AppIcon name="error" className="w-8 h-8 text-white" />
         </div>
         <h3 className="text-2xl font-semibold text-foreground mb-2">
           Cancelamento/Exclusão de Usuário
@@ -32,7 +32,7 @@ export function CancellationStep({ form }: CancellationStepProps) {
               <FormLabel className="text-base font-medium">Nome Completo *</FormLabel>
               <FormControl>
                 <div className="relative">
-                  <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                  <AppIcon name="user" className="absolute left-3 top-3 h-4 w-4 text-[#4fb8e6]" />
                   <Input 
                     placeholder="Digite o nome completo do usuário" 
                     className="pl-10"
@@ -53,7 +53,7 @@ export function CancellationStep({ form }: CancellationStepProps) {
               <FormLabel className="text-base font-medium">CPF *</FormLabel>
               <FormControl>
                 <div className="relative">
-                  <FileSpreadsheet className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                  <AppIcon name="id" className="absolute left-3 top-3 h-4 w-4 text-[#4fb8e6]" />
                   <Input 
                     placeholder="000.000.000-00" 
                     className="pl-10"
@@ -74,7 +74,7 @@ export function CancellationStep({ form }: CancellationStepProps) {
               <FormLabel className="text-base font-medium">Upload de Arquivo (Opcional)</FormLabel>
               <FormControl>
                 <div className="border-2 border-dashed border-border rounded-lg p-6 text-center hover:border-destructive transition-colors">
-                  <Upload className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+                  <AppIcon name="upload" className="mx-auto h-12 w-12 text-[#4fb8e6] mb-4" />
                   <div className="space-y-2">
                     <p className="text-sm font-medium">
                       Clique para fazer upload ou arraste o arquivo aqui
@@ -99,7 +99,7 @@ export function CancellationStep({ form }: CancellationStepProps) {
 
       <div className="bg-destructive/10 border border-destructive/20 p-4 rounded-lg">
         <h4 className="font-medium text-destructive mb-2 flex items-center gap-2">
-          <UserMinus className="w-4 h-4" />
+          <AppIcon name="error" className="w-4 h-4 text-destructive" />
           Atenção - Cancelamento
         </h4>
         <p className="text-sm text-destructive/80">

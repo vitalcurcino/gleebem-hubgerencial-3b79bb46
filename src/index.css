@@ -41,11 +41,11 @@ All colors MUST be HSL.
     --input: 220 13% 91%;
     --ring: 199 76% 60%;
 
-    /* Gleebem Gradients */
-    --gradient-primary: linear-gradient(90deg, #4fb8e6 0%, #171658 100%);
-    --gradient-secondary: linear-gradient(135deg, hsl(220 14% 95%), hsl(220 14% 90%));
-    --gradient-background: linear-gradient(180deg, hsl(0 0% 100%), hsl(220 14% 98%));
-    --gradient-card: linear-gradient(145deg, hsl(0 0% 100%), hsl(220 14% 97%));
+    /* Gleebem Single Color - Remove gradients */
+    --gradient-primary: #4fb8e6;
+    --gradient-secondary: hsl(var(--secondary));
+    --gradient-background: hsl(var(--background));
+    --gradient-card: hsl(var(--card));
 
     /* Shadows */
     --shadow-card: 0 4px 6px -1px hsl(220 13% 91% / 0.1), 0 2px 4px -2px hsl(220 13% 91% / 0.1);
@@ -99,11 +99,11 @@ All colors MUST be HSL.
     --input: 215 28% 17%;
     --ring: 199 76% 60%;
 
-    /* Dark Gleebem Gradients */
-    --gradient-primary: linear-gradient(90deg, #4fb8e6 0%, #171658 100%);
-    --gradient-secondary: linear-gradient(135deg, hsl(215 28% 17%), hsl(215 28% 22%));
-    --gradient-background: linear-gradient(180deg, hsl(224 71% 4%), hsl(215 28% 17%));
-    --gradient-card: linear-gradient(145deg, hsl(224 71% 4%), hsl(215 28% 13%));
+    /* Dark Gleebem Single Color */
+    --gradient-primary: #4fb8e6;
+    --gradient-secondary: hsl(var(--secondary));
+    --gradient-background: hsl(var(--background));
+    --gradient-card: hsl(var(--card));
     --sidebar-background: 240 5.9% 10%;
     --sidebar-foreground: 240 4.8% 95.9%;
     --sidebar-primary: 224.3 76.3% 48%;

@@ -10,7 +10,7 @@ export function WizardCard({ children, className }: WizardCardProps) {
   return (
     <div 
       className={cn(
-        "bg-gradient-card shadow-card rounded-lg p-6 border border-border",
+        "bg-card shadow-card rounded-lg p-6 border border-border",
         className
       )}
     >
