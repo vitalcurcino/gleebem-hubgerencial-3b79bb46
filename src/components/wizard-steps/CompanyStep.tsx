@@ -106,17 +106,30 @@ export function CompanyStep({ form }: CompanyStepProps) {
           render={({ field }) => (
             <FormItem>
               <FormLabel className="text-base font-medium">Ação Desejada *</FormLabel>
-              <Select onValueChange={field.onChange} defaultValue={field.value}>
-                <FormControl>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Selecione a ação desejada" />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  <SelectItem value="Cadastro">Cadastro</SelectItem>
-                  <SelectItem value="Cancelamento">Cancelamento</SelectItem>
-                </SelectContent>
-              </Select>
+              <FormControl>
+                <div className="flex gap-4">
+                  <button
+                    type="button"
+                    className={`flex-1 py-2 px-4 rounded-lg border transition
+                      ${field.value === "Cadastro"
+                        ? "bg-[#4fb8e6] text-white border-[#4fb8e6]"
+                        : "bg-white text-gray-700 border-gray-300 hover:border-[#4fb8e6]"}`}
+                    onClick={() => field.onChange("Cadastro")}
+                  >
+                    Cadastro
+                  </button>
+                  <button
+                    type="button"
+                    className={`flex-1 py-2 px-4 rounded-lg border transition
+                      ${field.value === "Cancelamento"
+                        ? "bg-[#4fb8e6] text-white border-[#4fb8e6]"
+                        : "bg-white text-gray-700 border-gray-300 hover:border-[#4fb8e6]"}`}
+                    onClick={() => field.onChange("Cancelamento")}
+                  >
+                    Cancelamento
+                  </button>
+                </div>
+              </FormControl>
               <FormMessage />
             </FormItem>
           )}
