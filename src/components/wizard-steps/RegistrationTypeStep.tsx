@@ -3,7 +3,7 @@ import { FormData } from '../RegistrationWizard';
 import { FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Input } from '@/components/ui/input';
-import { Users, User, FileSpreadsheet, Upload, ExternalLink } from 'lucide-react';
+import { AppIcon } from '@/components/AppIcon';
 import { useState } from 'react';
 import { isAllowedFileType, getFileTypeError } from '@/lib/validations';
 
@@ -64,8 +64,8 @@ export function RegistrationTypeStep({ form }: RegistrationTypeStepProps) {
   return (
     <div className="space-y-6">
       <div className="text-center mb-6">
-        <div className="mx-auto w-16 h-16 bg-gradient-primary rounded-full flex items-center justify-center mb-4">
-          <Users className="w-8 h-8 text-white" />
+        <div className="mx-auto w-16 h-16 bg-[#4fb8e6] rounded-full flex items-center justify-center mb-4">
+          <AppIcon name="users" className="w-8 h-8 text-white" />
         </div>
         <h3 className="text-2xl font-semibold text-foreground mb-2">
           Tipo de Cadastro
@@ -90,8 +90,8 @@ export function RegistrationTypeStep({ form }: RegistrationTypeStepProps) {
                 <div className="flex items-center space-x-3 p-4 border rounded-lg hover:bg-accent transition-colors">
                   <RadioGroupItem value="Individual" id="individual" />
                   <label htmlFor="individual" className="flex items-center gap-3 cursor-pointer flex-1">
-                    <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center">
-                      <User className="w-5 h-5 text-primary" />
+                    <div className="w-10 h-10 bg-[#4fb8e6]/20 rounded-full flex items-center justify-center">
+                      <AppIcon name="user" className="w-5 h-5 text-[#4fb8e6]" />
                     </div>
                     <div>
                       <div className="font-medium">Cadastro Individual</div>
@@ -105,8 +105,8 @@ export function RegistrationTypeStep({ form }: RegistrationTypeStepProps) {
                 <div className="flex items-center space-x-3 p-4 border rounded-lg hover:bg-accent transition-colors">
                   <RadioGroupItem value="Importacao" id="importacao" />
                   <label htmlFor="importacao" className="flex items-center gap-3 cursor-pointer flex-1">
-                    <div className="w-10 h-10 bg-secondary/10 rounded-full flex items-center justify-center">
-                      <FileSpreadsheet className="w-5 h-5 text-secondary" />
+                    <div className="w-10 h-10 bg-[#4fb8e6]/20 rounded-full flex items-center justify-center">
+                      <AppIcon name="sheet" className="w-5 h-5 text-[#4fb8e6]" />
                     </div>
                     <div>
                       <div className="font-medium">Importação de Arquivo</div>
@@ -125,8 +125,8 @@ export function RegistrationTypeStep({ form }: RegistrationTypeStepProps) {
 
       {registrationType === 'Importacao' && (
         <div className="space-y-4">
-          <div className="flex items-center gap-2 text-sm text-primary">
-            <ExternalLink size={16} />
+          <div className="flex items-center gap-2 text-sm text-[#4fb8e6]">
+            <AppIcon name="external" className="w-4 h-4" />
             <a 
               href="https://docs.google.com/spreadsheets/d/1xIcVRbbxkrehtmsMmx5KgSEeBkW55omj/edit?usp=sharing"
               target="_blank"
@@ -157,7 +157,7 @@ export function RegistrationTypeStep({ form }: RegistrationTypeStepProps) {
                     onDragLeave={handleDragLeave}
                     onClick={() => document.getElementById('file-upload')?.click()}
                   >
-                    <Upload className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+                    <AppIcon name="upload" className="mx-auto w-12 h-12 text-[#4fb8e6] mb-4" />
                     {selectedFile ? (
                       <div className="space-y-2">
                         <p className="text-sm font-medium text-primary">

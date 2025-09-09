@@ -1,7 +1,7 @@
 import { UseFormReturn } from 'react-hook-form';
 import { FormData } from '../RegistrationWizard';
 import { Button } from '@/components/ui/button';
-import { CheckCircle, Download, Smartphone, ExternalLink } from 'lucide-react';
+import { AppIcon } from '@/components/AppIcon';
 
 interface ConfirmationStepProps {
   form: UseFormReturn<FormData>;
@@ -14,8 +14,8 @@ export function ConfirmationStep({ form }: ConfirmationStepProps) {
   return (
     <div className="space-y-6">
       <div className="text-center mb-8">
-        <div className="mx-auto w-20 h-20 bg-gradient-to-br from-green-500 to-emerald-600 rounded-full flex items-center justify-center mb-6">
-          <CheckCircle className="w-10 h-10 text-white" />
+        <div className="mx-auto w-20 h-20 bg-[#4fb8e6] rounded-full flex items-center justify-center mb-6">
+          <AppIcon name="success" className="w-10 h-10 text-white" />
         </div>
         <h3 className="text-3xl font-bold text-foreground mb-4">
           {isNewRegistration ? 'Cadastro Solicitado!' : 'Cancelamento Solicitado!'}
@@ -108,9 +108,9 @@ export function ConfirmationStep({ form }: ConfirmationStepProps) {
                 className="flex items-center gap-3"
                 onClick={() => window.open('#', '_blank')}
               >
-                <Smartphone className="w-5 h-5" />
+                <AppIcon name="smartphone" className="w-5 h-5" />
                 Google Play Store
-                <ExternalLink className="w-4 h-4" />
+                <AppIcon name="external" className="w-4 h-4" />
               </Button>
 
               <Button 
@@ -119,9 +119,9 @@ export function ConfirmationStep({ form }: ConfirmationStepProps) {
                 className="flex items-center gap-3"
                 onClick={() => window.open('#', '_blank')}
               >
-                <Smartphone className="w-5 h-5" />
+                <AppIcon name="smartphone" className="w-5 h-5" />
                 App Store
-                <ExternalLink className="w-4 h-4" />
+                <AppIcon name="external" className="w-4 h-4" />
               </Button>
             </div>
           </div>

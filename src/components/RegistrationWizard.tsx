@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Form } from '@/components/ui/form';
 import { WizardCard } from '@/components/ui/wizard-card';
 import { useToast } from '@/hooks/use-toast';
-import { Building2, Users, User, Stethoscope, UserMinus, CheckCircle } from 'lucide-react';
+
 import { AppIcon } from '@/components/AppIcon';
 import { CompanyStep } from './wizard-steps/CompanyStep';
 import { RegistrationTypeStep } from './wizard-steps/RegistrationTypeStep';
@@ -18,12 +18,12 @@ import { isValidCPF, isValidEmail, isValidCell, sanitizeDigits } from '@/lib/val
 import { BrandLogo } from '@/components/BrandLogo';
 
 const steps = [
-  { id: 'company', title: 'Dados da Empresa', icon: Building2 },
-  { id: 'type', title: 'Tipo de Cadastro', icon: Users },
-  { id: 'individual', title: 'Cadastro Individual', icon: User },
-  { id: 'services', title: 'Serviços para Ativar', icon: Stethoscope },
-  { id: 'cancellation', title: 'Cancelamento/Exclusão', icon: UserMinus },
-  { id: 'confirmation', title: 'Confirmação', icon: CheckCircle },
+  { id: 'company', title: 'Dados da Empresa', icon: 'company' },
+  { id: 'type', title: 'Tipo de Cadastro', icon: 'users' },
+  { id: 'individual', title: 'Cadastro Individual', icon: 'user' },
+  { id: 'services', title: 'Serviços para Ativar', icon: 'stethoscope' },
+  { id: 'cancellation', title: 'Cancelamento/Exclusão', icon: 'error' },
+  { id: 'confirmation', title: 'Confirmação', icon: 'success' },
 ];
 
 export const formSchema = z.object({
@@ -244,7 +244,6 @@ export function RegistrationWizard() {
           <div className="flex items-center justify-between mb-4">
             {visibleSteps.map((stepIndex, index) => {
               const step = steps[stepIndex];
-              const Icon = step.icon;
               const isActive = currentStep === stepIndex;
               const isCompleted = completedSteps.includes(stepIndex);
               
@@ -259,7 +258,7 @@ export function RegistrationWizard() {
                         : 'bg-background border-border text-muted-foreground'
                     }`}
                   >
-                    <Icon size={20} />
+                    <AppIcon name={step.icon as any} className="w-5 h-5" />
                   </div>
                   {index < visibleSteps.length - 1 && (
                     <div
@@ -274,7 +273,7 @@ export function RegistrationWizard() {
           </div>
           <div className="text-center">
             <h2 className="text-xl font-semibold text-foreground flex items-center justify-center gap-2">
-              <StepIcon size={24} />
+              <AppIcon name={steps[currentStep].icon as any} className="w-6 h-6" />
               {steps[currentStep].title}
             </h2>
           </div>
