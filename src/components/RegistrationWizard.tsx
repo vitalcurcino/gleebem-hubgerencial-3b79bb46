@@ -17,13 +17,31 @@ import { ConfirmationStep } from './wizard-steps/ConfirmationStep';
 import { isValidCPF, isValidEmail, isValidCell, sanitizeDigits } from '@/lib/validations';
 import { BrandLogo } from '@/components/BrandLogo';
 
+// Step definitions
+type StepId = 
+  | "empresa"            // dados da empresa (etapa 1)
+  | "tipoCadastro"       // individual x importação  
+  | "cadastroIndividual" // formulário pessoa (se individual)
+  | "servicos"           // escolha do plano/telemedicina (SEMPRE para ação 'cadastro')
+  | "cancelamento"       // dados de cancelamento
+  | "confirmacao";       // tela final
+
+const stepMapping = {
+  empresa: 0,
+  tipoCadastro: 1, 
+  cadastroIndividual: 2,
+  servicos: 3,
+  cancelamento: 4,
+  confirmacao: 5,
+} as const;
+
 const steps = [
-  { id: 'company', title: 'Dados da Empresa', icon: 'company' },
-  { id: 'type', title: 'Tipo de Cadastro', icon: 'users' },
-  { id: 'individual', title: 'Cadastro Individual', icon: 'user' },
-  { id: 'services', title: 'Serviços para Ativar', icon: 'stethoscope' },
-  { id: 'cancellation', title: 'Cancelamento/Exclusão', icon: 'error' },
-  { id: 'confirmation', title: 'Confirmação', icon: 'success' },
+  { id: 'empresa', title: 'Dados da Empresa', icon: 'company' },
+  { id: 'tipoCadastro', title: 'Tipo de Cadastro', icon: 'users' },
+  { id: 'cadastroIndividual', title: 'Cadastro Individual', icon: 'user' },
+  { id: 'servicos', title: 'Serviços para Ativar', icon: 'stethoscope' },
+  { id: 'cancelamento', title: 'Cancelamento/Exclusão', icon: 'error' },
+  { id: 'confirmacao', title: 'Confirmação', icon: 'success' },
 ];
 
 export const formSchema = z.object({
@@ -80,7 +98,7 @@ export const formSchema = z.object({
 export type FormData = z.infer<typeof formSchema>;
 
 export function RegistrationWizard() {
-  const [currentStep, setCurrentStep] = useState(0);
+  const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [completedSteps, setCompletedSteps] = useState<number[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
@@ -100,64 +118,117 @@ export function RegistrationWizard() {
   const watchedDesiredAction = form.watch('desiredAction');
   const watchedRegistrationType = form.watch('registrationType');
 
-  const getVisibleSteps = () => {
-    const baseSteps = [0]; // Always show company step
+  // Validation helpers
+  const onlyDigits = (v: string) => (v || "").replace(/\D/g, "");
+  const isValidEmailHelper = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/i.test(v || "");
+  const isValidCellHelper = (v: string) => {
+    const d = onlyDigits(v);
+    return d.length >= 10 && d.length <= 11;
+  };
+
+  // Dynamic step sequence based on form state
+  function getStepSequence(): StepId[] {
+    const sequence: StepId[] = ["empresa"];
     
-    if (watchedDesiredAction === 'Cadastro') {
-      baseSteps.push(1); // Registration type
-      if (watchedRegistrationType === 'Individual') {
-        baseSteps.push(2); // Individual form
+    if (watchedDesiredAction === "Cadastro") {
+      sequence.push("tipoCadastro");
+      
+      if (watchedRegistrationType === "Individual") {
+        sequence.push("cadastroIndividual");
       }
-      baseSteps.push(3); // Services
-    } else {
-      baseSteps.push(4); // Cancellation
+      
+      // ALWAYS include services for registration
+      sequence.push("servicos");
+    } else if (watchedDesiredAction === "Cancelamento") {
+      sequence.push("cancelamento");
     }
     
-    baseSteps.push(5); // Confirmation
-    return baseSteps;
-  };
+    sequence.push("confirmacao");
+    return sequence;
+  }
 
-  const visibleSteps = getVisibleSteps();
-  const visibleStepIndex = visibleSteps.indexOf(currentStep);
+  // Step validation
+  function isStepValid(stepId: StepId): boolean {
+    const values = form.getValues();
+    
+    switch (stepId) {
+      case "empresa":
+        return Boolean(values.companyName) &&
+               Boolean(values.companyCellphone) && isValidCellHelper(values.companyCellphone) &&
+               Boolean(values.companyEmail) && isValidEmailHelper(values.companyEmail) &&
+               Boolean(values.desiredAction);
+      
+      case "tipoCadastro":
+        return Boolean(values.registrationType);
+      
+      case "cadastroIndividual":
+        return Boolean(values.fullName) && 
+               Boolean(values.cpf) && 
+               Boolean(values.birthDate);
+      
+      case "servicos":
+        if (watchedDesiredAction !== "Cadastro") return true;
+        if (!values.serviceType) return false;
+        if (values.serviceType === "telemedicina") {
+          return Boolean(values.telemedicineLevel);
+        }
+        return true;
+      
+      case "cancelamento":
+        return Boolean(values.cancellationName) && Boolean(values.cancellationCpf);
+      
+      case "confirmacao":
+        return true;
+      
+      default:
+        return true;
+    }
+  }
 
-  const nextStep = () => {
-    const nextIndex = visibleStepIndex + 1;
-    if (nextIndex < visibleSteps.length) {
+  const stepSequence = getStepSequence();
+  const currentStepId = stepSequence[currentStepIndex];
+  const currentStep = stepMapping[currentStepId]; // for compatibility with existing components
+
+  // Navigation functions - NEVER skip steps
+  const goNext = () => {
+    if (!isStepValid(currentStepId)) {
+      console.debug(`Cannot advance from ${currentStepId} - validation failed`);
+      return;
+    }
+    
+    const nextIndex = currentStepIndex + 1;
+    if (nextIndex < stepSequence.length) {
       setCompletedSteps(prev => [...new Set([...prev, currentStep])]);
-      setCurrentStep(visibleSteps[nextIndex]);
+      setCurrentStepIndex(nextIndex);
+      console.debug(`Advanced to step ${nextIndex}: ${stepSequence[nextIndex]}`);
     }
   };
 
-  const prevStep = () => {
-    const prevIndex = visibleStepIndex - 1;
+  const goBack = () => {
+    const prevIndex = currentStepIndex - 1;
     if (prevIndex >= 0) {
-      setCurrentStep(visibleSteps[prevIndex]);
+      setCurrentStepIndex(prevIndex);
+      console.debug(`Went back to step ${prevIndex}: ${stepSequence[prevIndex]}`);
     }
   };
 
   const canProceed = () => {
-    const values = form.getValues();
-    switch (currentStep) {
-      case 0:
-        return values.companyName && 
-               values.companyCellphone && isValidCell(values.companyCellphone) &&
-               values.companyEmail && isValidEmail(values.companyEmail) &&
-               values.desiredAction;
-      case 1:
-        return values.registrationType;
-      case 2:
-        return values.fullName && values.cpf && values.birthDate;
-      case 3:
-        return values.serviceType;
-      case 4:
-        return values.cancellationName && values.cancellationCpf;
-      default:
-        return true;
-    }
+    return isStepValid(currentStepId);
   };
 
+  // Debug info
+  console.debug({
+    currentStepId,
+    currentStepIndex,
+    stepSequence,
+    currentStep: currentStep,
+    canProceed: canProceed(),
+    formValues: form.getValues()
+  });
+
   const onSubmit = async (data: FormData) => {
-    if (currentStep !== visibleSteps[visibleSteps.length - 2]) return;
+    // Only allow submission from the last step before confirmation
+    if (currentStepId !== stepSequence[stepSequence.length - 2]) return;
     
     setIsSubmitting(true);
     try {
@@ -172,7 +243,7 @@ export function RegistrationWizard() {
         description: "Cadastro enviado com sucesso.",
       });
       
-      nextStep();
+      goNext();
     } catch (error) {
       toast({
         title: "Erro",
@@ -242,13 +313,13 @@ export function RegistrationWizard() {
         {/* Progress Bar */}
         <div className="mb-8">
           <div className="flex items-center justify-between mb-4">
-            {visibleSteps.map((stepIndex, index) => {
-              const step = steps[stepIndex];
-              const isActive = currentStep === stepIndex;
-              const isCompleted = completedSteps.includes(stepIndex);
+            {stepSequence.map((stepId, index) => {
+              const step = steps[stepMapping[stepId]];
+              const isActive = index === currentStepIndex;
+              const isCompleted = completedSteps.includes(stepMapping[stepId]);
               
               return (
-                <div key={stepIndex} className="flex items-center">
+                <div key={stepId} className="flex items-center">
                   <div
                     className={`flex items-center justify-center w-12 h-12 rounded-full border-2 transition-all duration-300 ${
                       isActive
@@ -260,7 +331,7 @@ export function RegistrationWizard() {
                   >
                     <AppIcon name={step.icon as any} className="w-5 h-5" />
                   </div>
-                  {index < visibleSteps.length - 1 && (
+                  {index < stepSequence.length - 1 && (
                     <div
                       className={`w-16 h-0.5 mx-2 transition-colors duration-300 ${
                         isCompleted ? 'bg-secondary' : 'bg-border'
@@ -287,13 +358,13 @@ export function RegistrationWizard() {
             </WizardCard>
 
             {/* Navigation Buttons */}
-            {currentStep !== 5 && (
+            {currentStepId !== "confirmacao" && (
               <div className="flex justify-between">
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={prevStep}
-                disabled={visibleStepIndex === 0}
+                  onClick={goBack}
+                disabled={currentStepIndex === 0}
                 className="flex items-center gap-2 border-[#4fb8e6] text-[#4fb8e6] hover:bg-[#4fb8e6] hover:text-white"
               >
                 <AppIcon name="back" className="w-4 h-4" />
@@ -301,13 +372,13 @@ export function RegistrationWizard() {
               </Button>
 
               <Button
-                type={currentStep === visibleSteps[visibleSteps.length - 2] ? 'submit' : 'button'}
-                onClick={currentStep === visibleSteps[visibleSteps.length - 2] ? undefined : nextStep}
+                type={currentStepId === stepSequence[stepSequence.length - 2] ? 'submit' : 'button'}
+                onClick={currentStepId === stepSequence[stepSequence.length - 2] ? undefined : goNext}
                 disabled={!canProceed() || isSubmitting}
                 className="flex items-center gap-2 bg-[#4fb8e6] text-white hover:bg-[#4fb8e6]/80"
               >
-                {isSubmitting ? 'Enviando...' : (currentStep === visibleSteps[visibleSteps.length - 2] ? 'Enviar' : 'Próximo')}
-                <AppIcon name={currentStep === visibleSteps[visibleSteps.length - 2] ? 'success' : 'next'} className="w-4 h-4" />
+                {isSubmitting ? 'Enviando...' : (currentStepId === stepSequence[stepSequence.length - 2] ? 'Enviar' : 'Próximo')}
+                <AppIcon name={currentStepId === stepSequence[stepSequence.length - 2] ? 'success' : 'next'} className="w-4 h-4" />
               </Button>
             </div>
           )}
