@@ -167,6 +167,7 @@ export function RegistrationWizard() {
                Boolean(values.birthDate);
       
       case "servicos":
+        // Only validate services for registration flow
         if (watchedDesiredAction !== "Cadastro") return true;
         if (!values.serviceType) return false;
         if (values.serviceType === "telemedicina") {
@@ -193,6 +194,11 @@ export function RegistrationWizard() {
   const goNext = () => {
     if (!isStepValid(currentStepId)) {
       console.debug(`Cannot advance from ${currentStepId} - validation failed`);
+      toast({
+        title: "Atenção",
+        description: "Preencha todos os campos obrigatórios antes de continuar.",
+        variant: "destructive",
+      });
       return;
     }
     
@@ -364,24 +370,24 @@ export function RegistrationWizard() {
                   type="button"
                   variant="outline"
                   onClick={goBack}
-                disabled={currentStepIndex === 0}
-                className="flex items-center gap-2 border-[#4fb8e6] text-[#4fb8e6] hover:bg-[#4fb8e6] hover:text-white"
-              >
-                <AppIcon name="back" className="w-4 h-4" />
-                Voltar
-              </Button>
+                  disabled={currentStepIndex === 0}
+                  className="flex items-center gap-2 border-[#4fb8e6] text-[#4fb8e6] hover:bg-[#4fb8e6] hover:text-white"
+                >
+                  <AppIcon name="back" className="w-4 h-4" />
+                  Voltar
+                </Button>
 
-              <Button
-                type={currentStepId === stepSequence[stepSequence.length - 2] ? 'submit' : 'button'}
-                onClick={currentStepId === stepSequence[stepSequence.length - 2] ? undefined : goNext}
-                disabled={!canProceed() || isSubmitting}
-                className="flex items-center gap-2 bg-[#4fb8e6] text-white hover:bg-[#4fb8e6]/80"
-              >
-                {isSubmitting ? 'Enviando...' : (currentStepId === stepSequence[stepSequence.length - 2] ? 'Enviar' : 'Próximo')}
-                <AppIcon name={currentStepId === stepSequence[stepSequence.length - 2] ? 'success' : 'next'} className="w-4 h-4" />
-              </Button>
-            </div>
-          )}
+                <Button
+                  type={currentStepId === stepSequence[stepSequence.length - 2] ? 'submit' : 'button'}
+                  onClick={currentStepId === stepSequence[stepSequence.length - 2] ? undefined : goNext}
+                  disabled={!canProceed() || isSubmitting}
+                  className="flex items-center gap-2 bg-[#4fb8e6] text-white hover:bg-[#4fb8e6]/80 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {isSubmitting ? 'Enviando...' : (currentStepId === stepSequence[stepSequence.length - 2] ? 'Enviar' : 'Próximo')}
+                  <AppIcon name={currentStepId === stepSequence[stepSequence.length - 2] ? 'success' : 'next'} className="w-4 h-4" />
+                </Button>
+              </div>
+            )}
           </form>
         </Form>
       </div>

@@ -17,7 +17,7 @@ export function ServicesStep({ form }: ServicesStepProps) {
     <div className="space-y-6">
       <div className="text-center mb-6">
         <div className="mx-auto w-16 h-16 bg-[#4fb8e6] rounded-full flex items-center justify-center mb-4">
-          <AppIcon name="stethoscope" className="w-8 h-8 text-white" />
+          <AppIcon name="checklist" className="w-8 h-8 text-white" />
         </div>
         <h3 className="text-2xl font-semibold text-foreground mb-2">
           Serviços para Ativar
@@ -43,7 +43,7 @@ export function ServicesStep({ form }: ServicesStepProps) {
                   <RadioGroupItem value="plano-completo" id="plano-completo" />
                   <label htmlFor="plano-completo" className="flex items-center gap-3 cursor-pointer flex-1">
                     <div className="w-10 h-10 bg-[#4fb8e6]/20 rounded-full flex items-center justify-center">
-                      <AppIcon name="heart" className="w-5 h-5 text-[#4fb8e6]" />
+                      <AppIcon name="checklist" className="w-5 h-5 text-[#4fb8e6]" />
                     </div>
                     <div>
                       <div className="font-medium">Ativar plano completo contratado</div>
@@ -58,7 +58,7 @@ export function ServicesStep({ form }: ServicesStepProps) {
                   <RadioGroupItem value="telemedicina" id="telemedicina" />
                   <label htmlFor="telemedicina" className="flex items-center gap-3 cursor-pointer flex-1">
                     <div className="w-10 h-10 bg-[#4fb8e6]/20 rounded-full flex items-center justify-center">
-                      <AppIcon name="activity" className="w-5 h-5 text-[#4fb8e6]" />
+                      <AppIcon name="user" className="w-5 h-5 text-[#4fb8e6]" />
                     </div>
                     <div>
                       <div className="font-medium">Ativar telemedicina específica</div>
