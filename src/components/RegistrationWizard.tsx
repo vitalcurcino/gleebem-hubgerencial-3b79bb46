@@ -106,12 +106,16 @@ export function RegistrationWizard() {
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      desiredAction: 'Cadastro',
-      registrationType: 'Individual',
-      gender: 'Masculino',
-      holderType: 'Titular',
-      serviceType: 'plano-completo',
-      telemedicineLevel: 'Basica',
+      // Remove defaults to avoid auto-selection
+      companyName: "",
+      companyCellphone: "",
+      companyEmail: "",
+      desiredAction: undefined as any, // No default selection
+      registrationType: undefined as any, // No default selection
+      gender: undefined,
+      holderType: undefined,
+      serviceType: undefined,
+      telemedicineLevel: undefined,
     },
   });
 
@@ -163,8 +167,9 @@ export function RegistrationWizard() {
       
       case "cadastroIndividual":
         return Boolean(values.fullName) && 
-               Boolean(values.cpf) && 
-               Boolean(values.birthDate);
+               Boolean(values.cpf) && isValidCPF(values.cpf) &&
+               Boolean(values.birthDate) &&
+               Boolean(values.cellphone) && isValidCell(values.cellphone);
       
       case "servicos":
         // Only validate services for registration flow
@@ -364,30 +369,43 @@ export function RegistrationWizard() {
             </WizardCard>
 
             {/* Navigation Buttons */}
-            {currentStepId !== "confirmacao" && (
-              <div className="flex justify-between">
+            {/* Navigation Buttons */}
+            <div className="flex justify-between">
+              {currentStepIndex > 0 && (
                 <Button
                   type="button"
                   variant="outline"
                   onClick={goBack}
-                  disabled={currentStepIndex === 0}
                   className="flex items-center gap-2 border-[#4fb8e6] text-[#4fb8e6] hover:bg-[#4fb8e6] hover:text-white"
                 >
                   <AppIcon name="back" className="w-4 h-4" />
                   Voltar
                 </Button>
+              )}
+              
+              {currentStepIndex === 0 && <div />}
 
+              {currentStepId === "confirmacao" ? (
                 <Button
-                  type={currentStepId === stepSequence[stepSequence.length - 2] ? 'submit' : 'button'}
-                  onClick={currentStepId === stepSequence[stepSequence.length - 2] ? undefined : goNext}
+                  type="submit"
                   disabled={!canProceed() || isSubmitting}
                   className="flex items-center gap-2 bg-[#4fb8e6] text-white hover:bg-[#4fb8e6]/80 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {isSubmitting ? 'Enviando...' : (currentStepId === stepSequence[stepSequence.length - 2] ? 'Enviar' : 'Próximo')}
-                  <AppIcon name={currentStepId === stepSequence[stepSequence.length - 2] ? 'success' : 'next'} className="w-4 h-4" />
+                  {isSubmitting ? 'Enviando...' : 'Enviar'}
+                  <AppIcon name="success" className="w-4 h-4" />
                 </Button>
-              </div>
-            )}
+              ) : (
+                <Button
+                  type="button"
+                  onClick={goNext}
+                  disabled={!canProceed()}
+                  className="flex items-center gap-2 bg-[#4fb8e6] text-white hover:bg-[#4fb8e6]/80 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Próximo
+                  <AppIcon name="next" className="w-4 h-4" />
+                </Button>
+              )}
+            </div>
           </form>
         </Form>
       </div>

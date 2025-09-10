@@ -10,6 +10,7 @@ import { AppIcon } from '@/components/AppIcon';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
+import { onlyDigits, isValidCPF, isValidCell, isValidEmail } from '@/lib/validations';
 
 interface IndividualStepProps {
   form: UseFormReturn<FormData>;
@@ -57,12 +58,27 @@ export function IndividualStep({ form }: IndividualStepProps) {
             render={({ field }) => (
               <FormItem>
                 <FormLabel className="text-base font-medium">CPF *</FormLabel>
-                 <FormControl>
-                   <div className="relative">
-                     <AppIcon name="id" className="absolute left-3 top-3 h-4 w-4 text-[#4fb8e6]" />
-                     <Input placeholder="000.000.000-00" className="pl-10" {...field} />
-                   </div>
-                 </FormControl>
+                <FormControl>
+                  <div className="relative">
+                    <AppIcon name="user" className="absolute left-3 top-3 h-4 w-4 text-[#4fb8e6]" />
+                    <Input 
+                      placeholder="Apenas números: 00000000000"
+                      className="pl-10"
+                      inputMode="numeric"
+                      pattern="\d*"
+                      maxLength={11}
+                      value={field.value || ''}
+                      onChange={(e) => {
+                        const sanitized = onlyDigits(e.target.value);
+                        field.onChange(sanitized);
+                      }}
+                      aria-invalid={field.value && !isValidCPF(field.value)}
+                    />
+                  </div>
+                </FormControl>
+                {field.value && !isValidCPF(field.value) && (
+                  <p className="mt-1 text-sm text-red-600">CPF inválido.</p>
+                )}
                 <FormMessage />
               </FormItem>
             )}
@@ -160,13 +176,28 @@ export function IndividualStep({ form }: IndividualStepProps) {
             name="cellphone"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-base font-medium">Celular</FormLabel>
+                <FormLabel className="text-base font-medium">Celular *</FormLabel>
                 <FormControl>
                   <div className="relative">
                     <AppIcon name="phone" className="absolute left-3 top-3 h-4 w-4 text-[#4fb8e6]" />
-                    <Input placeholder="(11) 99999-9999" className="pl-10" {...field} />
+                    <Input 
+                      placeholder="Apenas números: 11999999999"
+                      className="pl-10"
+                      inputMode="numeric"
+                      pattern="\d*"
+                      maxLength={11}
+                      value={field.value || ''}
+                      onChange={(e) => {
+                        const sanitized = onlyDigits(e.target.value);
+                        field.onChange(sanitized);
+                      }}
+                      aria-invalid={field.value && !isValidCell(field.value)}
+                    />
                   </div>
                 </FormControl>
+                {field.value && !isValidCell(field.value) && (
+                  <p className="mt-1 text-sm text-red-600">Informe um celular válido (apenas números, 10–11 dígitos).</p>
+                )}
                 <FormMessage />
               </FormItem>
             )}
@@ -318,10 +349,25 @@ export function IndividualStep({ form }: IndividualStepProps) {
                   <FormLabel className="text-base font-medium">CPF do Titular</FormLabel>
                   <FormControl>
                     <div className="relative">
-                      <AppIcon name="id" className="absolute left-3 top-3 h-4 w-4 text-[#4fb8e6]" />
-                      <Input placeholder="000.000.000-00" className="pl-10" {...field} />
+                      <AppIcon name="user" className="absolute left-3 top-3 h-4 w-4 text-[#4fb8e6]" />
+                      <Input 
+                        placeholder="Apenas números: 00000000000"
+                        className="pl-10"
+                        inputMode="numeric"
+                        pattern="\d*"
+                        maxLength={11}
+                        value={field.value || ''}
+                        onChange={(e) => {
+                          const sanitized = onlyDigits(e.target.value);
+                          field.onChange(sanitized);
+                        }}
+                        aria-invalid={field.value && !isValidCPF(field.value)}
+                      />
                     </div>
                   </FormControl>
+                  {field.value && !isValidCPF(field.value) && (
+                    <p className="mt-1 text-sm text-red-600">CPF inválido.</p>
+                  )}
                   <FormMessage />
                 </FormItem>
               )}

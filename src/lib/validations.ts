@@ -1,6 +1,9 @@
+// Sanitize digits helper
+export const onlyDigits = (v = "") => v.replace(/\D/g, "");
+
 // CPF: valida pelos dígitos verificadores
-export function isValidCPF(value: string) {
-  const cpf = (value || "").replace(/\D/g, "");
+export function isValidCPF(value = "") {
+  const cpf = onlyDigits(value);
   if (cpf.length !== 11) return false;
   if (/^(\d)\1{10}$/.test(cpf)) return false; // todos iguais
   let sum = 0;
@@ -14,13 +17,13 @@ export function isValidCPF(value: string) {
 }
 
 // E-mail: validação adicional (além de type="email")
-export const isValidEmail = (v: string) =>
+export const isValidEmail = (v = "") =>
   /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/i.test(v);
 
-// Celular: apenas números, 10–11 dígitos
-export const sanitizeDigits = (v: string) => v.replace(/\D/g, "");
-export const isValidCell = (v: string) => {
-  const d = sanitizeDigits(v);
+// Celular: apenas números, 10–11 dígitos  
+export const sanitizeDigits = onlyDigits; // Alias for consistency
+export const isValidCell = (v = "") => {
+  const d = onlyDigits(v);
   return d.length >= 10 && d.length <= 11;
 };
 
