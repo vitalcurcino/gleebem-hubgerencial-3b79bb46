@@ -1,0 +1,150 @@
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3'
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-admin-key',
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders })
+  }
+
+  try {
+    const adminKey = req.headers.get('x-admin-key')
+    const masterKey = Deno.env.get('ADMIN_MASTER_KEY')
+
+    if (!adminKey || adminKey !== masterKey) {
+      return new Response(
+        JSON.stringify({ error: 'Unauthorized' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    const { action, email, password, role, userId } = await req.json()
+
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!
+    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+    const supabase = createClient(supabaseUrl, supabaseServiceKey)
+
+    console.log('Action received:', action)
+
+    switch (action) {
+      case 'create': {
+        const { data: newUser, error: createError } = await supabase.auth.admin.createUser({
+          email,
+          password,
+          email_confirm: true,
+        })
+
+        if (createError) {
+          console.error('Error creating user:', createError)
+          return new Response(
+            JSON.stringify({ error: createError.message }),
+            { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          )
+        }
+
+        const { error: roleError } = await supabase.rpc('assign_role_admin', {
+          _target: newUser.user.id,
+          _role: role || 'user',
+          _by: newUser.user.id,
+        })
+
+        if (roleError) {
+          console.error('Error assigning role:', roleError)
+        }
+
+        console.log('User created successfully:', newUser.user.id)
+        return new Response(
+          JSON.stringify({ user: newUser.user }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        )
+      }
+
+      case 'assign-role': {
+        const authHeader = req.headers.get('Authorization')
+        if (!authHeader) {
+          return new Response(
+            JSON.stringify({ error: 'Missing authorization header' }),
+            { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          )
+        }
+
+        const token = authHeader.replace('Bearer ', '')
+        const { data: { user }, error: userError } = await supabase.auth.getUser(token)
+
+        if (userError || !user) {
+          return new Response(
+            JSON.stringify({ error: 'Invalid token' }),
+            { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          )
+        }
+
+        const { error: roleError } = await supabase.rpc('assign_role_admin', {
+          _target: userId,
+          _role: role,
+          _by: user.id,
+        })
+
+        if (roleError) {
+          console.error('Error assigning role:', roleError)
+          return new Response(
+            JSON.stringify({ error: roleError.message }),
+            { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          )
+        }
+
+        console.log('Role assigned successfully')
+        return new Response(
+          JSON.stringify({ success: true }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        )
+      }
+
+      case 'list-users': {
+        const { data: profiles, error: profilesError } = await supabase
+          .from('profiles')
+          .select('id, email, created_at')
+
+        if (profilesError) {
+          console.error('Error fetching profiles:', profilesError)
+          return new Response(
+            JSON.stringify({ error: profilesError.message }),
+            { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          )
+        }
+
+        const { data: roles, error: rolesError } = await supabase
+          .from('user_roles')
+          .select('user_id, role')
+
+        if (rolesError) {
+          console.error('Error fetching roles:', rolesError)
+        }
+
+        const usersWithRoles = profiles.map(profile => ({
+          ...profile,
+          roles: roles?.filter(r => r.user_id === profile.id).map(r => r.role) || [],
+        }))
+
+        return new Response(
+          JSON.stringify({ users: usersWithRoles }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        )
+      }
+
+      default:
+        return new Response(
+          JSON.stringify({ error: 'Invalid action' }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        )
+    }
+  } catch (error) {
+    console.error('Error in admin-manage-users:', error)
+    return new Response(
+      JSON.stringify({ error: error.message }),
+      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    )
+  }
+})
