@@ -17,6 +17,7 @@ const Companies = () => {
   const [companies, setCompanies] = useState<any[]>([]);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingCompany, setEditingCompany] = useState<any>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   
   const [formData, setFormData] = useState({
     name: '',
@@ -35,6 +36,16 @@ const Companies = () => {
       navigate('/auth');
       return;
     }
+
+    // Verificar se o usuário é admin
+    const { data: roles } = await supabase
+      .from('user_roles')
+      .select('role')
+      .eq('user_id', session.user.id);
+
+    const hasAdminRole = roles?.some(r => r.role === 'admin');
+    setIsAdmin(hasAdminRole || false);
+
     loadCompanies();
   };
 
@@ -145,12 +156,14 @@ const Companies = () => {
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-4">
             <BrandLogo variant="light" />
-            <h1 className="text-2xl font-bold">Minhas Empresas</h1>
+            <h1 className="text-2xl font-bold">{isAdmin ? 'Minhas Empresas' : 'Minha Empresa'}</h1>
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" onClick={() => navigate('/admin')}>
-              Painel Admin
-            </Button>
+            {isAdmin && (
+              <Button variant="outline" onClick={() => navigate('/admin')}>
+                Painel Admin
+              </Button>
+            )}
             <Button variant="outline" onClick={handleLogout}>
               <LogOut className="w-4 h-4 mr-2" />
               Sair
@@ -166,19 +179,20 @@ const Companies = () => {
               <div>
                 <CardTitle className="flex items-center gap-2">
                   <Building2 className="w-5 h-5" />
-                  Empresas Cadastradas
+                  {isAdmin ? 'Empresas Cadastradas' : 'Minha Empresa'}
                 </CardTitle>
                 <CardDescription>
-                  Gerencie suas empresas cadastradas
+                  {isAdmin ? 'Gerencie suas empresas cadastradas' : 'Informações da sua empresa'}
                 </CardDescription>
               </div>
-              <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-                <DialogTrigger asChild>
-                  <Button onClick={handleOpenDialog}>
-                    <Plus className="w-4 h-4 mr-2" />
-                    Nova Empresa
-                  </Button>
-                </DialogTrigger>
+              {isAdmin && (
+                <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+                  <DialogTrigger asChild>
+                    <Button onClick={handleOpenDialog}>
+                      <Plus className="w-4 h-4 mr-2" />
+                      Nova Empresa
+                    </Button>
+                  </DialogTrigger>
                 <DialogContent>
                   <DialogHeader>
                     <DialogTitle>
@@ -238,6 +252,7 @@ const Companies = () => {
                   </form>
                 </DialogContent>
               </Dialog>
+              )}
             </div>
           </CardHeader>
           <CardContent>
@@ -255,7 +270,7 @@ const Companies = () => {
                     <TableHead>CNPJ</TableHead>
                     <TableHead>Email</TableHead>
                     <TableHead>Telefone</TableHead>
-                    <TableHead className="text-right">Ações</TableHead>
+                    {isAdmin && <TableHead className="text-right">Ações</TableHead>}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -265,24 +280,26 @@ const Companies = () => {
                       <TableCell>{company.cnpj || '-'}</TableCell>
                       <TableCell>{company.email || '-'}</TableCell>
                       <TableCell>{company.phone || '-'}</TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex justify-end gap-2">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleEdit(company)}
-                          >
-                            <Pencil className="w-4 h-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleDelete(company.id)}
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      </TableCell>
+                      {isAdmin && (
+                        <TableCell className="text-right">
+                          <div className="flex justify-end gap-2">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleEdit(company)}
+                            >
+                              <Pencil className="w-4 h-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleDelete(company.id)}
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      )}
                     </TableRow>
                   ))}
                 </TableBody>
