@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Form } from '@/components/ui/form';
 import { WizardCard } from '@/components/ui/wizard-card';
 import { useToast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
 
 import { AppIcon } from '@/components/AppIcon';
 import { CompanyStep } from './wizard-steps/CompanyStep';
@@ -101,6 +102,7 @@ export function RegistrationWizard() {
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [completedSteps, setCompletedSteps] = useState<number[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [loadingCompanyData, setLoadingCompanyData] = useState(true);
   const { toast } = useToast();
 
   const form = useForm<FormData>({
@@ -118,6 +120,46 @@ export function RegistrationWizard() {
       telemedicineLevel: undefined,
     },
   });
+
+  // Buscar dados da empresa ao montar o componente
+  useEffect(() => {
+    const loadCompanyData = async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) return;
+
+        const { data: companies, error } = await supabase
+          .from('companies')
+          .select('*')
+          .eq('user_id', session.user.id)
+          .limit(1)
+          .single();
+
+        if (error) {
+          console.error('Erro ao buscar empresa:', error);
+          toast({
+            title: "Erro",
+            description: "Não foi possível carregar os dados da empresa.",
+            variant: "destructive",
+          });
+          return;
+        }
+
+        if (companies) {
+          // Preencher automaticamente os campos da empresa
+          form.setValue('companyName', companies.name || '');
+          form.setValue('companyEmail', companies.email || '');
+          form.setValue('companyCellphone', companies.phone || '');
+        }
+      } catch (error) {
+        console.error('Erro ao carregar dados da empresa:', error);
+      } finally {
+        setLoadingCompanyData(false);
+      }
+    };
+
+    loadCompanyData();
+  }, [form, toast]);
 
   const watchedDesiredAction = form.watch('desiredAction');
   const watchedRegistrationType = form.watch('registrationType');
@@ -269,7 +311,7 @@ export function RegistrationWizard() {
   const renderStep = () => {
     switch (currentStep) {
       case 0:
-        return <CompanyStep form={form} />;
+        return <CompanyStep form={form} loadingCompanyData={loadingCompanyData} />;
       case 1:
         return <RegistrationTypeStep form={form} />;
       case 2:

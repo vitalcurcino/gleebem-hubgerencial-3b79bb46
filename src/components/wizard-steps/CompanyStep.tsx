@@ -8,9 +8,10 @@ import { sanitizeDigits, isValidEmail, isValidCell } from '@/lib/validations';
 
 interface CompanyStepProps {
   form: UseFormReturn<FormData>;
+  loadingCompanyData?: boolean;
 }
 
-export function CompanyStep({ form }: CompanyStepProps) {
+export function CompanyStep({ form, loadingCompanyData = false }: CompanyStepProps) {
   return (
     <div className="space-y-6">
       <div className="text-center mb-6">
@@ -21,7 +22,9 @@ export function CompanyStep({ form }: CompanyStepProps) {
           Dados da Empresa
         </h3>
         <p className="text-muted-foreground">
-          Informe os dados corporativos para prosseguir com o cadastro
+          {loadingCompanyData 
+            ? 'Carregando dados da empresa...' 
+            : 'Verifique os dados da sua empresa e escolha a ação desejada'}
         </p>
       </div>
 
@@ -37,7 +40,8 @@ export function CompanyStep({ form }: CompanyStepProps) {
                   <AppIcon name="company" className="absolute left-3 top-3 h-4 w-4 text-[#4fb8e6]" />
                   <Input 
                     placeholder="Digite o nome da empresa" 
-                    className="pl-10"
+                    className="pl-10 bg-muted"
+                    disabled={true}
                     {...field} 
                   />
                 </div>
@@ -58,10 +62,11 @@ export function CompanyStep({ form }: CompanyStepProps) {
                   <AppIcon name="phone" className="absolute left-3 top-3 h-4 w-4 text-[#4fb8e6]" />
                   <Input 
                     placeholder="Apenas números: 11999999999" 
-                    className="pl-10"
+                    className="pl-10 bg-muted"
                     inputMode="numeric"
                     pattern="\d*"
                     maxLength={11}
+                    disabled={true}
                     value={field.value || ''}
                     onChange={(e) => {
                       const sanitized = sanitizeDigits(e.target.value);
@@ -88,7 +93,8 @@ export function CompanyStep({ form }: CompanyStepProps) {
                   <Input 
                     type="email" 
                     placeholder="empresa@exemplo.com" 
-                    className="pl-10"
+                    className="pl-10 bg-muted"
+                    disabled={true}
                     value={field.value || ''}
                     onChange={field.onChange}
                     aria-invalid={field.value && !isValidEmail(field.value)}
