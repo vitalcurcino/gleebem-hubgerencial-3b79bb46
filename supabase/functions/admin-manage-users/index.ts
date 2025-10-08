@@ -31,6 +31,8 @@ Deno.serve(async (req) => {
 
     switch (action) {
       case 'create': {
+        console.log('Creating user with email:', email)
+        
         const { data: newUser, error: createError } = await supabase.auth.admin.createUser({
           email,
           password,
@@ -45,6 +47,8 @@ Deno.serve(async (req) => {
           )
         }
 
+        console.log('User created, updating profile...')
+
         // Atualizar perfil com nome e empresa
         const { error: profileError } = await supabase
           .from('profiles')
@@ -58,6 +62,9 @@ Deno.serve(async (req) => {
           console.error('Error updating profile:', profileError)
         }
 
+        console.log('Profile updated, assigning role...')
+
+        // Atribuir role ao usuário
         const { error: roleError } = await supabase.rpc('assign_role_admin', {
           _target: newUser.user.id,
           _role: role || 'user',
@@ -66,6 +73,10 @@ Deno.serve(async (req) => {
 
         if (roleError) {
           console.error('Error assigning role:', roleError)
+          return new Response(
+            JSON.stringify({ error: 'User created but failed to assign role: ' + roleError.message }),
+            { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          )
         }
 
         console.log('User created successfully:', newUser.user.id)
