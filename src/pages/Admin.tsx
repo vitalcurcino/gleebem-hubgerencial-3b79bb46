@@ -7,10 +7,10 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
 import { BrandLogo } from '@/components/BrandLogo';
-import { UserPlus, Users, Building2, LogOut } from 'lucide-react';
+import { Users, Building2, LogOut } from 'lucide-react';
+import { CreateUserForm } from '@/components/admin/CreateUserForm';
 
 const Admin = () => {
   const navigate = useNavigate();
@@ -19,10 +19,6 @@ const Admin = () => {
   const [users, setUsers] = useState<any[]>([]);
   const [companies, setCompanies] = useState<any[]>([]);
   const [masterKey, setMasterKey] = useState('');
-  
-  const [newUserEmail, setNewUserEmail] = useState('');
-  const [newUserPassword, setNewUserPassword] = useState('');
-  const [newUserRole, setNewUserRole] = useState<'admin' | 'user'>('user');
 
   useEffect(() => {
     checkAuth();
@@ -95,46 +91,6 @@ const Admin = () => {
     }
   };
 
-  const handleCreateUser = async (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    if (!masterKey) {
-      toast.error('Por favor, insira a chave master');
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const response = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/admin-manage-users`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-admin-key': masterKey,
-          },
-          body: JSON.stringify({
-            action: 'create',
-            email: newUserEmail,
-            password: newUserPassword,
-            role: newUserRole,
-          }),
-        }
-      );
-
-      if (!response.ok) throw new Error('Falha ao criar usuário');
-
-      toast.success('Usuário criado com sucesso!');
-      setNewUserEmail('');
-      setNewUserPassword('');
-      setNewUserRole('user');
-      loadUsers();
-    } catch (error: any) {
-      toast.error(error.message || 'Erro ao criar usuário');
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -184,59 +140,12 @@ const Admin = () => {
           </TabsList>
 
           <TabsContent value="users" className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <UserPlus className="w-5 h-5" />
-                  Criar Novo Usuário
-                </CardTitle>
-                <CardDescription>
-                  Crie um novo usuário e atribua permissões
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <form onSubmit={handleCreateUser} className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="new-email">Email</Label>
-                      <Input
-                        id="new-email"
-                        type="email"
-                        value={newUserEmail}
-                        onChange={(e) => setNewUserEmail(e.target.value)}
-                        required
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="new-password">Senha</Label>
-                      <Input
-                        id="new-password"
-                        type="password"
-                        value={newUserPassword}
-                        onChange={(e) => setNewUserPassword(e.target.value)}
-                        required
-                        minLength={6}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="new-role">Permissão</Label>
-                      <Select value={newUserRole} onValueChange={(val: 'admin' | 'user') => setNewUserRole(val)}>
-                        <SelectTrigger id="new-role">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="user">Usuário</SelectItem>
-                          <SelectItem value="admin">Admin</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-                  <Button type="submit" disabled={loading}>
-                    {loading ? 'Criando...' : 'Criar Usuário'}
-                  </Button>
-                </form>
-              </CardContent>
-            </Card>
+            <CreateUserForm 
+              companies={companies}
+              masterKey={masterKey}
+              onUserCreated={loadUsers}
+              onCompanyCreated={loadData}
+            />
 
             <Card>
               <CardHeader>

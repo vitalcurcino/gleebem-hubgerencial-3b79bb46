@@ -22,6 +22,14 @@ export type Database = {
           id: string
           name: string
           phone: string | null
+          services_checkup_medico_anual: boolean | null
+          services_plano_odontologico: boolean | null
+          services_rede_saude_familiar: boolean | null
+          services_seguro_ap: boolean | null
+          services_seguro_plano_funeral: boolean | null
+          services_telemedicina_basica: boolean | null
+          services_telemedicina_intermediaria: boolean | null
+          services_telemedicina_premium: boolean | null
           updated_at: string
           user_id: string
         }
@@ -32,6 +40,14 @@ export type Database = {
           id?: string
           name: string
           phone?: string | null
+          services_checkup_medico_anual?: boolean | null
+          services_plano_odontologico?: boolean | null
+          services_rede_saude_familiar?: boolean | null
+          services_seguro_ap?: boolean | null
+          services_seguro_plano_funeral?: boolean | null
+          services_telemedicina_basica?: boolean | null
+          services_telemedicina_intermediaria?: boolean | null
+          services_telemedicina_premium?: boolean | null
           updated_at?: string
           user_id: string
         }
@@ -42,6 +58,14 @@ export type Database = {
           id?: string
           name?: string
           phone?: string | null
+          services_checkup_medico_anual?: boolean | null
+          services_plano_odontologico?: boolean | null
+          services_rede_saude_familiar?: boolean | null
+          services_seguro_ap?: boolean | null
+          services_seguro_plano_funeral?: boolean | null
+          services_telemedicina_basica?: boolean | null
+          services_telemedicina_intermediaria?: boolean | null
+          services_telemedicina_premium?: boolean | null
           updated_at?: string
           user_id?: string
         }
@@ -57,24 +81,35 @@ export type Database = {
       }
       profiles: {
         Row: {
+          company_id: string | null
           created_at: string
           email: string | null
           id: string
           updated_at: string
         }
         Insert: {
+          company_id?: string | null
           created_at?: string
           email?: string | null
           id: string
           updated_at?: string
         }
         Update: {
+          company_id?: string | null
           created_at?: string
           email?: string | null
           id?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "profiles_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {

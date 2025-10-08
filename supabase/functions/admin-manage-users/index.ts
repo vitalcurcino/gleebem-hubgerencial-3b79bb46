@@ -21,7 +21,7 @@ Deno.serve(async (req) => {
       )
     }
 
-    const { action, email, password, role, userId } = await req.json()
+    const { action, email, password, role, userId, name, companyId } = await req.json()
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
@@ -43,6 +43,19 @@ Deno.serve(async (req) => {
             JSON.stringify({ error: createError.message }),
             { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
           )
+        }
+
+        // Atualizar perfil com nome e empresa
+        const { error: profileError } = await supabase
+          .from('profiles')
+          .update({ 
+            name: name,
+            company_id: companyId 
+          })
+          .eq('id', newUser.user.id)
+
+        if (profileError) {
+          console.error('Error updating profile:', profileError)
         }
 
         const { error: roleError } = await supabase.rpc('assign_role_admin', {
