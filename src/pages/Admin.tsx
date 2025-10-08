@@ -9,8 +9,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from 'sonner';
 import { BrandLogo } from '@/components/BrandLogo';
-import { Users, Building2, LogOut } from 'lucide-react';
+import { Users, Building2, LogOut, Plus } from 'lucide-react';
 import { CreateUserForm } from '@/components/admin/CreateUserForm';
+import { CreateCompanyDialog } from '@/components/admin/CreateCompanyDialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 
 const Admin = () => {
   const navigate = useNavigate();
@@ -19,6 +21,7 @@ const Admin = () => {
   const [users, setUsers] = useState<any[]>([]);
   const [companies, setCompanies] = useState<any[]>([]);
   const [masterKey, setMasterKey] = useState('');
+  const [showCreateCompany, setShowCreateCompany] = useState(false);
 
   useEffect(() => {
     checkAuth();
@@ -184,10 +187,33 @@ const Admin = () => {
           <TabsContent value="companies">
             <Card>
               <CardHeader>
-                <CardTitle>Empresas Cadastradas</CardTitle>
-                <CardDescription>
-                  Visualize todas as empresas cadastradas no sistema
-                </CardDescription>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <CardTitle>Empresas Cadastradas</CardTitle>
+                    <CardDescription>
+                      Visualize todas as empresas cadastradas no sistema
+                    </CardDescription>
+                  </div>
+                  <Dialog open={showCreateCompany} onOpenChange={setShowCreateCompany}>
+                    <DialogTrigger asChild>
+                      <Button>
+                        <Plus className="w-4 h-4 mr-2" />
+                        Nova Empresa
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+                      <DialogHeader>
+                        <DialogTitle>Criar Nova Empresa</DialogTitle>
+                      </DialogHeader>
+                      <CreateCompanyDialog 
+                        onCompanyCreated={() => {
+                          setShowCreateCompany(false);
+                          loadData();
+                        }}
+                      />
+                    </DialogContent>
+                  </Dialog>
+                </div>
               </CardHeader>
               <CardContent>
                 <Table>
