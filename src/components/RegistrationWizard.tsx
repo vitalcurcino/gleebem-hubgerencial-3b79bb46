@@ -15,7 +15,7 @@ import { IndividualStep } from "./wizard-steps/IndividualStep";
 import { ServicesActivationStep } from "./wizard-steps/ServicesActivationStep";
 import { CancellationStep } from "./wizard-steps/CancellationStep";
 import { ConfirmationStep } from "./wizard-steps/ConfirmationStep";
-import { isValidCPF, isValidEmail, isValidCell, sanitizeDigits } from "@/lib/validations";
+import { isValidCPF, isValidEmail, isValidCell } from "@/lib/validations";
 import { BrandLogo } from "@/components/BrandLogo";
 import { auth } from "lovable/cloud";
 
@@ -46,61 +46,77 @@ const steps = [
   { id: "confirmacao", title: "Confirmação", icon: "success" },
 ];
 
-export const formSchema = z.object({
-  // Company data
-  companyName: z.string().min(1, "Nome da empresa é obrigatório"),
-  companyCellphone: z.string().refine((val) => isValidCell(val), "Informe um celular válido (apenas números)"),
-  companyEmail: z
-    .string()
-    .email("E-mail corporativo inválido")
-    .refine((val) => isValidEmail(val), "Informe um e-mail válido"),
-  desiredAction: z.enum(["Cadastro", "Cancelamento"]),
+export const formSchema = z
+  .object({
+    // Company data
+    companyName: z.string().min(1, "Nome da empresa é obrigatório"),
+    companyCellphone: z.string().refine((val) => isValidCell(val), "Informe um celular válido (apenas números)"),
+    companyEmail: z
+      .string()
+      .email("E-mail corporativo inválido")
+      .refine((val) => isValidEmail(val), "Informe um e-mail válido"),
+    desiredAction: z.enum(["Cadastro", "Cancelamento"]),
 
-  // Registration type
-  registrationType: z.enum(["Individual", "Importacao"]),
-  uploadFile: z.any().optional(),
+    // Registration type
+    registrationType: z.enum(["Individual", "Importacao"]),
+    uploadFile: z.any().optional(),
 
-  // Individual data
-  fullName: z.string().optional(),
-  cpf: z
-    .string()
-    .optional()
-    .refine((val) => !val || isValidCPF(val), "CPF inválido"),
-  birthDate: z.date().optional(),
-  motherName: z.string().optional(),
-  gender: z.enum(["Masculino", "Feminino", "Outro"]).optional(),
-  cellphone: z
-    .string()
-    .optional()
-    .refine((val) => !val || isValidCell(val), "Informe um celular válido (apenas números)"),
-  email: z
-    .string()
-    .optional()
-    .refine((val) => !val || val === "" || isValidEmail(val), "Informe um e-mail válido"),
-  address: z.string().optional(),
-  neighborhood: z.string().optional(),
-  city: z.string().optional(),
-  state: z.string().optional(),
-  zipCode: z.string().optional(),
-  holderType: z.enum(["Titular", "Dependente"]).optional(),
-  holderCpf: z
-    .string()
-    .optional()
-    .refine((val) => !val || isValidCPF(val), "CPF inválido"),
+    // Individual data
+    fullName: z.string().optional(),
+    cpf: z
+      .string()
+      .optional()
+      .refine((val) => !val || isValidCPF(val), "CPF inválido"),
+    birthDate: z.date().optional(),
+    motherName: z.string().optional(),
+    gender: z.enum(["Masculino", "Feminino", "Outro"]).optional(),
+    cellphone: z
+      .string()
+      .optional()
+      .refine((val) => !val || isValidCell(val), "Informe um celular válido (apenas números)"),
+    email: z
+      .string()
+      .optional()
+      .refine((val) => !val || val === "" || isValidEmail(val), "Informe um e-mail válido"),
+    address: z.string().optional(),
+    neighborhood: z.string().optional(),
+    city: z.string().optional(),
+    state: z.string().optional(),
+    zipCode: z.string().optional(),
+    holderType: z.enum(["Titular", "Dependente"]).optional(),
+    holderCpf: z
+      .string()
+      .optional()
+      .refine((val) => !val || isValidCPF(val), "CPF inválido"),
 
-  // Services
-  serviceType: z.enum(["plano-completo", "telemedicina"]).optional(),
-  telemedicineLevel: z.enum(["Basica", "Intermediaria", "Premium"]).optional(),
-  observations: z.string().optional(),
+    // Services
+    serviceType: z.enum(["plano-completo", "telemedicina"]).optional(),
+    telemedicineLevel: z.enum(["Basica", "Intermediaria", "Premium"]).optional(),
+    observations: z.string().optional(),
 
-  // Cancellation
-  cancellationName: z.string().optional(),
-  cancellationCpf: z
-    .string()
-    .optional()
-    .refine((val) => !val || isValidCPF(val), "CPF inválido"),
-  cancellationFile: z.any().optional(),
-});
+    // Cancellation
+    cancellationName: z.string().optional(),
+    cancellationCpf: z
+      .string()
+      .optional()
+      .refine((val) => !val || isValidCPF(val), "CPF inválido"),
+    cancellationFile: z.any().optional(),
+  })
+  // 🔒 Regra: arquivo obrigatório quando Cadastro + Importacao
+  .superRefine((values, ctx) => {
+    if (values.desiredAction === "Cadastro" && values.registrationType === "Importacao") {
+      const raw = (values as any).uploadFile;
+      const hasFile =
+        raw instanceof File || (raw instanceof FileList && raw.length > 0) || (Array.isArray(raw) && raw.length > 0);
+      if (!hasFile) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["uploadFile"],
+          message: "Selecione o arquivo de importação.",
+        });
+      }
+    }
+  });
 
 export type FormData = z.infer<typeof formSchema>;
 
@@ -114,12 +130,11 @@ export function RegistrationWizard() {
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      // Remove defaults to avoid auto-selection
       companyName: "",
       companyCellphone: "",
       companyEmail: "",
-      desiredAction: undefined as any, // No default selection
-      registrationType: undefined as any, // No default selection
+      desiredAction: undefined as any,
+      registrationType: undefined as any,
       gender: undefined,
       holderType: undefined,
       serviceType: undefined,
@@ -154,7 +169,6 @@ export function RegistrationWizard() {
         }
 
         if (companies) {
-          // Preencher automaticamente os campos da empresa
           form.setValue("companyName", companies.name || "");
           form.setValue("companyEmail", companies.email || "");
           form.setValue("companyCellphone", companies.phone || "");
@@ -186,12 +200,9 @@ export function RegistrationWizard() {
 
     if (watchedDesiredAction === "Cadastro") {
       sequence.push("tipoCadastro");
-
       if (watchedRegistrationType === "Individual") {
         sequence.push("cadastroIndividual");
       }
-
-      // ALWAYS include services for registration
       sequence.push("servicos");
     } else if (watchedDesiredAction === "Cancelamento") {
       sequence.push("cancelamento");
@@ -230,7 +241,6 @@ export function RegistrationWizard() {
         );
 
       case "servicos":
-        // Only validate services for registration flow
         if (watchedDesiredAction !== "Cadastro") return true;
         if (!values.serviceType) return false;
         if (values.serviceType === "telemedicina") {
@@ -251,7 +261,7 @@ export function RegistrationWizard() {
 
   const stepSequence = getStepSequence();
   const currentStepId = stepSequence[currentStepIndex];
-  const currentStep = stepMapping[currentStepId]; // for compatibility with existing components
+  const currentStep = stepMapping[currentStepId];
 
   // Navigation functions - NEVER skip steps
   const goNext = () => {
@@ -281,9 +291,7 @@ export function RegistrationWizard() {
     }
   };
 
-  const canProceed = () => {
-    return isStepValid(currentStepId);
-  };
+  const canProceed = () => isStepValid(currentStepId);
 
   // Debug info
   console.debug({
@@ -296,12 +304,12 @@ export function RegistrationWizard() {
   });
 
   const onSubmit = async (data: FormData) => {
-    // Only allow submission from services or cancellation steps
+    // Só permite submit nas etapas corretas
     if (currentStepId !== "servicos" && currentStepId !== "cancelamento") return;
 
     setIsSubmitting(true);
     try {
-      /** Helper para extrair o primeiro File de possíveis formatos (File | FileList | File[]) */
+      // Helper para extrair primeiro File (File | FileList | File[])
       const firstFile = (raw?: unknown): File | undefined => {
         if (!raw) return undefined;
         if (raw instanceof File) return raw;
@@ -310,7 +318,7 @@ export function RegistrationWizard() {
         return undefined;
       };
 
-      // Prepare form data for webhook
+      // Payload JSON que acompanha o arquivo
       const formDataForWebhook = {
         companyName: data.companyName,
         companyCellphone: data.companyCellphone,
@@ -338,37 +346,44 @@ export function RegistrationWizard() {
         cancellationCpf: data.cancellationCpf,
       };
 
-      console.log("🚀 Enviando dados para n8n:", formDataForWebhook);
-
-      // Extract files using the helper
+      // Extrai arquivos
       const mainFile = firstFile((data as any).uploadFile);
       const cancelFile = firstFile((data as any).cancellationFile);
 
-      // Send to n8n webhook via Edge Function
+      // Regra de obrigatoriedade já no schema; aqui só reforçamos UX
+      if (data.desiredAction === "Cadastro" && data.registrationType === "Importacao" && !mainFile) {
+        toast({
+          title: "Arquivo obrigatório",
+          description: "Selecione o arquivo de importação antes de enviar.",
+          variant: "destructive",
+        });
+        setIsSubmitting(false);
+        return;
+      }
+
+      // Monta MULTIPART para a função
       const fd = new FormData();
       fd.append("payload", JSON.stringify(formDataForWebhook));
       if (mainFile) fd.append("file", mainFile, mainFile.name);
       if (cancelFile) fd.append("cancellation_file", cancelFile, cancelFile.name);
 
-      // Get JWT from session
+      // JWT da sessão (Edge Function com Enforce JWT = ON)
       let token: string | undefined;
       try {
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
+        const { session } = await auth.getSession();
         token = session?.access_token;
       } catch {
         token = undefined;
       }
 
-      // Call Edge Function with relative path
+      // Chamada RELATIVA para a função (sem depender de envs)
       const res = await fetch("/functions/v1/upload-and-forward", {
         method: "POST",
         headers: token ? { Authorization: `Bearer ${token}` } : undefined,
         body: fd,
       });
 
-      // Read response safely
+      // Resposta segura (pode vir sem corpo)
       let result: any = undefined;
       let rawBody = "";
       try {
@@ -381,18 +396,15 @@ export function RegistrationWizard() {
       if (!res.ok || !result?.ok) {
         throw new Error(
           (result && result.error) ||
-            `Erro na função (HTTP ${res.status})${rawBody ? `: ${rawBody.slice(0, 200)}` : ""}`,
+            (res.status === 404
+              ? "Função não encontrada (404). Publique `upload-and-forward`."
+              : `Erro na função (HTTP ${res.status})${rawBody ? `: ${rawBody.slice(0, 200)}` : ""}`),
         );
       }
 
-      // Store data locally as backup
+      // Backup local e sucesso
       localStorage.setItem("gleebem_form_data", JSON.stringify(data));
-
-      toast({
-        title: "Sucesso!",
-        description: "Cadastro enviado com sucesso.",
-      });
-
+      toast({ title: "Sucesso!", description: "Cadastro enviado com sucesso." });
       goNext();
     } catch (error) {
       console.error("Erro ao enviar cadastro:", error);
@@ -424,8 +436,6 @@ export function RegistrationWizard() {
         return null;
     }
   };
-
-  const StepIcon = steps[currentStep].icon;
 
   return (
     <div className="min-h-screen bg-background py-8">
@@ -498,7 +508,6 @@ export function RegistrationWizard() {
           <form onSubmit={form.handleSubmit(onSubmit)}>
             <WizardCard className="mb-6">{renderStep()}</WizardCard>
 
-            {/* Navigation Buttons */}
             {/* Navigation Buttons */}
             <div className="flex justify-between">
               {currentStepIndex > 0 && (
