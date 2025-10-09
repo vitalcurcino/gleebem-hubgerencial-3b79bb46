@@ -337,16 +337,20 @@ export function RegistrationWizard() {
         },
       });
 
-      if (webhookError) {
-        console.error("Erro ao invocar edge function:", webhookError);
-        throw webhookError;
-      }
+      console.log("📥 Resposta recebida:", { webhookResponse, webhookError });
 
-      console.log("✅ Resposta do webhook:", webhookResponse);
+      if (webhookError) {
+        console.error("❌ Erro ao invocar edge function:", webhookError);
+        throw new Error(`Erro na comunicação: ${webhookError.message}`);
+      }
 
       if (!webhookResponse?.ok) {
-        throw new Error(webhookResponse?.error || "Erro ao enviar dados");
+        const errorMsg = webhookResponse?.error || "Erro desconhecido ao enviar dados";
+        console.error("❌ Webhook retornou erro:", errorMsg);
+        throw new Error(errorMsg);
       }
+
+      console.log("✅ Cadastro enviado com sucesso!");
 
       // Store data locally as backup
       localStorage.setItem("gleebem_form_data", JSON.stringify(data));
@@ -357,11 +361,22 @@ export function RegistrationWizard() {
       });
 
       goNext();
-    } catch (error) {
+    } catch (error: any) {
       console.error("❌ Error submitting form:", error);
+      
+      let errorMessage = "Ocorreu um erro ao enviar o cadastro.";
+      
+      if (error.message?.includes("404")) {
+        errorMessage = "Webhook não encontrado. Verifique a configuração do N8N_WEBHOOK_URL.";
+      } else if (error.message?.includes("Webhook URL not configured")) {
+        errorMessage = "URL do webhook não está configurada. Configure N8N_WEBHOOK_URL nos secrets.";
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+      
       toast({
-        title: "Erro",
-        description: "Ocorreu um erro ao enviar o cadastro. Tente novamente.",
+        title: "Erro ao enviar cadastro",
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {
