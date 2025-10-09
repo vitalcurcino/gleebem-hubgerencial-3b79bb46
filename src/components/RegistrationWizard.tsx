@@ -384,23 +384,18 @@ export function RegistrationWizard() {
         console.log(`📎 Attached cancellation file: ${cancelFile.name} (${cancelFile.size} bytes)`);
       }
 
-      // Get Supabase URL and anon key from environment
-      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-      const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+      // Get session token for authorization
+      const { data: { session } } = await supabase.auth.getSession();
+      const token = session?.access_token;
 
-      if (!supabaseUrl || !supabaseAnonKey) {
-        throw new Error('Configuração do Supabase não encontrada');
-      }
-
-      // Call upload-and-forward edge function directly with fetch
-      const functionUrl = `${supabaseUrl}/functions/v1/upload-and-forward`;
       console.log('📡 Calling upload-and-forward function...');
 
-      const response = await fetch(functionUrl, {
+      // Call upload-and-forward edge function with relative URL
+      const response = await fetch('/functions/v1/upload-and-forward', {
         method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${supabaseAnonKey}`,
-        },
+        headers: token ? {
+          'Authorization': `Bearer ${token}`,
+        } : undefined,
         body: uploadFormData,
       });
 
