@@ -285,10 +285,93 @@ export function RegistrationWizard() {
     
     setIsSubmitting(true);
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      
-      // Store data locally for now (until Supabase is connected)
+      // Get file URL if file was uploaded
+      let fileUrl = '';
+      if (data.uploadFile) {
+        try {
+          const file = data.uploadFile;
+          const fileExt = file.name.split('.').pop();
+          const fileName = `${Math.random()}.${fileExt}`;
+          const filePath = `${fileName}`;
+
+          const { error: uploadError } = await supabase.storage
+            .from('registration-files')
+            .upload(filePath, file);
+
+          if (uploadError) {
+            throw uploadError;
+          }
+
+          // Get signed URL
+          const { data: signedUrlData, error: urlError } = await supabase.storage
+            .from('registration-files')
+            .createSignedUrl(filePath, 60 * 60 * 24); // 24 hours
+
+          if (urlError) {
+            throw urlError;
+          }
+
+          fileUrl = signedUrlData.signedUrl;
+        } catch (error) {
+          console.error('Error uploading file:', error);
+          toast({
+            title: "Erro",
+            description: "Erro ao fazer upload do arquivo.",
+            variant: "destructive",
+          });
+          setIsSubmitting(false);
+          return;
+        }
+      }
+
+      // Prepare form data for webhook
+      const formDataForWebhook = {
+        companyName: data.companyName,
+        companyCellphone: data.companyCellphone,
+        companyEmail: data.companyEmail,
+        desiredAction: data.desiredAction,
+        registrationType: data.registrationType,
+        fullName: data.fullName,
+        cpf: data.cpf,
+        birthDate: data.birthDate?.toISOString(),
+        motherName: data.motherName,
+        gender: data.gender,
+        cellphone: data.cellphone,
+        email: data.email,
+        address: data.address,
+        neighborhood: data.neighborhood,
+        city: data.city,
+        state: data.state,
+        zipCode: data.zipCode,
+        holderType: data.holderType,
+        holderCpf: data.holderCpf,
+        serviceType: data.serviceType,
+        telemedicineLevel: data.telemedicineLevel,
+        observations: data.observations,
+        cancellationName: data.cancellationName,
+        cancellationCpf: data.cancellationCpf,
+      };
+
+      // Send to n8n webhook via Edge Function
+      const { data: webhookResponse, error: webhookError } = await supabase.functions.invoke(
+        'forward-to-n8n',
+        {
+          body: {
+            formData: formDataForWebhook,
+            fileUrl: fileUrl || null,
+          },
+        }
+      );
+
+      if (webhookError) {
+        throw webhookError;
+      }
+
+      if (!webhookResponse?.ok) {
+        throw new Error(webhookResponse?.error || 'Erro ao enviar dados');
+      }
+
+      // Store data locally as backup
       localStorage.setItem('gleebem_form_data', JSON.stringify(data));
       
       toast({
@@ -298,6 +381,7 @@ export function RegistrationWizard() {
       
       goNext();
     } catch (error) {
+      console.error('Error submitting form:', error);
       toast({
         title: "Erro",
         description: "Ocorreu um erro ao enviar o cadastro. Tente novamente.",
