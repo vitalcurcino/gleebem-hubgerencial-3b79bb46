@@ -330,10 +330,58 @@ export function RegistrationWizard() {
 
       console.log("🚀 Enviando dados para n8n:", formDataForWebhook);
 
-      // Send to n8n webhook via Edge Function
+      // Prepare file metadata for upload
+      const mainFile = data.uploadFile?.[0] as File | undefined;
+      const cancelFile = data.cancellationFile?.[0] as File | undefined;
+
+      // Upload files to storage if they exist
+      let fileUrl: string | undefined;
+      let cancellationFileUrl: string | undefined;
+
+      if (mainFile) {
+        const fileExt = mainFile.name.split('.').pop();
+        const fileName = `${crypto.randomUUID()}.${fileExt}`;
+        const { data: uploadData, error: uploadError } = await supabase.storage
+          .from('uploads')
+          .upload(fileName, mainFile);
+
+        if (uploadError) {
+          throw new Error(`Erro ao fazer upload do arquivo principal: ${uploadError.message}`);
+        }
+
+        const { data: { publicUrl } } = supabase.storage
+          .from('uploads')
+          .getPublicUrl(fileName);
+
+        fileUrl = publicUrl;
+      }
+
+      if (cancelFile) {
+        const fileExt = cancelFile.name.split('.').pop();
+        const fileName = `${crypto.randomUUID()}.${fileExt}`;
+        const { data: uploadData, error: uploadError } = await supabase.storage
+          .from('uploads')
+          .upload(fileName, cancelFile);
+
+        if (uploadError) {
+          throw new Error(`Erro ao fazer upload do arquivo de cancelamento: ${uploadError.message}`);
+        }
+
+        const { data: { publicUrl } } = supabase.storage
+          .from('uploads')
+          .getPublicUrl(fileName);
+
+        cancellationFileUrl = publicUrl;
+      }
+
+      // Send to n8n webhook via Edge Function with file URLs and metadata
       const { data: webhookResponse, error: webhookError } = await supabase.functions.invoke("forward-to-n8n", {
         body: {
           formData: formDataForWebhook,
+          fileUrl,
+          cancellationFileUrl,
+          fileMeta: mainFile ? { name: mainFile.name, type: mainFile.type } : undefined,
+          cancellationFileMeta: cancelFile ? { name: cancelFile.name, type: cancelFile.type } : undefined,
         },
       });
 

@@ -9,44 +9,9 @@ const corsHeaders = {
 interface RequestBody {
   formData: Record<string, any>;
   fileUrl?: string;
-}
-
-async function sendToN8n(webhookUrl: string, payload: RequestBody): Promise<Response> {
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 15000); // 15 seconds timeout
-
-  try {
-    console.log('📡 Connecting to n8n webhook...');
-    
-    const response = await fetch(webhookUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      },
-      body: JSON.stringify(payload),
-      signal: controller.signal,
-    });
-
-    clearTimeout(timeoutId);
-    
-    console.log('📨 n8n responded with status:', response.status);
-    
-    if (!response.ok) {
-      const errorText = await response.text().catch(() => 'No response body');
-      console.error('❌ n8n error response:', errorText);
-      throw new Error(`n8n webhook responded with status: ${response.status}`);
-    }
-
-    console.log('✅ n8n accepted the data');
-    return response;
-  } catch (error) {
-    clearTimeout(timeoutId);
-    if (error.name === 'AbortError') {
-      throw new Error('Request timeout after 15 seconds');
-    }
-    throw error;
-  }
+  cancellationFileUrl?: string;
+  fileMeta?: { name?: string; type?: string };
+  cancellationFileMeta?: { name?: string; type?: string };
 }
 
 serve(async (req) => {
@@ -98,20 +63,102 @@ serve(async (req) => {
       );
     }
 
-    console.log('📤 Sending to n8n webhook:', webhookUrl.substring(0, 30) + '...');
+    console.log('📤 Preparing multipart/form-data for n8n webhook:', webhookUrl.substring(0, 30) + '...');
     console.log('📦 Payload:', { 
       hasFormData: !!body.formData, 
-      hasFileUrl: !!body.fileUrl 
+      hasFileUrl: !!body.fileUrl,
+      hasCancellationFileUrl: !!body.cancellationFileUrl
     });
 
-    // Try sending to n8n with retry
+    // Create FormData for multipart upload
+    const formData = new FormData();
+
+    // Helper function to download and attach file
+    const attachFile = async (url: string, fieldName: string, meta?: { name?: string; type?: string }) => {
+      try {
+        console.log(`📥 Downloading file from: ${url.substring(0, 50)}...`);
+        const fileResponse = await fetch(url);
+        
+        if (!fileResponse.ok) {
+          throw new Error(`Failed to download file: ${fileResponse.status} ${fileResponse.statusText}`);
+        }
+
+        const arrayBuffer = await fileResponse.arrayBuffer();
+        const contentType = meta?.type || fileResponse.headers.get('content-type') || 'application/octet-stream';
+        
+        // Extract filename from URL or use metadata
+        let filename = meta?.name;
+        if (!filename) {
+          const urlPath = new URL(url).pathname;
+          filename = urlPath.split('/').pop() || 'upload.bin';
+        }
+
+        console.log(`✅ File downloaded: ${filename} (${arrayBuffer.byteLength} bytes, type: ${contentType})`);
+        
+        const blob = new Blob([arrayBuffer], { type: contentType });
+        formData.append(fieldName, blob, filename);
+      } catch (error) {
+        console.error(`❌ Error downloading file from ${url}:`, error);
+        throw error;
+      }
+    };
+
+    // Download and attach main file if exists
+    if (body.fileUrl) {
+      await attachFile(body.fileUrl, 'file', body.fileMeta);
+    }
+
+    // Download and attach cancellation file if exists
+    if (body.cancellationFileUrl) {
+      await attachFile(body.cancellationFileUrl, 'cancellation_file', body.cancellationFileMeta);
+    }
+
+    // Add form data as JSON payload
+    formData.append('payload', JSON.stringify(body.formData));
+
+    console.log('📡 Sending multipart data to n8n...');
+
+    // Send to n8n with retry
     let lastError: Error | null = null;
     
     for (let attempt = 1; attempt <= 2; attempt++) {
       try {
-        const response = await sendToN8n(webhookUrl, body);
-        const responseData = await response.json().catch(() => ({}));
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 seconds timeout for file uploads
+
+        const response = await fetch(webhookUrl, {
+          method: 'POST',
+          body: formData,
+          // Do NOT set Content-Type header - let FormData set it with boundary
+          signal: controller.signal,
+        });
+
+        clearTimeout(timeoutId);
         
+        console.log('📨 n8n responded with status:', response.status);
+        
+        if (!response.ok) {
+          const errorText = await response.text().catch(() => 'No response body');
+          console.error('❌ n8n error response:', errorText);
+          
+          if (response.status === 404) {
+            return new Response(
+              JSON.stringify({ 
+                ok: false, 
+                error: 'Webhook n8n não encontrado (404). Verifique se a URL do webhook está correta e ativa no n8n.',
+                details: errorText.slice(0, 500)
+              }),
+              {
+                status: 404,
+                headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+              }
+            );
+          }
+          
+          throw new Error(`n8n webhook responded with status: ${response.status}`);
+        }
+
+        const responseData = await response.json().catch(() => ({}));
         console.log('✅ Successfully sent to n8n on attempt', attempt);
         
         return new Response(
@@ -135,14 +182,10 @@ serve(async (req) => {
     // All attempts failed
     console.error('❌ All retry attempts failed:', lastError?.message);
     
-    // Provide more specific error message
     let errorMessage = lastError?.message || 'Failed to send data to n8n';
     let statusCode = 500;
     
-    if (errorMessage.includes('404')) {
-      errorMessage = 'Webhook n8n não encontrado (404). Verifique se a URL do webhook está correta e ativa no n8n.';
-      statusCode = 404;
-    } else if (errorMessage.includes('timeout') || errorMessage.includes('abort')) {
+    if (errorMessage.includes('timeout') || errorMessage.includes('abort')) {
       errorMessage = 'Timeout ao conectar com n8n. Verifique se o webhook está acessível.';
       statusCode = 504;
     }
