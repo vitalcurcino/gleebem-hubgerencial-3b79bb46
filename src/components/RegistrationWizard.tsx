@@ -358,31 +358,6 @@ export function RegistrationWizard() {
         return;
       }
 
-            // >>> NOVO: enviar arquivo direto para a Edge Function (sem Storage no cliente)
-      const firstFile = (raw: unknown): File | undefined => {
-        if (!raw) return undefined;
-        if (raw instanceof File) return raw;
-        if (raw instanceof FileList) return raw.length ? raw[0] : undefined;
-        if (Array.isArray(raw)) return raw.length ? (raw[0] as File) : undefined;
-        return undefined;
-      };
-      
-      const mainFile = firstFile((data as any).uploadFile);
-      const cancelFile = firstFile((data as any).cancellationFile);
-      
-      // regra: se for Cadastro + Importacao, arquivo é obrigatório
-      const isImportacao = data.desiredAction === "Cadastro" && data.registrationType === "Importacao";
-      if (isImportacao && !mainFile) {
-        toast({
-          title: "Arquivo obrigatório",
-          description: "Selecione o arquivo de importação.",
-          variant: "destructive",
-        });
-        setIsSubmitting(false);
-        return;
-      }
-
-
       // Prepare form data for webhook
       const formDataForWebhook = {
         companyName: data.companyName,
@@ -414,13 +389,44 @@ export function RegistrationWizard() {
       console.log("🚀 Enviando dados para n8n:", { formDataForWebhook, fileUrl });
 
       // Send to n8n webhook via Edge Function
-      const { data: webhookResponse, error: webhookError } = await supabase.functions.invoke(
-        'forward-to-n8n',
-        { body: { formData: formDataForWebhook, fileUrl: fileUrl || undefined } }
-      );
+      // Monta o multipart esperado pela função
+      const fd = new FormData();
+      fd.append("payload", JSON.stringify(formDataForWebhook));
+      if (mainFile) fd.append("file", mainFile, mainFile.name);
+      if (cancelFile) fd.append("cancellation_file", cancelFile, cancelFile.name);
 
-        },
+      // Pega JWT da sessão (se Enforce JWT estiver ligado na função)
+      let token: string | undefined;
+      try {
+        const { session } = await auth.getSession();
+        token = session?.access_token;
+      } catch {
+        token = undefined;
+      }
+
+      // Chamada RELATIVA à Edge Function (sem env do Supabase no cliente)
+      const res = await fetch("/functions/v1/upload-and-forward", {
+        method: "POST",
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        body: fd,
       });
+
+      // Lê a resposta com segurança (pode não ter corpo)
+      let result: any = undefined;
+      let rawBody = "";
+      try {
+        rawBody = await res.text(); // não quebra se vier vazio
+        result = rawBody ? JSON.parse(rawBody) : undefined;
+      } catch {
+        result = undefined;
+      }
+
+      if (!res.ok || !result?.ok) {
+        throw new Error(
+          (result && result.error) ||
+            `Erro na função (HTTP ${res.status})${rawBody ? `: ${rawBody.slice(0, 200)}` : ""}`,
+        );
+      }
 
       if (webhookError) {
         throw webhookError;
