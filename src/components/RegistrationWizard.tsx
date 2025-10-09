@@ -99,6 +99,15 @@ export const formSchema = z.object({
     .optional()
     .refine((val) => !val || isValidCPF(val), "CPF inválido"),
   cancellationFile: z.any().optional(),
+}).refine((data) => {
+  // Require uploadFile when registrationType is "Importacao"
+  if (data.desiredAction === "Cadastro" && data.registrationType === "Importacao") {
+    return data.uploadFile !== undefined && data.uploadFile !== null;
+  }
+  return true;
+}, {
+  message: "Arquivo de importação é obrigatório",
+  path: ["uploadFile"],
 });
 
 export type FormData = z.infer<typeof formSchema>;
@@ -294,12 +303,35 @@ export function RegistrationWizard() {
     formValues: form.getValues(),
   });
 
+  // Helper to extract first file from various formats
+  const getFirstFile = (raw: unknown): File | undefined => {
+    if (!raw) return undefined;
+    if (raw instanceof File) return raw;
+    if (raw instanceof FileList) return raw.length ? raw[0] : undefined;
+    if (Array.isArray(raw)) return raw.length ? (raw[0] as File) : undefined;
+    return undefined;
+  };
+
   const onSubmit = async (data: FormData) => {
     // Only allow submission from services or cancellation steps
     if (currentStepId !== "servicos" && currentStepId !== "cancelamento") return;
 
     setIsSubmitting(true);
     try {
+      // Validate importacao requires file
+      const isImportacao = data.desiredAction === "Cadastro" && data.registrationType === "Importacao";
+      const mainFile = getFirstFile(data.uploadFile);
+      
+      if (isImportacao && !mainFile) {
+        toast({
+          title: "Arquivo obrigatório",
+          description: "Selecione o arquivo de importação para continuar.",
+          variant: "destructive",
+        });
+        setIsSubmitting(false);
+        return;
+      }
+
       // Prepare form data for webhook
       const formDataForWebhook = {
         companyName: data.companyName,
@@ -330,11 +362,8 @@ export function RegistrationWizard() {
 
       console.log("🚀 Enviando dados para n8n:", formDataForWebhook);
 
-      // Prepare file metadata for upload
-      const mainFile = data.uploadFile?.[0] as File | undefined;
-      const cancelFile = data.cancellationFile?.[0] as File | undefined;
-
       // Upload files to storage if they exist
+      const cancelFile = getFirstFile(data.cancellationFile);
       let fileUrl: string | undefined;
       let cancellationFileUrl: string | undefined;
 
@@ -342,15 +371,18 @@ export function RegistrationWizard() {
         const fileExt = mainFile.name.split('.').pop();
         const fileName = `${crypto.randomUUID()}.${fileExt}`;
         const { data: uploadData, error: uploadError } = await supabase.storage
-          .from('uploads')
-          .upload(fileName, mainFile);
+          .from('registration-files')
+          .upload(fileName, mainFile, {
+            cacheControl: '3600',
+            upsert: false
+          });
 
         if (uploadError) {
           throw new Error(`Erro ao fazer upload do arquivo principal: ${uploadError.message}`);
         }
 
         const { data: { publicUrl } } = supabase.storage
-          .from('uploads')
+          .from('registration-files')
           .getPublicUrl(fileName);
 
         fileUrl = publicUrl;
@@ -360,15 +392,18 @@ export function RegistrationWizard() {
         const fileExt = cancelFile.name.split('.').pop();
         const fileName = `${crypto.randomUUID()}.${fileExt}`;
         const { data: uploadData, error: uploadError } = await supabase.storage
-          .from('uploads')
-          .upload(fileName, cancelFile);
+          .from('registration-files')
+          .upload(fileName, cancelFile, {
+            cacheControl: '3600',
+            upsert: false
+          });
 
         if (uploadError) {
           throw new Error(`Erro ao fazer upload do arquivo de cancelamento: ${uploadError.message}`);
         }
 
         const { data: { publicUrl } } = supabase.storage
-          .from('uploads')
+          .from('registration-files')
           .getPublicUrl(fileName);
 
         cancellationFileUrl = publicUrl;
