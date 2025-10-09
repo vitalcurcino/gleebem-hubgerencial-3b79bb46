@@ -19,22 +19,30 @@ Deno.serve(async (req) => {
       )
     }
 
-    const token = authHeader.replace('Bearer ', '')
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-    const supabase = createClient(supabaseUrl, supabaseServiceKey)
+    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')!
+    
+    // Cliente com service role para operações admin
+    const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey)
+    
+    // Cliente com token do usuário para verificação
+    const token = authHeader.replace('Bearer ', '')
+    const supabaseUser = createClient(supabaseUrl, supabaseAnonKey, {
+      global: { headers: { Authorization: authHeader } }
+    })
 
-    const { data: { user }, error: userError } = await supabase.auth.getUser(token)
+    const { data: { user }, error: userError } = await supabaseUser.auth.getUser(token)
 
     if (userError || !user) {
       return new Response(
-        JSON.stringify({ error: 'Invalid token' }),
+        JSON.stringify({ error: 'Invalid or expired token' }),
         { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
 
-    // Verificar se o usuário é admin
-    const { data: roles } = await supabase
+    // Verificar se o usuário é admin usando o cliente admin
+    const { data: roles } = await supabaseAdmin
       .from('user_roles')
       .select('role')
       .eq('user_id', user.id)
@@ -55,7 +63,7 @@ Deno.serve(async (req) => {
       case 'create': {
         console.log('Creating user with email:', email)
         
-        const { data: newUser, error: createError } = await supabase.auth.admin.createUser({
+        const { data: newUser, error: createError } = await supabaseAdmin.auth.admin.createUser({
           email,
           password,
           email_confirm: true,
@@ -72,9 +80,9 @@ Deno.serve(async (req) => {
         console.log('User created, updating profile...')
 
         // Atualizar perfil com nome e empresa
-        const { error: profileError } = await supabase
+        const { error: profileError } = await supabaseAdmin
           .from('profiles')
-          .update({ 
+          .update({
             name: name,
             company_id: companyId 
           })
@@ -87,7 +95,7 @@ Deno.serve(async (req) => {
         console.log('Profile updated, assigning role...')
 
         // Atribuir role ao usuário
-        const { error: roleError } = await supabase.rpc('assign_role_admin', {
+        const { error: roleError } = await supabaseAdmin.rpc('assign_role_admin', {
           _target: newUser.user.id,
           _role: role || 'user',
           _by: newUser.user.id,
@@ -109,7 +117,7 @@ Deno.serve(async (req) => {
       }
 
       case 'assign-role': {
-        const { error: roleError } = await supabase.rpc('assign_role_admin', {
+        const { error: roleError } = await supabaseAdmin.rpc('assign_role_admin', {
           _target: userId,
           _role: role,
           _by: user.id,
@@ -134,9 +142,9 @@ Deno.serve(async (req) => {
         console.log('Updating user:', userId)
 
         // Atualizar perfil
-        const { error: profileError } = await supabase
+        const { error: profileError } = await supabaseAdmin
           .from('profiles')
-          .update({ 
+          .update({
             name: name,
             company_id: companyId 
           })
@@ -152,7 +160,7 @@ Deno.serve(async (req) => {
 
         // Atualizar email se fornecido
         if (email) {
-          const { error: emailError } = await supabase.auth.admin.updateUserById(
+          const { error: emailError } = await supabaseAdmin.auth.admin.updateUserById(
             userId,
             { email }
           )
@@ -168,7 +176,7 @@ Deno.serve(async (req) => {
 
         // Atualizar senha se fornecida
         if (password) {
-          const { error: passwordError } = await supabase.auth.admin.updateUserById(
+          const { error: passwordError } = await supabaseAdmin.auth.admin.updateUserById(
             userId,
             { password }
           )
@@ -185,13 +193,13 @@ Deno.serve(async (req) => {
         // Atualizar role se fornecida
         if (role) {
           // Remover role antiga
-          await supabase
+          await supabaseAdmin
             .from('user_roles')
             .delete()
             .eq('user_id', userId)
 
           // Adicionar nova role
-          const { error: roleError } = await supabase.rpc('assign_role_admin', {
+          const { error: roleError } = await supabaseAdmin.rpc('assign_role_admin', {
             _target: userId,
             _role: role,
             _by: user.id,
@@ -210,9 +218,9 @@ Deno.serve(async (req) => {
       }
 
       case 'list-users': {
-        const { data: profiles, error: profilesError } = await supabase
+        const { data: profiles, error: profilesError } = await supabaseAdmin
           .from('profiles')
-          .select('id, email, created_at')
+          .select('id, email, created_at, name, company_id')
 
         if (profilesError) {
           console.error('Error fetching profiles:', profilesError)
@@ -222,7 +230,7 @@ Deno.serve(async (req) => {
           )
         }
 
-        const { data: roles, error: rolesError } = await supabase
+        const { data: roles, error: rolesError } = await supabaseAdmin
           .from('user_roles')
           .select('user_id, role')
 
