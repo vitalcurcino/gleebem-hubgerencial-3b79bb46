@@ -15,6 +15,7 @@ import { CreateCompanyDialog } from '@/components/admin/CreateCompanyDialog';
 import { EditUserDialog } from '@/components/admin/EditUserDialog';
 import { EditCompanyDialog } from '@/components/admin/EditCompanyDialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { ServicesManager } from '@/components/admin/ServicesManager';
 
 const Admin = () => {
   const navigate = useNavigate();
@@ -123,7 +124,7 @@ const Admin = () => {
 
       <main className="container mx-auto px-4 py-8">
         <Tabs defaultValue="users" className="w-full">
-          <TabsList className="grid w-full grid-cols-2 max-w-md">
+          <TabsList className="grid w-full grid-cols-3 max-w-2xl">
             <TabsTrigger value="users">
               <Users className="w-4 h-4 mr-2" />
               Usuários
@@ -131,6 +132,10 @@ const Admin = () => {
             <TabsTrigger value="companies">
               <Building2 className="w-4 h-4 mr-2" />
               Empresas
+            </TabsTrigger>
+            <TabsTrigger value="services">
+              <Users className="w-4 h-4 mr-2" />
+              Serviços
             </TabsTrigger>
           </TabsList>
 
@@ -255,6 +260,10 @@ const Admin = () => {
                 </Table>
               </CardContent>
             </Card>
+          </TabsContent>
+
+          <TabsContent value="services">
+            <ServicesManager />
           </TabsContent>
         </Tabs>
 

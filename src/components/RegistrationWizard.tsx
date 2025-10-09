@@ -12,7 +12,7 @@ import { AppIcon } from '@/components/AppIcon';
 import { CompanyStep } from './wizard-steps/CompanyStep';
 import { RegistrationTypeStep } from './wizard-steps/RegistrationTypeStep';
 import { IndividualStep } from './wizard-steps/IndividualStep';
-import { ServicesStep } from './wizard-steps/ServicesStep';
+import { ServicesActivationStep } from './wizard-steps/ServicesActivationStep';
 import { CancellationStep } from './wizard-steps/CancellationStep';
 import { ConfirmationStep } from './wizard-steps/ConfirmationStep';
 import { isValidCPF, isValidEmail, isValidCell, sanitizeDigits } from '@/lib/validations';
@@ -317,7 +317,7 @@ export function RegistrationWizard() {
       case 2:
         return <IndividualStep form={form} />;
       case 3:
-        return <ServicesStep form={form} />;
+        return <ServicesActivationStep form={form} />;
       case 4:
         return <CancellationStep form={form} />;
       case 5:
