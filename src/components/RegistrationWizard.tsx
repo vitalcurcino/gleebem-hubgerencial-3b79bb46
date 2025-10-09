@@ -366,39 +366,33 @@ export function RegistrationWizard() {
       if (mainFile) fd.append("file", mainFile, mainFile.name);
       if (cancelFile) fd.append("cancellation_file", cancelFile, cancelFile.name);
 
-      // JWT da sessão (Edge Function com Enforce JWT = ON)
-      let token: string | undefined;
-      try {
-        const { data: { session } } = await supabase.auth.getSession();
-        token = session?.access_token;
-      } catch {
-        token = undefined;
-      }
+      // Construir URL absoluta para a Edge Function
+      const functionsUrl = new URL("/functions/v1/upload-and-forward", window.location.origin).toString();
 
-      // Chamada RELATIVA para a função (sem depender de envs)
-      const res = await fetch("/functions/v1/upload-and-forward", {
+      // Obter token de autenticação
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      // Chamada à Edge Function com fetch
+      const res = await fetch(functionsUrl, {
         method: "POST",
-        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        headers: session?.access_token
+          ? { Authorization: `Bearer ${session.access_token}` }
+          : undefined,
         body: fd,
       });
 
-      // Resposta segura (pode vir sem corpo)
-      let result: any = undefined;
-      let rawBody = "";
-      try {
-        rawBody = await res.text();
-        result = rawBody ? JSON.parse(rawBody) : undefined;
-      } catch {
-        result = undefined;
+      // Verificar se a resposta é JSON (e não HTML)
+      const contentType = res.headers.get("content-type") || "";
+      if (!contentType.includes("application/json")) {
+        const text = await res.text();
+        console.error("Resposta inesperada da função:", text.slice(0, 300));
+        throw new Error("Função não respondeu JSON — verifique o caminho da rota.");
       }
 
-      if (!res.ok || !result?.ok) {
-        throw new Error(
-          (result && result.error) ||
-            (res.status === 404
-              ? "Função não encontrada (404). Publique `upload-and-forward`."
-              : `Erro na função (HTTP ${res.status})${rawBody ? `: ${rawBody.slice(0, 200)}` : ""}`),
-        );
+      // Parsear resposta JSON
+      const responseData = await res.json();
+      if (!responseData?.ok) {
+        throw new Error(responseData?.error || "Falha desconhecida na função");
       }
 
       // Backup local e sucesso
