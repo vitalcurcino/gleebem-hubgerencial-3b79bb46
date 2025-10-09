@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { auth } from "lovable/cloud";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
@@ -295,38 +296,70 @@ export function RegistrationWizard() {
   });
 
   const onSubmit = async (data: FormData) => {
-    // Só permite submit nas etapas corretas
+    // Only allow submission from services or cancellation steps
     if (currentStepId !== "servicos" && currentStepId !== "cancelamento") return;
 
     setIsSubmitting(true);
-
-    // Helper: extrai o primeiro File (File | FileList | File[])
-    const firstFile = (raw: unknown): File | undefined => {
-      if (!raw) return undefined;
-      if (raw instanceof File) return raw;
-      if (raw instanceof FileList) return raw.length ? raw[0] : undefined;
-      if (Array.isArray(raw)) return raw.length ? (raw[0] as File) : undefined;
-      return undefined;
-    };
-
     try {
-      // Regras de arquivo para "Importação"
-      const isImportacao = data.desiredAction === "Cadastro" && data.registrationType === "Importacao";
+      // Get file URLs if files were uploaded
+      let fileUrl = "";
+      let cancellationFileUrl = "";
 
-      const mainFile = firstFile((data as any).uploadFile);
-      const cancelFile = firstFile((data as any).cancellationFile);
+      /** Helper para extrair o primeiro File de possíveis formatos (File | FileList | File[]) */
+      const firstFile = (raw?: unknown): File | undefined => {
+        if (!raw) return undefined;
+        if (raw instanceof File) return raw;
+        if (raw instanceof FileList) return raw.length ? raw[0] : undefined;
+        if (Array.isArray(raw)) return raw.length ? (raw[0] as File) : undefined;
+        return undefined;
+      };
 
-      if (isImportacao && !mainFile) {
+      const uploadToSupabase = async (file: File) => {
+        const ext = file.name.includes(".") ? file.name.split(".").pop() : "bin";
+        const now = new Date().toISOString().replace(/[:.]/g, "-");
+        const { data: sessionData } = await supabase.auth.getSession();
+        const uid = sessionData?.session?.user?.id ?? "anon";
+        const path = `${uid}/${now}-${crypto?.randomUUID?.() || Math.random().toString(36).slice(2)}.${ext}`;
+
+        const { error: uploadError } = await supabase.storage.from("registration-files").upload(path, file, {
+          cacheControl: "3600",
+          upsert: true,
+          contentType: file.type || "application/octet-stream",
+        });
+
+        if (uploadError) throw uploadError;
+
+        const { data: signed, error: signError } = await supabase.storage
+          .from("registration-files")
+          .createSignedUrl(path, 60 * 60 * 24); // 24h
+
+        if (signError) throw signError;
+        return signed.signedUrl;
+      };
+
+      // ---- Upload condicional dos campos do formulário ----
+      try {
+        const file = firstFile((data as any).uploadFile);
+        if (file) {
+          fileUrl = await uploadToSupabase(file);
+        }
+
+        const cancelRaw = firstFile((data as any).cancellationFile);
+        if (cancelRaw) {
+          cancellationFileUrl = await uploadToSupabase(cancelRaw);
+        }
+      } catch (err: any) {
+        console.error("Error uploading file:", err);
         toast({
-          title: "Arquivo obrigatório",
-          description: "Selecione o arquivo de importação antes de enviar.",
+          title: "Erro",
+          description: `Erro ao fazer upload do arquivo${err?.message ? `: ${err.message}` : ""}.`,
           variant: "destructive",
         });
         setIsSubmitting(false);
         return;
       }
 
-      // Payload que vai junto no multipart (campo "payload")
+      // Prepare form data for webhook
       const formDataForWebhook = {
         companyName: data.companyName,
         companyCellphone: data.companyCellphone,
@@ -335,7 +368,7 @@ export function RegistrationWizard() {
         registrationType: data.registrationType,
         fullName: data.fullName,
         cpf: data.cpf,
-        birthDate: data.birthDate ? data.birthDate.toISOString() : undefined,
+        birthDate: data.birthDate?.toISOString(),
         motherName: data.motherName,
         gender: data.gender,
         cellphone: data.cellphone,
@@ -354,55 +387,38 @@ export function RegistrationWizard() {
         cancellationCpf: data.cancellationCpf,
       };
 
-      // Monta o multipart que a Edge Function espera
-      const fd = new FormData();
-      fd.append("payload", JSON.stringify(formDataForWebhook));
-      if (mainFile) fd.append("file", mainFile, mainFile.name);
-      if (cancelFile) fd.append("cancellation_file", cancelFile, cancelFile.name);
+      console.log("🚀 Enviando dados para n8n:", { formDataForWebhook, fileUrl });
 
-      // Token JWT da sessão (para Enforce JWT na função)
-      let token: string | undefined;
-      try {
-        const { session } = await auth.getSession();
-        token = session?.access_token;
-      } catch {
-        token = undefined;
-      }
-
-      // Chamada RELATIVA para a função (sem depender de envs)
-      const res = await fetch("/functions/v1/upload-and-forward", {
-        method: "POST",
-        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-        body: fd,
+      // Send to n8n webhook via Edge Function
+      const { data: webhookResponse, error: webhookError } = await supabase.functions.invoke("forward-to-n8n", {
+        body: {
+          formData: formDataForWebhook,
+          fileUrl: fileUrl || undefined,
+        },
       });
 
-      // >>> NÃO faça res.json() direto — trate resposta vazia com segurança
-      let result: any = undefined;
-      let rawBody = "";
-      try {
-        rawBody = await res.text(); // sempre dá certo, mesmo se vazio
-        result = rawBody ? JSON.parse(rawBody) : undefined;
-      } catch {
-        result = undefined;
+      if (webhookError) {
+        throw webhookError;
       }
 
-      if (!res.ok || !result?.ok) {
-        // Mensagem mais clara no toast, mesmo se a função não retornar JSON
-        throw new Error(
-          (result && result.error) ||
-            `Erro na função (HTTP ${res.status})${rawBody ? `: ${rawBody.slice(0, 200)}` : ""}`,
-        );
+      if (!webhookResponse?.ok) {
+        throw new Error(webhookResponse?.error || "Erro ao enviar dados");
       }
 
-      // Backup local e fluxo OK
+      // Store data locally as backup
       localStorage.setItem("gleebem_form_data", JSON.stringify(data));
-      toast({ title: "Sucesso!", description: "Cadastro enviado com sucesso." });
-      goNext();
-    } catch (error: any) {
-      console.error("Erro ao enviar cadastro:", error);
+
       toast({
-        title: "Erro ao enviar cadastro",
-        description: error?.message ?? "Falha inesperada. Tente novamente.",
+        title: "Sucesso!",
+        description: "Cadastro enviado com sucesso.",
+      });
+
+      goNext();
+    } catch (error) {
+      console.error("Error submitting form:", error);
+      toast({
+        title: "Erro",
+        description: "Ocorreu um erro ao enviar o cadastro. Tente novamente.",
         variant: "destructive",
       });
     } finally {
