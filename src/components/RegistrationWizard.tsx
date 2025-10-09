@@ -7,7 +7,6 @@ import { Form } from "@/components/ui/form";
 import { WizardCard } from "@/components/ui/wizard-card";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-
 import { AppIcon } from "@/components/AppIcon";
 import { CompanyStep } from "./wizard-steps/CompanyStep";
 import { RegistrationTypeStep } from "./wizard-steps/RegistrationTypeStep";
@@ -17,9 +16,6 @@ import { CancellationStep } from "./wizard-steps/CancellationStep";
 import { ConfirmationStep } from "./wizard-steps/ConfirmationStep";
 import { isValidCPF, isValidEmail, isValidCell, sanitizeDigits } from "@/lib/validations";
 import { BrandLogo } from "@/components/BrandLogo";
-
-// ✅ necessário para pegar o JWT da sessão e chamar a Edge Function
-import { auth } from "lovable/cloud";
 
 // Step definitions
 type StepId =
@@ -304,40 +300,42 @@ export function RegistrationWizard() {
     setIsSubmitting(true);
     try {
       // Get file URLs if files were uploaded
+      // Get file URL if file was uploaded
       let fileUrl = "";
-      let cancellationFileUrl = "";
+      const raw = (data as any).uploadFile;
+      const file: File | undefined = Array.isArray(raw) ? raw[0] : raw;
+      if (file) {
+        try {
+          const fileExt = file.name.split(".").pop();
+          const fileName = `${Math.random()}.${fileExt}`;
+          const filePath = `${fileName}`;
 
-      /** Helper para extrair o primeiro File de possíveis formatos (File | FileList | File[]) */
-      const firstFile = (raw?: unknown): File | undefined => {
-        if (!raw) return undefined;
-        if (raw instanceof File) return raw;
-        if (raw instanceof FileList) return raw.length ? raw[0] : undefined;
-        if (Array.isArray(raw)) return raw.length ? (raw[0] as File) : undefined;
-        return undefined;
-      };
+          const { error: uploadError } = await supabase.storage.from("registration-files").upload(filePath, file);
 
-      const uploadToSupabase = async (file: File) => {
-        const ext = file.name.includes(".") ? file.name.split(".").pop() : "bin";
-        const now = new Date().toISOString().replace(/[:.]/g, "-");
-        const { data: sessionData } = await supabase.auth.getSession();
-        const uid = sessionData?.session?.user?.id ?? "anon";
-        const path = `${uid}/${now}-${crypto?.randomUUID?.() || Math.random().toString(36).slice(2)}.${ext}`;
+          if (uploadError) {
+            throw uploadError;
+          }
 
-        const { error: uploadError } = await supabase.storage.from("registration-files").upload(path, file, {
-          cacheControl: "3600",
-          upsert: true,
-          contentType: file.type || "application/octet-stream",
-        });
+          const { data: signedUrlData, error: urlError } = await supabase.storage
+            .from("registration-files")
+            .createSignedUrl(filePath, 60 * 60 * 24);
 
-        if (uploadError) throw uploadError;
+          if (urlError) {
+            throw urlError;
+          }
 
-        const { data: signed, error: signError } = await supabase.storage
-          .from("registration-files")
-          .createSignedUrl(path, 60 * 60 * 24); // 24h
-
-        if (signError) throw signError;
-        return signed.signedUrl;
-      };
+          fileUrl = signedUrlData.signedUrl;
+        } catch (error) {
+          console.error("Error uploading file:", error);
+          toast({
+            title: "Erro",
+            description: "Erro ao fazer upload do arquivo.",
+            variant: "destructive",
+          });
+          setIsSubmitting(false);
+          return;
+        }
+      }
 
       // ---- Upload condicional dos campos do formulário ----
       try {
