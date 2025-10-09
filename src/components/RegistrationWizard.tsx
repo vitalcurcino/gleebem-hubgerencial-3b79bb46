@@ -100,13 +100,18 @@ export const formSchema = z.object({
     .refine((val) => !val || isValidCPF(val), "CPF inválido"),
   cancellationFile: z.any().optional(),
 }).refine((data) => {
-  // Require uploadFile when registrationType is "Importacao"
+  // Require uploadFile when desiredAction is "Cadastro" and registrationType is "Importacao"
   if (data.desiredAction === "Cadastro" && data.registrationType === "Importacao") {
-    return data.uploadFile !== undefined && data.uploadFile !== null;
+    const hasFile = data.uploadFile && (
+      data.uploadFile instanceof File ||
+      (data.uploadFile instanceof FileList && data.uploadFile.length > 0) ||
+      (Array.isArray(data.uploadFile) && data.uploadFile.length > 0)
+    );
+    return hasFile;
   }
   return true;
 }, {
-  message: "Arquivo de importação é obrigatório",
+  message: "Arquivo de importação é obrigatório para o tipo Importação",
   path: ["uploadFile"],
 });
 
@@ -362,81 +367,74 @@ export function RegistrationWizard() {
 
       console.log("🚀 Enviando dados para n8n:", formDataForWebhook);
 
-      // Upload files to storage if they exist
+      // Extract files
       const cancelFile = getFirstFile(data.cancellationFile);
-      let fileUrl: string | undefined;
-      let cancellationFileUrl: string | undefined;
+
+      // Validate file requirement for Importacao
+      if (isImportacao && !mainFile) {
+        toast({
+          title: "Arquivo obrigatório",
+          description: "Selecione o arquivo de importação para continuar.",
+          variant: "destructive",
+        });
+        setIsSubmitting(false);
+        return;
+      }
+
+      // Create FormData for upload-and-forward function
+      const uploadFormData = new FormData();
+      uploadFormData.append('payload', JSON.stringify(formDataForWebhook));
 
       if (mainFile) {
-        const fileExt = mainFile.name.split('.').pop();
-        const fileName = `${crypto.randomUUID()}.${fileExt}`;
-        const { data: uploadData, error: uploadError } = await supabase.storage
-          .from('registration-files')
-          .upload(fileName, mainFile, {
-            cacheControl: '3600',
-            upsert: false
-          });
-
-        if (uploadError) {
-          throw new Error(`Erro ao fazer upload do arquivo principal: ${uploadError.message}`);
-        }
-
-        const { data: { publicUrl } } = supabase.storage
-          .from('registration-files')
-          .getPublicUrl(fileName);
-
-        fileUrl = publicUrl;
+        uploadFormData.append('file', mainFile);
+        console.log(`📎 Attached main file: ${mainFile.name} (${mainFile.size} bytes)`);
       }
 
       if (cancelFile) {
-        const fileExt = cancelFile.name.split('.').pop();
-        const fileName = `${crypto.randomUUID()}.${fileExt}`;
-        const { data: uploadData, error: uploadError } = await supabase.storage
-          .from('registration-files')
-          .upload(fileName, cancelFile, {
-            cacheControl: '3600',
-            upsert: false
-          });
-
-        if (uploadError) {
-          throw new Error(`Erro ao fazer upload do arquivo de cancelamento: ${uploadError.message}`);
-        }
-
-        const { data: { publicUrl } } = supabase.storage
-          .from('registration-files')
-          .getPublicUrl(fileName);
-
-        cancellationFileUrl = publicUrl;
+        uploadFormData.append('cancellation_file', cancelFile);
+        console.log(`📎 Attached cancellation file: ${cancelFile.name} (${cancelFile.size} bytes)`);
       }
 
-      // Send to n8n webhook via Edge Function with file URLs and metadata
-      const { data: webhookResponse, error: webhookError } = await supabase.functions.invoke("forward-to-n8n", {
-        body: {
-          formData: formDataForWebhook,
-          fileUrl,
-          cancellationFileUrl,
-          fileMeta: mainFile ? { name: mainFile.name, type: mainFile.type } : undefined,
-          cancellationFileMeta: cancelFile ? { name: cancelFile.name, type: cancelFile.type } : undefined,
+      // Get Supabase URL and anon key from environment
+      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+      const supabaseAnonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+
+      if (!supabaseUrl || !supabaseAnonKey) {
+        throw new Error('Configuração do Supabase não encontrada');
+      }
+
+      // Call upload-and-forward edge function directly with fetch
+      const functionUrl = `${supabaseUrl}/functions/v1/upload-and-forward`;
+      console.log('📡 Calling upload-and-forward function...');
+
+      const response = await fetch(functionUrl, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${supabaseAnonKey}`,
         },
+        body: uploadFormData,
       });
 
-      console.log("📥 Resposta recebida:", { webhookResponse, webhookError });
+      const responseData = await response.json();
+      console.log('📥 Function response:', responseData);
 
-      if (webhookError) {
-        console.error("❌ Erro ao invocar edge function:", webhookError);
+      if (!response.ok || !responseData.ok) {
+        const errorMsg = responseData.error || `Erro na comunicação (status ${response.status})`;
+        console.error('❌ Function error:', errorMsg);
         
-        // Extract more meaningful error
-        const errorMsg = webhookError.message || "Erro na comunicação com o servidor";
-        throw new Error(errorMsg);
+        // Provide specific error messages
+        if (response.status === 404 || errorMsg.includes('404')) {
+          throw new Error('Webhook n8n não encontrado. Verifique se o workflow está ativo.');
+        } else if (errorMsg.includes('Missing N8N_WEBHOOK_URL')) {
+          throw new Error('Webhook n8n não configurado. Configure a variável N8N_WEBHOOK_URL.');
+        } else if (errorMsg.includes('timeout') || response.status === 504) {
+          throw new Error('Timeout na conexão com n8n. Verifique se o serviço está acessível.');
+        } else {
+          throw new Error(errorMsg);
+        }
       }
 
-      if (!webhookResponse?.ok) {
-        const errorMsg = webhookResponse?.error || "Erro desconhecido ao enviar dados";
-        console.error("❌ Webhook retornou erro:", errorMsg);
-        throw new Error(errorMsg);
-      }
-
-      console.log("✅ Cadastro enviado com sucesso!", webhookResponse);
+      console.log('✅ Upload e envio concluídos com sucesso!', responseData);
 
       // Store data locally as backup
       localStorage.setItem("gleebem_form_data", JSON.stringify(data));
