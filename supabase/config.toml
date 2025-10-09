@@ -1,1 +1,4 @@
 project_id = "fglfcsgfekhruaiybelw"
+
+[functions.upload-and-forward]
+verify_jwt = true
