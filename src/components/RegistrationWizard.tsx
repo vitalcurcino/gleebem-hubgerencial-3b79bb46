@@ -295,65 +295,70 @@ export function RegistrationWizard() {
   });
 
   const onSubmit = async (data: FormData) => {
+    // Only allow submission from services or cancellation steps
     if (currentStepId !== "servicos" && currentStepId !== "cancelamento") return;
 
     setIsSubmitting(true);
-
-    const firstFile = (raw: unknown): File | undefined => {
-      if (!raw) return undefined;
-      if (raw instanceof File) return raw;
-      if (raw instanceof FileList) return raw.length ? raw[0] : undefined;
-      if (Array.isArray(raw)) return raw.length ? (raw[0] as File) : undefined;
-      return undefined;
-    };
-
     try {
+      // Get file URLs if files were uploaded
       let fileUrl = "";
       let cancellationFileUrl = "";
 
-      // ---- Upload principal
-      const mainFile = firstFile((data as any).uploadFile);
-      if (mainFile) {
-        const ext = mainFile.name.split(".").pop() || "bin";
-        const filePath = `cadastros/${Date.now()}-${crypto?.randomUUID?.() || Math.random().toString(36).slice(2)}.${ext}`;
+      /** Helper para extrair o primeiro File de possíveis formatos (File | FileList | File[]) */
+      const firstFile = (raw?: unknown): File | undefined => {
+        if (!raw) return undefined;
+        if (raw instanceof File) return raw;
+        if (raw instanceof FileList) return raw.length ? raw[0] : undefined;
+        if (Array.isArray(raw)) return raw.length ? (raw[0] as File) : undefined;
+        return undefined;
+      };
 
-        const { error: uploadErr } = await supabase.storage.from("registration-files").upload(filePath, mainFile, {
-          upsert: true,
+      const uploadToSupabase = async (file: File) => {
+        const ext = file.name.includes(".") ? file.name.split(".").pop() : "bin";
+        const now = new Date().toISOString().replace(/[:.]/g, "-");
+        const { data: sessionData } = await supabase.auth.getSession();
+        const uid = sessionData?.session?.user?.id ?? "anon";
+        const path = `${uid}/${now}-${crypto?.randomUUID?.() || Math.random().toString(36).slice(2)}.${ext}`;
+
+        const { error: uploadError } = await supabase.storage.from("registration-files").upload(path, file, {
           cacheControl: "3600",
-          contentType: mainFile.type || "application/octet-stream",
+          upsert: true,
+          contentType: file.type || "application/octet-stream",
         });
-        if (uploadErr) throw uploadErr;
 
-        const { data: signed, error: signErr } = await supabase.storage
+        if (uploadError) throw uploadError;
+
+        const { data: signed, error: signError } = await supabase.storage
           .from("registration-files")
-          .createSignedUrl(filePath, 60 * 60 * 24);
-        if (signErr) throw signErr;
+          .createSignedUrl(path, 60 * 60 * 24); // 24h
 
-        fileUrl = signed.signedUrl;
+        if (signError) throw signError;
+        return signed.signedUrl;
+      };
+
+      // ---- Upload condicional dos campos do formulário ----
+      try {
+        const file = firstFile((data as any).uploadFile);
+        if (file) {
+          fileUrl = await uploadToSupabase(file);
+        }
+
+        const cancelRaw = firstFile((data as any).cancellationFile);
+        if (cancelRaw) {
+          cancellationFileUrl = await uploadToSupabase(cancelRaw);
+        }
+      } catch (err: any) {
+        console.error("Error uploading file:", err);
+        toast({
+          title: "Erro",
+          description: `Erro ao fazer upload do arquivo${err?.message ? `: ${err.message}` : ""}.`,
+          variant: "destructive",
+        });
+        setIsSubmitting(false);
+        return;
       }
 
-      // ---- Upload de cancelamento (se houver)
-      const cancelFile = firstFile((data as any).cancellationFile);
-      if (cancelFile) {
-        const ext = cancelFile.name.split(".").pop() || "bin";
-        const filePath = `cancelamentos/${Date.now()}-${crypto?.randomUUID?.() || Math.random().toString(36).slice(2)}.${ext}`;
-
-        const { error: uploadErr } = await supabase.storage.from("registration-files").upload(filePath, cancelFile, {
-          upsert: true,
-          cacheControl: "3600",
-          contentType: cancelFile.type || "application/octet-stream",
-        });
-        if (uploadErr) throw uploadErr;
-
-        const { data: signed, error: signErr } = await supabase.storage
-          .from("registration-files")
-          .createSignedUrl(filePath, 60 * 60 * 24);
-        if (signErr) throw signErr;
-
-        cancellationFileUrl = signed.signedUrl;
-      }
-
-      // ---- Payload
+      // Prepare form data for webhook
       const formDataForWebhook = {
         companyName: data.companyName,
         companyCellphone: data.companyCellphone,
@@ -362,7 +367,7 @@ export function RegistrationWizard() {
         registrationType: data.registrationType,
         fullName: data.fullName,
         cpf: data.cpf,
-        birthDate: data.birthDate ? data.birthDate.toISOString() : undefined,
+        birthDate: data.birthDate?.toISOString(),
         motherName: data.motherName,
         gender: data.gender,
         cellphone: data.cellphone,
@@ -381,29 +386,63 @@ export function RegistrationWizard() {
         cancellationCpf: data.cancellationCpf,
       };
 
-      // ---- Edge Function
+      console.log("🚀 Enviando dados para n8n:", { formDataForWebhook, fileUrl });
+
+      // Send to n8n webhook via Edge Function
       const { data: webhookResponse, error: webhookError } = await supabase.functions.invoke("forward-to-n8n", {
         body: {
           formData: formDataForWebhook,
           fileUrl: fileUrl || undefined,
-          cancellationFileUrl: cancellationFileUrl || undefined,
         },
       });
-      if (webhookError) throw webhookError;
-      if (!webhookResponse?.ok) throw new Error(webhookResponse?.error || "Erro ao enviar dados");
 
+      if (webhookError) {
+        throw webhookError;
+      }
+
+      if (!webhookResponse?.ok) {
+        throw new Error(webhookResponse?.error || "Erro ao enviar dados");
+      }
+
+      // Store data locally as backup
       localStorage.setItem("gleebem_form_data", JSON.stringify(data));
-      toast({ title: "Sucesso!", description: "Cadastro enviado com sucesso." });
+
+      toast({
+        title: "Sucesso!",
+        description: "Cadastro enviado com sucesso.",
+      });
+
       goNext();
-    } catch (error: any) {
+    } catch (error) {
       console.error("Error submitting form:", error);
       toast({
         title: "Erro",
-        description: `Ocorreu um erro ao enviar o cadastro. ${error?.message ?? ""}`.trim(),
+        description: "Ocorreu um erro ao enviar o cadastro. Tente novamente.",
         variant: "destructive",
       });
     } finally {
       setIsSubmitting(false);
+    }
+    // ... onSubmit terminou aqui:
+  }; // <- necessário
+
+  // sempre dentro do componente, antes do return
+  const renderStep = () => {
+    switch (currentStep) {
+      case 0:
+        return <CompanyStep form={form} loadingCompanyData={loadingCompanyData} />;
+      case 1:
+        return <RegistrationTypeStep form={form} />;
+      case 2:
+        return <IndividualStep form={form} />;
+      case 3:
+        return <ServicesActivationStep form={form} />;
+      case 4:
+        return <CancellationStep form={form} />;
+      case 5:
+        return <ConfirmationStep form={form} />;
+      default:
+        return null;
     }
   };
 
