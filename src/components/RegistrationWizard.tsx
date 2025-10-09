@@ -300,64 +300,6 @@ export function RegistrationWizard() {
 
     setIsSubmitting(true);
     try {
-      // Get file URLs if files were uploaded
-      let fileUrl = "";
-      let cancellationFileUrl = "";
-
-      /** Helper para extrair o primeiro File de possíveis formatos (File | FileList | File[]) */
-      const firstFile = (raw?: unknown): File | undefined => {
-        if (!raw) return undefined;
-        if (raw instanceof File) return raw;
-        if (raw instanceof FileList) return raw.length ? raw[0] : undefined;
-        if (Array.isArray(raw)) return raw.length ? (raw[0] as File) : undefined;
-        return undefined;
-      };
-
-      const uploadToSupabase = async (file: File) => {
-        const ext = file.name.includes(".") ? file.name.split(".").pop() : "bin";
-        const now = new Date().toISOString().replace(/[:.]/g, "-");
-        const { data: sessionData } = await supabase.auth.getSession();
-        const uid = sessionData?.session?.user?.id ?? "anon";
-        const path = `${uid}/${now}-${crypto?.randomUUID?.() || Math.random().toString(36).slice(2)}.${ext}`;
-
-        const { error: uploadError } = await supabase.storage.from("registration-files").upload(path, file, {
-          cacheControl: "3600",
-          upsert: true,
-          contentType: file.type || "application/octet-stream",
-        });
-
-        if (uploadError) throw uploadError;
-
-        const { data: signed, error: signError } = await supabase.storage
-          .from("registration-files")
-          .createSignedUrl(path, 60 * 60 * 24); // 24h
-
-        if (signError) throw signError;
-        return signed.signedUrl;
-      };
-
-      // ---- Upload condicional dos campos do formulário ----
-      try {
-        const file = firstFile((data as any).uploadFile);
-        if (file) {
-          fileUrl = await uploadToSupabase(file);
-        }
-
-        const cancelRaw = firstFile((data as any).cancellationFile);
-        if (cancelRaw) {
-          cancellationFileUrl = await uploadToSupabase(cancelRaw);
-        }
-      } catch (err: any) {
-        console.error("Error uploading file:", err);
-        toast({
-          title: "Erro",
-          description: `Erro ao fazer upload do arquivo${err?.message ? `: ${err.message}` : ""}.`,
-          variant: "destructive",
-        });
-        setIsSubmitting(false);
-        return;
-      }
-
       // Prepare form data for webhook
       const formDataForWebhook = {
         companyName: data.companyName,
@@ -386,19 +328,21 @@ export function RegistrationWizard() {
         cancellationCpf: data.cancellationCpf,
       };
 
-      console.log("🚀 Enviando dados para n8n:", { formDataForWebhook, fileUrl });
+      console.log("🚀 Enviando dados para n8n:", formDataForWebhook);
 
       // Send to n8n webhook via Edge Function
       const { data: webhookResponse, error: webhookError } = await supabase.functions.invoke("forward-to-n8n", {
         body: {
           formData: formDataForWebhook,
-          fileUrl: fileUrl || undefined,
         },
       });
 
       if (webhookError) {
+        console.error("Erro ao invocar edge function:", webhookError);
         throw webhookError;
       }
+
+      console.log("✅ Resposta do webhook:", webhookResponse);
 
       if (!webhookResponse?.ok) {
         throw new Error(webhookResponse?.error || "Erro ao enviar dados");
@@ -414,7 +358,7 @@ export function RegistrationWizard() {
 
       goNext();
     } catch (error) {
-      console.error("Error submitting form:", error);
+      console.error("❌ Error submitting form:", error);
       toast({
         title: "Erro",
         description: "Ocorreu um erro ao enviar o cadastro. Tente novamente.",
@@ -423,8 +367,7 @@ export function RegistrationWizard() {
     } finally {
       setIsSubmitting(false);
     }
-    // ... onSubmit terminou aqui:
-  }; // <- necessário
+  };
 
   // sempre dentro do componente, antes do return
   const renderStep = () => {
