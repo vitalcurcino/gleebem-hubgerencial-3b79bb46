@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { supabase } from '@/integrations/supabase/client';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Header } from '@/components/Header';
-import { FileText, Building2, Package, Shield } from 'lucide-react';
-import { toast } from 'sonner';
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Header } from "@/components/Header";
+import { FileText, Building2, Package, Shield } from "lucide-react";
+import { toast } from "sonner";
 
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -19,26 +19,25 @@ const Dashboard = () => {
 
   const checkAuthAndLoadData = async () => {
     try {
-      const { data: { session } } = await supabase.auth.getSession();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
       if (!session) {
-        navigate('/auth');
+        navigate("/auth");
         return;
       }
 
       // Verificar se é admin
-      const { data: roles } = await supabase
-        .from('user_roles')
-        .select('role')
-        .eq('user_id', session.user.id);
+      const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", session.user.id);
 
-      const hasAdminRole = roles?.some(r => r.role === 'admin');
+      const hasAdminRole = roles?.some((r) => r.role === "admin");
       setIsAdmin(hasAdminRole || false);
 
       // Carregar dados da empresa
       const { data: companyData } = await supabase
-        .from('companies')
-        .select('*')
-        .eq('user_id', session.user.id)
+        .from("companies")
+        .select("*")
+        .eq("user_id", session.user.id)
         .single();
 
       setCompany(companyData);
@@ -46,8 +45,9 @@ const Dashboard = () => {
       // Carregar serviços contratados
       if (companyData) {
         const { data: contractedServices } = await supabase
-          .from('company_services')
-          .select(`
+          .from("company_services")
+          .select(
+            `
             id,
             contracted_at,
             service:services (
@@ -55,14 +55,15 @@ const Dashboard = () => {
               name,
               description
             )
-          `)
-          .eq('company_id', companyData.id);
+          `,
+          )
+          .eq("company_id", companyData.id);
 
         setServices(contractedServices || []);
       }
     } catch (error: any) {
-      console.error('Erro ao carregar dados:', error);
-      toast.error('Erro ao carregar dados');
+      console.error("Erro ao carregar dados:", error);
+      toast.error("Erro ao carregar dados");
     } finally {
       setLoading(false);
     }
@@ -82,18 +83,14 @@ const Dashboard = () => {
 
       <main className="container mx-auto px-4 py-12">
         <div className="mb-8 text-center">
-          <h1 className="text-4xl font-bold text-foreground mb-2">
-            Bem-vindo ao Gleebem
-          </h1>
-          <p className="text-muted-foreground text-lg">
-            Selecione uma opção para continuar
-          </p>
+          <h1 className="text-4xl font-bold text-foreground mb-2">Bem-vindo ao hub gerencial da Gleebem</h1>
+          <p className="text-muted-foreground text-lg">Selecione uma opção para continuar</p>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-8 max-w-5xl mx-auto">
           {/* Formulário de Cadastro */}
-          <Card 
+          <Card
             className="group hover:shadow-elevated transition-all duration-300 cursor-pointer border-2 hover:border-primary/50 hover:scale-105"
-            onClick={() => navigate('/register')}
+            onClick={() => navigate("/register")}
           >
             <CardHeader className="pb-4">
               <div className="flex flex-col items-center text-center gap-4">
@@ -102,9 +99,7 @@ const Dashboard = () => {
                 </div>
                 <div>
                   <CardTitle className="text-xl mb-2">Formulário de Cadastro</CardTitle>
-                  <CardDescription className="text-base">
-                    Preencher novo cadastro de usuário
-                  </CardDescription>
+                  <CardDescription className="text-base">Preencher novo cadastro de usuário</CardDescription>
                 </div>
               </div>
             </CardHeader>
@@ -119,19 +114,25 @@ const Dashboard = () => {
                 </div>
                 <div>
                   <CardTitle className="text-xl mb-2">Minha Empresa</CardTitle>
-                  <CardDescription className="text-base">
-                    Informações cadastrais da empresa
-                  </CardDescription>
+                  <CardDescription className="text-base">Informações cadastrais da empresa</CardDescription>
                 </div>
               </div>
             </CardHeader>
             <CardContent>
               {company ? (
                 <div className="space-y-2 text-sm">
-                  <p><strong>Nome:</strong> {company.name}</p>
-                  <p><strong>CNPJ:</strong> {company.cnpj || 'Não informado'}</p>
-                  <p><strong>Email:</strong> {company.email || 'Não informado'}</p>
-                  <p><strong>Telefone:</strong> {company.phone || 'Não informado'}</p>
+                  <p>
+                    <strong>Nome:</strong> {company.name}
+                  </p>
+                  <p>
+                    <strong>CNPJ:</strong> {company.cnpj || "Não informado"}
+                  </p>
+                  <p>
+                    <strong>Email:</strong> {company.email || "Não informado"}
+                  </p>
+                  <p>
+                    <strong>Telefone:</strong> {company.phone || "Não informado"}
+                  </p>
                 </div>
               ) : (
                 <p className="text-muted-foreground text-sm">Nenhuma empresa cadastrada</p>
@@ -148,9 +149,7 @@ const Dashboard = () => {
                 </div>
                 <div>
                   <CardTitle className="text-xl mb-2">Serviços Contratados</CardTitle>
-                  <CardDescription className="text-base">
-                    Planos e serviços ativos
-                  </CardDescription>
+                  <CardDescription className="text-base">Planos e serviços ativos</CardDescription>
                 </div>
               </div>
             </CardHeader>
@@ -172,9 +171,9 @@ const Dashboard = () => {
 
           {/* Painel Administrativo - Apenas para Admin */}
           {isAdmin && (
-            <Card 
+            <Card
               className="group hover:shadow-elevated transition-all duration-300 cursor-pointer border-2 hover:border-destructive/50 hover:scale-105"
-              onClick={() => navigate('/admin')}
+              onClick={() => navigate("/admin")}
             >
               <CardHeader className="pb-4">
                 <div className="flex flex-col items-center text-center gap-4">
@@ -183,9 +182,7 @@ const Dashboard = () => {
                   </div>
                   <div>
                     <CardTitle className="text-xl mb-2">Painel Administrativo</CardTitle>
-                    <CardDescription className="text-base">
-                      Gerenciar usuários, empresas e serviços
-                    </CardDescription>
+                    <CardDescription className="text-base">Gerenciar usuários, empresas e serviços</CardDescription>
                   </div>
                 </div>
               </CardHeader>
