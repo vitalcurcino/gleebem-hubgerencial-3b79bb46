@@ -66,7 +66,7 @@ const Auth = () => {
               <Input
                 id="login-email"
                 type="email"
-                placeholder="seuemail@suaempresa.com"
+                placeholder="digite o seu e-mail"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
