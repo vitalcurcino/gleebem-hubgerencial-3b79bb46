@@ -71,23 +71,26 @@ const Admin = () => {
 
     setLoading(true);
     try {
-      const response = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/admin-manage-users`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-admin-key': masterKey,
-          },
-          body: JSON.stringify({ action: 'list-users' }),
-        }
-      );
+      const { data, error } = await supabase.functions.invoke('admin-manage-users', {
+        body: { action: 'list-users' },
+        headers: {
+          'x-admin-key': masterKey,
+        },
+      });
 
-      if (!response.ok) throw new Error('Falha ao carregar usuários');
+      if (error) {
+        console.error('Error loading users:', error);
+        throw new Error(error.message || 'Falha ao carregar usuários');
+      }
 
-      const data = await response.json();
-      setUsers(data.users || []);
+      if (data?.error) {
+        console.error('API Error:', data.error);
+        throw new Error(data.error);
+      }
+
+      setUsers(data?.users || []);
     } catch (error: any) {
+      console.error('Error in loadUsers:', error);
       toast.error(error.message || 'Erro ao carregar usuários');
     } finally {
       setLoading(false);

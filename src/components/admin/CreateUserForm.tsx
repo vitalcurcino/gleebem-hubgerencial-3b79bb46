@@ -11,6 +11,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { toast } from 'sonner';
 import { UserPlus, Plus } from 'lucide-react';
 import { CreateCompanyDialog } from './CreateCompanyDialog';
+import { supabase } from '@/integrations/supabase/client';
 
 const userSchema = z.object({
   name: z.string().min(1, 'Nome é obrigatório'),
@@ -52,31 +53,35 @@ export function CreateUserForm({ companies, masterKey, onUserCreated, onCompanyC
 
     setLoading(true);
     try {
-      const response = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/admin-manage-users`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-admin-key': masterKey,
-          },
-          body: JSON.stringify({
-            action: 'create',
-            email: data.email,
-            password: data.password,
-            role: data.role,
-            name: data.name,
-            companyId: data.companyId,
-          }),
-        }
-      );
+      const { data: result, error } = await supabase.functions.invoke('admin-manage-users', {
+        body: {
+          action: 'create',
+          email: data.email,
+          password: data.password,
+          role: data.role,
+          name: data.name,
+          companyId: data.companyId,
+        },
+        headers: {
+          'x-admin-key': masterKey,
+        },
+      });
 
-      if (!response.ok) throw new Error('Falha ao criar usuário');
+      if (error) {
+        console.error('Error creating user:', error);
+        throw new Error(error.message || 'Falha ao criar usuário');
+      }
+
+      if (result?.error) {
+        console.error('API Error:', result.error);
+        throw new Error(result.error);
+      }
 
       toast.success('Usuário criado com sucesso!');
       form.reset();
       onUserCreated();
     } catch (error: any) {
+      console.error('Error in handleSubmit:', error);
       toast.error(error.message || 'Erro ao criar usuário');
     } finally {
       setLoading(false);
