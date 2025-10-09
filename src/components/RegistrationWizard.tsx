@@ -341,7 +341,10 @@ export function RegistrationWizard() {
 
       if (webhookError) {
         console.error("❌ Erro ao invocar edge function:", webhookError);
-        throw new Error(`Erro na comunicação: ${webhookError.message}`);
+        
+        // Extract more meaningful error
+        const errorMsg = webhookError.message || "Erro na comunicação com o servidor";
+        throw new Error(errorMsg);
       }
 
       if (!webhookResponse?.ok) {
@@ -350,7 +353,7 @@ export function RegistrationWizard() {
         throw new Error(errorMsg);
       }
 
-      console.log("✅ Cadastro enviado com sucesso!");
+      console.log("✅ Cadastro enviado com sucesso!", webhookResponse);
 
       // Store data locally as backup
       localStorage.setItem("gleebem_form_data", JSON.stringify(data));
@@ -365,19 +368,26 @@ export function RegistrationWizard() {
       console.error("❌ Error submitting form:", error);
       
       let errorMessage = "Ocorreu um erro ao enviar o cadastro.";
+      let errorTitle = "Erro ao enviar cadastro";
       
-      if (error.message?.includes("404")) {
-        errorMessage = "Webhook não encontrado. Verifique a configuração do N8N_WEBHOOK_URL.";
-      } else if (error.message?.includes("Webhook URL not configured")) {
-        errorMessage = "URL do webhook não está configurada. Configure N8N_WEBHOOK_URL nos secrets.";
+      if (error.message?.includes("404") || error.message?.includes("não encontrado")) {
+        errorTitle = "Webhook N8N não encontrado";
+        errorMessage = "A URL do webhook configurada não existe ou está inativa. Verifique se:\n\n1. O workflow está ativo no n8n\n2. A URL do webhook está correta\n3. O webhook está publicamente acessível";
+      } else if (error.message?.includes("Webhook URL not configured") || error.message?.includes("não está configurada")) {
+        errorTitle = "Configuração ausente";
+        errorMessage = "A variável N8N_WEBHOOK_URL não está configurada. Configure-a nas configurações do projeto.";
+      } else if (error.message?.includes("timeout") || error.message?.includes("Timeout")) {
+        errorTitle = "Timeout na conexão";
+        errorMessage = "O n8n não respondeu a tempo. Verifique se o serviço está rodando e acessível.";
       } else if (error.message) {
         errorMessage = error.message;
       }
       
       toast({
-        title: "Erro ao enviar cadastro",
+        title: errorTitle,
         description: errorMessage,
         variant: "destructive",
+        duration: 10000,
       });
     } finally {
       setIsSubmitting(false);
