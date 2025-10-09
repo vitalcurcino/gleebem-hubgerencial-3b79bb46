@@ -386,36 +386,39 @@ export function RegistrationWizard() {
         cancellationCpf: data.cancellationCpf,
       };
 
-      console.log("🚀 Enviando dados para n8n:", { formDataForWebhook, fileUrl });
+      console.log("🚀 Enviando dados para n8n:", formDataForWebhook);
+
+      // Extract files using the helper
+      const mainFile = firstFile((data as any).uploadFile);
+      const cancelFile = firstFile((data as any).cancellationFile);
 
       // Send to n8n webhook via Edge Function
-      // Monta o multipart esperado pela função
       const fd = new FormData();
       fd.append("payload", JSON.stringify(formDataForWebhook));
       if (mainFile) fd.append("file", mainFile, mainFile.name);
       if (cancelFile) fd.append("cancellation_file", cancelFile, cancelFile.name);
 
-      // Pega JWT da sessão (se Enforce JWT estiver ligado na função)
+      // Get JWT from session
       let token: string | undefined;
       try {
-        const { session } = await auth.getSession();
+        const { data: { session } } = await supabase.auth.getSession();
         token = session?.access_token;
       } catch {
         token = undefined;
       }
 
-      // Chamada RELATIVA à Edge Function (sem env do Supabase no cliente)
+      // Call Edge Function with relative path
       const res = await fetch("/functions/v1/upload-and-forward", {
         method: "POST",
         headers: token ? { Authorization: `Bearer ${token}` } : undefined,
         body: fd,
       });
 
-      // Lê a resposta com segurança (pode não ter corpo)
+      // Read response safely
       let result: any = undefined;
       let rawBody = "";
       try {
-        rawBody = await res.text(); // não quebra se vier vazio
+        rawBody = await res.text();
         result = rawBody ? JSON.parse(rawBody) : undefined;
       } catch {
         result = undefined;
@@ -426,14 +429,6 @@ export function RegistrationWizard() {
           (result && result.error) ||
             `Erro na função (HTTP ${res.status})${rawBody ? `: ${rawBody.slice(0, 200)}` : ""}`,
         );
-      }
-
-      if (webhookError) {
-        throw webhookError;
-      }
-
-      if (!webhookResponse?.ok) {
-        throw new Error(webhookResponse?.error || "Erro ao enviar dados");
       }
 
       // Store data locally as backup
