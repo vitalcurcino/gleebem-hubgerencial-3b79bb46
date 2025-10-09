@@ -280,8 +280,8 @@ export function RegistrationWizard() {
   });
 
   const onSubmit = async (data: FormData) => {
-    // Only allow submission from confirmation step
-    if (currentStepId !== 'confirmacao') return;
+    // Only allow submission from services or cancellation steps
+    if (currentStepId !== 'servicos' && currentStepId !== 'cancelamento') return;
     
     setIsSubmitting(true);
     try {
