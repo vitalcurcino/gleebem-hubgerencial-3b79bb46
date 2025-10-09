@@ -280,16 +280,17 @@ export function RegistrationWizard() {
   });
 
   const onSubmit = async (data: FormData) => {
-    // Only allow submission from the last step before confirmation
-    if (currentStepId !== stepSequence[stepSequence.length - 2]) return;
+    // Only allow submission from confirmation step
+    if (currentStepId !== 'confirmacao') return;
     
     setIsSubmitting(true);
     try {
       // Get file URL if file was uploaded
       let fileUrl = '';
-      if (data.uploadFile) {
+      const raw = (data as any).uploadFile;
+      const file: File | undefined = Array.isArray(raw) ? raw[0] : raw;
+      if (file) {
         try {
-          const file = data.uploadFile;
           const fileExt = file.name.split('.').pop();
           const fileName = `${Math.random()}.${fileExt}`;
           const filePath = `${fileName}`;
@@ -352,13 +353,15 @@ export function RegistrationWizard() {
         cancellationCpf: data.cancellationCpf,
       };
 
+      console.log("🚀 Enviando dados para n8n:", { formDataForWebhook, fileUrl });
+
       // Send to n8n webhook via Edge Function
       const { data: webhookResponse, error: webhookError } = await supabase.functions.invoke(
         'forward-to-n8n',
         {
           body: {
             formData: formDataForWebhook,
-            fileUrl: fileUrl || null,
+            fileUrl: fileUrl || undefined,
           },
         }
       );
@@ -511,13 +514,26 @@ export function RegistrationWizard() {
               
               {currentStepIndex === 0 && <div />}
 
-              {currentStepId === "confirmacao" ? (
+              {currentStepId === "servicos" || currentStepId === "cancelamento" ? (
                 <Button
                   type="submit"
                   disabled={!canProceed() || isSubmitting}
                   className="flex items-center gap-2 bg-[#4fb8e6] text-white hover:bg-[#4fb8e6]/80 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isSubmitting ? 'Enviando...' : 'Enviar'}
+                  <AppIcon name="success" className="w-4 h-4" />
+                </Button>
+              ) : currentStepId === "confirmacao" ? (
+                <Button
+                  type="button"
+                  onClick={() => {
+                    form.reset();
+                    setCurrentStepIndex(0);
+                    setCompletedSteps([]);
+                  }}
+                  className="flex items-center gap-2 bg-[#4fb8e6] text-white hover:bg-[#4fb8e6]/80"
+                >
+                  Novo Cadastro
                   <AppIcon name="success" className="w-4 h-4" />
                 </Button>
               ) : (
