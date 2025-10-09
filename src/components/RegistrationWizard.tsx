@@ -7,6 +7,7 @@ import { Form } from "@/components/ui/form";
 import { WizardCard } from "@/components/ui/wizard-card";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+
 import { AppIcon } from "@/components/AppIcon";
 import { CompanyStep } from "./wizard-steps/CompanyStep";
 import { RegistrationTypeStep } from "./wizard-steps/RegistrationTypeStep";
@@ -300,42 +301,40 @@ export function RegistrationWizard() {
     setIsSubmitting(true);
     try {
       // Get file URLs if files were uploaded
-      // Get file URL if file was uploaded
       let fileUrl = "";
-      const raw = (data as any).uploadFile;
-      const file: File | undefined = Array.isArray(raw) ? raw[0] : raw;
-      if (file) {
-        try {
-          const fileExt = file.name.split(".").pop();
-          const fileName = `${Math.random()}.${fileExt}`;
-          const filePath = `${fileName}`;
+      let cancellationFileUrl = "";
 
-          const { error: uploadError } = await supabase.storage.from("registration-files").upload(filePath, file);
+      /** Helper para extrair o primeiro File de possíveis formatos (File | FileList | File[]) */
+      const firstFile = (raw?: unknown): File | undefined => {
+        if (!raw) return undefined;
+        if (raw instanceof File) return raw;
+        if (raw instanceof FileList) return raw.length ? raw[0] : undefined;
+        if (Array.isArray(raw)) return raw.length ? (raw[0] as File) : undefined;
+        return undefined;
+      };
 
-          if (uploadError) {
-            throw uploadError;
-          }
+      const uploadToSupabase = async (file: File) => {
+        const ext = file.name.includes(".") ? file.name.split(".").pop() : "bin";
+        const now = new Date().toISOString().replace(/[:.]/g, "-");
+        const { data: sessionData } = await supabase.auth.getSession();
+        const uid = sessionData?.session?.user?.id ?? "anon";
+        const path = `${uid}/${now}-${crypto?.randomUUID?.() || Math.random().toString(36).slice(2)}.${ext}`;
 
-          const { data: signedUrlData, error: urlError } = await supabase.storage
-            .from("registration-files")
-            .createSignedUrl(filePath, 60 * 60 * 24);
+        const { error: uploadError } = await supabase.storage.from("registration-files").upload(path, file, {
+          cacheControl: "3600",
+          upsert: true,
+          contentType: file.type || "application/octet-stream",
+        });
 
-          if (urlError) {
-            throw urlError;
-          }
+        if (uploadError) throw uploadError;
 
-          fileUrl = signedUrlData.signedUrl;
-        } catch (error) {
-          console.error("Error uploading file:", error);
-          toast({
-            title: "Erro",
-            description: "Erro ao fazer upload do arquivo.",
-            variant: "destructive",
-          });
-          setIsSubmitting(false);
-          return;
-        }
-      }
+        const { data: signed, error: signError } = await supabase.storage
+          .from("registration-files")
+          .createSignedUrl(path, 60 * 60 * 24); // 24h
+
+        if (signError) throw signError;
+        return signed.signedUrl;
+      };
 
       // ---- Upload condicional dos campos do formulário ----
       try {
@@ -358,6 +357,31 @@ export function RegistrationWizard() {
         setIsSubmitting(false);
         return;
       }
+
+            // >>> NOVO: enviar arquivo direto para a Edge Function (sem Storage no cliente)
+      const firstFile = (raw: unknown): File | undefined => {
+        if (!raw) return undefined;
+        if (raw instanceof File) return raw;
+        if (raw instanceof FileList) return raw.length ? raw[0] : undefined;
+        if (Array.isArray(raw)) return raw.length ? (raw[0] as File) : undefined;
+        return undefined;
+      };
+      
+      const mainFile = firstFile((data as any).uploadFile);
+      const cancelFile = firstFile((data as any).cancellationFile);
+      
+      // regra: se for Cadastro + Importacao, arquivo é obrigatório
+      const isImportacao = data.desiredAction === "Cadastro" && data.registrationType === "Importacao";
+      if (isImportacao && !mainFile) {
+        toast({
+          title: "Arquivo obrigatório",
+          description: "Selecione o arquivo de importação.",
+          variant: "destructive",
+        });
+        setIsSubmitting(false);
+        return;
+      }
+
 
       // Prepare form data for webhook
       const formDataForWebhook = {
@@ -390,10 +414,11 @@ export function RegistrationWizard() {
       console.log("🚀 Enviando dados para n8n:", { formDataForWebhook, fileUrl });
 
       // Send to n8n webhook via Edge Function
-      const { data: webhookResponse, error: webhookError } = await supabase.functions.invoke("forward-to-n8n", {
-        body: {
-          formData: formDataForWebhook,
-          fileUrl: fileUrl || undefined,
+      const { data: webhookResponse, error: webhookError } = await supabase.functions.invoke(
+        'forward-to-n8n',
+        { body: { formData: formDataForWebhook, fileUrl: fileUrl || undefined } }
+      );
+
         },
       });
 
