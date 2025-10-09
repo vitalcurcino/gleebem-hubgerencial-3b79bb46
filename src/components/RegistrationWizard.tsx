@@ -1,35 +1,35 @@
-import React, { useState, useEffect } from 'react';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import { Button } from '@/components/ui/button';
-import { Form } from '@/components/ui/form';
-import { WizardCard } from '@/components/ui/wizard-card';
-import { useToast } from '@/hooks/use-toast';
-import { supabase } from '@/integrations/supabase/client';
+import React, { useState, useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Button } from "@/components/ui/button";
+import { Form } from "@/components/ui/form";
+import { WizardCard } from "@/components/ui/wizard-card";
+import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
 
-import { AppIcon } from '@/components/AppIcon';
-import { CompanyStep } from './wizard-steps/CompanyStep';
-import { RegistrationTypeStep } from './wizard-steps/RegistrationTypeStep';
-import { IndividualStep } from './wizard-steps/IndividualStep';
-import { ServicesActivationStep } from './wizard-steps/ServicesActivationStep';
-import { CancellationStep } from './wizard-steps/CancellationStep';
-import { ConfirmationStep } from './wizard-steps/ConfirmationStep';
-import { isValidCPF, isValidEmail, isValidCell, sanitizeDigits } from '@/lib/validations';
-import { BrandLogo } from '@/components/BrandLogo';
+import { AppIcon } from "@/components/AppIcon";
+import { CompanyStep } from "./wizard-steps/CompanyStep";
+import { RegistrationTypeStep } from "./wizard-steps/RegistrationTypeStep";
+import { IndividualStep } from "./wizard-steps/IndividualStep";
+import { ServicesActivationStep } from "./wizard-steps/ServicesActivationStep";
+import { CancellationStep } from "./wizard-steps/CancellationStep";
+import { ConfirmationStep } from "./wizard-steps/ConfirmationStep";
+import { isValidCPF, isValidEmail, isValidCell, sanitizeDigits } from "@/lib/validations";
+import { BrandLogo } from "@/components/BrandLogo";
 
 // Step definitions
-type StepId = 
-  | "empresa"            // dados da empresa (etapa 1)
-  | "tipoCadastro"       // individual x importação  
+type StepId =
+  | "empresa" // dados da empresa (etapa 1)
+  | "tipoCadastro" // individual x importação
   | "cadastroIndividual" // formulário pessoa (se individual)
-  | "servicos"           // escolha do plano/telemedicina (SEMPRE para ação 'cadastro')
-  | "cancelamento"       // dados de cancelamento
-  | "confirmacao";       // tela final
+  | "servicos" // escolha do plano/telemedicina (SEMPRE para ação 'cadastro')
+  | "cancelamento" // dados de cancelamento
+  | "confirmacao"; // tela final
 
 const stepMapping = {
   empresa: 0,
-  tipoCadastro: 1, 
+  tipoCadastro: 1,
   cadastroIndividual: 2,
   servicos: 3,
   cancelamento: 4,
@@ -37,62 +37,67 @@ const stepMapping = {
 } as const;
 
 const steps = [
-  { id: 'empresa', title: 'Dados da Empresa', icon: 'company' },
-  { id: 'tipoCadastro', title: 'Tipo de Cadastro', icon: 'users' },
-  { id: 'cadastroIndividual', title: 'Cadastro Individual', icon: 'user' },
-  { id: 'servicos', title: 'Serviços para Ativar', icon: 'stethoscope' },
-  { id: 'cancelamento', title: 'Cancelamento/Exclusão', icon: 'error' },
-  { id: 'confirmacao', title: 'Confirmação', icon: 'success' },
+  { id: "empresa", title: "Dados da Empresa", icon: "company" },
+  { id: "tipoCadastro", title: "Tipo de Cadastro", icon: "users" },
+  { id: "cadastroIndividual", title: "Cadastro Individual", icon: "user" },
+  { id: "servicos", title: "Serviços para Ativar", icon: "stethoscope" },
+  { id: "cancelamento", title: "Cancelamento/Exclusão", icon: "error" },
+  { id: "confirmacao", title: "Confirmação", icon: "success" },
 ];
 
 export const formSchema = z.object({
   // Company data
-  companyName: z.string().min(1, 'Nome da empresa é obrigatório'),
-  companyCellphone: z.string()
-    .refine((val) => isValidCell(val), 'Informe um celular válido (apenas números)'),
-  companyEmail: z.string()
-    .email('E-mail corporativo inválido')
-    .refine((val) => isValidEmail(val), 'Informe um e-mail válido'),
-  desiredAction: z.enum(['Cadastro', 'Cancelamento']),
-  
+  companyName: z.string().min(1, "Nome da empresa é obrigatório"),
+  companyCellphone: z.string().refine((val) => isValidCell(val), "Informe um celular válido (apenas números)"),
+  companyEmail: z
+    .string()
+    .email("E-mail corporativo inválido")
+    .refine((val) => isValidEmail(val), "Informe um e-mail válido"),
+  desiredAction: z.enum(["Cadastro", "Cancelamento"]),
+
   // Registration type
-  registrationType: z.enum(['Individual', 'Importacao']),
+  registrationType: z.enum(["Individual", "Importacao"]),
   uploadFile: z.any().optional(),
-  
+
   // Individual data
   fullName: z.string().optional(),
-  cpf: z.string()
+  cpf: z
+    .string()
     .optional()
-    .refine((val) => !val || isValidCPF(val), 'CPF inválido'),
+    .refine((val) => !val || isValidCPF(val), "CPF inválido"),
   birthDate: z.date().optional(),
   motherName: z.string().optional(),
-  gender: z.enum(['Masculino', 'Feminino', 'Outro']).optional(),
-  cellphone: z.string()
+  gender: z.enum(["Masculino", "Feminino", "Outro"]).optional(),
+  cellphone: z
+    .string()
     .optional()
-    .refine((val) => !val || isValidCell(val), 'Informe um celular válido (apenas números)'),
-  email: z.string()
+    .refine((val) => !val || isValidCell(val), "Informe um celular válido (apenas números)"),
+  email: z
+    .string()
     .optional()
-    .refine((val) => !val || val === '' || isValidEmail(val), 'Informe um e-mail válido'),
+    .refine((val) => !val || val === "" || isValidEmail(val), "Informe um e-mail válido"),
   address: z.string().optional(),
   neighborhood: z.string().optional(),
   city: z.string().optional(),
   state: z.string().optional(),
   zipCode: z.string().optional(),
-  holderType: z.enum(['Titular', 'Dependente']).optional(),
-  holderCpf: z.string()
+  holderType: z.enum(["Titular", "Dependente"]).optional(),
+  holderCpf: z
+    .string()
     .optional()
-    .refine((val) => !val || isValidCPF(val), 'CPF inválido'),
-  
+    .refine((val) => !val || isValidCPF(val), "CPF inválido"),
+
   // Services
-  serviceType: z.enum(['plano-completo', 'telemedicina']).optional(),
-  telemedicineLevel: z.enum(['Basica', 'Intermediaria', 'Premium']).optional(),
+  serviceType: z.enum(["plano-completo", "telemedicina"]).optional(),
+  telemedicineLevel: z.enum(["Basica", "Intermediaria", "Premium"]).optional(),
   observations: z.string().optional(),
-  
+
   // Cancellation
   cancellationName: z.string().optional(),
-  cancellationCpf: z.string()
+  cancellationCpf: z
+    .string()
     .optional()
-    .refine((val) => !val || isValidCPF(val), 'CPF inválido'),
+    .refine((val) => !val || isValidCPF(val), "CPF inválido"),
   cancellationFile: z.any().optional(),
 });
 
@@ -125,18 +130,20 @@ export function RegistrationWizard() {
   useEffect(() => {
     const loadCompanyData = async () => {
       try {
-        const { data: { session } } = await supabase.auth.getSession();
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
         if (!session) return;
 
         const { data: companies, error } = await supabase
-          .from('companies')
-          .select('*')
-          .eq('user_id', session.user.id)
+          .from("companies")
+          .select("*")
+          .eq("user_id", session.user.id)
           .limit(1)
           .single();
 
         if (error) {
-          console.error('Erro ao buscar empresa:', error);
+          console.error("Erro ao buscar empresa:", error);
           toast({
             title: "Erro",
             description: "Não foi possível carregar os dados da empresa.",
@@ -147,12 +154,12 @@ export function RegistrationWizard() {
 
         if (companies) {
           // Preencher automaticamente os campos da empresa
-          form.setValue('companyName', companies.name || '');
-          form.setValue('companyEmail', companies.email || '');
-          form.setValue('companyCellphone', companies.phone || '');
+          form.setValue("companyName", companies.name || "");
+          form.setValue("companyEmail", companies.email || "");
+          form.setValue("companyCellphone", companies.phone || "");
         }
       } catch (error) {
-        console.error('Erro ao carregar dados da empresa:', error);
+        console.error("Erro ao carregar dados da empresa:", error);
       } finally {
         setLoadingCompanyData(false);
       }
@@ -161,8 +168,8 @@ export function RegistrationWizard() {
     loadCompanyData();
   }, [form, toast]);
 
-  const watchedDesiredAction = form.watch('desiredAction');
-  const watchedRegistrationType = form.watch('registrationType');
+  const watchedDesiredAction = form.watch("desiredAction");
+  const watchedRegistrationType = form.watch("registrationType");
 
   // Validation helpers
   const onlyDigits = (v: string) => (v || "").replace(/\D/g, "");
@@ -175,20 +182,20 @@ export function RegistrationWizard() {
   // Dynamic step sequence based on form state
   function getStepSequence(): StepId[] {
     const sequence: StepId[] = ["empresa"];
-    
+
     if (watchedDesiredAction === "Cadastro") {
       sequence.push("tipoCadastro");
-      
+
       if (watchedRegistrationType === "Individual") {
         sequence.push("cadastroIndividual");
       }
-      
+
       // ALWAYS include services for registration
       sequence.push("servicos");
     } else if (watchedDesiredAction === "Cancelamento") {
       sequence.push("cancelamento");
     }
-    
+
     sequence.push("confirmacao");
     return sequence;
   }
@@ -196,23 +203,31 @@ export function RegistrationWizard() {
   // Step validation
   function isStepValid(stepId: StepId): boolean {
     const values = form.getValues();
-    
+
     switch (stepId) {
       case "empresa":
-        return Boolean(values.companyName) &&
-               Boolean(values.companyCellphone) && isValidCellHelper(values.companyCellphone) &&
-               Boolean(values.companyEmail) && isValidEmailHelper(values.companyEmail) &&
-               Boolean(values.desiredAction);
-      
+        return (
+          Boolean(values.companyName) &&
+          Boolean(values.companyCellphone) &&
+          isValidCellHelper(values.companyCellphone) &&
+          Boolean(values.companyEmail) &&
+          isValidEmailHelper(values.companyEmail) &&
+          Boolean(values.desiredAction)
+        );
+
       case "tipoCadastro":
         return Boolean(values.registrationType);
-      
+
       case "cadastroIndividual":
-        return Boolean(values.fullName) && 
-               Boolean(values.cpf) && isValidCPF(values.cpf) &&
-               Boolean(values.birthDate) &&
-               Boolean(values.cellphone) && isValidCell(values.cellphone);
-      
+        return (
+          Boolean(values.fullName) &&
+          Boolean(values.cpf) &&
+          isValidCPF(values.cpf) &&
+          Boolean(values.birthDate) &&
+          Boolean(values.cellphone) &&
+          isValidCell(values.cellphone)
+        );
+
       case "servicos":
         // Only validate services for registration flow
         if (watchedDesiredAction !== "Cadastro") return true;
@@ -221,13 +236,13 @@ export function RegistrationWizard() {
           return Boolean(values.telemedicineLevel);
         }
         return true;
-      
+
       case "cancelamento":
         return Boolean(values.cancellationName) && Boolean(values.cancellationCpf);
-      
+
       case "confirmacao":
         return true;
-      
+
       default:
         return true;
     }
@@ -248,10 +263,10 @@ export function RegistrationWizard() {
       });
       return;
     }
-    
+
     const nextIndex = currentStepIndex + 1;
     if (nextIndex < stepSequence.length) {
-      setCompletedSteps(prev => [...new Set([...prev, currentStep])]);
+      setCompletedSteps((prev) => [...new Set([...prev, currentStep])]);
       setCurrentStepIndex(nextIndex);
       console.debug(`Advanced to step ${nextIndex}: ${stepSequence[nextIndex]}`);
     }
@@ -276,56 +291,69 @@ export function RegistrationWizard() {
     stepSequence,
     currentStep: currentStep,
     canProceed: canProceed(),
-    formValues: form.getValues()
+    formValues: form.getValues(),
   });
 
   const onSubmit = async (data: FormData) => {
-    // Only allow submission from services or cancellation steps
-    if (currentStepId !== 'servicos' && currentStepId !== 'cancelamento') return;
-    
+    if (currentStepId !== "servicos" && currentStepId !== "cancelamento") return;
+
     setIsSubmitting(true);
+
+    const firstFile = (raw: unknown): File | undefined => {
+      if (!raw) return undefined;
+      if (raw instanceof File) return raw;
+      if (raw instanceof FileList) return raw.length ? raw[0] : undefined;
+      if (Array.isArray(raw)) return raw.length ? (raw[0] as File) : undefined;
+      return undefined;
+    };
+
     try {
-      // Get file URL if file was uploaded
-      let fileUrl = '';
-      const raw = (data as any).uploadFile;
-      const file: File | undefined = Array.isArray(raw) ? raw[0] : raw;
-      if (file) {
-        try {
-          const fileExt = file.name.split('.').pop();
-          const fileName = `${Math.random()}.${fileExt}`;
-          const filePath = `${fileName}`;
+      let fileUrl = "";
+      let cancellationFileUrl = "";
 
-          const { error: uploadError } = await supabase.storage
-            .from('registration-files')
-            .upload(filePath, file);
+      // ---- Upload principal
+      const mainFile = firstFile((data as any).uploadFile);
+      if (mainFile) {
+        const ext = mainFile.name.split(".").pop() || "bin";
+        const filePath = `cadastros/${Date.now()}-${crypto?.randomUUID?.() || Math.random().toString(36).slice(2)}.${ext}`;
 
-          if (uploadError) {
-            throw uploadError;
-          }
+        const { error: uploadErr } = await supabase.storage.from("registration-files").upload(filePath, mainFile, {
+          upsert: true,
+          cacheControl: "3600",
+          contentType: mainFile.type || "application/octet-stream",
+        });
+        if (uploadErr) throw uploadErr;
 
-          // Get signed URL
-          const { data: signedUrlData, error: urlError } = await supabase.storage
-            .from('registration-files')
-            .createSignedUrl(filePath, 60 * 60 * 24); // 24 hours
+        const { data: signed, error: signErr } = await supabase.storage
+          .from("registration-files")
+          .createSignedUrl(filePath, 60 * 60 * 24);
+        if (signErr) throw signErr;
 
-          if (urlError) {
-            throw urlError;
-          }
-
-          fileUrl = signedUrlData.signedUrl;
-        } catch (error) {
-          console.error('Error uploading file:', error);
-          toast({
-            title: "Erro",
-            description: "Erro ao fazer upload do arquivo.",
-            variant: "destructive",
-          });
-          setIsSubmitting(false);
-          return;
-        }
+        fileUrl = signed.signedUrl;
       }
 
-      // Prepare form data for webhook
+      // ---- Upload de cancelamento (se houver)
+      const cancelFile = firstFile((data as any).cancellationFile);
+      if (cancelFile) {
+        const ext = cancelFile.name.split(".").pop() || "bin";
+        const filePath = `cancelamentos/${Date.now()}-${crypto?.randomUUID?.() || Math.random().toString(36).slice(2)}.${ext}`;
+
+        const { error: uploadErr } = await supabase.storage.from("registration-files").upload(filePath, cancelFile, {
+          upsert: true,
+          cacheControl: "3600",
+          contentType: cancelFile.type || "application/octet-stream",
+        });
+        if (uploadErr) throw uploadErr;
+
+        const { data: signed, error: signErr } = await supabase.storage
+          .from("registration-files")
+          .createSignedUrl(filePath, 60 * 60 * 24);
+        if (signErr) throw signErr;
+
+        cancellationFileUrl = signed.signedUrl;
+      }
+
+      // ---- Payload
       const formDataForWebhook = {
         companyName: data.companyName,
         companyCellphone: data.companyCellphone,
@@ -334,7 +362,7 @@ export function RegistrationWizard() {
         registrationType: data.registrationType,
         fullName: data.fullName,
         cpf: data.cpf,
-        birthDate: data.birthDate?.toISOString(),
+        birthDate: data.birthDate ? data.birthDate.toISOString() : undefined,
         motherName: data.motherName,
         gender: data.gender,
         cellphone: data.cellphone,
@@ -353,64 +381,29 @@ export function RegistrationWizard() {
         cancellationCpf: data.cancellationCpf,
       };
 
-      console.log("🚀 Enviando dados para n8n:", { formDataForWebhook, fileUrl });
-
-      // Send to n8n webhook via Edge Function
-      const { data: webhookResponse, error: webhookError } = await supabase.functions.invoke(
-        'forward-to-n8n',
-        {
-          body: {
-            formData: formDataForWebhook,
-            fileUrl: fileUrl || undefined,
-          },
-        }
-      );
-
-      if (webhookError) {
-        throw webhookError;
-      }
-
-      if (!webhookResponse?.ok) {
-        throw new Error(webhookResponse?.error || 'Erro ao enviar dados');
-      }
-
-      // Store data locally as backup
-      localStorage.setItem('gleebem_form_data', JSON.stringify(data));
-      
-      toast({
-        title: "Sucesso!",
-        description: "Cadastro enviado com sucesso.",
+      // ---- Edge Function
+      const { data: webhookResponse, error: webhookError } = await supabase.functions.invoke("forward-to-n8n", {
+        body: {
+          formData: formDataForWebhook,
+          fileUrl: fileUrl || undefined,
+          cancellationFileUrl: cancellationFileUrl || undefined,
+        },
       });
-      
+      if (webhookError) throw webhookError;
+      if (!webhookResponse?.ok) throw new Error(webhookResponse?.error || "Erro ao enviar dados");
+
+      localStorage.setItem("gleebem_form_data", JSON.stringify(data));
+      toast({ title: "Sucesso!", description: "Cadastro enviado com sucesso." });
       goNext();
-    } catch (error) {
-      console.error('Error submitting form:', error);
+    } catch (error: any) {
+      console.error("Error submitting form:", error);
       toast({
         title: "Erro",
-        description: "Ocorreu um erro ao enviar o cadastro. Tente novamente.",
+        description: `Ocorreu um erro ao enviar o cadastro. ${error?.message ?? ""}`.trim(),
         variant: "destructive",
       });
     } finally {
       setIsSubmitting(false);
-    }
-  };
-
-  const renderStep = () => {
-    switch (currentStep) {
-      case 0:
-        return <CompanyStep form={form} loadingCompanyData={loadingCompanyData} />;
-      case 1:
-        return <RegistrationTypeStep form={form} />;
-      case 2:
-        return <IndividualStep form={form} />;
-      case 3:
-        return <ServicesActivationStep form={form} />;
-      case 4:
-        return <CancellationStep form={form} />;
-      case 5:
-        return <ConfirmationStep form={form} />;
-      default:
-        return null;
     }
   };
 
@@ -424,29 +417,21 @@ export function RegistrationWizard() {
           {/* Desktop Layout */}
           <div className="hidden md:flex items-center justify-between mb-4">
             <div>
-              <h1 className="text-4xl font-bold text-foreground mb-2">
-                Formulário de Cadastro
-              </h1>
-              <p className="text-muted-foreground text-lg">
-                Plataforma de Telemedicina
-              </p>
+              <h1 className="text-4xl font-bold text-foreground mb-2">Formulário de Cadastro</h1>
+              <p className="text-muted-foreground text-lg">Plataforma de Telemedicina</p>
             </div>
             <div className="flex-shrink-0">
               <BrandLogo variant="light" className="h-16" />
             </div>
           </div>
-          
+
           {/* Mobile Layout */}
           <div className="md:hidden text-center">
             <div className="mb-4">
               <BrandLogo variant="light" className="h-12 mx-auto" />
             </div>
-            <h1 className="text-3xl font-bold text-foreground mb-2">
-              Formulário de Cadastro
-            </h1>
-            <p className="text-muted-foreground">
-              Plataforma de Telemedicina
-            </p>
+            <h1 className="text-3xl font-bold text-foreground mb-2">Formulário de Cadastro</h1>
+            <p className="text-muted-foreground">Plataforma de Telemedicina</p>
           </div>
         </div>
 
@@ -457,16 +442,16 @@ export function RegistrationWizard() {
               const step = steps[stepMapping[stepId]];
               const isActive = index === currentStepIndex;
               const isCompleted = completedSteps.includes(stepMapping[stepId]);
-              
+
               return (
                 <div key={stepId} className="flex items-center">
                   <div
                     className={`flex items-center justify-center w-12 h-12 rounded-full border-2 transition-all duration-300 ${
                       isActive
-                        ? 'bg-[#4fb8e6] border-transparent text-white shadow-elevated'
+                        ? "bg-[#4fb8e6] border-transparent text-white shadow-elevated"
                         : isCompleted
-                        ? 'bg-secondary border-secondary text-secondary-foreground'
-                        : 'bg-background border-border text-muted-foreground'
+                          ? "bg-secondary border-secondary text-secondary-foreground"
+                          : "bg-background border-border text-muted-foreground"
                     }`}
                   >
                     <AppIcon name={step.icon as any} className="w-5 h-5" />
@@ -474,7 +459,7 @@ export function RegistrationWizard() {
                   {index < stepSequence.length - 1 && (
                     <div
                       className={`w-16 h-0.5 mx-2 transition-colors duration-300 ${
-                        isCompleted ? 'bg-secondary' : 'bg-border'
+                        isCompleted ? "bg-secondary" : "bg-border"
                       }`}
                     />
                   )}
@@ -493,9 +478,7 @@ export function RegistrationWizard() {
         {/* Form Content */}
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)}>
-            <WizardCard className="mb-6">
-              {renderStep()}
-            </WizardCard>
+            <WizardCard className="mb-6">{renderStep()}</WizardCard>
 
             {/* Navigation Buttons */}
             {/* Navigation Buttons */}
@@ -511,7 +494,7 @@ export function RegistrationWizard() {
                   Voltar
                 </Button>
               )}
-              
+
               {currentStepIndex === 0 && <div />}
 
               {currentStepId === "servicos" || currentStepId === "cancelamento" ? (
@@ -520,7 +503,7 @@ export function RegistrationWizard() {
                   disabled={!canProceed() || isSubmitting}
                   className="flex items-center gap-2 bg-[#4fb8e6] text-white hover:bg-[#4fb8e6]/80 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {isSubmitting ? 'Enviando...' : 'Enviar'}
+                  {isSubmitting ? "Enviando..." : "Enviar"}
                   <AppIcon name="success" className="w-4 h-4" />
                 </Button>
               ) : currentStepId === "confirmacao" ? (
