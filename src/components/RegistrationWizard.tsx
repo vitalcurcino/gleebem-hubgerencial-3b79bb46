@@ -337,25 +337,45 @@ export function RegistrationWizard() {
       };
 
       // ---- Upload condicional dos campos do formulário ----
-      try {
-        const file = firstFile((data as any).uploadFile);
-        if (file) {
-          fileUrl = await uploadToSupabase(file);
-        }
+     try {
+  const rawFile = (data as any).uploadFile;
+  const file: File | undefined =
+    rawFile instanceof FileList ? rawFile[0] : Array.isArray(rawFile) ? rawFile[0] : rawFile;
 
-        const cancelRaw = firstFile((data as any).cancellationFile);
-        if (cancelRaw) {
-          cancellationFileUrl = await uploadToSupabase(cancelRaw);
-        }
-      } catch (err: any) {
-        console.error("Error uploading file:", err);
-        toast({
-          title: "Erro",
-          description: `Erro ao fazer upload do arquivo${err?.message ? `: ${err.message}` : ""}.`,
-          variant: "destructive",
-        });
-        setIsSubmitting(false);
-        return;
+  let fileUrl = "";
+
+  if (file) {
+    const upload = await storage.upload("registration-files", file, {
+      folder: "cadastros", // opcional
+      visibility: "private", // padrão
+    });
+
+    if (upload.error) throw upload.error;
+    fileUrl = upload.url;
+  }
+
+  // Agora envie para o webhook via Lovable Functions:
+  const response = await functions.invoke("forward-to-n8n", {
+    body: {
+      formData: data,
+      fileUrl,
+    },
+  });
+
+  if (response.error) throw response.error;
+
+  toast({
+    title: "Sucesso",
+    description: "Cadastro enviado com sucesso!",
+  });
+} catch (error: any) {
+  console.error("Erro ao enviar:", error);
+  toast({
+    title: "Erro",
+    description: `Erro ao fazer upload do arquivo: ${error.message || error}`,
+    variant: "destructive",
+  });
+}
       }
 
       // Prepare form data for webhook
