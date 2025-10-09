@@ -17,7 +17,6 @@ import { CancellationStep } from "./wizard-steps/CancellationStep";
 import { ConfirmationStep } from "./wizard-steps/ConfirmationStep";
 import { isValidCPF, isValidEmail, isValidCell } from "@/lib/validations";
 import { BrandLogo } from "@/components/BrandLogo";
-import { auth } from "lovable/cloud";
 
 // Step definitions
 type StepId =
@@ -370,7 +369,7 @@ export function RegistrationWizard() {
       // JWT da sessão (Edge Function com Enforce JWT = ON)
       let token: string | undefined;
       try {
-        const { session } = await auth.getSession();
+        const { data: { session } } = await supabase.auth.getSession();
         token = session?.access_token;
       } catch {
         token = undefined;
