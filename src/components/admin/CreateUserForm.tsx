@@ -25,12 +25,11 @@ type UserFormData = z.infer<typeof userSchema>;
 
 interface CreateUserFormProps {
   companies: any[];
-  masterKey: string;
   onUserCreated: () => void;
   onCompanyCreated: () => void;
 }
 
-export function CreateUserForm({ companies, masterKey, onUserCreated, onCompanyCreated }: CreateUserFormProps) {
+export function CreateUserForm({ companies, onUserCreated, onCompanyCreated }: CreateUserFormProps) {
   const [loading, setLoading] = useState(false);
   const [showCreateCompany, setShowCreateCompany] = useState(false);
 
@@ -46,11 +45,6 @@ export function CreateUserForm({ companies, masterKey, onUserCreated, onCompanyC
   });
 
   const handleSubmit = async (data: UserFormData) => {
-    if (!masterKey) {
-      toast.error('Por favor, insira a chave master');
-      return;
-    }
-
     setLoading(true);
     try {
       const { data: result, error } = await supabase.functions.invoke('admin-manage-users', {
@@ -61,9 +55,6 @@ export function CreateUserForm({ companies, masterKey, onUserCreated, onCompanyC
           role: data.role,
           name: data.name,
           companyId: data.companyId,
-        },
-        headers: {
-          'x-admin-key': masterKey,
         },
       });
 

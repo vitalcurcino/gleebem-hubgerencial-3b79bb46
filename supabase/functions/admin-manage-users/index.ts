@@ -11,21 +11,43 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const adminKey = req.headers.get('x-admin-key')
-    const masterKey = Deno.env.get('ADMIN_MASTER_KEY')
-
-    if (!adminKey || adminKey !== masterKey) {
+    const authHeader = req.headers.get('Authorization')
+    if (!authHeader) {
       return new Response(
-        JSON.stringify({ error: 'Unauthorized' }),
+        JSON.stringify({ error: 'Missing authorization header' }),
         { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
 
-    const { action, email, password, role, userId, name, companyId } = await req.json()
-
+    const token = authHeader.replace('Bearer ', '')
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
     const supabase = createClient(supabaseUrl, supabaseServiceKey)
+
+    const { data: { user }, error: userError } = await supabase.auth.getUser(token)
+
+    if (userError || !user) {
+      return new Response(
+        JSON.stringify({ error: 'Invalid token' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    // Verificar se o usuário é admin
+    const { data: roles } = await supabase
+      .from('user_roles')
+      .select('role')
+      .eq('user_id', user.id)
+
+    const isAdmin = roles?.some(r => r.role === 'admin')
+    if (!isAdmin) {
+      return new Response(
+        JSON.stringify({ error: 'Unauthorized: Admin access required' }),
+        { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    const { action, email, password, role, userId, name, companyId } = await req.json()
 
     console.log('Action received:', action)
 
@@ -87,24 +109,6 @@ Deno.serve(async (req) => {
       }
 
       case 'assign-role': {
-        const authHeader = req.headers.get('Authorization')
-        if (!authHeader) {
-          return new Response(
-            JSON.stringify({ error: 'Missing authorization header' }),
-            { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-          )
-        }
-
-        const token = authHeader.replace('Bearer ', '')
-        const { data: { user }, error: userError } = await supabase.auth.getUser(token)
-
-        if (userError || !user) {
-          return new Response(
-            JSON.stringify({ error: 'Invalid token' }),
-            { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-          )
-        }
-
         const { error: roleError } = await supabase.rpc('assign_role_admin', {
           _target: userId,
           _role: role,
@@ -120,6 +124,85 @@ Deno.serve(async (req) => {
         }
 
         console.log('Role assigned successfully')
+        return new Response(
+          JSON.stringify({ success: true }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        )
+      }
+
+      case 'update-user': {
+        console.log('Updating user:', userId)
+
+        // Atualizar perfil
+        const { error: profileError } = await supabase
+          .from('profiles')
+          .update({ 
+            name: name,
+            company_id: companyId 
+          })
+          .eq('id', userId)
+
+        if (profileError) {
+          console.error('Error updating profile:', profileError)
+          return new Response(
+            JSON.stringify({ error: profileError.message }),
+            { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          )
+        }
+
+        // Atualizar email se fornecido
+        if (email) {
+          const { error: emailError } = await supabase.auth.admin.updateUserById(
+            userId,
+            { email }
+          )
+
+          if (emailError) {
+            console.error('Error updating email:', emailError)
+            return new Response(
+              JSON.stringify({ error: emailError.message }),
+              { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+            )
+          }
+        }
+
+        // Atualizar senha se fornecida
+        if (password) {
+          const { error: passwordError } = await supabase.auth.admin.updateUserById(
+            userId,
+            { password }
+          )
+
+          if (passwordError) {
+            console.error('Error updating password:', passwordError)
+            return new Response(
+              JSON.stringify({ error: passwordError.message }),
+              { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+            )
+          }
+        }
+
+        // Atualizar role se fornecida
+        if (role) {
+          // Remover role antiga
+          await supabase
+            .from('user_roles')
+            .delete()
+            .eq('user_id', userId)
+
+          // Adicionar nova role
+          const { error: roleError } = await supabase.rpc('assign_role_admin', {
+            _target: userId,
+            _role: role,
+            _by: user.id,
+          })
+
+          if (roleError) {
+            console.error('Error updating role:', roleError)
+          }
+        }
+
+        console.log('User updated successfully')
         return new Response(
           JSON.stringify({ success: true }),
           { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }

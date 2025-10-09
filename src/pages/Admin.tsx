@@ -9,9 +9,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from 'sonner';
 import { BrandLogo } from '@/components/BrandLogo';
-import { Users, Building2, LogOut, Plus } from 'lucide-react';
+import { Users, Building2, LogOut, Plus, Edit } from 'lucide-react';
 import { CreateUserForm } from '@/components/admin/CreateUserForm';
 import { CreateCompanyDialog } from '@/components/admin/CreateCompanyDialog';
+import { EditUserDialog } from '@/components/admin/EditUserDialog';
+import { EditCompanyDialog } from '@/components/admin/EditCompanyDialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 
 const Admin = () => {
@@ -20,8 +22,9 @@ const Admin = () => {
   const [isAdmin, setIsAdmin] = useState(false);
   const [users, setUsers] = useState<any[]>([]);
   const [companies, setCompanies] = useState<any[]>([]);
-  const [masterKey, setMasterKey] = useState('');
   const [showCreateCompany, setShowCreateCompany] = useState(false);
+  const [editingUser, setEditingUser] = useState<any>(null);
+  const [editingCompany, setEditingCompany] = useState<any>(null);
 
   useEffect(() => {
     checkAuth();
@@ -64,18 +67,10 @@ const Admin = () => {
   };
 
   const loadUsers = async () => {
-    if (!masterKey) {
-      toast.error('Por favor, insira a chave master');
-      return;
-    }
-
     setLoading(true);
     try {
       const { data, error } = await supabase.functions.invoke('admin-manage-users', {
         body: { action: 'list-users' },
-        headers: {
-          'x-admin-key': masterKey,
-        },
       });
 
       if (error) {
@@ -121,18 +116,6 @@ const Admin = () => {
       </header>
 
       <main className="container mx-auto px-4 py-8">
-        <div className="mb-6">
-          <Label htmlFor="master-key">Chave Master</Label>
-          <Input
-            id="master-key"
-            type="password"
-            placeholder="Digite a chave master"
-            value={masterKey}
-            onChange={(e) => setMasterKey(e.target.value)}
-            className="max-w-md"
-          />
-        </div>
-
         <Tabs defaultValue="users" className="w-full">
           <TabsList className="grid w-full grid-cols-2 max-w-md">
             <TabsTrigger value="users">
@@ -148,7 +131,6 @@ const Admin = () => {
           <TabsContent value="users" className="space-y-6">
             <CreateUserForm 
               companies={companies}
-              masterKey={masterKey}
               onUserCreated={loadUsers}
               onCompanyCreated={loadData}
             />
@@ -164,20 +146,32 @@ const Admin = () => {
                 <Table>
                   <TableHeader>
                     <TableRow>
+                      <TableHead>Nome</TableHead>
                       <TableHead>Email</TableHead>
                       <TableHead>Permissões</TableHead>
                       <TableHead>Criado em</TableHead>
+                      <TableHead>Ações</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {users.map((user) => (
                       <TableRow key={user.id}>
+                        <TableCell>{user.name || '-'}</TableCell>
                         <TableCell>{user.email}</TableCell>
                         <TableCell>
                           {user.roles.join(', ') || 'Nenhuma'}
                         </TableCell>
                         <TableCell>
                           {new Date(user.created_at).toLocaleDateString('pt-BR')}
+                        </TableCell>
+                        <TableCell>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setEditingUser(user)}
+                          >
+                            <Edit className="w-4 h-4" />
+                          </Button>
                         </TableCell>
                       </TableRow>
                     ))}
@@ -227,6 +221,7 @@ const Admin = () => {
                       <TableHead>Email</TableHead>
                       <TableHead>Telefone</TableHead>
                       <TableHead>Criado em</TableHead>
+                      <TableHead>Ações</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -239,6 +234,15 @@ const Admin = () => {
                         <TableCell>
                           {new Date(company.created_at).toLocaleDateString('pt-BR')}
                         </TableCell>
+                        <TableCell>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setEditingCompany(company)}
+                          >
+                            <Edit className="w-4 h-4" />
+                          </Button>
+                        </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -247,6 +251,31 @@ const Admin = () => {
             </Card>
           </TabsContent>
         </Tabs>
+
+        {editingUser && (
+          <EditUserDialog
+            user={editingUser}
+            companies={companies}
+            open={!!editingUser}
+            onOpenChange={(open) => !open && setEditingUser(null)}
+            onUserUpdated={() => {
+              setEditingUser(null);
+              loadUsers();
+            }}
+          />
+        )}
+
+        {editingCompany && (
+          <EditCompanyDialog
+            company={editingCompany}
+            open={!!editingCompany}
+            onOpenChange={(open) => !open && setEditingCompany(null)}
+            onCompanyUpdated={() => {
+              setEditingCompany(null);
+              loadData();
+            }}
+          />
+        )}
       </main>
     </div>
   );
