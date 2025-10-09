@@ -99,20 +99,6 @@ export const formSchema = z.object({
     .optional()
     .refine((val) => !val || isValidCPF(val), "CPF inválido"),
   cancellationFile: z.any().optional(),
-}).refine((data) => {
-  // Require uploadFile when desiredAction is "Cadastro" and registrationType is "Importacao"
-  if (data.desiredAction === "Cadastro" && data.registrationType === "Importacao") {
-    const hasFile = data.uploadFile && (
-      data.uploadFile instanceof File ||
-      (data.uploadFile instanceof FileList && data.uploadFile.length > 0) ||
-      (Array.isArray(data.uploadFile) && data.uploadFile.length > 0)
-    );
-    return hasFile;
-  }
-  return true;
-}, {
-  message: "Arquivo de importação é obrigatório para o tipo Importação",
-  path: ["uploadFile"],
 });
 
 export type FormData = z.infer<typeof formSchema>;
@@ -308,36 +294,39 @@ export function RegistrationWizard() {
     formValues: form.getValues(),
   });
 
-  // Helper to extract first file from various formats
-  const getFirstFile = (raw: unknown): File | undefined => {
-    if (!raw) return undefined;
-    if (raw instanceof File) return raw;
-    if (raw instanceof FileList) return raw.length ? raw[0] : undefined;
-    if (Array.isArray(raw)) return raw.length ? (raw[0] as File) : undefined;
-    return undefined;
-  };
-
   const onSubmit = async (data: FormData) => {
-    // Only allow submission from services or cancellation steps
+    // Só permite submit nas etapas corretas
     if (currentStepId !== "servicos" && currentStepId !== "cancelamento") return;
 
     setIsSubmitting(true);
+
+    // Helper: extrai o primeiro File (File | FileList | File[])
+    const firstFile = (raw: unknown): File | undefined => {
+      if (!raw) return undefined;
+      if (raw instanceof File) return raw;
+      if (raw instanceof FileList) return raw.length ? raw[0] : undefined;
+      if (Array.isArray(raw)) return raw.length ? (raw[0] as File) : undefined;
+      return undefined;
+    };
+
     try {
-      // Validate importacao requires file
+      // Regras de arquivo para "Importação"
       const isImportacao = data.desiredAction === "Cadastro" && data.registrationType === "Importacao";
-      const mainFile = getFirstFile(data.uploadFile);
-      
+
+      const mainFile = firstFile((data as any).uploadFile);
+      const cancelFile = firstFile((data as any).cancellationFile);
+
       if (isImportacao && !mainFile) {
         toast({
           title: "Arquivo obrigatório",
-          description: "Selecione o arquivo de importação para continuar.",
+          description: "Selecione o arquivo de importação antes de enviar.",
           variant: "destructive",
         });
         setIsSubmitting(false);
         return;
       }
 
-      // Prepare form data for webhook
+      // Payload que vai junto no multipart (campo "payload")
       const formDataForWebhook = {
         companyName: data.companyName,
         companyCellphone: data.companyCellphone,
@@ -346,7 +335,7 @@ export function RegistrationWizard() {
         registrationType: data.registrationType,
         fullName: data.fullName,
         cpf: data.cpf,
-        birthDate: data.birthDate?.toISOString(),
+        birthDate: data.birthDate ? data.birthDate.toISOString() : undefined,
         motherName: data.motherName,
         gender: data.gender,
         cellphone: data.cellphone,
@@ -365,101 +354,62 @@ export function RegistrationWizard() {
         cancellationCpf: data.cancellationCpf,
       };
 
-      console.log("🚀 Enviando dados para n8n:", formDataForWebhook);
+      // Monta o multipart que a Edge Function espera
+      const fd = new FormData();
+      fd.append("payload", JSON.stringify(formDataForWebhook));
+      if (mainFile) fd.append("file", mainFile, mainFile.name);
+      if (cancelFile) fd.append("cancellation_file", cancelFile, cancelFile.name);
 
-      // Extract files
-      const cancelFile = getFirstFile(data.cancellationFile);
-
-      // Create FormData for upload-and-forward function
-      const uploadFormData = new FormData();
-      uploadFormData.append('payload', JSON.stringify(formDataForWebhook));
-
-      if (mainFile) {
-        uploadFormData.append('file', mainFile);
-        console.log(`📎 Attached main file: ${mainFile.name} (${mainFile.size} bytes)`);
+      // Token JWT da sessão (para Enforce JWT na função)
+      let token: string | undefined;
+      try {
+        const { session } = await auth.getSession();
+        token = session?.access_token;
+      } catch {
+        token = undefined;
       }
 
-      if (cancelFile) {
-        uploadFormData.append('cancellation_file', cancelFile);
-        console.log(`📎 Attached cancellation file: ${cancelFile.name} (${cancelFile.size} bytes)`);
-      }
-
-      // Get session token for authorization
-      const { data: { session } } = await supabase.auth.getSession();
-      const token = session?.access_token;
-
-      console.log('📡 Calling upload-and-forward function...');
-
-      // Call upload-and-forward edge function with relative URL
-      const response = await fetch('/functions/v1/upload-and-forward', {
-        method: 'POST',
-        headers: token ? {
-          'Authorization': `Bearer ${token}`,
-        } : undefined,
-        body: uploadFormData,
+      // Chamada RELATIVA para a função (sem depender de envs)
+      const res = await fetch("/functions/v1/upload-and-forward", {
+        method: "POST",
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        body: fd,
       });
 
-      const responseData = await response.json();
-      console.log('📥 Function response:', responseData);
-
-      if (!response.ok || !responseData.ok) {
-        const errorMsg = responseData.error || `Erro na comunicação (status ${response.status})`;
-        console.error('❌ Function error:', errorMsg);
-        
-        // Provide specific error messages
-        if (response.status === 404 || errorMsg.includes('404')) {
-          throw new Error('Webhook n8n não encontrado. Verifique se o workflow está ativo.');
-        } else if (errorMsg.includes('Missing N8N_WEBHOOK_URL')) {
-          throw new Error('Webhook n8n não configurado. Configure a variável N8N_WEBHOOK_URL.');
-        } else if (errorMsg.includes('timeout') || response.status === 504) {
-          throw new Error('Timeout na conexão com n8n. Verifique se o serviço está acessível.');
-        } else {
-          throw new Error(errorMsg);
-        }
+      // >>> NÃO faça res.json() direto — trate resposta vazia com segurança
+      let result: any = undefined;
+      let rawBody = "";
+      try {
+        rawBody = await res.text(); // sempre dá certo, mesmo se vazio
+        result = rawBody ? JSON.parse(rawBody) : undefined;
+      } catch {
+        result = undefined;
       }
 
-      console.log('✅ Upload e envio concluídos com sucesso!', responseData);
+      if (!res.ok || !result?.ok) {
+        // Mensagem mais clara no toast, mesmo se a função não retornar JSON
+        throw new Error(
+          (result && result.error) ||
+            `Erro na função (HTTP ${res.status})${rawBody ? `: ${rawBody.slice(0, 200)}` : ""}`,
+        );
+      }
 
-      // Store data locally as backup
+      // Backup local e fluxo OK
       localStorage.setItem("gleebem_form_data", JSON.stringify(data));
-
-      toast({
-        title: "Sucesso!",
-        description: "Cadastro enviado com sucesso.",
-      });
-
+      toast({ title: "Sucesso!", description: "Cadastro enviado com sucesso." });
       goNext();
     } catch (error: any) {
-      console.error("❌ Error submitting form:", error);
-      
-      let errorMessage = "Ocorreu um erro ao enviar o cadastro.";
-      let errorTitle = "Erro ao enviar cadastro";
-      
-      if (error.message?.includes("404") || error.message?.includes("não encontrado")) {
-        errorTitle = "Webhook N8N não encontrado";
-        errorMessage = "A URL do webhook configurada não existe ou está inativa. Verifique se:\n\n1. O workflow está ativo no n8n\n2. A URL do webhook está correta\n3. O webhook está publicamente acessível";
-      } else if (error.message?.includes("Webhook URL not configured") || error.message?.includes("não está configurada")) {
-        errorTitle = "Configuração ausente";
-        errorMessage = "A variável N8N_WEBHOOK_URL não está configurada. Configure-a nas configurações do projeto.";
-      } else if (error.message?.includes("timeout") || error.message?.includes("Timeout")) {
-        errorTitle = "Timeout na conexão";
-        errorMessage = "O n8n não respondeu a tempo. Verifique se o serviço está rodando e acessível.";
-      } else if (error.message) {
-        errorMessage = error.message;
-      }
-      
+      console.error("Erro ao enviar cadastro:", error);
       toast({
-        title: errorTitle,
-        description: errorMessage,
+        title: "Erro ao enviar cadastro",
+        description: error?.message ?? "Falha inesperada. Tente novamente.",
         variant: "destructive",
-        duration: 10000,
       });
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  // sempre dentro do componente, antes do return
   const renderStep = () => {
     switch (currentStep) {
       case 0:
