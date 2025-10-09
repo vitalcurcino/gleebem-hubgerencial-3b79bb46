@@ -141,8 +141,14 @@ const Companies = () => {
   };
 
   const handleLogout = async () => {
-    await supabase.auth.signOut();
-    navigate('/auth');
+    try {
+      await supabase.auth.signOut();
+      // Força recarregamento completo para limpar estado
+      window.location.replace('/auth');
+    } catch (error) {
+      console.error('Erro ao fazer logout:', error);
+      toast.error('Erro ao sair');
+    }
   };
 
   const handleOpenDialog = () => {
