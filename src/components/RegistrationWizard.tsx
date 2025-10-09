@@ -370,17 +370,6 @@ export function RegistrationWizard() {
       // Extract files
       const cancelFile = getFirstFile(data.cancellationFile);
 
-      // Validate file requirement for Importacao
-      if (isImportacao && !mainFile) {
-        toast({
-          title: "Arquivo obrigatório",
-          description: "Selecione o arquivo de importação para continuar.",
-          variant: "destructive",
-        });
-        setIsSubmitting(false);
-        return;
-      }
-
       // Create FormData for upload-and-forward function
       const uploadFormData = new FormData();
       uploadFormData.append('payload', JSON.stringify(formDataForWebhook));
@@ -397,7 +386,7 @@ export function RegistrationWizard() {
 
       // Get Supabase URL and anon key from environment
       const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-      const supabaseAnonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+      const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
       if (!supabaseUrl || !supabaseAnonKey) {
         throw new Error('Configuração do Supabase não encontrada');
