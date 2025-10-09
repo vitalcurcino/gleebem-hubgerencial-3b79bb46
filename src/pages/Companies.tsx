@@ -8,8 +8,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { toast } from 'sonner';
-import { BrandLogo } from '@/components/BrandLogo';
-import { Building2, Plus, Pencil, Trash2, LogOut } from 'lucide-react';
+import { Header } from '@/components/Header';
+import { Building2, Plus, Pencil, Trash2 } from 'lucide-react';
 
 const Companies = () => {
   const navigate = useNavigate();
@@ -140,16 +140,6 @@ const Companies = () => {
     setEditingCompany(null);
   };
 
-  const handleLogout = async () => {
-    try {
-      await supabase.auth.signOut();
-      // Força recarregamento completo para limpar estado
-      window.location.replace('/auth');
-    } catch (error) {
-      console.error('Erro ao fazer logout:', error);
-      toast.error('Erro ao sair');
-    }
-  };
 
   const handleOpenDialog = () => {
     resetForm();
@@ -158,27 +148,17 @@ const Companies = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background to-muted">
-      <header className="border-b bg-card/50 backdrop-blur supports-[backdrop-filter]:bg-card/50">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <BrandLogo variant="light" />
-            <h1 className="text-2xl font-bold">{isAdmin ? 'Minhas Empresas' : 'Minha Empresa'}</h1>
-          </div>
-          <div className="flex gap-2">
-            {isAdmin && (
-              <Button variant="outline" onClick={() => navigate('/admin')}>
-                Painel Admin
-              </Button>
-            )}
-            <Button variant="outline" onClick={handleLogout}>
-              <LogOut className="w-4 h-4 mr-2" />
-              Sair
-            </Button>
-          </div>
-        </div>
-      </header>
+      <Header />
 
       <main className="container mx-auto px-4 py-8">
+        <div className="mb-6">
+          <h1 className="text-3xl font-bold text-foreground">
+            {isAdmin ? 'Minhas Empresas' : 'Minha Empresa'}
+          </h1>
+          <p className="text-muted-foreground">
+            {isAdmin ? 'Gerencie suas empresas cadastradas' : 'Visualize e edite sua empresa'}
+          </p>
+        </div>
         <Card>
           <CardHeader>
             <div className="flex items-center justify-between">

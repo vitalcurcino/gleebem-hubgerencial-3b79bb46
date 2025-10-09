@@ -8,8 +8,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from 'sonner';
-import { BrandLogo } from '@/components/BrandLogo';
-import { Users, Building2, LogOut, Plus, Edit } from 'lucide-react';
+import { Header } from '@/components/Header';
+import { Users, Building2, Plus, Edit } from 'lucide-react';
 import { CreateUserForm } from '@/components/admin/CreateUserForm';
 import { CreateCompanyDialog } from '@/components/admin/CreateCompanyDialog';
 import { EditUserDialog } from '@/components/admin/EditUserDialog';
@@ -94,35 +94,17 @@ const Admin = () => {
   };
 
 
-  const handleLogout = async () => {
-    try {
-      await supabase.auth.signOut();
-      // Força recarregamento completo para limpar estado
-      window.location.replace('/auth');
-    } catch (error) {
-      console.error('Erro ao fazer logout:', error);
-      toast.error('Erro ao sair');
-    }
-  };
-
   if (!isAdmin) return null;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background to-muted">
-      <header className="border-b bg-card/50 backdrop-blur supports-[backdrop-filter]:bg-card/50">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <BrandLogo variant="light" />
-            <h1 className="text-2xl font-bold">Painel Administrativo</h1>
-          </div>
-          <Button variant="outline" onClick={handleLogout}>
-            <LogOut className="w-4 h-4 mr-2" />
-            Sair
-          </Button>
-        </div>
-      </header>
+      <Header />
 
       <main className="container mx-auto px-4 py-8">
+        <div className="mb-6">
+          <h1 className="text-3xl font-bold text-foreground">Painel Administrativo</h1>
+          <p className="text-muted-foreground">Gerencie usuários, empresas e serviços</p>
+        </div>
         <Tabs defaultValue="users" className="w-full">
           <TabsList className="grid w-full grid-cols-3 max-w-2xl">
             <TabsTrigger value="users">

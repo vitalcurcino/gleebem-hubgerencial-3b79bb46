@@ -37,7 +37,7 @@ const Auth = () => {
       if (error) throw error;
 
       toast.success('Login realizado com sucesso!');
-      navigate('/register');
+      navigate('/');
     } catch (error: any) {
       toast.error(error.message || 'Erro ao fazer login');
     } finally {

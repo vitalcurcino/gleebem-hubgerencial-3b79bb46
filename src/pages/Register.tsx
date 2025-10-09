@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { RegistrationWizard } from '@/components/RegistrationWizard';
+import { Header } from '@/components/Header';
 
 const Register = () => {
   const navigate = useNavigate();
@@ -17,8 +18,11 @@ const Register = () => {
   }, [navigate]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background to-muted p-4">
-      <RegistrationWizard />
+    <div className="min-h-screen bg-gradient-to-br from-background to-muted">
+      <Header />
+      <div className="p-4">
+        <RegistrationWizard />
+      </div>
     </div>
   );
 };

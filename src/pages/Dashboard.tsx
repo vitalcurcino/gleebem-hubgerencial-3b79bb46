@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { BrandLogo } from '@/components/BrandLogo';
-import { LogOut, FileText, Building2, Package, Shield } from 'lucide-react';
+import { Header } from '@/components/Header';
+import { FileText, Building2, Package, Shield } from 'lucide-react';
 import { toast } from 'sonner';
 
 const Dashboard = () => {
@@ -69,16 +68,6 @@ const Dashboard = () => {
     }
   };
 
-  const handleLogout = async () => {
-    try {
-      await supabase.auth.signOut();
-      window.location.replace('/auth');
-    } catch (error) {
-      console.error('Erro ao fazer logout:', error);
-      toast.error('Erro ao sair');
-    }
-  };
-
   if (loading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-background to-muted flex items-center justify-center">
@@ -89,46 +78,50 @@ const Dashboard = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background to-muted">
-      <header className="border-b bg-card/50 backdrop-blur supports-[backdrop-filter]:bg-card/50">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <BrandLogo variant="light" />
-            <h1 className="text-2xl font-bold">Dashboard</h1>
-          </div>
-          <Button variant="outline" onClick={handleLogout}>
-            <LogOut className="w-4 h-4 mr-2" />
-            Sair
-          </Button>
-        </div>
-      </header>
+      <Header />
 
-      <main className="container mx-auto px-4 py-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <main className="container mx-auto px-4 py-12">
+        <div className="mb-8 text-center">
+          <h1 className="text-4xl font-bold text-foreground mb-2">
+            Bem-vindo ao Gleebem
+          </h1>
+          <p className="text-muted-foreground text-lg">
+            Selecione uma opção para continuar
+          </p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-8 max-w-5xl mx-auto">
           {/* Formulário de Cadastro */}
-          <Card className="hover:shadow-elevated transition-shadow cursor-pointer" onClick={() => navigate('/register')}>
-            <CardHeader>
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center">
-                  <FileText className="w-6 h-6 text-primary" />
+          <Card 
+            className="group hover:shadow-elevated transition-all duration-300 cursor-pointer border-2 hover:border-primary/50 hover:scale-105"
+            onClick={() => navigate('/register')}
+          >
+            <CardHeader className="pb-4">
+              <div className="flex flex-col items-center text-center gap-4">
+                <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center group-hover:scale-110 transition-transform">
+                  <FileText className="w-10 h-10 text-primary" />
                 </div>
                 <div>
-                  <CardTitle>Formulário de Cadastro</CardTitle>
-                  <CardDescription>Preencher novo cadastro</CardDescription>
+                  <CardTitle className="text-xl mb-2">Formulário de Cadastro</CardTitle>
+                  <CardDescription className="text-base">
+                    Preencher novo cadastro de usuário
+                  </CardDescription>
                 </div>
               </div>
             </CardHeader>
           </Card>
 
           {/* Informações da Empresa */}
-          <Card className="hover:shadow-elevated transition-shadow">
-            <CardHeader>
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center">
-                  <Building2 className="w-6 h-6 text-primary" />
+          <Card className="group hover:shadow-elevated transition-all duration-300 border-2 hover:border-primary/50">
+            <CardHeader className="pb-4">
+              <div className="flex flex-col items-center text-center gap-4">
+                <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center group-hover:scale-110 transition-transform">
+                  <Building2 className="w-10 h-10 text-primary" />
                 </div>
                 <div>
-                  <CardTitle>Minha Empresa</CardTitle>
-                  <CardDescription>Informações cadastrais</CardDescription>
+                  <CardTitle className="text-xl mb-2">Minha Empresa</CardTitle>
+                  <CardDescription className="text-base">
+                    Informações cadastrais da empresa
+                  </CardDescription>
                 </div>
               </div>
             </CardHeader>
@@ -147,15 +140,17 @@ const Dashboard = () => {
           </Card>
 
           {/* Serviços Contratados */}
-          <Card className="hover:shadow-elevated transition-shadow">
-            <CardHeader>
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center">
-                  <Package className="w-6 h-6 text-primary" />
+          <Card className="group hover:shadow-elevated transition-all duration-300 border-2 hover:border-primary/50">
+            <CardHeader className="pb-4">
+              <div className="flex flex-col items-center text-center gap-4">
+                <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center group-hover:scale-110 transition-transform">
+                  <Package className="w-10 h-10 text-primary" />
                 </div>
                 <div>
-                  <CardTitle>Serviços Contratados</CardTitle>
-                  <CardDescription>Planos e serviços ativos</CardDescription>
+                  <CardTitle className="text-xl mb-2">Serviços Contratados</CardTitle>
+                  <CardDescription className="text-base">
+                    Planos e serviços ativos
+                  </CardDescription>
                 </div>
               </div>
             </CardHeader>
@@ -177,15 +172,20 @@ const Dashboard = () => {
 
           {/* Painel Administrativo - Apenas para Admin */}
           {isAdmin && (
-            <Card className="hover:shadow-elevated transition-shadow cursor-pointer" onClick={() => navigate('/admin')}>
-              <CardHeader>
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-lg bg-destructive/10 flex items-center justify-center">
-                    <Shield className="w-6 h-6 text-destructive" />
+            <Card 
+              className="group hover:shadow-elevated transition-all duration-300 cursor-pointer border-2 hover:border-destructive/50 hover:scale-105"
+              onClick={() => navigate('/admin')}
+            >
+              <CardHeader className="pb-4">
+                <div className="flex flex-col items-center text-center gap-4">
+                  <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-destructive/20 to-destructive/5 flex items-center justify-center group-hover:scale-110 transition-transform">
+                    <Shield className="w-10 h-10 text-destructive" />
                   </div>
                   <div>
-                    <CardTitle>Painel Administrativo</CardTitle>
-                    <CardDescription>Gerenciar usuários e empresas</CardDescription>
+                    <CardTitle className="text-xl mb-2">Painel Administrativo</CardTitle>
+                    <CardDescription className="text-base">
+                      Gerenciar usuários, empresas e serviços
+                    </CardDescription>
                   </div>
                 </div>
               </CardHeader>
