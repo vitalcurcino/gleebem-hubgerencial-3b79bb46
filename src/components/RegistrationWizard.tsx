@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { auth } from "lovable/cloud";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
@@ -18,6 +17,9 @@ import { CancellationStep } from "./wizard-steps/CancellationStep";
 import { ConfirmationStep } from "./wizard-steps/ConfirmationStep";
 import { isValidCPF, isValidEmail, isValidCell, sanitizeDigits } from "@/lib/validations";
 import { BrandLogo } from "@/components/BrandLogo";
+
+// ✅ necessário para pegar o JWT da sessão e chamar a Edge Function
+import { auth } from "lovable/cloud";
 
 // Step definitions
 type StepId =
