@@ -8,7 +8,7 @@ const corsHeaders = {
 
 interface RequestBody {
   formData: Record<string, any>;
-  fileUrl: string;
+  fileUrl?: string;
 }
 
 async function sendToN8n(webhookUrl: string, payload: RequestBody): Promise<Response> {
@@ -65,19 +65,8 @@ serve(async (req) => {
     // Parse request body
     const body: RequestBody = await req.json();
 
-    // Validate required fields
-    if (!body.fileUrl) {
-      console.error('Missing required field: fileUrl');
-      return new Response(
-        JSON.stringify({ ok: false, error: 'fileUrl is required' }),
-        {
-          status: 400,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        }
-      );
-    }
-
-    console.log('Received request with formData and fileUrl');
+    console.log('Received request with formData:', body.formData ? 'present' : 'missing', 
+                'fileUrl:', body.fileUrl ? 'present' : 'not provided');
 
     // Try sending to n8n with retry
     let lastError: Error | null = null;
