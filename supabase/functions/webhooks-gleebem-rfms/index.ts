@@ -1,139 +1,54 @@
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+// /webhooks/gleebem-rfms
+// Deno/Edge Function
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-webhook-secret',
-};
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-interface RFMSItem {
-  customer_id: string;
-  recency_days: number;
-  frequency: number;
-  monetary: number;
-  score?: string | null;
-  segment?: string | null;
-  raw?: any;
-}
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const WEBHOOK_SECRET = Deno.env.get("RFMS_WEBHOOK_SECRET")!;
+const db = createClient(SUPABASE_URL, SERVICE_KEY);
 
-interface RFMSPayload {
-  source: string;
-  generated_at: string;
-  items: RFMSItem[];
-}
+function toInt(v: unknown) { const n = Number(v); return Number.isFinite(n) ? Math.round(n) : null; }
+function toFloat(v: unknown) { const n = Number(v); return Number.isFinite(n) ? n : null; }
+function bad(msg: string, code = 400) { return new Response(JSON.stringify({ ok:false, error: msg }), { status: code, headers: { "content-type": "application/json" } }); }
+function ok(body: unknown) { return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } }); }
 
 Deno.serve(async (req) => {
-  // Handle CORS preflight
-  if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: corsHeaders });
-  }
-
-  // Only allow POST
-  if (req.method !== 'POST') {
-    return new Response(
-      JSON.stringify({ error: 'Method not allowed' }),
-      { status: 405, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    );
-  }
-
   try {
-    // Validate webhook secret
-    const webhookSecret = req.headers.get('x-webhook-secret');
-    const expectedSecret = Deno.env.get('RFMS_WEBHOOK_SECRET');
+    if (req.method !== "POST") return bad("Method not allowed", 405);
 
-    if (!expectedSecret || webhookSecret !== expectedSecret) {
-      console.error('Invalid webhook secret');
-      return new Response(
-        JSON.stringify({ error: 'Unauthorized' }),
-        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
+    const secret = req.headers.get("x-webhook-secret");
+    if (!secret || secret !== WEBHOOK_SECRET) return bad("Unauthorized", 401);
 
-    // Parse and validate payload
-    const payload: RFMSPayload = await req.json();
+    const body = await req.json().catch(() => null);
+    if (!body || !Array.isArray(body.items) || !body.generated_at) return bad("Invalid payload");
 
-    if (!payload.source || !payload.generated_at || !Array.isArray(payload.items)) {
-      return new Response(
-        JSON.stringify({ error: 'Invalid payload structure' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
+    const source = String(body.source ?? "gleebem");
+    const generated_at = new Date(String(body.generated_at)).toISOString();
 
-    // Validate generated_at is a valid ISO date
-    const generatedAt = new Date(payload.generated_at);
-    if (isNaN(generatedAt.getTime())) {
-      return new Response(
-        JSON.stringify({ error: 'Invalid generated_at date format' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
+    const rows = body.items.map((it: any) => ({
+      source,
+      generated_at,
+      customer_id: String(it.customer_id ?? ""),
+      recency_days: toInt(it.recency_days),
+      frequency: toInt(it.frequency),
+      monetary: toFloat(it.monetary),
+      score: it.score == null ? null : String(it.score),
+      segment: it.segment == null ? null : String(it.segment),
+      raw: it.raw ?? it,
+    })).filter(r => r.customer_id);
 
-    // Initialize Supabase client
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-    const supabase = createClient(supabaseUrl, supabaseKey);
+    if (!rows.length) return bad("No valid items");
 
-    // Prepare records for insertion
-    const records = payload.items.map((item: RFMSItem) => {
-      // Validate required fields
-      if (!item.customer_id || typeof item.recency_days !== 'number' || 
-          typeof item.frequency !== 'number' || typeof item.monetary !== 'number') {
-        throw new Error('Invalid item structure');
-      }
-
-      return {
-        source: payload.source,
-        generated_at: payload.generated_at,
-        customer_id: String(item.customer_id),
-        recency_days: Number(item.recency_days),
-        frequency: Number(item.frequency),
-        monetary: Number(item.monetary),
-        score: item.score || null,
-        segment: item.segment || null,
-        raw: item.raw || null,
-      };
-    });
-
-    console.log(`Processing ${records.length} RFMS records from ${payload.source}`);
-
-    // Upsert records with conflict resolution
-    const { data, error } = await supabase
-      .from('rfms_analyses')
-      .upsert(records, {
-        onConflict: 'customer_id,generated_at',
-        ignoreDuplicates: false,
-      })
+    const { data, error } = await db
+      .from("rfms_analyses")
+      .upsert(rows, { onConflict: "customer_id,generated_at", ignoreDuplicates: false })
       .select();
 
-    if (error) {
-      console.error('Database error:', error);
-      return new Response(
-        JSON.stringify({ error: 'Database operation failed' }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
+    if (error) return bad(`DB error: ${error.message}`, 500);
 
-    const inserted = data?.length || 0;
-    
-    console.log(`Successfully processed: ${inserted} records`);
-
-    return new Response(
-      JSON.stringify({
-        ok: true,
-        inserted: inserted,
-        upserted: inserted,
-      }),
-      { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    );
-
-  } catch (error) {
-    console.error('Error processing webhook:', error);
-    
-    // Don't leak sensitive information
-    const errorMessage = error instanceof Error ? 'Invalid request' : 'Internal server error';
-    
-    return new Response(
-      JSON.stringify({ error: errorMessage }),
-      { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    );
+    return ok({ ok: true, upserted: data?.length ?? 0 });
+  } catch (e) {
+    return bad("Unhandled error", 500);
   }
 });
