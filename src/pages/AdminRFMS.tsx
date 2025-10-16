@@ -20,7 +20,7 @@ interface RFMSAnalysis {
   recency_days: number | null;
   frequency: number | null;
   monetary: number | null;
-  score: string | null;
+  sinistralidade: number | null;
   segment: string | null;
   score_total: number | null;
   prioridade: string | null;
@@ -38,7 +38,8 @@ const AdminRFMS = () => {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [selectedSegment, setSelectedSegment] = useState<string>("all");
-  const [selectedScore, setSelectedScore] = useState<string>("all");
+  const [minSinistralidade, setMinSinistralidade] = useState<string>("");
+  const [maxSinistralidade, setMaxSinistralidade] = useState<string>("");
   
   // Drawer
   const [selectedRow, setSelectedRow] = useState<RFMSAnalysis | null>(null);
@@ -57,7 +58,7 @@ const AdminRFMS = () => {
 
   useEffect(() => {
     applyFilters();
-  }, [analyses, startDate, endDate, selectedSegment, selectedScore]);
+  }, [analyses, startDate, endDate, selectedSegment, minSinistralidade, maxSinistralidade]);
 
   useEffect(() => {
     calculateMetrics();
@@ -134,9 +135,14 @@ const AdminRFMS = () => {
       filtered = filtered.filter((a) => a.segment === selectedSegment);
     }
 
-    // Filtro por score
-    if (selectedScore !== "all") {
-      filtered = filtered.filter((a) => a.score === selectedScore);
+    // Filtro por sinistralidade
+    if (minSinistralidade) {
+      const min = parseFloat(minSinistralidade);
+      filtered = filtered.filter((a) => a.sinistralidade !== null && a.sinistralidade >= min);
+    }
+    if (maxSinistralidade) {
+      const max = parseFloat(maxSinistralidade);
+      filtered = filtered.filter((a) => a.sinistralidade !== null && a.sinistralidade <= max);
     }
 
     setFilteredAnalyses(filtered);
@@ -220,9 +226,6 @@ const AdminRFMS = () => {
   const uniqueSegments = Array.from(
     new Set(analyses.map((a) => a.segment).filter(Boolean))
   );
-  const uniqueScores = Array.from(
-    new Set(analyses.map((a) => a.score).filter(Boolean))
-  );
 
   if (loading) {
     return (
@@ -242,7 +245,7 @@ const AdminRFMS = () => {
             Análise RFMS da Gleebem
           </h1>
           <p className="text-muted-foreground text-lg">
-            Recency, Frequency, Monetary e Score - Segmentação estratégica de clientes
+            Recency, Frequency, Monetary e Sinistralidade - Segmentação estratégica de clientes
           </p>
         </div>
 
@@ -330,20 +333,25 @@ const AdminRFMS = () => {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="score-filter">Score</Label>
-                <Select value={selectedScore} onValueChange={setSelectedScore}>
-                  <SelectTrigger id="score-filter">
-                    <SelectValue placeholder="Todos" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Todos</SelectItem>
-                    {uniqueScores.map((sc) => (
-                      <SelectItem key={sc} value={sc!}>
-                        {sc}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Label htmlFor="sinistralidade-filter">Sinistralidade (%)</Label>
+                <div className="flex gap-2">
+                  <Input
+                    id="sinistralidade-min"
+                    type="number"
+                    placeholder="Min"
+                    value={minSinistralidade}
+                    onChange={(e) => setMinSinistralidade(e.target.value)}
+                    step="0.1"
+                  />
+                  <Input
+                    id="sinistralidade-max"
+                    type="number"
+                    placeholder="Max"
+                    value={maxSinistralidade}
+                    onChange={(e) => setMaxSinistralidade(e.target.value)}
+                    step="0.1"
+                  />
+                </div>
               </div>
             </div>
           </CardContent>
@@ -408,7 +416,7 @@ const AdminRFMS = () => {
                     <TableHead>Recência (dias)</TableHead>
                     <TableHead>Frequência</TableHead>
                     <TableHead>Monetário (R$)</TableHead>
-                    <TableHead>Score</TableHead>
+                    <TableHead>Sinistralidade (%)</TableHead>
                     <TableHead>Segmento</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -442,7 +450,11 @@ const AdminRFMS = () => {
                             ? `R$ ${row.monetary.toFixed(2)}`
                             : "-"}
                         </TableCell>
-                        <TableCell>{row.score || "-"}</TableCell>
+                        <TableCell>
+                          {row.sinistralidade != null
+                            ? `${row.sinistralidade.toFixed(1)}%`
+                            : "-"}
+                        </TableCell>
                         <TableCell>{row.segment || "-"}</TableCell>
                       </TableRow>
                     ))

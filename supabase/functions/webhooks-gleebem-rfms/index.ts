@@ -33,7 +33,7 @@ Deno.serve(async (req) => {
       recency_days: toInt(it.recency_days),
       frequency: toInt(it.frequency),
       monetary: toFloat(it.monetary),
-      score: it.score == null ? null : String(it.score),
+      sinistralidade: toFloat(it.sinistralidade),
       segment: it.segment == null ? null : String(it.segment),
       raw: it.raw ?? it,
     })).filter(r => r.customer_id);

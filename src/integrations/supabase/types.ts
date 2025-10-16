@@ -161,9 +161,9 @@ export type Database = {
           raw: Json | null
           recency_days: number | null
           recomendacao: string | null
-          score: string | null
           score_total: number | null
           segment: string | null
+          sinistralidade: number | null
           source: string | null
         }
         Insert: {
@@ -176,9 +176,9 @@ export type Database = {
           raw?: Json | null
           recency_days?: number | null
           recomendacao?: string | null
-          score?: string | null
           score_total?: number | null
           segment?: string | null
+          sinistralidade?: number | null
           source?: string | null
         }
         Update: {
@@ -191,9 +191,9 @@ export type Database = {
           raw?: Json | null
           recency_days?: number | null
           recomendacao?: string | null
-          score?: string | null
           score_total?: number | null
           segment?: string | null
+          sinistralidade?: number | null
           source?: string | null
         }
         Relationships: []
