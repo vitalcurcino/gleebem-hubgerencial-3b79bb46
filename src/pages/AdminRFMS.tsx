@@ -106,8 +106,8 @@ const AdminRFMS = () => {
 
       if (error) throw error;
 
-      setAnalyses(data || []);
-      setFilteredAnalyses(data || []);
+      setAnalyses((data as any) || []);
+      setFilteredAnalyses((data as any) || []);
     } catch (error) {
       console.error("Erro ao carregar análises:", error);
       toast.error("Erro ao carregar dados RFMS");

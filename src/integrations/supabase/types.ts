@@ -150,6 +150,54 @@ export type Database = {
           },
         ]
       }
+      rfms_analyses: {
+        Row: {
+          customer_id: string | null
+          frequency: number | null
+          generated_at: string | null
+          id: string
+          monetary: number | null
+          prioridade: string | null
+          raw: Json | null
+          recency_days: number | null
+          recomendacao: string | null
+          score: string | null
+          score_total: number | null
+          segment: string | null
+          source: string | null
+        }
+        Insert: {
+          customer_id?: string | null
+          frequency?: number | null
+          generated_at?: string | null
+          id?: string
+          monetary?: number | null
+          prioridade?: string | null
+          raw?: Json | null
+          recency_days?: number | null
+          recomendacao?: string | null
+          score?: string | null
+          score_total?: number | null
+          segment?: string | null
+          source?: string | null
+        }
+        Update: {
+          customer_id?: string | null
+          frequency?: number | null
+          generated_at?: string | null
+          id?: string
+          monetary?: number | null
+          prioridade?: string | null
+          raw?: Json | null
+          recency_days?: number | null
+          recomendacao?: string | null
+          score?: string | null
+          score_total?: number | null
+          segment?: string | null
+          source?: string | null
+        }
+        Relationships: []
+      }
       services: {
         Row: {
           created_at: string | null
