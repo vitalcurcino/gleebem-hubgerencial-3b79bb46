@@ -13,6 +13,8 @@ import { supabase } from '@/integrations/supabase/client';
 const companySchema = z.object({
   name: z.string().min(1, 'Nome é obrigatório'),
   cnpj: z.string().min(1, 'CNPJ é obrigatório'),
+  email: z.string().email('E-mail inválido').optional().or(z.literal('')),
+  phone: z.string().optional(),
   services_telemedicina_basica: z.boolean(),
   services_telemedicina_intermediaria: z.boolean(),
   services_telemedicina_premium: z.boolean(),
@@ -51,6 +53,8 @@ export function EditCompanyDialog({ company, open, onOpenChange, onCompanyUpdate
     defaultValues: {
       name: company.name || '',
       cnpj: company.cnpj || '',
+      email: company.email || '',
+      phone: company.phone || '',
       services_telemedicina_basica: company.services_telemedicina_basica || false,
       services_telemedicina_intermediaria: company.services_telemedicina_intermediaria || false,
       services_telemedicina_premium: company.services_telemedicina_premium || false,
@@ -67,6 +71,8 @@ export function EditCompanyDialog({ company, open, onOpenChange, onCompanyUpdate
       form.reset({
         name: company.name || '',
         cnpj: company.cnpj || '',
+        email: company.email || '',
+        phone: company.phone || '',
         services_telemedicina_basica: company.services_telemedicina_basica || false,
         services_telemedicina_intermediaria: company.services_telemedicina_intermediaria || false,
         services_telemedicina_premium: company.services_telemedicina_premium || false,
@@ -87,6 +93,8 @@ export function EditCompanyDialog({ company, open, onOpenChange, onCompanyUpdate
         .update({
           name: data.name,
           cnpj: data.cnpj,
+          email: data.email,
+          phone: data.phone,
           services_telemedicina_basica: data.services_telemedicina_basica,
           services_telemedicina_intermediaria: data.services_telemedicina_intermediaria,
           services_telemedicina_premium: data.services_telemedicina_premium,
@@ -153,6 +161,41 @@ export function EditCompanyDialog({ company, open, onOpenChange, onCompanyUpdate
                       placeholder="00.000.000/0000-00"
                       {...field}
                       onChange={(e) => field.onChange(formatCNPJ(e.target.value))}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="email"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>E-mail</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="email"
+                      placeholder="empresa@exemplo.com"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="phone"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Telefone</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="(11) 98765-4321"
+                      {...field}
                     />
                   </FormControl>
                   <FormMessage />

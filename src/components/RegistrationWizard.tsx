@@ -148,29 +148,39 @@ export function RegistrationWizard() {
         const {
           data: { session },
         } = await supabase.auth.getSession();
-        if (!session) return;
-
-        const { data: companies, error } = await supabase
-          .from("companies")
-          .select("*")
-          .eq("user_id", session.user.id)
-          .limit(1)
-          .single();
-
-        if (error) {
-          console.error("Erro ao buscar empresa:", error);
-          toast({
-            title: "Erro",
-            description: "Não foi possível carregar os dados da empresa.",
-            variant: "destructive",
-          });
+        if (!session) {
+          setLoadingCompanyData(false);
           return;
         }
 
-        if (companies) {
-          form.setValue("companyName", companies.name || "");
-          form.setValue("companyEmail", companies.email || "");
-          form.setValue("companyCellphone", companies.phone || "");
+        // Primeiro, buscar o perfil do usuário para obter o company_id
+        const { data: profile, error: profileError } = await supabase
+          .from("profiles")
+          .select("company_id")
+          .eq("id", session.user.id)
+          .single();
+
+        if (profileError) {
+          console.error("Erro ao buscar perfil:", profileError);
+          setLoadingCompanyData(false);
+          return;
+        }
+
+        // Se o usuário tem uma empresa vinculada, buscar os dados dela
+        if (profile?.company_id) {
+          const { data: company, error: companyError } = await supabase
+            .from("companies")
+            .select("*")
+            .eq("id", profile.company_id)
+            .single();
+
+          if (companyError) {
+            console.error("Erro ao buscar empresa:", companyError);
+          } else if (company) {
+            form.setValue("companyName", company.name || "");
+            form.setValue("companyEmail", company.email || "");
+            form.setValue("companyCellphone", company.phone || "");
+          }
         }
       } catch (error) {
         console.error("Erro ao carregar dados da empresa:", error);
