@@ -152,52 +152,124 @@ export type Database = {
       }
       rfms_analyses: {
         Row: {
+          csat_medio: number | null
           customer_id: string | null
+          empresa: string | null
+          especialidade_principal: string | null
+          f: number | null
+          faturas_mes: number | null
+          faturas_pagas_mes: number | null
+          freq30d: number | null
           frequency: number | null
           generated_at: string | null
           id: string
+          m: number | null
+          mes_referencia: string | null
           monetary: number | null
+          motivo: string | null
+          needs_ids: boolean | null
+          pagamento_status_mes: string | null
+          pagante: boolean | null
           prioridade: string | null
+          prioridade_int: number | null
+          r: number | null
           raw: Json | null
           recency_days: number | null
+          recency_dias: number | null
           recomendacao: string | null
+          rfm: string | null
           score: string | null
           score_total: number | null
           segment: string | null
           sinistralidade: number | null
+          sinistralidade30: number | null
           source: string | null
+          status: string | null
+          tempo_medio_espera_s: number | null
+          valor_em_aberto_mes: number | null
+          valor_pago_mes: number | null
+          valor_total_mes: number | null
+          vidas_ativas: number | null
         }
         Insert: {
+          csat_medio?: number | null
           customer_id?: string | null
+          empresa?: string | null
+          especialidade_principal?: string | null
+          f?: number | null
+          faturas_mes?: number | null
+          faturas_pagas_mes?: number | null
+          freq30d?: number | null
           frequency?: number | null
           generated_at?: string | null
           id?: string
+          m?: number | null
+          mes_referencia?: string | null
           monetary?: number | null
+          motivo?: string | null
+          needs_ids?: boolean | null
+          pagamento_status_mes?: string | null
+          pagante?: boolean | null
           prioridade?: string | null
+          prioridade_int?: number | null
+          r?: number | null
           raw?: Json | null
           recency_days?: number | null
+          recency_dias?: number | null
           recomendacao?: string | null
+          rfm?: string | null
           score?: string | null
           score_total?: number | null
           segment?: string | null
           sinistralidade?: number | null
+          sinistralidade30?: number | null
           source?: string | null
+          status?: string | null
+          tempo_medio_espera_s?: number | null
+          valor_em_aberto_mes?: number | null
+          valor_pago_mes?: number | null
+          valor_total_mes?: number | null
+          vidas_ativas?: number | null
         }
         Update: {
+          csat_medio?: number | null
           customer_id?: string | null
+          empresa?: string | null
+          especialidade_principal?: string | null
+          f?: number | null
+          faturas_mes?: number | null
+          faturas_pagas_mes?: number | null
+          freq30d?: number | null
           frequency?: number | null
           generated_at?: string | null
           id?: string
+          m?: number | null
+          mes_referencia?: string | null
           monetary?: number | null
+          motivo?: string | null
+          needs_ids?: boolean | null
+          pagamento_status_mes?: string | null
+          pagante?: boolean | null
           prioridade?: string | null
+          prioridade_int?: number | null
+          r?: number | null
           raw?: Json | null
           recency_days?: number | null
+          recency_dias?: number | null
           recomendacao?: string | null
+          rfm?: string | null
           score?: string | null
           score_total?: number | null
           segment?: string | null
           sinistralidade?: number | null
+          sinistralidade30?: number | null
           source?: string | null
+          status?: string | null
+          tempo_medio_espera_s?: number | null
+          valor_em_aberto_mes?: number | null
+          valor_pago_mes?: number | null
+          valor_total_mes?: number | null
+          vidas_ativas?: number | null
         }
         Relationships: []
       }
