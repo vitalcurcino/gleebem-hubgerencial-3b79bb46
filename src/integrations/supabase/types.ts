@@ -161,6 +161,7 @@ export type Database = {
           raw: Json | null
           recency_days: number | null
           recomendacao: string | null
+          score: string | null
           score_total: number | null
           segment: string | null
           sinistralidade: number | null
@@ -176,6 +177,7 @@ export type Database = {
           raw?: Json | null
           recency_days?: number | null
           recomendacao?: string | null
+          score?: string | null
           score_total?: number | null
           segment?: string | null
           sinistralidade?: number | null
@@ -191,6 +193,7 @@ export type Database = {
           raw?: Json | null
           recency_days?: number | null
           recomendacao?: string | null
+          score?: string | null
           score_total?: number | null
           segment?: string | null
           sinistralidade?: number | null
