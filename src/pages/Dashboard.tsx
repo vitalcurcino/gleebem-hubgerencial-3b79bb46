@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Header } from "@/components/Header";
-import { FileText, Building2, Package, Shield } from "lucide-react";
+import { FileText, Building2, Package, Shield, BarChart3 } from "lucide-react";
 import { toast } from "sonner";
 
 const Dashboard = () => {
@@ -183,6 +183,26 @@ const Dashboard = () => {
                   <div>
                     <CardTitle className="text-xl mb-2">Painel Administrativo</CardTitle>
                     <CardDescription className="text-base">Gerenciar usuários, empresas e serviços</CardDescription>
+                  </div>
+                </div>
+              </CardHeader>
+            </Card>
+          )}
+
+          {/* Análise RFMS - Apenas para Admin */}
+          {isAdmin && (
+            <Card
+              className="group hover:shadow-elevated transition-all duration-300 cursor-pointer border-2 hover:border-primary/50 hover:scale-105"
+              onClick={() => navigate("/admin/rfms")}
+            >
+              <CardHeader className="pb-4">
+                <div className="flex flex-col items-center text-center gap-4">
+                  <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center group-hover:scale-110 transition-transform">
+                    <BarChart3 className="w-10 h-10 text-primary" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-xl mb-2">Análise RFMS</CardTitle>
+                    <CardDescription className="text-base">Visualize métricas e segmentações de clientes</CardDescription>
                   </div>
                 </div>
               </CardHeader>
