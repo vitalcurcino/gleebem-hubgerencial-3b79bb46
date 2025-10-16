@@ -49,10 +49,16 @@ Deno.serve(async (req) => {
     if (req.method !== "POST") return bad("Method not allowed", 405);
 
     const secret = req.headers.get("x-webhook-secret");
-    if (!secret || secret !== WEBHOOK_SECRET) return bad("Unauthorized", 401);
+    if (!secret || secret !== WEBHOOK_SECRET) {
+      console.log('[webhooks-gleebem-rfms] Unauthorized attempt');
+      return bad("Unauthorized", 401);
+    }
 
     const body = await req.json().catch(() => null);
-    if (!body || !Array.isArray(body.items) || !body.generated_at) return bad("Invalid payload");
+    if (!body || !Array.isArray(body.items) || !body.generated_at) {
+      console.log('[webhooks-gleebem-rfms] Invalid payload structure');
+      return bad("Invalid payload");
+    }
 
     const source = String(body.source ?? "gleebem");
     const generated_at = new Date(String(body.generated_at)).toISOString();
@@ -73,7 +79,10 @@ Deno.serve(async (req) => {
       raw: it.raw ?? it,
     })).filter(r => r.customer_id);
 
-    if (!rows.length) return bad("No valid items");
+    if (!rows.length) {
+      console.log('[webhooks-gleebem-rfms] No valid items in payload');
+      return bad("No valid items");
+    }
 
     console.log(`[webhooks-gleebem-rfms] Processing ${rows.length} items`);
 
