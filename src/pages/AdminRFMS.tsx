@@ -118,6 +118,7 @@ const AdminRFMS = () => {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [selectedSegment, setSelectedSegment] = useState<string>("all");
+  const [selectedEmpresa, setSelectedEmpresa] = useState<string>("all");
   const [minSinistralidade, setMinSinistralidade] = useState<string>("");
   const [maxSinistralidade, setMaxSinistralidade] = useState<string>("");
 
@@ -148,7 +149,7 @@ const AdminRFMS = () => {
 
   useEffect(() => {
     applyFilters();
-  }, [analyses, startDate, endDate, selectedSegment, minSinistralidade, maxSinistralidade]);
+  }, [analyses, startDate, endDate, selectedSegment, selectedEmpresa, minSinistralidade, maxSinistralidade]);
 
   useEffect(() => {
     calculateMetrics();
@@ -221,6 +222,27 @@ const AdminRFMS = () => {
     }
   };
 
+  const deleteEmpresaFromAnalyses = async (empresa: string) => {
+    if (!confirm(`Tem certeza que deseja excluir TODAS as análises da empresa "${empresa}"?`)) {
+      return;
+    }
+
+    try {
+      const { error } = await supabase
+        .from("rfms_analyses")
+        .delete()
+        .eq("empresa", empresa);
+
+      if (error) throw error;
+
+      toast.success(`Todas as análises da empresa "${empresa}" foram excluídas`);
+      await loadAnalyses();
+    } catch (error) {
+      console.error("Erro ao excluir análises da empresa:", error);
+      toast.error("Erro ao excluir análises da empresa");
+    }
+  };
+
   const applyFilters = () => {
     let filtered = [...analyses];
     
@@ -250,6 +272,11 @@ const AdminRFMS = () => {
     // Filtro por segmento
     if (selectedSegment !== "all") {
       filtered = filtered.filter((a) => a.segment === selectedSegment);
+    }
+
+    // Filtro por empresa
+    if (selectedEmpresa !== "all") {
+      filtered = filtered.filter((a) => a.empresa === selectedEmpresa);
     }
 
     // Filtro por sinistralidade
@@ -439,6 +466,7 @@ const AdminRFMS = () => {
   };
 
   const uniqueSegments = Array.from(new Set(analyses.map((a) => a.segment).filter(Boolean)));
+  const uniqueEmpresas = Array.from(new Set(analyses.map((a) => a.empresa).filter(Boolean)));
 
   if (loading) {
     return (
@@ -518,7 +546,7 @@ const AdminRFMS = () => {
             <CardTitle className="text-lg">Filtros</CardTitle>
           </CardHeader>
           <CardContent className="p-5 pt-0">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="start-date">Data Início</Label>
                 <Input id="start-date" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="bg-zinc-50" />
@@ -527,6 +555,23 @@ const AdminRFMS = () => {
               <div className="space-y-2">
                 <Label htmlFor="end-date">Data Fim</Label>
                 <Input id="end-date" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="bg-zinc-50" />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="empresa-filter">Empresa</Label>
+                <Select value={selectedEmpresa} onValueChange={setSelectedEmpresa}>
+                  <SelectTrigger id="empresa-filter" className="bg-zinc-50">
+                    <SelectValue placeholder="Todas" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Todas</SelectItem>
+                    {uniqueEmpresas.map((empresa) => (
+                      <SelectItem key={empresa} value={empresa!}>
+                        {empresa}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className="space-y-2">
@@ -569,6 +614,33 @@ const AdminRFMS = () => {
                   />
                 </div>
               </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Gerenciar Empresas */}
+        <Card className="mb-6 rounded-2xl shadow-sm border-2 border-orange-200">
+          <CardHeader className="p-5">
+            <CardTitle className="text-lg flex items-center gap-2">
+              <span>⚠️</span> Gerenciar Empresas de Teste
+            </CardTitle>
+            <CardDescription>Exclua empresas de teste que não devem ser contadas na análise</CardDescription>
+          </CardHeader>
+          <CardContent className="p-5 pt-0">
+            <div className="flex flex-wrap gap-2">
+              {uniqueEmpresas.map((empresa) => (
+                <div key={empresa} className="flex items-center gap-2 bg-zinc-100 px-3 py-2 rounded-lg">
+                  <span className="text-sm font-medium">{empresa}</span>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => deleteEmpresaFromAnalyses(empresa!)}
+                    className="h-6 w-6 p-0 hover:bg-red-100 hover:text-red-600"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                  </Button>
+                </div>
+              ))}
             </div>
           </CardContent>
         </Card>
