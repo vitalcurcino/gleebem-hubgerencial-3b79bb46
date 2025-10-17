@@ -428,148 +428,174 @@ const AdminRFMS = () => {
           </p>
         </div>
 
-        {/* KPIs */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          <Card className="rounded-2xl shadow-sm">
-            <CardContent className="p-5">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-muted-foreground">Clientes Analisados</p>
-                  <p className="text-2xl font-semibold mt-1">{metrics.totalCustomers}</p>
-                </div>
-                <Users className="h-8 w-8 text-primary" />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="rounded-2xl shadow-sm">
-            <CardContent className="p-5">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-muted-foreground">Score M Médio</p>
-                  <p className="text-2xl font-semibold mt-1">{metrics.avgTicket.toFixed(1)}</p>
-                  <p className="text-xs text-muted-foreground">Score monetário (0-5)</p>
-                </div>
-                <DollarSign className="h-8 w-8 text-emerald-600" />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="rounded-2xl shadow-sm">
-            <CardContent className="p-5">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-muted-foreground">Valor Total (12m)</p>
-                  <p className="text-2xl font-semibold mt-1">{formatCurrency(metrics.totalValue)}</p>
-                </div>
-                <TrendingUp className="h-8 w-8 text-blue-600" />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="rounded-2xl shadow-sm">
-            <CardContent className="p-5">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-muted-foreground">Segmentos Ativos</p>
-                  <p className="text-2xl font-semibold mt-1">{metrics.activeSegments}</p>
-                </div>
-                <Layers className="h-8 w-8 text-purple-600" />
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Filtros */}
-        <Card className="mb-6 rounded-2xl shadow-sm">
-          <CardHeader className="p-5">
-            <CardTitle className="text-lg">Filtros</CardTitle>
-          </CardHeader>
-          <CardContent className="p-5 pt-0">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="start-date">Data Início</Label>
-                <Input id="start-date" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="bg-zinc-50" />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="end-date">Data Fim</Label>
-                <Input id="end-date" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="bg-zinc-50" />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="segment-filter">Segmento</Label>
-                <Select value={selectedSegment} onValueChange={setSelectedSegment}>
-                  <SelectTrigger id="segment-filter" className="bg-zinc-50">
-                    <SelectValue placeholder="Todos" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Todos</SelectItem>
-                    {uniqueSegments.map((seg) => (
-                      <SelectItem key={seg} value={seg!}>
-                        {seg}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="sinistralidade-filter">Sinistralidade (%)</Label>
-                <div className="flex gap-2">
-                  <Input
-                    id="sinistralidade-min"
-                    type="number"
-                    placeholder="Min"
-                    value={minSinistralidade}
-                    onChange={(e) => setMinSinistralidade(e.target.value)}
-                    step="0.1"
-                    className="bg-zinc-50"
-                  />
-                  <Input
-                    id="sinistralidade-max"
-                    type="number"
-                    placeholder="Max"
-                    value={maxSinistralidade}
-                    onChange={(e) => setMaxSinistralidade(e.target.value)}
-                    step="0.1"
-                    className="bg-zinc-50"
-                  />
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Distribuição por Segmentos */}
-        <Card className="mb-6 rounded-2xl shadow-sm">
-          <CardHeader className="p-5">
-            <CardTitle className="text-lg">Distribuição por Segmentos</CardTitle>
-            <CardDescription>{filteredAnalyses.length} análise(s) encontrada(s)</CardDescription>
-          </CardHeader>
-          <CardContent className="p-5 pt-0">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              {getSegmentsData().map((seg) => (
-                <div key={seg.nome} className="p-4 border border-zinc-200 rounded-xl bg-white hover:shadow-md transition-shadow">
-                  <Badge className={`${seg.badgeClass} mb-3`}>
-                    <span className="mr-1">{seg.emoji}</span>
-                    {seg.nome}
+        {/* Glossário RFV (Expansível) */}
+        <Card className="mb-6 rounded-2xl shadow-sm border-2 border-primary/20">
+          <Collapsible open={isGlossaryOpen} onOpenChange={setIsGlossaryOpen}>
+            <CollapsibleTrigger asChild>
+              <button className="w-full p-5 flex items-center justify-between hover:bg-muted/50 transition-colors">
+                <div className="flex items-center gap-2">
+                  <span className="text-2xl">📘</span>
+                  <h3 className="text-lg font-semibold">Glossário e Métricas RFV</h3>
+                  <Badge variant="outline" className="ml-2 text-xs">
+                    {metrics.totalCustomers} clientes
                   </Badge>
-                  <p className="text-2xl font-bold text-zinc-900">{seg.count}</p>
-                  <p className="text-sm text-zinc-500">{seg.percentual.toFixed(1)}% do total</p>
-                  <p className="text-xs text-zinc-400 mt-2">Valor médio: {formatCurrency(seg.valorMedio)}</p>
                 </div>
-              ))}
-            </div>
-          </CardContent>
+                <ChevronDown 
+                  className={`h-5 w-5 text-muted-foreground transition-transform ${isGlossaryOpen ? 'rotate-180' : ''}`} 
+                />
+              </button>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <div className="px-5 pb-5 space-y-6">
+                {/* KPIs */}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <Card className="rounded-2xl shadow-sm">
+                    <CardContent className="p-5">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-sm text-muted-foreground">Clientes Analisados</p>
+                          <p className="text-2xl font-semibold mt-1">{metrics.totalCustomers}</p>
+                        </div>
+                        <Users className="h-8 w-8 text-primary" />
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  <Card className="rounded-2xl shadow-sm">
+                    <CardContent className="p-5">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-sm text-muted-foreground">Score M Médio</p>
+                          <p className="text-2xl font-semibold mt-1">{metrics.avgTicket.toFixed(1)}</p>
+                          <p className="text-xs text-muted-foreground">Score monetário (0-5)</p>
+                        </div>
+                        <DollarSign className="h-8 w-8 text-emerald-600" />
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  <Card className="rounded-2xl shadow-sm">
+                    <CardContent className="p-5">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-sm text-muted-foreground">Valor Total (12m)</p>
+                          <p className="text-2xl font-semibold mt-1">{formatCurrency(metrics.totalValue)}</p>
+                        </div>
+                        <TrendingUp className="h-8 w-8 text-blue-600" />
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  <Card className="rounded-2xl shadow-sm">
+                    <CardContent className="p-5">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-sm text-muted-foreground">Segmentos Ativos</p>
+                          <p className="text-2xl font-semibold mt-1">{metrics.activeSegments}</p>
+                        </div>
+                        <Layers className="h-8 w-8 text-purple-600" />
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {/* Filtros */}
+                <Card className="rounded-2xl shadow-sm">
+                  <CardHeader className="p-5">
+                    <CardTitle className="text-lg">Filtros</CardTitle>
+                  </CardHeader>
+                  <CardContent className="p-5 pt-0">
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="start-date">Data Início</Label>
+                        <Input id="start-date" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="bg-zinc-50" />
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="end-date">Data Fim</Label>
+                        <Input id="end-date" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="bg-zinc-50" />
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="segment-filter">Segmento</Label>
+                        <Select value={selectedSegment} onValueChange={setSelectedSegment}>
+                          <SelectTrigger id="segment-filter" className="bg-zinc-50">
+                            <SelectValue placeholder="Todos" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="all">Todos</SelectItem>
+                            {uniqueSegments.map((seg) => (
+                              <SelectItem key={seg} value={seg!}>
+                                {seg}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="sinistralidade-filter">Sinistralidade (%)</Label>
+                        <div className="flex gap-2">
+                          <Input
+                            id="sinistralidade-min"
+                            type="number"
+                            placeholder="Min"
+                            value={minSinistralidade}
+                            onChange={(e) => setMinSinistralidade(e.target.value)}
+                            step="0.1"
+                            className="bg-zinc-50"
+                          />
+                          <Input
+                            id="sinistralidade-max"
+                            type="number"
+                            placeholder="Max"
+                            value={maxSinistralidade}
+                            onChange={(e) => setMaxSinistralidade(e.target.value)}
+                            step="0.1"
+                            className="bg-zinc-50"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Distribuição por Segmentos */}
+                <Card className="rounded-2xl shadow-sm">
+                  <CardHeader className="p-5">
+                    <CardTitle className="text-lg">Distribuição por Segmentos</CardTitle>
+                    <CardDescription>{filteredAnalyses.length} análise(s) encontrada(s)</CardDescription>
+                  </CardHeader>
+                  <CardContent className="p-5 pt-0">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                      {getSegmentsData().map((seg) => (
+                        <div key={seg.nome} className="p-4 border border-zinc-200 rounded-xl bg-white hover:shadow-md transition-shadow">
+                          <Badge className={`${seg.badgeClass} mb-3`}>
+                            <span className="mr-1">{seg.emoji}</span>
+                            {seg.nome}
+                          </Badge>
+                          <p className="text-2xl font-bold text-zinc-900">{seg.count}</p>
+                          <p className="text-sm text-zinc-500">{seg.percentual.toFixed(1)}% do total</p>
+                          <p className="text-xs text-zinc-400 mt-2">Valor médio: {formatCurrency(seg.valorMedio)}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Seção Educativa RFV */}
+                <RFVEducationSection />
+
+                {/* Legenda e Toggle */}
+                <RFVCriteriaLegend />
+                <RFVLabelToggle value={labelMode} onChange={setLabelMode} />
+
+                {/* Glossário */}
+                <RFVGlossary />
+              </div>
+            </CollapsibleContent>
+          </Collapsible>
         </Card>
-
-        {/* Seção Educativa RFV */}
-        <RFVEducationSection />
-
-        {/* Legenda e Toggle */}
-        <RFVCriteriaLegend />
-        <RFVLabelToggle value={labelMode} onChange={setLabelMode} />
 
         {/* Matriz RFV 5x5 */}
         <Card className="mb-6 rounded-2xl shadow-sm">
@@ -677,27 +703,6 @@ const AdminRFMS = () => {
           />
         )}
 
-        {/* Glossário RFV (Expansível) */}
-        <Card className="mb-6 rounded-2xl shadow-sm border-2 border-primary/20">
-          <Collapsible open={isGlossaryOpen} onOpenChange={setIsGlossaryOpen}>
-            <CollapsibleTrigger asChild>
-              <button className="w-full p-5 flex items-center justify-between hover:bg-muted/50 transition-colors">
-                <div className="flex items-center gap-2">
-                  <span className="text-2xl">📘</span>
-                  <h3 className="text-lg font-semibold">Glossário RFV</h3>
-                </div>
-                <ChevronDown 
-                  className={`h-5 w-5 text-muted-foreground transition-transform ${isGlossaryOpen ? 'rotate-180' : ''}`} 
-                />
-              </button>
-            </CollapsibleTrigger>
-            <CollapsibleContent>
-              <div className="px-5 pb-5">
-                <RFVGlossary />
-              </div>
-            </CollapsibleContent>
-          </Collapsible>
-        </Card>
 
         {/* Gráficos */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
