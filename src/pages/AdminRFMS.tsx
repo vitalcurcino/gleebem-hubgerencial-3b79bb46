@@ -222,20 +222,29 @@ const AdminRFMS = () => {
     }
   };
 
-  const deleteEmpresaFromAnalyses = async (empresa: string) => {
-    if (!confirm(`Tem certeza que deseja excluir TODAS as análises da empresa "${empresa}"?`)) {
+  const deleteEmpresaFromAnalyses = async (empresa: string | null) => {
+    const empresaDisplay = empresa || "sem empresa definida";
+    if (!confirm(`Tem certeza que deseja excluir TODAS as análises da empresa "${empresaDisplay}"?`)) {
       return;
     }
 
     try {
-      const { error } = await supabase
+      let query = supabase
         .from("rfms_analyses")
-        .delete()
-        .eq("empresa", empresa);
+        .delete();
+      
+      // Se empresa for null ou string vazia, buscar registros onde empresa IS NULL
+      if (!empresa) {
+        query = query.is("empresa", null);
+      } else {
+        query = query.eq("empresa", empresa);
+      }
+      
+      const { error } = await query;
 
       if (error) throw error;
 
-      toast.success(`Todas as análises da empresa "${empresa}" foram excluídas`);
+      toast.success(`Todas as análises da empresa "${empresaDisplay}" foram excluídas`);
       await loadAnalyses();
     } catch (error) {
       console.error("Erro ao excluir análises da empresa:", error);
