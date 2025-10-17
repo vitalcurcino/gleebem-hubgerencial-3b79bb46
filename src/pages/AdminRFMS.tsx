@@ -8,9 +8,10 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { toast } from "sonner";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
-import { Users, DollarSign, TrendingUp, Calendar, Layers, Target, Info as InfoIcon } from "lucide-react";
+import { Users, DollarSign, TrendingUp, Calendar, Layers, Target, Info as InfoIcon, ChevronDown } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -129,6 +130,9 @@ const AdminRFMS = () => {
   const [labelMode, setLabelMode] = useState<"position" | "segment">("position");
   const [selectedCell, setSelectedCell] = useState<{ r: number; fm: number; total: number } | null>(null);
   const [segmentBreakdown, setSegmentBreakdown] = useState<Record<string, Record<string, number>>>({});
+  
+  // Estado do glossário (colapsável)
+  const [isGlossaryOpen, setIsGlossaryOpen] = useState(false);
 
   // Métricas
   const [metrics, setMetrics] = useState({
@@ -424,9 +428,6 @@ const AdminRFMS = () => {
           </p>
         </div>
 
-        {/* Glossário RFV */}
-        <RFVGlossary />
-
         {/* KPIs */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
           <Card className="rounded-2xl shadow-sm">
@@ -675,6 +676,28 @@ const AdminRFMS = () => {
             total={selectedCell.total}
           />
         )}
+
+        {/* Glossário RFV (Expansível) */}
+        <Card className="mb-6 rounded-2xl shadow-sm border-2 border-primary/20">
+          <Collapsible open={isGlossaryOpen} onOpenChange={setIsGlossaryOpen}>
+            <CollapsibleTrigger asChild>
+              <button className="w-full p-5 flex items-center justify-between hover:bg-muted/50 transition-colors">
+                <div className="flex items-center gap-2">
+                  <span className="text-2xl">📘</span>
+                  <h3 className="text-lg font-semibold">Glossário RFV</h3>
+                </div>
+                <ChevronDown 
+                  className={`h-5 w-5 text-muted-foreground transition-transform ${isGlossaryOpen ? 'rotate-180' : ''}`} 
+                />
+              </button>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <div className="px-5 pb-5">
+                <RFVGlossary />
+              </div>
+            </CollapsibleContent>
+          </Collapsible>
+        </Card>
 
         {/* Gráficos */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
