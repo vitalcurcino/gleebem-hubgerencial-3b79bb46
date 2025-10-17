@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { RFVCriteriaLegend } from "@/components/rfv/RFVCriteriaLegend";
 import { RFVLabelToggle } from "@/components/rfv/RFVLabelToggle";
 import { RFVCellDrawer } from "@/components/rfv/RFVCellDrawer";
+import { RFVEducationSection } from "@/components/rfv/RFVEducationSection";
 
 interface RFMSAnalysis {
   id: string;
@@ -556,6 +557,9 @@ const AdminRFMS = () => {
             </div>
           </CardContent>
         </Card>
+
+        {/* Seção Educativa RFV */}
+        <RFVEducationSection />
 
         {/* Legenda e Toggle */}
         <RFVCriteriaLegend />
