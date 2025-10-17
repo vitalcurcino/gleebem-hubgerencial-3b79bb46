@@ -564,36 +564,6 @@ const AdminRFMS = () => {
           </CardContent>
         </Card>
 
-        {/* Glossário RFV (Expansível) - Apenas conteúdo educativo */}
-        <Card className="mb-6 rounded-2xl shadow-sm border-2 border-primary/20">
-          <Collapsible open={isGlossaryOpen} onOpenChange={setIsGlossaryOpen}>
-            <CollapsibleTrigger asChild>
-              <button className="w-full p-5 flex items-center justify-between hover:bg-muted/50 transition-colors">
-                <div className="flex items-center gap-2">
-                  <span className="text-2xl">📘</span>
-                  <h3 className="text-lg font-semibold">Entenda a Classificação RFV</h3>
-                </div>
-                <ChevronDown 
-                  className={`h-5 w-5 text-muted-foreground transition-transform ${isGlossaryOpen ? 'rotate-180' : ''}`} 
-                />
-              </button>
-            </CollapsibleTrigger>
-            <CollapsibleContent>
-              <div className="px-5 pb-5 space-y-6">
-                {/* Seção Educativa RFV */}
-                <RFVEducationSection />
-
-                {/* Legenda e Toggle */}
-                <RFVCriteriaLegend />
-                <RFVLabelToggle value={labelMode} onChange={setLabelMode} />
-
-                {/* Glossário */}
-                <RFVGlossary />
-              </div>
-            </CollapsibleContent>
-          </Collapsible>
-        </Card>
-
         {/* Matriz RFV 5x5 */}
         <Card className="mb-6 rounded-2xl shadow-sm">
           <CardHeader className="p-5">
@@ -700,6 +670,35 @@ const AdminRFMS = () => {
           />
         )}
 
+        {/* Glossário RFV (Expansível) - Apenas conteúdo educativo */}
+        <Card className="mb-6 rounded-2xl shadow-sm border-2 border-primary/20">
+          <Collapsible open={isGlossaryOpen} onOpenChange={setIsGlossaryOpen}>
+            <CollapsibleTrigger asChild>
+              <button className="w-full p-5 flex items-center justify-between hover:bg-muted/50 transition-colors">
+                <div className="flex items-center gap-2">
+                  <span className="text-2xl">📘</span>
+                  <h3 className="text-lg font-semibold">Entenda a Classificação RFV</h3>
+                </div>
+                <ChevronDown 
+                  className={`h-5 w-5 text-muted-foreground transition-transform ${isGlossaryOpen ? 'rotate-180' : ''}`} 
+                />
+              </button>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <div className="px-5 pb-5 space-y-6">
+                {/* Seção Educativa RFV */}
+                <RFVEducationSection />
+
+                {/* Legenda e Toggle */}
+                <RFVCriteriaLegend />
+                <RFVLabelToggle value={labelMode} onChange={setLabelMode} />
+
+                {/* Glossário */}
+                <RFVGlossary />
+              </div>
+            </CollapsibleContent>
+          </Collapsible>
+        </Card>
 
         {/* Gráficos */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
