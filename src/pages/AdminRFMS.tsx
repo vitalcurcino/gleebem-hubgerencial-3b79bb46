@@ -33,23 +33,23 @@ const AdminRFMS = () => {
   const [loading, setLoading] = useState(true);
   const [analyses, setAnalyses] = useState<RFMSAnalysis[]>([]);
   const [filteredAnalyses, setFilteredAnalyses] = useState<RFMSAnalysis[]>([]);
-  
+
   // Filtros
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [selectedSegment, setSelectedSegment] = useState<string>("all");
   const [minSinistralidade, setMinSinistralidade] = useState<string>("");
   const [maxSinistralidade, setMaxSinistralidade] = useState<string>("");
-  
+
   // Drawer
   const [selectedRow, setSelectedRow] = useState<RFMSAnalysis | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  
+
   // Métricas
   const [metrics, setMetrics] = useState({
     totalCustomers: 0,
     avgTicket: 0,
-    topSegment: "-"
+    topSegment: "-",
   });
 
   useEffect(() => {
@@ -69,16 +69,13 @@ const AdminRFMS = () => {
       const {
         data: { session },
       } = await supabase.auth.getSession();
-      
+
       if (!session) {
         navigate("/auth");
         return;
       }
 
-      const { data: roles } = await supabase
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", session.user.id);
+      const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", session.user.id);
 
       const hasAdminRole = roles?.some((r) => r.role === "admin");
 
@@ -120,14 +117,10 @@ const AdminRFMS = () => {
 
     // Filtro por data
     if (startDate) {
-      filtered = filtered.filter(
-        (a) => !a.generated_at || new Date(a.generated_at) >= new Date(startDate)
-      );
+      filtered = filtered.filter((a) => !a.generated_at || new Date(a.generated_at) >= new Date(startDate));
     }
     if (endDate) {
-      filtered = filtered.filter(
-        (a) => !a.generated_at || new Date(a.generated_at) <= new Date(endDate)
-      );
+      filtered = filtered.filter((a) => !a.generated_at || new Date(a.generated_at) <= new Date(endDate));
     }
 
     // Filtro por segmento
@@ -155,15 +148,10 @@ const AdminRFMS = () => {
     }
 
     // Total de clientes únicos
-    const uniqueCustomers = new Set(
-      filteredAnalyses.map((a) => a.customer_id).filter(Boolean)
-    );
+    const uniqueCustomers = new Set(filteredAnalyses.map((a) => a.customer_id).filter(Boolean));
 
     // Ticket médio
-    const totalMonetary = filteredAnalyses.reduce(
-      (sum, a) => sum + (a.monetary || 0),
-      0
-    );
+    const totalMonetary = filteredAnalyses.reduce((sum, a) => sum + (a.monetary || 0), 0);
     const avgTicket = totalMonetary / filteredAnalyses.length;
 
     // Segmento mais frequente
@@ -175,9 +163,7 @@ const AdminRFMS = () => {
     });
 
     const topSegment =
-      Object.keys(segmentCount).length > 0
-        ? Object.entries(segmentCount).sort((a, b) => b[1] - a[1])[0][0]
-        : "-";
+      Object.keys(segmentCount).length > 0 ? Object.entries(segmentCount).sort((a, b) => b[1] - a[1])[0][0] : "-";
 
     setMetrics({
       totalCustomers: uniqueCustomers.size,
@@ -223,9 +209,7 @@ const AdminRFMS = () => {
     return bins.map(({ range, count }) => ({ range, count }));
   };
 
-  const uniqueSegments = Array.from(
-    new Set(analyses.map((a) => a.segment).filter(Boolean))
-  );
+  const uniqueSegments = Array.from(new Set(analyses.map((a) => a.segment).filter(Boolean)));
 
   if (loading) {
     return (
@@ -241,11 +225,9 @@ const AdminRFMS = () => {
       <main className="container mx-auto px-4 py-8">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-4xl font-bold text-foreground mb-2">
-            Análise RFMS da Gleebem
-          </h1>
+          <h1 className="text-4xl font-bold text-foreground mb-2">CS GLEEBEM</h1>
           <p className="text-muted-foreground text-lg">
-            Recency, Frequency, Monetary e Sinistralidade - Segmentação estratégica de clientes
+            Recência, Frequência, Valor Monetário e Sinistralidade - Segmentação estratégica de clientes
           </p>
         </div>
 
@@ -268,9 +250,7 @@ const AdminRFMS = () => {
               <DollarSign className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
-                R$ {metrics.avgTicket.toFixed(2)}
-              </div>
+              <div className="text-2xl font-bold">R$ {metrics.avgTicket.toFixed(2)}</div>
               <p className="text-xs text-muted-foreground">Valor monetário médio</p>
             </CardContent>
           </Card>
@@ -297,22 +277,12 @@ const AdminRFMS = () => {
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="start-date">Data Início</Label>
-                <Input
-                  id="start-date"
-                  type="date"
-                  value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
-                />
+                <Input id="start-date" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
               </div>
 
               <div className="space-y-2">
                 <Label htmlFor="end-date">Data Fim</Label>
-                <Input
-                  id="end-date"
-                  type="date"
-                  value={endDate}
-                  onChange={(e) => setEndDate(e.target.value)}
-                />
+                <Input id="end-date" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
               </div>
 
               <div className="space-y-2">
@@ -402,9 +372,7 @@ const AdminRFMS = () => {
         <Card>
           <CardHeader>
             <CardTitle>Registros RFMS</CardTitle>
-            <CardDescription>
-              {filteredAnalyses.length} análise(s) encontrada(s)
-            </CardDescription>
+            <CardDescription>{filteredAnalyses.length} análise(s) encontrada(s)</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="overflow-x-auto">
@@ -438,23 +406,13 @@ const AdminRFMS = () => {
                         }}
                       >
                         <TableCell>
-                          {row.generated_at
-                            ? new Date(row.generated_at).toLocaleDateString("pt-BR")
-                            : "-"}
+                          {row.generated_at ? new Date(row.generated_at).toLocaleDateString("pt-BR") : "-"}
                         </TableCell>
                         <TableCell>{row.customer_id || "-"}</TableCell>
                         <TableCell>{row.recency_days ?? "-"}</TableCell>
                         <TableCell>{row.frequency ?? "-"}</TableCell>
-                        <TableCell>
-                          {row.monetary != null
-                            ? `R$ ${row.monetary.toFixed(2)}`
-                            : "-"}
-                        </TableCell>
-                        <TableCell>
-                          {row.sinistralidade != null
-                            ? `${row.sinistralidade.toFixed(1)}%`
-                            : "-"}
-                        </TableCell>
+                        <TableCell>{row.monetary != null ? `R$ ${row.monetary.toFixed(2)}` : "-"}</TableCell>
+                        <TableCell>{row.sinistralidade != null ? `${row.sinistralidade.toFixed(1)}%` : "-"}</TableCell>
                         <TableCell>{row.segment || "-"}</TableCell>
                       </TableRow>
                     ))
@@ -470,9 +428,7 @@ const AdminRFMS = () => {
           <SheetContent className="overflow-y-auto">
             <SheetHeader>
               <SheetTitle>Detalhes da Análise RFMS</SheetTitle>
-              <SheetDescription>
-                Cliente: {selectedRow?.customer_id || "N/A"}
-              </SheetDescription>
+              <SheetDescription>Cliente: {selectedRow?.customer_id || "N/A"}</SheetDescription>
             </SheetHeader>
 
             {selectedRow && (
@@ -480,38 +436,28 @@ const AdminRFMS = () => {
                 <div>
                   <Label className="font-semibold">Gerado em:</Label>
                   <p className="text-sm text-muted-foreground">
-                    {selectedRow.generated_at
-                      ? new Date(selectedRow.generated_at).toLocaleString("pt-BR")
-                      : "-"}
+                    {selectedRow.generated_at ? new Date(selectedRow.generated_at).toLocaleString("pt-BR") : "-"}
                   </p>
                 </div>
 
                 <div>
                   <Label className="font-semibold">Fonte:</Label>
-                  <p className="text-sm text-muted-foreground">
-                    {selectedRow.source || "-"}
-                  </p>
+                  <p className="text-sm text-muted-foreground">{selectedRow.source || "-"}</p>
                 </div>
 
                 <div>
                   <Label className="font-semibold">Score Total:</Label>
-                  <p className="text-sm text-muted-foreground">
-                    {selectedRow.score_total ?? "-"}
-                  </p>
+                  <p className="text-sm text-muted-foreground">{selectedRow.score_total ?? "-"}</p>
                 </div>
 
                 <div>
                   <Label className="font-semibold">Prioridade:</Label>
-                  <p className="text-sm text-muted-foreground">
-                    {selectedRow.prioridade || "-"}
-                  </p>
+                  <p className="text-sm text-muted-foreground">{selectedRow.prioridade || "-"}</p>
                 </div>
 
                 <div>
                   <Label className="font-semibold">Recomendação:</Label>
-                  <p className="text-sm text-muted-foreground">
-                    {selectedRow.recomendacao || "-"}
-                  </p>
+                  <p className="text-sm text-muted-foreground">{selectedRow.recomendacao || "-"}</p>
                 </div>
 
                 <div>
