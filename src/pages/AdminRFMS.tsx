@@ -229,18 +229,22 @@ const AdminRFMS = () => {
     }
 
     try {
-      let query = supabase
-        .from("rfms_analyses")
-        .delete();
+      let error;
       
       // Se empresa for null ou string vazia, buscar registros onde empresa IS NULL
       if (!empresa) {
-        query = query.is("empresa", null);
+        const result = await supabase
+          .from("rfms_analyses")
+          .delete()
+          .is("empresa", null);
+        error = result.error;
       } else {
-        query = query.eq("empresa", empresa);
+        const result = await supabase
+          .from("rfms_analyses")
+          .delete()
+          .eq("empresa", empresa);
+        error = result.error;
       }
-      
-      const { error } = await query;
 
       if (error) throw error;
 
