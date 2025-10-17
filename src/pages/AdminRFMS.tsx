@@ -26,6 +26,38 @@ interface RFMSAnalysis {
   prioridade: string | null;
   recomendacao: string | null;
   raw: any;
+  
+  // Campos de negócio
+  empresa: string | null;
+  status: string | null;
+  motivo: string | null;
+  prioridade_int: number | null;
+  
+  // RFM e variações
+  r: number | null;
+  f: number | null;
+  m: number | null;
+  rfm: string | null;
+  recency_dias: number | null;
+  
+  // Métricas operacionais/comerciais
+  freq30d: number | null;
+  sinistralidade30: number | null;
+  csat_medio: number | null;
+  tempo_medio_espera_s: number | null;
+  especialidade_principal: string | null;
+  vidas_ativas: number | null;
+  
+  // Financeiro / cobrança
+  mes_referencia: string | null;
+  pagamento_status_mes: string | null;
+  valor_total_mes: number | null;
+  valor_pago_mes: number | null;
+  valor_em_aberto_mes: number | null;
+  faturas_mes: number | null;
+  faturas_pagas_mes: number | null;
+  pagante: boolean | null;
+  needs_ids: boolean | null;
 }
 
 const AdminRFMS = () => {
@@ -380,17 +412,30 @@ const AdminRFMS = () => {
                   <TableRow>
                     <TableHead>Data</TableHead>
                     <TableHead>Cliente</TableHead>
-                    <TableHead>Recência (dias)</TableHead>
-                    <TableHead>Frequência</TableHead>
-                    <TableHead>Score M</TableHead>
-                    <TableHead>Sinistralidade (%)</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>RFM</TableHead>
+                    <TableHead>R</TableHead>
+                    <TableHead>F</TableHead>
+                    <TableHead>M</TableHead>
                     <TableHead>Segmento</TableHead>
+                    <TableHead>Prioridade</TableHead>
+                    <TableHead>Vidas Ativas</TableHead>
+                    <TableHead>Freq. 30d</TableHead>
+                    <TableHead>Sinistr. %</TableHead>
+                    <TableHead>CSAT</TableHead>
+                    <TableHead>Esp. Principal</TableHead>
+                    <TableHead>Mês Ref.</TableHead>
+                    <TableHead>Status Pag.</TableHead>
+                    <TableHead>Valor Total</TableHead>
+                    <TableHead>Valor Pago</TableHead>
+                    <TableHead>Em Aberto</TableHead>
+                    <TableHead>Pagante</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {filteredAnalyses.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={7} className="text-center text-muted-foreground">
+                      <TableCell colSpan={20} className="text-center text-muted-foreground">
                         Nenhum registro encontrado
                       </TableCell>
                     </TableRow>
@@ -408,11 +453,24 @@ const AdminRFMS = () => {
                           {row.generated_at ? new Date(row.generated_at).toLocaleDateString("pt-BR") : "-"}
                         </TableCell>
                         <TableCell>{row.customer_id || "-"}</TableCell>
-                        <TableCell>{row.recency_days ?? "-"}</TableCell>
-                        <TableCell>{row.frequency ?? "-"}</TableCell>
-                        <TableCell>{row.monetary ?? "-"}</TableCell>
-                        <TableCell>{row.sinistralidade != null ? `${row.sinistralidade.toFixed(1)}%` : "-"}</TableCell>
+                        <TableCell>{row.status || "-"}</TableCell>
+                        <TableCell>{row.rfm || "-"}</TableCell>
+                        <TableCell>{row.r ?? "-"}</TableCell>
+                        <TableCell>{row.f ?? "-"}</TableCell>
+                        <TableCell>{row.m ?? "-"}</TableCell>
                         <TableCell>{row.segment || "-"}</TableCell>
+                        <TableCell>{row.prioridade_int ?? "-"}</TableCell>
+                        <TableCell>{row.vidas_ativas ?? "-"}</TableCell>
+                        <TableCell>{row.freq30d ?? "-"}</TableCell>
+                        <TableCell>{row.sinistralidade != null ? `${row.sinistralidade.toFixed(1)}%` : "-"}</TableCell>
+                        <TableCell>{row.csat_medio != null ? row.csat_medio.toFixed(2) : "-"}</TableCell>
+                        <TableCell>{row.especialidade_principal || "-"}</TableCell>
+                        <TableCell>{row.mes_referencia || "-"}</TableCell>
+                        <TableCell>{row.pagamento_status_mes || "-"}</TableCell>
+                        <TableCell>{row.valor_total_mes != null ? `R$ ${row.valor_total_mes.toFixed(2)}` : "-"}</TableCell>
+                        <TableCell>{row.valor_pago_mes != null ? `R$ ${row.valor_pago_mes.toFixed(2)}` : "-"}</TableCell>
+                        <TableCell>{row.valor_em_aberto_mes != null ? `R$ ${row.valor_em_aberto_mes.toFixed(2)}` : "-"}</TableCell>
+                        <TableCell>{row.pagante ? "Sim" : "Não"}</TableCell>
                       </TableRow>
                     ))
                   )}
@@ -432,34 +490,163 @@ const AdminRFMS = () => {
 
             {selectedRow && (
               <div className="mt-6 space-y-4">
-                <div>
-                  <Label className="font-semibold">Gerado em:</Label>
-                  <p className="text-sm text-muted-foreground">
-                    {selectedRow.generated_at ? new Date(selectedRow.generated_at).toLocaleString("pt-BR") : "-"}
-                  </p>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label className="font-semibold">Gerado em:</Label>
+                    <p className="text-sm text-muted-foreground">
+                      {selectedRow.generated_at ? new Date(selectedRow.generated_at).toLocaleString("pt-BR") : "-"}
+                    </p>
+                  </div>
+
+                  <div>
+                    <Label className="font-semibold">Fonte:</Label>
+                    <p className="text-sm text-muted-foreground">{selectedRow.source || "-"}</p>
+                  </div>
+
+                  <div>
+                    <Label className="font-semibold">Empresa:</Label>
+                    <p className="text-sm text-muted-foreground">{selectedRow.empresa || "-"}</p>
+                  </div>
+
+                  <div>
+                    <Label className="font-semibold">Status:</Label>
+                    <p className="text-sm text-muted-foreground">{selectedRow.status || "-"}</p>
+                  </div>
+
+                  <div>
+                    <Label className="font-semibold">Motivo:</Label>
+                    <p className="text-sm text-muted-foreground">{selectedRow.motivo || "-"}</p>
+                  </div>
+
+                  <div>
+                    <Label className="font-semibold">Prioridade:</Label>
+                    <p className="text-sm text-muted-foreground">{selectedRow.prioridade_int ?? "-"}</p>
+                  </div>
+
+                  <div className="col-span-2">
+                    <Label className="font-semibold">Recomendação:</Label>
+                    <p className="text-sm text-muted-foreground">{selectedRow.recomendacao || "-"}</p>
+                  </div>
+
+                  <div>
+                    <Label className="font-semibold">RFM:</Label>
+                    <p className="text-sm text-muted-foreground">{selectedRow.rfm || "-"}</p>
+                  </div>
+
+                  <div>
+                    <Label className="font-semibold">Score R:</Label>
+                    <p className="text-sm text-muted-foreground">{selectedRow.r ?? "-"}</p>
+                  </div>
+
+                  <div>
+                    <Label className="font-semibold">Score F:</Label>
+                    <p className="text-sm text-muted-foreground">{selectedRow.f ?? "-"}</p>
+                  </div>
+
+                  <div>
+                    <Label className="font-semibold">Score M:</Label>
+                    <p className="text-sm text-muted-foreground">{selectedRow.m ?? "-"}</p>
+                  </div>
+
+                  <div>
+                    <Label className="font-semibold">Recência (dias):</Label>
+                    <p className="text-sm text-muted-foreground">{selectedRow.recency_dias ?? "-"}</p>
+                  </div>
+
+                  <div>
+                    <Label className="font-semibold">Freq. 30 dias:</Label>
+                    <p className="text-sm text-muted-foreground">{selectedRow.freq30d ?? "-"}</p>
+                  </div>
+
+                  <div>
+                    <Label className="font-semibold">Sinistralidade 30d:</Label>
+                    <p className="text-sm text-muted-foreground">
+                      {selectedRow.sinistralidade30 != null ? `${selectedRow.sinistralidade30.toFixed(1)}%` : "-"}
+                    </p>
+                  </div>
+
+                  <div>
+                    <Label className="font-semibold">Sinistralidade:</Label>
+                    <p className="text-sm text-muted-foreground">
+                      {selectedRow.sinistralidade != null ? `${selectedRow.sinistralidade.toFixed(1)}%` : "-"}
+                    </p>
+                  </div>
+
+                  <div>
+                    <Label className="font-semibold">CSAT Médio:</Label>
+                    <p className="text-sm text-muted-foreground">
+                      {selectedRow.csat_medio != null ? selectedRow.csat_medio.toFixed(2) : "-"}
+                    </p>
+                  </div>
+
+                  <div>
+                    <Label className="font-semibold">Tempo Médio Espera (s):</Label>
+                    <p className="text-sm text-muted-foreground">{selectedRow.tempo_medio_espera_s ?? "-"}</p>
+                  </div>
+
+                  <div>
+                    <Label className="font-semibold">Especialidade Principal:</Label>
+                    <p className="text-sm text-muted-foreground">{selectedRow.especialidade_principal || "-"}</p>
+                  </div>
+
+                  <div>
+                    <Label className="font-semibold">Vidas Ativas:</Label>
+                    <p className="text-sm text-muted-foreground">{selectedRow.vidas_ativas ?? "-"}</p>
+                  </div>
+
+                  <div>
+                    <Label className="font-semibold">Mês Referência:</Label>
+                    <p className="text-sm text-muted-foreground">{selectedRow.mes_referencia || "-"}</p>
+                  </div>
+
+                  <div>
+                    <Label className="font-semibold">Status Pagamento:</Label>
+                    <p className="text-sm text-muted-foreground">{selectedRow.pagamento_status_mes || "-"}</p>
+                  </div>
+
+                  <div>
+                    <Label className="font-semibold">Valor Total Mês:</Label>
+                    <p className="text-sm text-muted-foreground">
+                      {selectedRow.valor_total_mes != null ? `R$ ${selectedRow.valor_total_mes.toFixed(2)}` : "-"}
+                    </p>
+                  </div>
+
+                  <div>
+                    <Label className="font-semibold">Valor Pago Mês:</Label>
+                    <p className="text-sm text-muted-foreground">
+                      {selectedRow.valor_pago_mes != null ? `R$ ${selectedRow.valor_pago_mes.toFixed(2)}` : "-"}
+                    </p>
+                  </div>
+
+                  <div>
+                    <Label className="font-semibold">Valor Em Aberto:</Label>
+                    <p className="text-sm text-muted-foreground">
+                      {selectedRow.valor_em_aberto_mes != null ? `R$ ${selectedRow.valor_em_aberto_mes.toFixed(2)}` : "-"}
+                    </p>
+                  </div>
+
+                  <div>
+                    <Label className="font-semibold">Faturas Mês:</Label>
+                    <p className="text-sm text-muted-foreground">{selectedRow.faturas_mes ?? "-"}</p>
+                  </div>
+
+                  <div>
+                    <Label className="font-semibold">Faturas Pagas Mês:</Label>
+                    <p className="text-sm text-muted-foreground">{selectedRow.faturas_pagas_mes ?? "-"}</p>
+                  </div>
+
+                  <div>
+                    <Label className="font-semibold">Pagante:</Label>
+                    <p className="text-sm text-muted-foreground">{selectedRow.pagante ? "Sim" : "Não"}</p>
+                  </div>
+
+                  <div>
+                    <Label className="font-semibold">Needs IDs:</Label>
+                    <p className="text-sm text-muted-foreground">{selectedRow.needs_ids ? "Sim" : "Não"}</p>
+                  </div>
                 </div>
 
-                <div>
-                  <Label className="font-semibold">Fonte:</Label>
-                  <p className="text-sm text-muted-foreground">{selectedRow.source || "-"}</p>
-                </div>
-
-                <div>
-                  <Label className="font-semibold">Score Total:</Label>
-                  <p className="text-sm text-muted-foreground">{selectedRow.score_total ?? "-"}</p>
-                </div>
-
-                <div>
-                  <Label className="font-semibold">Prioridade:</Label>
-                  <p className="text-sm text-muted-foreground">{selectedRow.prioridade || "-"}</p>
-                </div>
-
-                <div>
-                  <Label className="font-semibold">Recomendação:</Label>
-                  <p className="text-sm text-muted-foreground">{selectedRow.recomendacao || "-"}</p>
-                </div>
-
-                <div>
+                <div className="mt-6">
                   <Label className="font-semibold">Dados Brutos (JSON):</Label>
                   <pre className="mt-2 p-3 bg-muted rounded text-xs overflow-x-auto">
                     {JSON.stringify(selectedRow.raw, null, 2)}
