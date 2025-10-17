@@ -222,37 +222,37 @@ const AdminRFMS = () => {
     }
   };
 
-  const deleteEmpresaFromAnalyses = async (empresa: string | null) => {
-    const empresaDisplay = empresa || "sem empresa definida";
-    if (!confirm(`Tem certeza que deseja excluir TODAS as análises da empresa "${empresaDisplay}"?`)) {
+  const deleteClienteFromAnalyses = async (customerId: string | null) => {
+    const clienteDisplay = customerId || "sem cliente definido";
+    if (!confirm(`Tem certeza que deseja excluir TODAS as análises do cliente "${clienteDisplay}"?`)) {
       return;
     }
 
     try {
       let error;
       
-      // Se empresa for null ou string vazia, buscar registros onde empresa IS NULL
-      if (!empresa) {
+      // Se customerId for null ou string vazia, buscar registros onde customer_id IS NULL
+      if (!customerId) {
         const result = await supabase
           .from("rfms_analyses")
           .delete()
-          .is("empresa", null);
+          .is("customer_id", null);
         error = result.error;
       } else {
         const result = await supabase
           .from("rfms_analyses")
           .delete()
-          .eq("empresa", empresa);
+          .eq("customer_id", customerId);
         error = result.error;
       }
 
       if (error) throw error;
 
-      toast.success(`Todas as análises da empresa "${empresaDisplay}" foram excluídas`);
+      toast.success(`Todas as análises do cliente "${clienteDisplay}" foram excluídas`);
       await loadAnalyses();
     } catch (error) {
-      console.error("Erro ao excluir análises da empresa:", error);
-      toast.error("Erro ao excluir análises da empresa");
+      console.error("Erro ao excluir análises do cliente:", error);
+      toast.error("Erro ao excluir análises do cliente");
     }
   };
 
@@ -1047,13 +1047,13 @@ const AdminRFMS = () => {
                               size="sm"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                deleteEmpresaFromAnalyses(row.empresa!);
+                                deleteClienteFromAnalyses(row.customer_id!);
                               }}
                               className="h-8 px-2 text-xs text-orange-600 hover:text-orange-700 hover:bg-orange-50"
-                              title="Excluir todas as análises desta empresa"
+                              title="Excluir todas as análises deste cliente"
                             >
                               <Trash2 className="h-3 w-3 mr-1" />
-                              Empresa
+                              Cliente
                             </Button>
                           </div>
                         </TableCell>
