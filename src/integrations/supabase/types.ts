@@ -347,7 +347,15 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      rfv_matrix_v1: {
+        Row: {
+          fm: number | null
+          pct: number | null
+          r: number | null
+          total: number | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       assign_role_admin: {

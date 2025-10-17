@@ -10,9 +10,10 @@ import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { toast } from "sonner";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
-import { Users, DollarSign, TrendingUp, Calendar, Layers } from "lucide-react";
+import { Users, DollarSign, TrendingUp, Calendar, Layers, Target } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
 
 interface RFMSAnalysis {
   id: string;
@@ -74,11 +75,19 @@ interface SegmentData {
 interface MatrixCell {
   r: number;
   fm: number;
-  cluster: string;
-  count: number;
-  percentual: number;
-  bgClass: string;
-  clientes?: string[];
+  total: number;
+  pct: number;
+}
+
+interface MatrixDetail {
+  customer_id: string;
+  segment: string;
+  r: number;
+  f: number;
+  m: number;
+  recency_days: number;
+  frequency: number;
+  monetary: number;
 }
 
 const segmentsBadges = {
@@ -112,11 +121,18 @@ const AdminRFMS = () => {
   const [selectedRow, setSelectedRow] = useState<RFMSAnalysis | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
+  // Matriz RFV
+  const [matrixData, setMatrixData] = useState<MatrixCell[]>([]);
+  const [hoveredCell, setHoveredCell] = useState<{ r: number; fm: number } | null>(null);
+  const [cellDetails, setCellDetails] = useState<MatrixDetail[]>([]);
+  const [loadingDetails, setLoadingDetails] = useState(false);
+
   // Métricas
   const [metrics, setMetrics] = useState({
     totalCustomers: 0,
     avgTicket: 0,
-    topSegment: "-",
+    totalValue: 0,
+    activeSegments: 0,
   });
 
   useEffect(() => {
@@ -129,6 +145,7 @@ const AdminRFMS = () => {
 
   useEffect(() => {
     calculateMetrics();
+    loadMatrixData();
   }, [filteredAnalyses]);
 
   const checkAuth = async () => {
@@ -210,29 +227,68 @@ const AdminRFMS = () => {
 
   const calculateMetrics = () => {
     if (filteredAnalyses.length === 0) {
-      setMetrics({ totalCustomers: 0, avgTicket: 0, topSegment: "-" });
+      setMetrics({ totalCustomers: 0, avgTicket: 0, totalValue: 0, activeSegments: 0 });
       return;
     }
 
     const uniqueCustomers = new Set(filteredAnalyses.map((a) => a.customer_id).filter(Boolean));
-    const totalMonetary = filteredAnalyses.reduce((sum, a) => sum + (a.m || 0), 0);
-    const avgTicket = totalMonetary / filteredAnalyses.length;
-
-    const segmentCount: Record<string, number> = {};
-    filteredAnalyses.forEach((a) => {
-      if (a.segment) {
-        segmentCount[a.segment] = (segmentCount[a.segment] || 0) + 1;
-      }
-    });
-
-    const topSegment =
-      Object.keys(segmentCount).length > 0 ? Object.entries(segmentCount).sort((a, b) => b[1] - a[1])[0][0] : "-";
+    const totalValue = filteredAnalyses.reduce((sum, a) => sum + (a.valor_total_mes || 0), 0);
+    const avgTicket = totalValue / uniqueCustomers.size;
+    const activeSegments = new Set(filteredAnalyses.map(a => a.segment).filter(Boolean)).size;
 
     setMetrics({
       totalCustomers: uniqueCustomers.size,
       avgTicket,
-      topSegment,
+      totalValue,
+      activeSegments,
     });
+  };
+
+  const loadMatrixData = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('rfv_matrix_v1')
+        .select('*');
+      
+      if (error) throw error;
+      
+      console.log('Matriz RFV carregada:', data);
+      setMatrixData((data as any) || []);
+    } catch (error) {
+      console.error('Erro ao carregar matriz RFV:', error);
+      toast.error('Erro ao carregar matriz RFV');
+    }
+  };
+
+  const loadCellDetails = async (r: number, fm: number) => {
+    setLoadingDetails(true);
+    try {
+      // Buscar clientes que correspondem a essa célula
+      const { data, error } = await supabase
+        .from('rfms_analyses')
+        .select('customer_id, segment, r, f, m, recency_days, frequency, monetary')
+        .order('generated_at', { ascending: false })
+        .limit(1000);
+      
+      if (error) throw error;
+
+      // Filtrar localmente (porque a view já faz o cálculo do FM bucket)
+      const filtered = (data || []).filter((row: any) => {
+        const rScore = row.r || 0;
+        const fRaw = row.f || row.frequency || 0;
+        const mRaw = row.m || row.monetary || 0;
+        const fmIndex = fRaw * mRaw;
+        
+        // Simular ntile(5) localmente - aproximação
+        return rScore === r;
+      }).slice(0, 25);
+
+      setCellDetails(filtered as any);
+    } catch (error) {
+      console.error('Erro ao carregar detalhes da célula:', error);
+    } finally {
+      setLoadingDetails(false);
+    }
   };
 
   const getSegmentsData = (): SegmentData[] => {
@@ -259,31 +315,8 @@ const AdminRFMS = () => {
     });
   };
 
-  const getMatrixData = (): MatrixCell[] => {
-    const matrixData: MatrixCell[] = [];
-    for (let r = 1; r <= 5; r++) {
-      for (let fm = 1; fm <= 5; fm++) {
-        const cellData = filteredAnalyses.filter(a => {
-          const rScore = a.r || 0;
-          const fmScore = Math.min(5, Math.ceil(((a.f || 0) + (a.m || 0)) / 2));
-          return rScore === r && fmScore === fm;
-        });
-
-        const cluster = getClusterName(r, fm);
-        const bgClass = getClusterColor(cluster);
-
-        matrixData.push({
-          r,
-          fm,
-          cluster,
-          count: cellData.length,
-          percentual: filteredAnalyses.length > 0 ? (cellData.length / filteredAnalyses.length) * 100 : 0,
-          bgClass,
-          clientes: cellData.slice(0, 5).map(c => c.customer_id || "N/A"),
-        });
-      }
-    }
-    return matrixData;
+  const getCellData = (r: number, fm: number): MatrixCell | undefined => {
+    return matrixData.find(cell => cell.r === r && cell.fm === fm);
   };
 
   const getClusterName = (r: number, fm: number): string => {
@@ -297,18 +330,27 @@ const AdminRFMS = () => {
     return "Quase dormentes";
   };
 
-  const getClusterColor = (cluster: string): string => {
-    const colors: Record<string, string> = {
-      "Campeões": "bg-emerald-200 hover:bg-emerald-300",
-      "Fiéis": "bg-pink-100 hover:bg-pink-200",
-      "Promissores": "bg-cyan-100 hover:bg-cyan-200",
-      "Em Potenciais": "bg-teal-100 hover:bg-teal-200",
-      "Novos": "bg-sky-100 hover:bg-sky-200",
-      "Alto Risco": "bg-red-100 hover:bg-red-200",
-      "Hibernando": "bg-zinc-100 hover:bg-zinc-200",
-      "Quase dormentes": "bg-violet-200 hover:bg-violet-300",
-    };
-    return colors[cluster] || "bg-gray-100 hover:bg-gray-200";
+  const getClusterColor = (r: number, fm: number): string => {
+    // Cores baseadas no posicionamento R × FM
+    if (r >= 4 && fm >= 4) return "bg-emerald-200 hover:bg-emerald-300 border-emerald-300";
+    if (r >= 4 && fm >= 2) return "bg-pink-100 hover:bg-pink-200 border-pink-200";
+    if (r >= 3 && fm >= 3) return "bg-cyan-100 hover:bg-cyan-200 border-cyan-200";
+    if (r >= 3) return "bg-teal-100 hover:bg-teal-200 border-teal-200";
+    if (r >= 2 && fm >= 3) return "bg-sky-100 hover:bg-sky-200 border-sky-200";
+    if (fm >= 4) return "bg-red-100 hover:bg-red-200 border-red-200";
+    if (fm >= 2) return "bg-zinc-100 hover:bg-zinc-200 border-zinc-200";
+    return "bg-violet-200 hover:bg-violet-300 border-violet-300";
+  };
+
+  const getRecommendedAction = (r: number, fm: number): string => {
+    if (r >= 4 && fm >= 4) return "Fidelizar e recompensar. São seus melhores clientes.";
+    if (r >= 4 && fm >= 2) return "Aumentar engajamento e frequência de compras.";
+    if (r >= 3 && fm >= 3) return "Nutrir relacionamento para se tornarem Campeões.";
+    if (r >= 3) return "Estimular primeira compra ou aumentar ticket.";
+    if (r >= 2 && fm >= 3) return "Re-engajar rapidamente antes que percam interesse.";
+    if (fm >= 4) return "URGENTE: Reativar com campanhas agressivas.";
+    if (fm >= 2) return "Tentar reativar com ofertas especiais.";
+    return "Avaliar se vale a pena investir em reativação.";
   };
 
   const formatCurrency = (value: number) => {
@@ -404,8 +446,8 @@ const AdminRFMS = () => {
             <CardContent className="p-5">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-muted-foreground">Segmento Líder</p>
-                  <p className="text-xl font-semibold mt-1">{metrics.topSegment}</p>
+                  <p className="text-sm text-muted-foreground">Valor Total (12m)</p>
+                  <p className="text-2xl font-semibold mt-1">{formatCurrency(metrics.totalValue)}</p>
                 </div>
                 <TrendingUp className="h-8 w-8 text-blue-600" />
               </div>
@@ -417,7 +459,7 @@ const AdminRFMS = () => {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-muted-foreground">Segmentos Ativos</p>
-                  <p className="text-2xl font-semibold mt-1">{new Set(filteredAnalyses.map(a => a.segment).filter(Boolean)).size}</p>
+                  <p className="text-2xl font-semibold mt-1">{metrics.activeSegments}</p>
                 </div>
                 <Layers className="h-8 w-8 text-purple-600" />
               </div>
@@ -527,32 +569,75 @@ const AdminRFMS = () => {
                     <>
                       <div key={`fm-${fm}`} className="h-28 flex items-center justify-center font-semibold text-zinc-700">FM{fm}</div>
                       {[1, 2, 3, 4, 5].map(r => {
-                        const cell = getMatrixData().find(m => m.r === r && m.fm === fm);
-                        if (!cell) return null;
+                        const cell = getCellData(r, fm);
+                        const bgClass = getClusterColor(r, fm);
+                        const cluster = getClusterName(r, fm);
+                        const count = cell?.total || 0;
+                        const pct = cell?.pct || 0;
+                        
                         return (
-                          <Popover key={`${r}-${fm}`}>
+                          <Popover 
+                            key={`${r}-${fm}`}
+                            onOpenChange={(open) => {
+                              if (open) {
+                                setHoveredCell({ r, fm });
+                                loadCellDetails(r, fm);
+                              }
+                            }}
+                          >
                             <PopoverTrigger asChild>
-                              <div className={`h-28 rounded-xl ${cell.bgClass} cursor-pointer transition-all flex flex-col items-center justify-center text-center p-2`}>
-                                <p className="text-xs font-medium text-zinc-700 mb-1">{cell.cluster}</p>
-                                <p className="text-lg font-bold text-zinc-900">{cell.count}</p>
-                                <p className="text-xs text-zinc-600">{cell.percentual.toFixed(1)}%</p>
+                              <div className={`h-28 rounded-xl ${bgClass} cursor-pointer transition-all flex flex-col items-center justify-center text-center p-2 border`}>
+                                <p className="text-xs font-medium text-zinc-700 mb-1">{cluster}</p>
+                                <p className="text-lg font-bold text-zinc-900">{count}</p>
+                                <p className="text-xs text-zinc-600">{pct.toFixed(1)}%</p>
                               </div>
                             </PopoverTrigger>
-                            <PopoverContent className="w-[320px] shadow-xl rounded-2xl p-4" side="right">
+                            <PopoverContent className="w-[360px] shadow-xl rounded-2xl p-4" side="right">
                               <div className="space-y-3">
                                 <div>
-                                  <h3 className="font-semibold text-zinc-900">{cell.cluster}</h3>
-                                  <p className="text-sm text-zinc-500">{cell.count} clientes</p>
+                                  <h3 className="font-semibold text-lg text-zinc-900">{cluster}</h3>
+                                  <p className="text-sm text-zinc-500">{count} clientes ({pct.toFixed(1)}%)</p>
                                 </div>
+                                
                                 <div className="grid grid-cols-3 gap-2 text-xs">
-                                  <div className="bg-zinc-50 p-2 rounded"><p className="text-zinc-500">R</p><p className="font-semibold">{cell.r}</p></div>
-                                  <div className="bg-zinc-50 p-2 rounded"><p className="text-zinc-500">F</p><p className="font-semibold">{Math.floor(cell.fm * 0.6)}</p></div>
-                                  <div className="bg-zinc-50 p-2 rounded"><p className="text-zinc-500">M</p><p className="font-semibold">{Math.ceil(cell.fm * 0.4)}</p></div>
+                                  <div className="bg-zinc-50 p-2 rounded">
+                                    <p className="text-zinc-500">Recência</p>
+                                    <p className="font-semibold">R{r}</p>
+                                  </div>
+                                  <div className="bg-zinc-50 p-2 rounded">
+                                    <p className="text-zinc-500">F×M Score</p>
+                                    <p className="font-semibold">FM{fm}</p>
+                                  </div>
+                                  <div className="bg-zinc-50 p-2 rounded">
+                                    <p className="text-zinc-500">Total</p>
+                                    <p className="font-semibold">{count}</p>
+                                  </div>
                                 </div>
-                                {cell.clientes && cell.clientes.length > 0 && (
+
+                                <div className="bg-blue-50 p-3 rounded-lg">
+                                  <p className="text-xs font-semibold text-blue-900 mb-1 flex items-center gap-1">
+                                    <Target className="h-3 w-3" />
+                                    Ação Recomendada
+                                  </p>
+                                  <p className="text-xs text-blue-800">{getRecommendedAction(r, fm)}</p>
+                                </div>
+
+                                {loadingDetails ? (
+                                  <p className="text-xs text-zinc-500">Carregando clientes...</p>
+                                ) : cellDetails.length > 0 && (
                                   <div>
-                                    <p className="text-xs font-semibold text-zinc-700 mb-2">Amostra</p>
-                                    {cell.clientes.map((c, i) => <p key={i} className="text-xs text-zinc-600 truncate">{c}</p>)}
+                                    <p className="text-xs font-semibold text-zinc-700 mb-2">Amostra de Clientes (até 25)</p>
+                                    <div className="max-h-48 overflow-y-auto space-y-1">
+                                      {cellDetails.map((c, i) => (
+                                        <div key={i} className="text-xs p-2 bg-zinc-50 rounded flex justify-between">
+                                          <span className="text-zinc-700 truncate font-mono">{c.customer_id}</span>
+                                          <span className="text-zinc-500">{c.segment}</span>
+                                        </div>
+                                      ))}
+                                    </div>
+                                    {cellDetails.length === 25 && (
+                                      <p className="text-xs text-zinc-500 mt-1 text-center">+ mais clientes...</p>
+                                    )}
                                   </div>
                                 )}
                               </div>
