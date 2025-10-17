@@ -11,7 +11,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { toast } from "sonner";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
-import { Users, DollarSign, TrendingUp, Calendar, Layers, Target, Info as InfoIcon, ChevronDown } from "lucide-react";
+import { Users, DollarSign, TrendingUp, Calendar, Layers, Target, Info as InfoIcon, ChevronDown, Trash2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -204,8 +204,40 @@ const AdminRFMS = () => {
     }
   };
 
+  const deleteAnalysis = async (id: string) => {
+    try {
+      const { error } = await supabase
+        .from("rfms_analyses")
+        .delete()
+        .eq("id", id);
+
+      if (error) throw error;
+
+      toast.success("Análise excluída com sucesso");
+      await loadAnalyses();
+    } catch (error) {
+      console.error("Erro ao excluir análise:", error);
+      toast.error("Erro ao excluir análise");
+    }
+  };
+
   const applyFilters = () => {
     let filtered = [...analyses];
+    
+    // Filtrar para manter apenas a análise mais recente de cada cliente
+    const latestByCustomer = new Map<string, RFMSAnalysis>();
+    filtered.forEach((analysis) => {
+      const customerId = analysis.customer_id;
+      if (!customerId) return;
+      
+      const existing = latestByCustomer.get(customerId);
+      if (!existing || (analysis.generated_at && existing.generated_at && 
+          new Date(analysis.generated_at) > new Date(existing.generated_at))) {
+        latestByCustomer.set(customerId, analysis);
+      }
+    });
+    
+    filtered = Array.from(latestByCustomer.values());
 
     // Filtro por data
     if (startDate) {
@@ -770,12 +802,13 @@ const AdminRFMS = () => {
                     <TableHead>Valor Pago</TableHead>
                     <TableHead>Em Aberto</TableHead>
                     <TableHead>Pagante</TableHead>
+                    <TableHead className="w-[50px]"></TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {filteredAnalyses.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={20} className="text-center text-muted-foreground">
+                      <TableCell colSpan={21} className="text-center text-muted-foreground">
                         Nenhum registro encontrado
                       </TableCell>
                     </TableRow>
@@ -783,34 +816,165 @@ const AdminRFMS = () => {
                     filteredAnalyses.map((row) => (
                       <TableRow
                         key={row.id}
-                        className="cursor-pointer hover:bg-muted/50"
-                        onClick={() => {
-                          setSelectedRow(row);
-                          setIsDrawerOpen(true);
-                        }}
+                        className="hover:bg-muted/50"
                       >
-                        <TableCell>
+                        <TableCell
+                          className="cursor-pointer"
+                          onClick={() => {
+                            setSelectedRow(row);
+                            setIsDrawerOpen(true);
+                          }}
+                        >
                           {row.generated_at ? new Date(row.generated_at).toLocaleDateString("pt-BR") : "-"}
                         </TableCell>
-                        <TableCell>{row.customer_id || "-"}</TableCell>
-                        <TableCell>{row.status || "-"}</TableCell>
-                        <TableCell>{row.rfm || "-"}</TableCell>
-                        <TableCell>{row.r ?? "-"}</TableCell>
-                        <TableCell>{row.f ?? "-"}</TableCell>
-                        <TableCell>{row.m ?? "-"}</TableCell>
-                        <TableCell>{row.segment || "-"}</TableCell>
-                        <TableCell>{row.prioridade_int ?? "-"}</TableCell>
-                        <TableCell>{row.vidas_ativas ?? "-"}</TableCell>
-                        <TableCell>{row.freq30d ?? "-"}</TableCell>
-                        <TableCell>{row.sinistralidade != null ? `${row.sinistralidade.toFixed(1)}%` : "-"}</TableCell>
-                        <TableCell>{row.csat_medio != null ? row.csat_medio.toFixed(2) : "-"}</TableCell>
-                        <TableCell>{row.especialidade_principal || "-"}</TableCell>
-                        <TableCell>{row.mes_referencia || "-"}</TableCell>
-                        <TableCell>{row.pagamento_status_mes || "-"}</TableCell>
-                        <TableCell>{row.valor_total_mes != null ? `R$ ${row.valor_total_mes.toFixed(2)}` : "-"}</TableCell>
-                        <TableCell>{row.valor_pago_mes != null ? `R$ ${row.valor_pago_mes.toFixed(2)}` : "-"}</TableCell>
-                        <TableCell>{row.valor_em_aberto_mes != null ? `R$ ${row.valor_em_aberto_mes.toFixed(2)}` : "-"}</TableCell>
-                        <TableCell>{row.pagante ? "Sim" : "Não"}</TableCell>
+                        <TableCell
+                          className="cursor-pointer"
+                          onClick={() => {
+                            setSelectedRow(row);
+                            setIsDrawerOpen(true);
+                          }}
+                        >{row.customer_id || "-"}</TableCell>
+                        <TableCell
+                          className="cursor-pointer"
+                          onClick={() => {
+                            setSelectedRow(row);
+                            setIsDrawerOpen(true);
+                          }}
+                        >{row.status || "-"}</TableCell>
+                        <TableCell
+                          className="cursor-pointer"
+                          onClick={() => {
+                            setSelectedRow(row);
+                            setIsDrawerOpen(true);
+                          }}
+                        >{row.rfm || "-"}</TableCell>
+                        <TableCell
+                          className="cursor-pointer"
+                          onClick={() => {
+                            setSelectedRow(row);
+                            setIsDrawerOpen(true);
+                          }}
+                        >{row.r ?? "-"}</TableCell>
+                        <TableCell
+                          className="cursor-pointer"
+                          onClick={() => {
+                            setSelectedRow(row);
+                            setIsDrawerOpen(true);
+                          }}
+                        >{row.f ?? "-"}</TableCell>
+                        <TableCell
+                          className="cursor-pointer"
+                          onClick={() => {
+                            setSelectedRow(row);
+                            setIsDrawerOpen(true);
+                          }}
+                        >{row.m ?? "-"}</TableCell>
+                        <TableCell
+                          className="cursor-pointer"
+                          onClick={() => {
+                            setSelectedRow(row);
+                            setIsDrawerOpen(true);
+                          }}
+                        >{row.segment || "-"}</TableCell>
+                        <TableCell
+                          className="cursor-pointer"
+                          onClick={() => {
+                            setSelectedRow(row);
+                            setIsDrawerOpen(true);
+                          }}
+                        >{row.prioridade_int ?? "-"}</TableCell>
+                        <TableCell
+                          className="cursor-pointer"
+                          onClick={() => {
+                            setSelectedRow(row);
+                            setIsDrawerOpen(true);
+                          }}
+                        >{row.vidas_ativas ?? "-"}</TableCell>
+                        <TableCell
+                          className="cursor-pointer"
+                          onClick={() => {
+                            setSelectedRow(row);
+                            setIsDrawerOpen(true);
+                          }}
+                        >{row.freq30d ?? "-"}</TableCell>
+                        <TableCell
+                          className="cursor-pointer"
+                          onClick={() => {
+                            setSelectedRow(row);
+                            setIsDrawerOpen(true);
+                          }}
+                        >{row.sinistralidade != null ? `${row.sinistralidade.toFixed(1)}%` : "-"}</TableCell>
+                        <TableCell
+                          className="cursor-pointer"
+                          onClick={() => {
+                            setSelectedRow(row);
+                            setIsDrawerOpen(true);
+                          }}
+                        >{row.csat_medio != null ? row.csat_medio.toFixed(2) : "-"}</TableCell>
+                        <TableCell
+                          className="cursor-pointer"
+                          onClick={() => {
+                            setSelectedRow(row);
+                            setIsDrawerOpen(true);
+                          }}
+                        >{row.especialidade_principal || "-"}</TableCell>
+                        <TableCell
+                          className="cursor-pointer"
+                          onClick={() => {
+                            setSelectedRow(row);
+                            setIsDrawerOpen(true);
+                          }}
+                        >{row.mes_referencia || "-"}</TableCell>
+                        <TableCell
+                          className="cursor-pointer"
+                          onClick={() => {
+                            setSelectedRow(row);
+                            setIsDrawerOpen(true);
+                          }}
+                        >{row.pagamento_status_mes || "-"}</TableCell>
+                        <TableCell
+                          className="cursor-pointer"
+                          onClick={() => {
+                            setSelectedRow(row);
+                            setIsDrawerOpen(true);
+                          }}
+                        >{row.valor_total_mes != null ? `R$ ${row.valor_total_mes.toFixed(2)}` : "-"}</TableCell>
+                        <TableCell
+                          className="cursor-pointer"
+                          onClick={() => {
+                            setSelectedRow(row);
+                            setIsDrawerOpen(true);
+                          }}
+                        >{row.valor_pago_mes != null ? `R$ ${row.valor_pago_mes.toFixed(2)}` : "-"}</TableCell>
+                        <TableCell
+                          className="cursor-pointer"
+                          onClick={() => {
+                            setSelectedRow(row);
+                            setIsDrawerOpen(true);
+                          }}
+                        >{row.valor_em_aberto_mes != null ? `R$ ${row.valor_em_aberto_mes.toFixed(2)}` : "-"}</TableCell>
+                        <TableCell
+                          className="cursor-pointer"
+                          onClick={() => {
+                            setSelectedRow(row);
+                            setIsDrawerOpen(true);
+                          }}
+                        >{row.pagante ? "Sim" : "Não"}</TableCell>
+                        <TableCell>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (confirm(`Deseja excluir a análise do cliente ${row.customer_id}?`)) {
+                                deleteAnalysis(row.id);
+                              }
+                            }}
+                            className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </TableCell>
                       </TableRow>
                     ))
                   )}
