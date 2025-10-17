@@ -150,7 +150,7 @@ const AdminRFMS = () => {
     // Total de clientes únicos
     const uniqueCustomers = new Set(filteredAnalyses.map((a) => a.customer_id).filter(Boolean));
 
-    // Ticket médio
+    // Score M médio
     const totalMonetary = filteredAnalyses.reduce((sum, a) => sum + (a.monetary || 0), 0);
     const avgTicket = totalMonetary / filteredAnalyses.length;
 
@@ -187,22 +187,21 @@ const AdminRFMS = () => {
   };
 
   const getMonetaryDistribution = () => {
-    // Criar bins de 0-100, 100-500, 500-1000, 1000-5000, 5000+
+    // Criar bins de score M (0-5)
     const bins = [
-      { range: "0-100", min: 0, max: 100, count: 0 },
-      { range: "100-500", min: 100, max: 500, count: 0 },
-      { range: "500-1k", min: 500, max: 1000, count: 0 },
-      { range: "1k-5k", min: 1000, max: 5000, count: 0 },
-      { range: "5k+", min: 5000, max: Infinity, count: 0 },
+      { range: "M0", value: 0, count: 0 },
+      { range: "M1", value: 1, count: 0 },
+      { range: "M2", value: 2, count: 0 },
+      { range: "M3", value: 3, count: 0 },
+      { range: "M4", value: 4, count: 0 },
+      { range: "M5", value: 5, count: 0 },
     ];
 
     filteredAnalyses.forEach((a) => {
       const monetary = a.monetary || 0;
-      for (const bin of bins) {
-        if (monetary >= bin.min && monetary < bin.max) {
-          bin.count++;
-          break;
-        }
+      const bin = bins.find(b => b.value === monetary);
+      if (bin) {
+        bin.count++;
       }
     });
 
@@ -246,12 +245,12 @@ const AdminRFMS = () => {
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium">Ticket Médio</CardTitle>
+              <CardTitle className="text-sm font-medium">Score M Médio</CardTitle>
               <DollarSign className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">R$ {metrics.avgTicket.toFixed(2)}</div>
-              <p className="text-xs text-muted-foreground">Valor monetário médio</p>
+              <div className="text-2xl font-bold">{metrics.avgTicket.toFixed(1)}</div>
+              <p className="text-xs text-muted-foreground">Score monetário médio (0-5)</p>
             </CardContent>
           </Card>
 
@@ -350,8 +349,8 @@ const AdminRFMS = () => {
 
           <Card>
             <CardHeader>
-              <CardTitle>Distribuição Monetária</CardTitle>
-              <CardDescription>Histograma de valores</CardDescription>
+              <CardTitle>Distribuição Monetária (Score M)</CardTitle>
+              <CardDescription>Distribuição do score M (0-5)</CardDescription>
             </CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={300}>
@@ -383,7 +382,7 @@ const AdminRFMS = () => {
                     <TableHead>Cliente</TableHead>
                     <TableHead>Recência (dias)</TableHead>
                     <TableHead>Frequência</TableHead>
-                    <TableHead>Monetário (R$)</TableHead>
+                    <TableHead>Score M</TableHead>
                     <TableHead>Sinistralidade (%)</TableHead>
                     <TableHead>Segmento</TableHead>
                   </TableRow>
@@ -411,7 +410,7 @@ const AdminRFMS = () => {
                         <TableCell>{row.customer_id || "-"}</TableCell>
                         <TableCell>{row.recency_days ?? "-"}</TableCell>
                         <TableCell>{row.frequency ?? "-"}</TableCell>
-                        <TableCell>{row.monetary != null ? `R$ ${row.monetary.toFixed(2)}` : "-"}</TableCell>
+                        <TableCell>{row.monetary ?? "-"}</TableCell>
                         <TableCell>{row.sinistralidade != null ? `${row.sinistralidade.toFixed(1)}%` : "-"}</TableCell>
                         <TableCell>{row.segment || "-"}</TableCell>
                       </TableRow>
