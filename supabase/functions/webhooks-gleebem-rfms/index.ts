@@ -82,7 +82,7 @@ Deno.serve(async (req) => {
 
         const recency_days = toNum(item.recency_days ?? raw.recencyDias ?? raw.R ?? null);
         const frequency = toNum(item.frequency ?? raw.F ?? raw.freq30d ?? null);
-        const monetary = toNum(item.monetary ?? raw.M ?? raw.valor_pago_mes ?? null);
+        const monetary = toNum(item.monetary ?? raw.M ?? raw.valor_total_mes ?? null);
         const score = normStr(item.score ?? raw.rfm);
         const segment = normStr(item.segment ?? raw.status);
 
