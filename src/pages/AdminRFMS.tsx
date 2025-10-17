@@ -14,6 +14,9 @@ import { Users, DollarSign, TrendingUp, Calendar, Layers, Target } from "lucide-
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { RFVCriteriaLegend } from "@/components/rfv/RFVCriteriaLegend";
+import { RFVLabelToggle } from "@/components/rfv/RFVLabelToggle";
+import { RFVCellDrawer } from "@/components/rfv/RFVCellDrawer";
 
 interface RFMSAnalysis {
   id: string;
@@ -120,9 +123,9 @@ const AdminRFMS = () => {
 
   // Matriz RFV
   const [matrixData, setMatrixData] = useState<MatrixCell[]>([]);
-  const [hoveredCell, setHoveredCell] = useState<{ r: number; fm: number } | null>(null);
-  const [cellDetails, setCellDetails] = useState<MatrixDetail[]>([]);
-  const [loadingDetails, setLoadingDetails] = useState(false);
+  const [labelMode, setLabelMode] = useState<"position" | "segment">("position");
+  const [selectedCell, setSelectedCell] = useState<{ r: number; fm: number; total: number } | null>(null);
+  const [segmentBreakdown, setSegmentBreakdown] = useState<Record<string, Record<string, number>>>({});
 
   // Métricas
   const [metrics, setMetrics] = useState({
@@ -143,6 +146,7 @@ const AdminRFMS = () => {
   useEffect(() => {
     calculateMetrics();
     loadMatrixData();
+    loadSegmentBreakdown();
   }, [filteredAnalyses]);
 
   const checkAuth = async () => {
@@ -257,26 +261,24 @@ const AdminRFMS = () => {
     }
   };
 
-  const loadCellDetails = async (r: number, fm: number) => {
-    setLoadingDetails(true);
+  const loadSegmentBreakdown = async () => {
     try {
       const { data, error } = await supabase
-        .from('rfv_matrix_cell_details_v1')
-        .select('*')
-        .eq('r', r)
-        .eq('fm', fm)
-        .order('m', { ascending: false })
-        .limit(25);
+        .from('rfv_matrix_segment_breakdown_v1')
+        .select('*');
       
       if (error) throw error;
-
-      console.log(`Detalhes célula R${r} FM${fm}:`, data);
-      setCellDetails((data as any) || []);
+      
+      const breakdown: Record<string, Record<string, number>> = {};
+      (data as any)?.forEach((item: any) => {
+        const key = `${item.r}-${item.fm}`;
+        if (!breakdown[key]) breakdown[key] = {};
+        breakdown[key][item.segment] = item.qtd;
+      });
+      
+      setSegmentBreakdown(breakdown);
     } catch (error) {
-      console.error('Erro ao carregar detalhes da célula:', error);
-      toast.error('Erro ao carregar detalhes');
-    } finally {
-      setLoadingDetails(false);
+      console.error('Erro ao carregar distribuição por segment:', error);
     }
   };
 
@@ -306,6 +308,21 @@ const AdminRFMS = () => {
 
   const getCellData = (r: number, fm: number): MatrixCell | undefined => {
     return matrixData.find(cell => cell.r === r && cell.fm === fm);
+  };
+
+  const getCellLabel = (r: number, fm: number): string => {
+    if (labelMode === "position") {
+      return getClusterName(r, fm);
+    } else {
+      const key = `${r}-${fm}`;
+      const segments = segmentBreakdown[key];
+      if (!segments) return "-";
+      
+      const topSegment = Object.entries(segments)
+        .sort(([, a], [, b]) => (b as number) - (a as number))[0];
+      
+      return topSegment?.[0] || "-";
+    }
   };
 
   const getClusterName = (r: number, fm: number): string => {
@@ -540,6 +557,10 @@ const AdminRFMS = () => {
           </CardContent>
         </Card>
 
+        {/* Legenda e Toggle */}
+        <RFVCriteriaLegend />
+        <RFVLabelToggle value={labelMode} onChange={setLabelMode} />
+
         {/* Matriz RFV 5x5 */}
         <Card className="mb-6 rounded-2xl shadow-sm">
           <CardHeader className="p-5">
@@ -560,108 +581,18 @@ const AdminRFMS = () => {
                       {[1, 2, 3, 4, 5].map(r => {
                         const cell = getCellData(r, fm);
                         const bgClass = getClusterColor(r, fm);
-                        const cluster = getClusterName(r, fm);
+                        const label = getCellLabel(r, fm);
                         const count = cell?.total || 0;
-                        const pct = cell?.pct || 0;
                         
                         return (
-                          <Popover 
+                          <div 
                             key={`${r}-${fm}`}
-                            onOpenChange={(open) => {
-                              if (open) {
-                                setHoveredCell({ r, fm });
-                                loadCellDetails(r, fm);
-                              }
-                            }}
+                            className={`h-28 rounded-xl ${bgClass} cursor-pointer transition-all flex flex-col items-center justify-center text-center p-2 border hover:shadow-lg`}
+                            onClick={() => setSelectedCell({ r, fm, total: count })}
                           >
-                            <PopoverTrigger asChild>
-                              <div className={`h-28 rounded-xl ${bgClass} cursor-pointer transition-all flex flex-col items-center justify-center text-center p-2 border`}>
-                                <p className="text-xs font-medium text-zinc-700 mb-1">{cluster}</p>
-                                <p className="text-lg font-bold text-zinc-900">{count}</p>
-                                <p className="text-xs text-zinc-600">{pct.toFixed(1)}%</p>
-                              </div>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-[360px] shadow-xl rounded-2xl p-4" side="right">
-                              <div className="space-y-3">
-                                <div>
-                                  <h3 className="font-semibold text-lg text-zinc-900">{cluster}</h3>
-                                  <p className="text-sm text-zinc-500">{count} clientes ({pct.toFixed(1)}%)</p>
-                                </div>
-                                
-                                <div className="grid grid-cols-3 gap-2 text-xs">
-                                  <div className="bg-zinc-50 p-2 rounded">
-                                    <p className="text-zinc-500">Recência</p>
-                                    <p className="font-semibold">R{r}</p>
-                                  </div>
-                                  <div className="bg-zinc-50 p-2 rounded">
-                                    <p className="text-zinc-500">F×M Score</p>
-                                    <p className="font-semibold">FM{fm}</p>
-                                  </div>
-                                  <div className="bg-zinc-50 p-2 rounded">
-                                    <p className="text-zinc-500">Total</p>
-                                    <p className="font-semibold">{count}</p>
-                                  </div>
-                                </div>
-
-                                <div className="bg-blue-50 p-3 rounded-lg">
-                                  <p className="text-xs font-semibold text-blue-900 mb-1 flex items-center gap-1">
-                                    <Target className="h-3 w-3" />
-                                    Ação Recomendada
-                                  </p>
-                                  <p className="text-xs text-blue-800">{getRecommendedAction(r, fm)}</p>
-                                </div>
-
-                                {loadingDetails ? (
-                                  <p className="text-xs text-zinc-500">Carregando clientes...</p>
-                                ) : cellDetails.length > 0 && (
-                                  <>
-                                    <div>
-                                      <p className="text-xs font-semibold text-zinc-700 mb-2">Distribuição por Segmento</p>
-                                      <div className="flex flex-wrap gap-1">
-                                        {Object.entries(
-                                          cellDetails.reduce((acc, c) => {
-                                            const seg = c.segment || 'Outros';
-                                            acc[seg] = (acc[seg] || 0) + 1;
-                                            return acc;
-                                          }, {} as Record<string, number>)
-                                        ).map(([seg, count]) => {
-                                          const badge = segmentsBadges[seg as keyof typeof segmentsBadges] || { emoji: "📊", class: "bg-gray-100 text-gray-700" };
-                                          return (
-                                            <Badge key={seg} variant="outline" className={`${badge.class} text-[10px] px-2 py-0.5`}>
-                                              {badge.emoji} {seg} ({count})
-                                            </Badge>
-                                          );
-                                        })}
-                                      </div>
-                                    </div>
-                                    
-                                    <div>
-                                      <p className="text-xs font-semibold text-zinc-700 mb-2">Clientes (até 25)</p>
-                                      <div className="max-h-40 overflow-y-auto space-y-1">
-                                        {cellDetails.map((c, i) => {
-                                          const badge = segmentsBadges[c.segment as keyof typeof segmentsBadges] || { emoji: "📊", class: "bg-gray-100 text-gray-700" };
-                                          return (
-                                            <div key={i} className="text-xs p-2 bg-zinc-50 rounded flex items-center justify-between gap-2">
-                                              <span className="text-zinc-700 truncate font-medium">{c.customer_id}</span>
-                                              <div className="flex items-center gap-1.5 shrink-0">
-                                                <Badge variant="outline" className={`${badge.class} text-[9px] px-1.5 py-0`}>
-                                                  {badge.emoji} {c.segment}
-                                                </Badge>
-                                                <span className="text-zinc-400 text-[10px]">F{c.f} M{c.m}</span>
-                                              </div>
-                                            </div>
-                                          );
-                                        })}
-                                      </div>
-                                      {cellDetails.length === 25 && (
-                                        <p className="text-xs text-zinc-500 mt-1 text-center">+ mais clientes...</p>
-                                      )}
-                                    </div>
-                                  </>
-                                )}
-                              </div>
-                            </PopoverContent>
-                          </Popover>
+                            <p className="text-2xl font-bold text-zinc-900 mb-1">{count}</p>
+                            <p className="text-xs font-medium text-zinc-700">{label}</p>
+                          </div>
                         );
                       })}
                     </>
@@ -671,6 +602,17 @@ const AdminRFMS = () => {
             </div>
           </CardContent>
         </Card>
+
+        {/* Drawer de detalhes da célula */}
+        {selectedCell && (
+          <RFVCellDrawer
+            open={!!selectedCell}
+            onOpenChange={(open) => !open && setSelectedCell(null)}
+            r={selectedCell.r}
+            fm={selectedCell.fm}
+            total={selectedCell.total}
+          />
+        )}
 
         {/* Gráficos */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">

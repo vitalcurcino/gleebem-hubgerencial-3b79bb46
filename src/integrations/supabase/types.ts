@@ -378,6 +378,15 @@ export type Database = {
         }
         Relationships: []
       }
+      rfv_matrix_segment_breakdown_v1: {
+        Row: {
+          fm: number | null
+          qtd: number | null
+          r: number | null
+          segment: string | null
+        }
+        Relationships: []
+      }
       rfv_matrix_v1: {
         Row: {
           fm: number | null
@@ -403,6 +412,27 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      rfv_cell_clients: {
+        Args: {
+          _fm: number
+          _lim?: number
+          _off?: number
+          _r: number
+          _search?: string
+          _segments?: string[]
+          _sort?: string
+        }
+        Returns: {
+          customer_id: string
+          f: number
+          m: number
+          name: string
+          r: number
+          segment: string
+          ultimo_evento: string
+          valor_total: number
+        }[]
       }
     }
     Enums: {
