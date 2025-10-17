@@ -618,33 +618,6 @@ const AdminRFMS = () => {
           </CardContent>
         </Card>
 
-        {/* Gerenciar Empresas */}
-        <Card className="mb-6 rounded-2xl shadow-sm border-2 border-orange-200">
-          <CardHeader className="p-5">
-            <CardTitle className="text-lg flex items-center gap-2">
-              <span>⚠️</span> Gerenciar Empresas de Teste
-            </CardTitle>
-            <CardDescription>Exclua empresas de teste que não devem ser contadas na análise</CardDescription>
-          </CardHeader>
-          <CardContent className="p-5 pt-0">
-            <div className="flex flex-wrap gap-2">
-              {uniqueEmpresas.map((empresa) => (
-                <div key={empresa} className="flex items-center gap-2 bg-zinc-100 px-3 py-2 rounded-lg">
-                  <span className="text-sm font-medium">{empresa}</span>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => deleteEmpresaFromAnalyses(empresa!)}
-                    className="h-6 w-6 p-0 hover:bg-red-100 hover:text-red-600"
-                  >
-                    <Trash2 className="h-3 w-3" />
-                  </Button>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-
         {/* Distribuição por Segmentos */}
         <Card className="mb-6 rounded-2xl shadow-sm">
           <CardHeader className="p-5">
@@ -856,6 +829,7 @@ const AdminRFMS = () => {
                   <TableRow>
                     <TableHead>Data</TableHead>
                     <TableHead>Cliente</TableHead>
+                    <TableHead>Empresa</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>RFM</TableHead>
                     <TableHead>R</TableHead>
@@ -874,13 +848,13 @@ const AdminRFMS = () => {
                     <TableHead>Valor Pago</TableHead>
                     <TableHead>Em Aberto</TableHead>
                     <TableHead>Pagante</TableHead>
-                    <TableHead className="w-[50px]"></TableHead>
+                    <TableHead className="w-[100px]">Ações</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {filteredAnalyses.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={21} className="text-center text-muted-foreground">
+                      <TableCell colSpan={22} className="text-center text-muted-foreground">
                         Nenhum registro encontrado
                       </TableCell>
                     </TableRow>
@@ -906,6 +880,13 @@ const AdminRFMS = () => {
                             setIsDrawerOpen(true);
                           }}
                         >{row.customer_id || "-"}</TableCell>
+                        <TableCell
+                          className="cursor-pointer"
+                          onClick={() => {
+                            setSelectedRow(row);
+                            setIsDrawerOpen(true);
+                          }}
+                        >{row.empresa || "-"}</TableCell>
                         <TableCell
                           className="cursor-pointer"
                           onClick={() => {
@@ -1033,19 +1014,35 @@ const AdminRFMS = () => {
                           }}
                         >{row.pagante ? "Sim" : "Não"}</TableCell>
                         <TableCell>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              if (confirm(`Deseja excluir a análise do cliente ${row.customer_id}?`)) {
-                                deleteAnalysis(row.id);
-                              }
-                            }}
-                            className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
+                          <div className="flex gap-1">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (confirm(`Deseja excluir a análise do cliente ${row.customer_id}?`)) {
+                                  deleteAnalysis(row.id);
+                                }
+                              }}
+                              className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
+                              title="Excluir esta análise"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                deleteEmpresaFromAnalyses(row.empresa!);
+                              }}
+                              className="h-8 px-2 text-xs text-orange-600 hover:text-orange-700 hover:bg-orange-50"
+                              title="Excluir todas as análises desta empresa"
+                            >
+                              <Trash2 className="h-3 w-3 mr-1" />
+                              Empresa
+                            </Button>
+                          </div>
                         </TableCell>
                       </TableRow>
                     ))
