@@ -6,9 +6,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { toast } from "sonner";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
-import { Users, DollarSign, TrendingUp, Calendar } from "lucide-react";
+import { Users, DollarSign, TrendingUp, Calendar, Layers } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -59,6 +61,39 @@ interface RFMSAnalysis {
   pagante: boolean | null;
   needs_ids: boolean | null;
 }
+
+interface SegmentData {
+  nome: string;
+  emoji: string;
+  count: number;
+  percentual: number;
+  valorMedio: number;
+  badgeClass: string;
+}
+
+interface MatrixCell {
+  r: number;
+  fm: number;
+  cluster: string;
+  count: number;
+  percentual: number;
+  bgClass: string;
+  clientes?: string[];
+}
+
+const segmentsBadges = {
+  "Alerta": { emoji: "⚠️", class: "bg-orange-100 text-orange-700" },
+  "Alto Risco": { emoji: "🔥", class: "bg-red-100 text-red-700" },
+  "VIP": { emoji: "🏆", class: "bg-emerald-200 text-emerald-900" },
+  "Em risco": { emoji: "💤", class: "bg-zinc-100 text-zinc-700" },
+  "Campeões": { emoji: "🏆", class: "bg-emerald-200 text-emerald-900" },
+  "Fiéis": { emoji: "💘", class: "bg-pink-100 text-pink-700" },
+  "Promissores": { emoji: "🚀", class: "bg-cyan-100 text-cyan-700" },
+  "Em Potenciais": { emoji: "🌟", class: "bg-teal-100 text-teal-700" },
+  "Novos": { emoji: "🆕", class: "bg-sky-100 text-sky-700" },
+  "Hibernando": { emoji: "💤", class: "bg-zinc-100 text-zinc-700" },
+  "Quase dormentes": { emoji: "🌙", class: "bg-violet-200 text-white" },
+};
 
 const AdminRFMS = () => {
   const navigate = useNavigate();
@@ -179,14 +214,10 @@ const AdminRFMS = () => {
       return;
     }
 
-    // Total de clientes únicos
     const uniqueCustomers = new Set(filteredAnalyses.map((a) => a.customer_id).filter(Boolean));
-
-    // Score M médio
-    const totalMonetary = filteredAnalyses.reduce((sum, a) => sum + (a.monetary || 0), 0);
+    const totalMonetary = filteredAnalyses.reduce((sum, a) => sum + (a.m || 0), 0);
     const avgTicket = totalMonetary / filteredAnalyses.length;
 
-    // Segmento mais frequente
     const segmentCount: Record<string, number> = {};
     filteredAnalyses.forEach((a) => {
       if (a.segment) {
@@ -202,6 +233,86 @@ const AdminRFMS = () => {
       avgTicket,
       topSegment,
     });
+  };
+
+  const getSegmentsData = (): SegmentData[] => {
+    const segmentCount: Record<string, { count: number; totalValor: number }> = {};
+    filteredAnalyses.forEach((a) => {
+      const seg = a.segment || "Outros";
+      if (!segmentCount[seg]) {
+        segmentCount[seg] = { count: 0, totalValor: 0 };
+      }
+      segmentCount[seg].count++;
+      segmentCount[seg].totalValor += (a.valor_total_mes || 0);
+    });
+
+    return Object.entries(segmentCount).map(([nome, data]) => {
+      const badge = segmentsBadges[nome as keyof typeof segmentsBadges] || { emoji: "📊", class: "bg-gray-100 text-gray-700" };
+      return {
+        nome,
+        emoji: badge.emoji,
+        count: data.count,
+        percentual: (data.count / filteredAnalyses.length) * 100,
+        valorMedio: data.count > 0 ? data.totalValor / data.count : 0,
+        badgeClass: badge.class,
+      };
+    });
+  };
+
+  const getMatrixData = (): MatrixCell[] => {
+    const matrixData: MatrixCell[] = [];
+    for (let r = 1; r <= 5; r++) {
+      for (let fm = 1; fm <= 5; fm++) {
+        const cellData = filteredAnalyses.filter(a => {
+          const rScore = a.r || 0;
+          const fmScore = Math.min(5, Math.ceil(((a.f || 0) + (a.m || 0)) / 2));
+          return rScore === r && fmScore === fm;
+        });
+
+        const cluster = getClusterName(r, fm);
+        const bgClass = getClusterColor(cluster);
+
+        matrixData.push({
+          r,
+          fm,
+          cluster,
+          count: cellData.length,
+          percentual: filteredAnalyses.length > 0 ? (cellData.length / filteredAnalyses.length) * 100 : 0,
+          bgClass,
+          clientes: cellData.slice(0, 5).map(c => c.customer_id || "N/A"),
+        });
+      }
+    }
+    return matrixData;
+  };
+
+  const getClusterName = (r: number, fm: number): string => {
+    if (r >= 4 && fm >= 4) return "Campeões";
+    if (r >= 4 && fm >= 2) return "Fiéis";
+    if (r >= 3 && fm >= 3) return "Promissores";
+    if (r >= 3) return "Em Potenciais";
+    if (r >= 2 && fm >= 3) return "Novos";
+    if (fm >= 4) return "Alto Risco";
+    if (fm >= 2) return "Hibernando";
+    return "Quase dormentes";
+  };
+
+  const getClusterColor = (cluster: string): string => {
+    const colors: Record<string, string> = {
+      "Campeões": "bg-emerald-200 hover:bg-emerald-300",
+      "Fiéis": "bg-pink-100 hover:bg-pink-200",
+      "Promissores": "bg-cyan-100 hover:bg-cyan-200",
+      "Em Potenciais": "bg-teal-100 hover:bg-teal-200",
+      "Novos": "bg-sky-100 hover:bg-sky-200",
+      "Alto Risco": "bg-red-100 hover:bg-red-200",
+      "Hibernando": "bg-zinc-100 hover:bg-zinc-200",
+      "Quase dormentes": "bg-violet-200 hover:bg-violet-300",
+    };
+    return colors[cluster] || "bg-gray-100 hover:bg-gray-200";
+  };
+
+  const formatCurrency = (value: number) => {
+    return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
   };
 
   const getSegmentData = () => {
@@ -251,75 +362,90 @@ const AdminRFMS = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background to-muted">
+    <div className="min-h-screen bg-zinc-50">
       <Header />
-      <main className="container mx-auto px-4 py-8">
+      <main className="container mx-auto px-4 py-8 max-w-[1400px]">
         {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-4xl font-bold text-foreground mb-2">CS GLEEBEM</h1>
-          <p className="text-muted-foreground text-lg">
-            Recência, Frequência, Valor Monetário e Sinistralidade - Segmentação estratégica de clientes
+        <div className="mb-6">
+          <h1 className="text-2xl font-semibold text-foreground">CS GLEEBEM - Análise RFMS</h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            Recência, Frequência, Valor Monetário e Sinistralidade
           </p>
         </div>
 
-        {/* Cards de Métricas */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium">Clientes Analisados</CardTitle>
-              <Users className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{metrics.totalCustomers}</div>
-              <p className="text-xs text-muted-foreground">Únicos identificados</p>
+        {/* KPIs */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          <Card className="rounded-2xl shadow-sm">
+            <CardContent className="p-5">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-muted-foreground">Clientes Analisados</p>
+                  <p className="text-2xl font-semibold mt-1">{metrics.totalCustomers}</p>
+                </div>
+                <Users className="h-8 w-8 text-primary" />
+              </div>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium">Score M Médio</CardTitle>
-              <DollarSign className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{metrics.avgTicket.toFixed(1)}</div>
-              <p className="text-xs text-muted-foreground">Score monetário médio (0-5)</p>
+          <Card className="rounded-2xl shadow-sm">
+            <CardContent className="p-5">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-muted-foreground">Score M Médio</p>
+                  <p className="text-2xl font-semibold mt-1">{metrics.avgTicket.toFixed(1)}</p>
+                  <p className="text-xs text-muted-foreground">Score monetário (0-5)</p>
+                </div>
+                <DollarSign className="h-8 w-8 text-emerald-600" />
+              </div>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium">Segmento Líder</CardTitle>
-              <TrendingUp className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{metrics.topSegment}</div>
-              <p className="text-xs text-muted-foreground">Mais frequente</p>
+          <Card className="rounded-2xl shadow-sm">
+            <CardContent className="p-5">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-muted-foreground">Segmento Líder</p>
+                  <p className="text-xl font-semibold mt-1">{metrics.topSegment}</p>
+                </div>
+                <TrendingUp className="h-8 w-8 text-blue-600" />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="rounded-2xl shadow-sm">
+            <CardContent className="p-5">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-muted-foreground">Segmentos Ativos</p>
+                  <p className="text-2xl font-semibold mt-1">{new Set(filteredAnalyses.map(a => a.segment).filter(Boolean)).size}</p>
+                </div>
+                <Layers className="h-8 w-8 text-purple-600" />
+              </div>
             </CardContent>
           </Card>
         </div>
 
         {/* Filtros */}
-        <Card className="mb-8">
-          <CardHeader>
-            <CardTitle>Filtros</CardTitle>
-            <CardDescription>Refine a visualização dos dados</CardDescription>
+        <Card className="mb-6 rounded-2xl shadow-sm">
+          <CardHeader className="p-5">
+            <CardTitle className="text-lg">Filtros</CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-5 pt-0">
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="start-date">Data Início</Label>
-                <Input id="start-date" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+                <Input id="start-date" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="bg-zinc-50" />
               </div>
 
               <div className="space-y-2">
                 <Label htmlFor="end-date">Data Fim</Label>
-                <Input id="end-date" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+                <Input id="end-date" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="bg-zinc-50" />
               </div>
 
               <div className="space-y-2">
                 <Label htmlFor="segment-filter">Segmento</Label>
                 <Select value={selectedSegment} onValueChange={setSelectedSegment}>
-                  <SelectTrigger id="segment-filter">
+                  <SelectTrigger id="segment-filter" className="bg-zinc-50">
                     <SelectValue placeholder="Todos" />
                   </SelectTrigger>
                   <SelectContent>
@@ -343,6 +469,7 @@ const AdminRFMS = () => {
                     value={minSinistralidade}
                     onChange={(e) => setMinSinistralidade(e.target.value)}
                     step="0.1"
+                    className="bg-zinc-50"
                   />
                   <Input
                     id="sinistralidade-max"
@@ -351,6 +478,7 @@ const AdminRFMS = () => {
                     value={maxSinistralidade}
                     onChange={(e) => setMaxSinistralidade(e.target.value)}
                     step="0.1"
+                    className="bg-zinc-50"
                   />
                 </div>
               </div>
@@ -358,14 +486,95 @@ const AdminRFMS = () => {
           </CardContent>
         </Card>
 
+        {/* Distribuição por Segmentos */}
+        <Card className="mb-6 rounded-2xl shadow-sm">
+          <CardHeader className="p-5">
+            <CardTitle className="text-lg">Distribuição por Segmentos</CardTitle>
+            <CardDescription>{filteredAnalyses.length} análise(s) encontrada(s)</CardDescription>
+          </CardHeader>
+          <CardContent className="p-5 pt-0">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              {getSegmentsData().map((seg) => (
+                <div key={seg.nome} className="p-4 border border-zinc-200 rounded-xl bg-white hover:shadow-md transition-shadow">
+                  <Badge className={`${seg.badgeClass} mb-3`}>
+                    <span className="mr-1">{seg.emoji}</span>
+                    {seg.nome}
+                  </Badge>
+                  <p className="text-2xl font-bold text-zinc-900">{seg.count}</p>
+                  <p className="text-sm text-zinc-500">{seg.percentual.toFixed(1)}% do total</p>
+                  <p className="text-xs text-zinc-400 mt-2">Valor médio: {formatCurrency(seg.valorMedio)}</p>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Matriz RFV 5x5 */}
+        <Card className="mb-6 rounded-2xl shadow-sm">
+          <CardHeader className="p-5">
+            <CardTitle className="text-lg">Matriz de Classificação RFV</CardTitle>
+            <CardDescription>Recência (R) × Frequência+Monetário (FM)</CardDescription>
+          </CardHeader>
+          <CardContent className="p-5 pt-0">
+            <div className="overflow-x-auto">
+              <div className="min-w-[720px]">
+                <div className="grid grid-cols-6 gap-3">
+                  <div className="h-16"></div>
+                  {[1, 2, 3, 4, 5].map(r => (
+                    <div key={`r-${r}`} className="h-16 flex items-center justify-center font-semibold text-zinc-700">R{r}</div>
+                  ))}
+                  {[5, 4, 3, 2, 1].map(fm => (
+                    <>
+                      <div key={`fm-${fm}`} className="h-28 flex items-center justify-center font-semibold text-zinc-700">FM{fm}</div>
+                      {[1, 2, 3, 4, 5].map(r => {
+                        const cell = getMatrixData().find(m => m.r === r && m.fm === fm);
+                        if (!cell) return null;
+                        return (
+                          <Popover key={`${r}-${fm}`}>
+                            <PopoverTrigger asChild>
+                              <div className={`h-28 rounded-xl ${cell.bgClass} cursor-pointer transition-all flex flex-col items-center justify-center text-center p-2`}>
+                                <p className="text-xs font-medium text-zinc-700 mb-1">{cell.cluster}</p>
+                                <p className="text-lg font-bold text-zinc-900">{cell.count}</p>
+                                <p className="text-xs text-zinc-600">{cell.percentual.toFixed(1)}%</p>
+                              </div>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-[320px] shadow-xl rounded-2xl p-4" side="right">
+                              <div className="space-y-3">
+                                <div>
+                                  <h3 className="font-semibold text-zinc-900">{cell.cluster}</h3>
+                                  <p className="text-sm text-zinc-500">{cell.count} clientes</p>
+                                </div>
+                                <div className="grid grid-cols-3 gap-2 text-xs">
+                                  <div className="bg-zinc-50 p-2 rounded"><p className="text-zinc-500">R</p><p className="font-semibold">{cell.r}</p></div>
+                                  <div className="bg-zinc-50 p-2 rounded"><p className="text-zinc-500">F</p><p className="font-semibold">{Math.floor(cell.fm * 0.6)}</p></div>
+                                  <div className="bg-zinc-50 p-2 rounded"><p className="text-zinc-500">M</p><p className="font-semibold">{Math.ceil(cell.fm * 0.4)}</p></div>
+                                </div>
+                                {cell.clientes && cell.clientes.length > 0 && (
+                                  <div>
+                                    <p className="text-xs font-semibold text-zinc-700 mb-2">Amostra</p>
+                                    {cell.clientes.map((c, i) => <p key={i} className="text-xs text-zinc-600 truncate">{c}</p>)}
+                                  </div>
+                                )}
+                              </div>
+                            </PopoverContent>
+                          </Popover>
+                        );
+                      })}
+                    </>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
         {/* Gráficos */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-          <Card>
-            <CardHeader>
-              <CardTitle>Distribuição por Segmento</CardTitle>
-              <CardDescription>Contagem de clientes por segmento</CardDescription>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+          <Card className="rounded-2xl shadow-sm">
+            <CardHeader className="p-5">
+              <CardTitle className="text-lg">Distribuição por Segmento</CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="p-5 pt-0">
               <ResponsiveContainer width="100%" height={300}>
                 <BarChart data={getSegmentData()}>
                   <CartesianGrid strokeDasharray="3 3" />
@@ -379,10 +588,9 @@ const AdminRFMS = () => {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Distribuição Monetária (Score M)</CardTitle>
-              <CardDescription>Distribuição do score M (0-5)</CardDescription>
+          <Card className="rounded-2xl shadow-sm">
+            <CardHeader className="p-5">
+              <CardTitle className="text-lg">Distribuição Monetária (Score M)</CardTitle>
             </CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={300}>
