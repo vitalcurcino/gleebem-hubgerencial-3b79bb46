@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { toast } from "sonner";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
-import { Users, DollarSign, TrendingUp, Calendar, Layers, Target } from "lucide-react";
+import { Users, DollarSign, TrendingUp, Calendar, Layers, Target, Info as InfoIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,8 @@ import { RFVCriteriaLegend } from "@/components/rfv/RFVCriteriaLegend";
 import { RFVLabelToggle } from "@/components/rfv/RFVLabelToggle";
 import { RFVCellDrawer } from "@/components/rfv/RFVCellDrawer";
 import { RFVEducationSection } from "@/components/rfv/RFVEducationSection";
+import { RFVGlossary } from "@/components/rfv/RFVGlossary";
+import { segmentGlossary } from "@/data/segmentGlossary";
 
 interface RFMSAnalysis {
   id: string;
@@ -422,6 +424,9 @@ const AdminRFMS = () => {
           </p>
         </div>
 
+        {/* Glossário RFV */}
+        <RFVGlossary />
+
         {/* KPIs */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
           <Card className="rounded-2xl shadow-sm">
@@ -589,13 +594,66 @@ const AdminRFMS = () => {
                         const count = cell?.total || 0;
                         
                         return (
-                          <div 
-                            key={`${r}-${fm}`}
-                            className={`h-28 rounded-xl ${bgClass} cursor-pointer transition-all flex flex-col items-center justify-center text-center p-2 border hover:shadow-lg`}
-                            onClick={() => setSelectedCell({ r, fm, total: count })}
-                          >
-                            <p className="text-2xl font-bold text-zinc-900 mb-1">{count}</p>
-                            <p className="text-xs font-medium text-zinc-700">{label}</p>
+                          <div className="relative group">
+                            <div 
+                              key={`${r}-${fm}`}
+                              className={`h-28 rounded-xl ${bgClass} cursor-pointer transition-all flex flex-col items-center justify-center text-center p-2 border hover:shadow-lg`}
+                              onClick={() => setSelectedCell({ r, fm, total: count })}
+                            >
+                              <p className="text-2xl font-bold text-zinc-900 mb-1">{count}</p>
+                              <p className="text-xs font-medium text-zinc-700">{label}</p>
+                            </div>
+                            
+                            {/* Popover de informação */}
+                            <Popover>
+                              <PopoverTrigger asChild>
+                                <button
+                                  className="absolute top-1 right-1 p-1 bg-white/90 rounded-full shadow-sm hover:bg-white hover:shadow-md transition-all opacity-0 group-hover:opacity-100"
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  <InfoIcon className="h-3 w-3 text-primary" />
+                                </button>
+                              </PopoverTrigger>
+                              <PopoverContent className="w-80" side="right">
+                                <div className="space-y-3">
+                                  <div>
+                                    <h4 className="font-semibold text-sm mb-1">Por que empresas estão aqui</h4>
+                                    <div className="text-xs text-muted-foreground space-y-1">
+                                      <p>• <strong>R = {r}:</strong> {
+                                        r === 5 ? "Muito recentes (≤7 dias)" :
+                                        r === 4 ? "Recentes (8-14 dias)" :
+                                        r === 3 ? "Moderadas (15-30 dias)" :
+                                        r === 2 ? "Distantes (31-60 dias)" :
+                                        "Inativos (60+ dias)"
+                                      }</p>
+                                      <p>• <strong>FM = {fm}:</strong> Combinação de Frequência + Valor Monetário</p>
+                                      <p className="pt-1">Células com FM alto indicam clientes frequentes e/ou de alto valor.</p>
+                                    </div>
+                                  </div>
+                                  
+                                  {label && segmentGlossary[label as keyof typeof segmentGlossary] && (
+                                    <div className="pt-2 border-t">
+                                      <h4 className="font-semibold text-sm mb-1 flex items-center gap-1">
+                                        <span>{segmentGlossary[label as keyof typeof segmentGlossary].emoji}</span>
+                                        Segmento: {label}
+                                      </h4>
+                                      <p className="text-xs text-muted-foreground mb-2">
+                                        {segmentGlossary[label as keyof typeof segmentGlossary].definicao}
+                                      </p>
+                                      <div className="bg-blue-50 p-2 rounded">
+                                        <p className="text-xs font-medium text-blue-900 mb-1">
+                                          <Target className="h-3 w-3 inline mr-1" />
+                                          Ação Sugerida
+                                        </p>
+                                        <p className="text-xs text-blue-800">
+                                          {segmentGlossary[label as keyof typeof segmentGlossary].acaoSugerida}
+                                        </p>
+                                      </div>
+                                    </div>
+                                  )}
+                                </div>
+                              </PopoverContent>
+                            </Popover>
                           </div>
                         );
                       })}
