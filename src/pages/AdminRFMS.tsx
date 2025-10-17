@@ -244,7 +244,7 @@ const AdminRFMS = () => {
   const loadMatrixData = async () => {
     try {
       const { data, error } = await supabase
-        .from('rfv_matrix_v1')
+        .from('rfv_matrix_from_pipeline_v1')
         .select('*');
       
       if (error) throw error;
@@ -261,7 +261,7 @@ const AdminRFMS = () => {
     setLoadingDetails(true);
     try {
       const { data, error } = await supabase
-        .from('rfv_matrix_details_v1')
+        .from('rfv_matrix_cell_details_v1')
         .select('*')
         .eq('r', r)
         .eq('fm', fm)
@@ -614,20 +614,50 @@ const AdminRFMS = () => {
                                 {loadingDetails ? (
                                   <p className="text-xs text-zinc-500">Carregando clientes...</p>
                                 ) : cellDetails.length > 0 && (
-                                  <div>
-                                    <p className="text-xs font-semibold text-zinc-700 mb-2">Amostra de Clientes (até 25)</p>
-                                    <div className="max-h-48 overflow-y-auto space-y-1">
-                                      {cellDetails.map((c, i) => (
-                                        <div key={i} className="text-xs p-2 bg-zinc-50 rounded flex justify-between">
-                                          <span className="text-zinc-700 truncate font-mono">{c.customer_id}</span>
-                                          <span className="text-zinc-500">{c.segment}</span>
-                                        </div>
-                                      ))}
+                                  <>
+                                    <div>
+                                      <p className="text-xs font-semibold text-zinc-700 mb-2">Distribuição por Segmento</p>
+                                      <div className="flex flex-wrap gap-1">
+                                        {Object.entries(
+                                          cellDetails.reduce((acc, c) => {
+                                            const seg = c.segment || 'Outros';
+                                            acc[seg] = (acc[seg] || 0) + 1;
+                                            return acc;
+                                          }, {} as Record<string, number>)
+                                        ).map(([seg, count]) => {
+                                          const badge = segmentsBadges[seg as keyof typeof segmentsBadges] || { emoji: "📊", class: "bg-gray-100 text-gray-700" };
+                                          return (
+                                            <Badge key={seg} variant="outline" className={`${badge.class} text-[10px] px-2 py-0.5`}>
+                                              {badge.emoji} {seg} ({count})
+                                            </Badge>
+                                          );
+                                        })}
+                                      </div>
                                     </div>
-                                    {cellDetails.length === 25 && (
-                                      <p className="text-xs text-zinc-500 mt-1 text-center">+ mais clientes...</p>
-                                    )}
-                                  </div>
+                                    
+                                    <div>
+                                      <p className="text-xs font-semibold text-zinc-700 mb-2">Clientes (até 25)</p>
+                                      <div className="max-h-40 overflow-y-auto space-y-1">
+                                        {cellDetails.map((c, i) => {
+                                          const badge = segmentsBadges[c.segment as keyof typeof segmentsBadges] || { emoji: "📊", class: "bg-gray-100 text-gray-700" };
+                                          return (
+                                            <div key={i} className="text-xs p-2 bg-zinc-50 rounded flex items-center justify-between gap-2">
+                                              <span className="text-zinc-700 truncate font-medium">{c.customer_id}</span>
+                                              <div className="flex items-center gap-1.5 shrink-0">
+                                                <Badge variant="outline" className={`${badge.class} text-[9px] px-1.5 py-0`}>
+                                                  {badge.emoji} {c.segment}
+                                                </Badge>
+                                                <span className="text-zinc-400 text-[10px]">F{c.f} M{c.m}</span>
+                                              </div>
+                                            </div>
+                                          );
+                                        })}
+                                      </div>
+                                      {cellDetails.length === 25 && (
+                                        <p className="text-xs text-zinc-500 mt-1 text-center">+ mais clientes...</p>
+                                      )}
+                                    </div>
+                                  </>
                                 )}
                               </div>
                             </PopoverContent>
