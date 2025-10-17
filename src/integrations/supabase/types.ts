@@ -347,6 +347,17 @@ export type Database = {
       }
     }
     Views: {
+      rfv_matrix_details_v1: {
+        Row: {
+          customer_id: string | null
+          f: number | null
+          fm: number | null
+          m: number | null
+          r: number | null
+          segment: string | null
+        }
+        Relationships: []
+      }
       rfv_matrix_v1: {
         Row: {
           fm: number | null

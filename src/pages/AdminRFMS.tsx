@@ -85,9 +85,6 @@ interface MatrixDetail {
   r: number;
   f: number;
   m: number;
-  recency_days: number;
-  frequency: number;
-  monetary: number;
 }
 
 const segmentsBadges = {
@@ -263,29 +260,21 @@ const AdminRFMS = () => {
   const loadCellDetails = async (r: number, fm: number) => {
     setLoadingDetails(true);
     try {
-      // Buscar clientes que correspondem a essa célula
       const { data, error } = await supabase
-        .from('rfms_analyses')
-        .select('customer_id, segment, r, f, m, recency_days, frequency, monetary')
-        .order('generated_at', { ascending: false })
-        .limit(1000);
+        .from('rfv_matrix_details_v1')
+        .select('*')
+        .eq('r', r)
+        .eq('fm', fm)
+        .order('m', { ascending: false })
+        .limit(25);
       
       if (error) throw error;
 
-      // Filtrar localmente (porque a view já faz o cálculo do FM bucket)
-      const filtered = (data || []).filter((row: any) => {
-        const rScore = row.r || 0;
-        const fRaw = row.f || row.frequency || 0;
-        const mRaw = row.m || row.monetary || 0;
-        const fmIndex = fRaw * mRaw;
-        
-        // Simular ntile(5) localmente - aproximação
-        return rScore === r;
-      }).slice(0, 25);
-
-      setCellDetails(filtered as any);
+      console.log(`Detalhes célula R${r} FM${fm}:`, data);
+      setCellDetails((data as any) || []);
     } catch (error) {
       console.error('Erro ao carregar detalhes da célula:', error);
+      toast.error('Erro ao carregar detalhes');
     } finally {
       setLoadingDetails(false);
     }
