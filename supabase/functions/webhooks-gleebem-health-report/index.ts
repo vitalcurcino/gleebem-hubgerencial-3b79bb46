@@ -7,6 +7,7 @@ const json = (data: any, status = 200) =>
     headers: {
       "Content-Type": "application/json",
       "Access-Control-Allow-Origin": "*",
+      "Connection": "keep-alive",
     },
   });
 
@@ -26,9 +27,8 @@ export async function handler(req: Request): Promise<Response> {
   const empresa = String(body.empresa || body.company || "").trim();
   const periodo_inicio = body.periodo?.inicio || body.periodo_inicio || body.periodoInicio;
   const periodo_fim    = body.periodo?.fim    || body.periodo_fim    || body.periodoFim;
-
   if (!empresa || !periodo_inicio || !periodo_fim) {
-    return json({ ok:false, error:"missing-fields", details: {empresa, periodo_inicio, periodo_fim} }, 400);
+    return json({ ok:false, error:"missing-fields", details:{empresa, periodo_inicio, periodo_fim} }, 400);
   }
 
   const url = Deno.env.get("SUPABASE_URL")!;
@@ -36,12 +36,14 @@ export async function handler(req: Request): Promise<Response> {
   const supabase = createClient(url, key, { auth: { persistSession: false } });
 
   const toNum = (v: any) => (v == null || v === "") ? null : Number(String(v).replace(/\./g,'').replace(',','.'));
-  const toDate = (s: any) => (s ? new Date(String(s)) : null);
+  const toDateISO = (s: any) => (s ? new Date(String(s)).toISOString().slice(0,10) : null);
 
+  // Prepara header do relatório
   const header = {
+    id: crypto.randomUUID(), // evita select para obter id
     empresa,
-    periodo_inicio: toDate(periodo_inicio)?.toISOString().slice(0,10),
-    periodo_fim:    toDate(periodo_fim)?.toISOString().slice(0,10),
+    periodo_inicio: toDateISO(periodo_inicio),
+    periodo_fim:    toDateISO(periodo_fim),
     total_consultas: Number(body.metricas?.consultas ?? body.total_consultas ?? 0) || 0,
     total_usuarios:  Number(body.metricas?.usuarios  ?? body.total_usuarios  ?? 0) || null,
     media_espera_min: toNum(body.metricas?.espera_min || body.media_espera_min || body.media_espera),
@@ -52,43 +54,78 @@ export async function handler(req: Request): Promise<Response> {
     raw: body,
   };
 
-  const { data: report, error: e1 } = await supabase
+  // Tenta inserir; se já existir, pega o id existente pela UNIQUE
+  const { error: insertErr } = await supabase
     .from("health_reports")
-    .upsert(header, { onConflict: "empresa,periodo_inicio,periodo_fim" })
-    .select("*")
-    .single();
-  if (e1) return json({ ok:false, error:"database-error", step:"upsert-report", details:e1.message }, 500);
+    .insert(header, { count: "exact" });
 
-  const report_id = report.id;
+  let report_id = header.id;
+  if (insertErr) {
+    // conflito: já existe (empresa,periodo_inicio,periodo_fim) — buscarmos o id rapidamente
+    const { data: existing, error: qErr } = await supabase
+      .from("health_reports")
+      .select("id")
+      .eq("empresa", empresa)
+      .eq("periodo_inicio", header.periodo_inicio)
+      .eq("periodo_fim", header.periodo_fim)
+      .limit(1)
+      .maybeSingle();
+    if (qErr || !existing) {
+      return json({ ok:false, error:"database-error", step:"find-existing", details: insertErr?.message || qErr?.message }, 500);
+    }
+    report_id = existing.id;
 
-  await supabase.from("health_report_diagnoses").delete().eq("report_id", report_id);
-  await supabase.from("health_report_economy").delete().eq("report_id", report_id);
-
-  const diags: any[] = Array.isArray(body.diagnosticos) ? body.diagnosticos : [];
-  if (diags.length) {
-    const rows = diags.map((d: any, i: number) => ({
-      report_id,
-      rank: Number(d.rank ?? i+1),
-      code: d.code ?? d.codigo ?? null,
-      name: d.name ?? d.nome ?? String(d).replace(/^\d+\.\s*/,''),
-    }));
-    const { error: e2 } = await supabase.from("health_report_diagnoses").insert(rows);
-    if (e2) return json({ ok:false, error:"database-error", step:"insert-diags", details:e2.message }, 500);
+    // Atualiza cabeçalho (sem raw grande, se quiser)
+    const { error: upErr } = await supabase
+      .from("health_reports")
+      .update({
+        total_consultas: header.total_consultas,
+        total_usuarios: header.total_usuarios,
+        media_espera_min: header.media_espera_min,
+        csat: header.csat,
+        especialidade_principal: header.especialidade_principal,
+        economia_total_brl: header.economia_total_brl,
+        source: header.source,
+        raw: header.raw,
+      })
+      .eq("id", report_id);
+    if (upErr) return json({ ok:false, error:"database-error", step:"update-report", details: upErr.message }, 500);
   }
 
-  const eco: any[] = Array.isArray(body.economia?.itens) ? body.economia.itens : (Array.isArray(body.economia) ? body.economia : []);
-  if (eco.length) {
-    const rows = eco.map((r: any) => ({
-      report_id,
-      especialidade: r.especialidade ?? r.nome ?? r.name,
-      n_consultas: Number(r.consultas ?? r.qtd ?? r.n) || 0,
-      valor_medio_brl: toNum(r.valor_medio_brl ?? r.v_medio),
-      valor_total_brl: toNum(r.valor_total_brl ?? r.v_total),
-    }));
-    const { error: e3 } = await supabase.from("health_report_economy").insert(rows);
-    if (e3) return json({ ok:false, error:"database-error", step:"insert-economy", details:e3.message }, 500);
-  }
+  // Constrói linhas filhas
+  const diags = Array.isArray(body.diagnosticos) ? body.diagnosticos : [];
+  const diagRows = diags.map((d: any, i: number) => ({
+    report_id,
+    rank: Number(d.rank ?? i+1),
+    code: d.code ?? d.codigo ?? null,
+    name: d.name ?? d.nome ?? String(d).replace(/^\d+\.\s*/,''),
+  }));
 
+  const ecoArr: any[] = Array.isArray(body.economia?.itens) ? body.economia.itens : (Array.isArray(body.economia) ? body.economia : []);
+  const ecoRows = ecoArr.map((r: any) => ({
+    report_id,
+    especialidade: r.especialidade ?? r.nome ?? r.name,
+    n_consultas: Number(r.consultas ?? r.qtd ?? r.n) || 0,
+    valor_medio_brl: toNum(r.valor_medio_brl ?? r.v_medio),
+    valor_total_brl: toNum(r.valor_total_brl ?? r.v_total),
+  }));
+
+  // Apaga e insere em paralelo p/ ganhar tempo
+  const tasks: Promise<any>[] = [];
+  tasks.push(
+    supabase.from("health_report_diagnoses").delete().eq("report_id", report_id)
+      .then(() => diagRows.length ? supabase.from("health_report_diagnoses").insert(diagRows) : null)
+  );
+  tasks.push(
+    supabase.from("health_report_economy").delete().eq("report_id", report_id)
+      .then(() => ecoRows.length ? supabase.from("health_report_economy").insert(ecoRows) : null)
+  );
+
+  const results = await Promise.all(tasks);
+  const err = results.find((r) => r && r.error)?.error;
+  if (err) return json({ ok:false, error:"database-error", step:"items-upsert", details: err.message }, 500);
+
+  // Resposta curta (rápida para o gateway)
   return json({ ok: true, report_id });
 }
 
