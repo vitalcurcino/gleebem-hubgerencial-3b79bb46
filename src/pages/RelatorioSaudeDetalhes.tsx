@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from "recharts";
-import { AlertCircle, TrendingUp, Users, Clock, Star, DollarSign, Activity } from "lucide-react";
+import { AlertCircle, TrendingUp, Users, Clock, Star, DollarSign, Activity, ArrowLeft } from "lucide-react";
 
 interface HealthReport {
   id: string;
@@ -62,49 +61,33 @@ const formatDate = (dateStr: string) => {
   }).format(date);
 };
 
-export default function HealthReport() {
-  const { empresa } = useParams<{ empresa: string }>();
-  const [searchParams, setSearchParams] = useSearchParams();
+export default function RelatorioSaudeDetalhes() {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   
   const [report, setReport] = useState<HealthReport | null>(null);
   const [diagnoses, setDiagnoses] = useState<Diagnosis[]>([]);
   const [economy, setEconomy] = useState<Economy[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  
-  const [inicioFilter, setInicioFilter] = useState(searchParams.get("inicio") || "");
-  const [fimFilter, setFimFilter] = useState(searchParams.get("fim") || "");
 
   const fetchReport = async () => {
-    if (!empresa) return;
+    if (!id) return;
     
     setLoading(true);
     setError(null);
 
     try {
-      let query = supabase
+      const { data: reportData, error: reportError } = await supabase
         .from("health_reports")
         .select("*")
-        .eq("empresa", decodeURIComponent(empresa));
-
-      const inicio = searchParams.get("inicio");
-      const fim = searchParams.get("fim");
-
-      if (inicio && fim) {
-        query = query
-          .gte("periodo_inicio", `${inicio}-01`)
-          .lte("periodo_fim", `${fim}-31`);
-      }
-
-      const { data: reportData, error: reportError } = await query
-        .order("gerado_em", { ascending: false })
-        .limit(1)
+        .eq("id", id)
         .maybeSingle();
 
       if (reportError) throw reportError;
       
       if (!reportData) {
-        setError("Nenhum relatório encontrado para esta empresa.");
+        setError("Relatório não encontrado.");
         setLoading(false);
         return;
       }
@@ -137,14 +120,7 @@ export default function HealthReport() {
 
   useEffect(() => {
     fetchReport();
-  }, [empresa, searchParams]);
-
-  const handleApplyFilters = () => {
-    const params = new URLSearchParams();
-    if (inicioFilter) params.set("inicio", inicioFilter);
-    if (fimFilter) params.set("fim", fimFilter);
-    setSearchParams(params);
-  };
+  }, [id]);
 
   const totalEconomia = economy.reduce((sum, item) => sum + (item.valor_total_brl || 0), 0);
 
@@ -196,6 +172,15 @@ export default function HealthReport() {
     <div className="min-h-screen bg-background">
       <div className="bg-primary text-primary-foreground py-8 px-4 md:px-8">
         <div className="max-w-7xl mx-auto">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => navigate("/relatorio-saude")}
+            className="mb-4 text-primary-foreground hover:bg-primary-foreground/10"
+          >
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Voltar para lista
+          </Button>
           <h1 className="text-3xl md:text-4xl font-bold mb-2">
             Relatório de Saúde Corporativo
           </h1>
@@ -206,37 +191,7 @@ export default function HealthReport() {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto p-4 md:p-8 space-y-8">
-        {/* Filtros */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Filtrar por Período</CardTitle>
-            <CardDescription>Selecione o mês inicial e final (formato: AAAA-MM)</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-col md:flex-row gap-4">
-              <Input
-                type="month"
-                placeholder="Início (AAAA-MM)"
-                value={inicioFilter}
-                onChange={(e) => setInicioFilter(e.target.value)}
-                className="flex-1"
-              />
-              <Input
-                type="month"
-                placeholder="Fim (AAAA-MM)"
-                value={fimFilter}
-                onChange={(e) => setFimFilter(e.target.value)}
-                className="flex-1"
-              />
-              <Button onClick={handleApplyFilters} className="md:w-auto">
-                Aplicar
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Métricas Principais */}
+      <div className="max-w-7xl mx-auto p-4 md:p-8 space-y-8">{/* Métricas Principais */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between pb-2">
