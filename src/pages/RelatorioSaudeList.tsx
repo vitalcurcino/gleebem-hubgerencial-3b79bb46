@@ -5,6 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Building2, Calendar, TrendingUp, FileText, AlertCircle } from "lucide-react";
+import { Header } from "@/components/Header";
 
 interface HealthReport {
   id: string;
@@ -76,55 +77,58 @@ export default function RelatorioSaudeList() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background p-4 md:p-8">
-        <div className="max-w-7xl mx-auto space-y-6">
-          <Skeleton className="h-12 w-64" />
+      <div className="min-h-screen bg-gradient-to-br from-background to-muted">
+        <Header />
+        <main className="container mx-auto px-4 py-8">
+          <Skeleton className="h-12 w-64 mb-6" />
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {[1, 2, 3, 4, 5, 6].map((i) => (
               <Skeleton key={i} className="h-48" />
             ))}
           </div>
-        </div>
+        </main>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <Card className="max-w-md w-full">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-destructive">
-              <AlertCircle className="h-5 w-5" />
-              Erro
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-muted-foreground mb-4">{error}</p>
-            <Button onClick={fetchReports} variant="outline" className="w-full">
-              Tentar novamente
-            </Button>
-          </CardContent>
-        </Card>
+      <div className="min-h-screen bg-gradient-to-br from-background to-muted">
+        <Header />
+        <main className="container mx-auto px-4 py-8 flex items-center justify-center">
+          <Card className="max-w-md w-full">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-destructive">
+                <AlertCircle className="h-5 w-5" />
+                Erro
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-muted-foreground mb-4">{error}</p>
+              <Button onClick={fetchReports} variant="outline" className="w-full">
+                Tentar novamente
+              </Button>
+            </CardContent>
+          </Card>
+        </main>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="bg-primary text-primary-foreground py-8 px-4 md:px-8">
-        <div className="max-w-7xl mx-auto">
-          <h1 className="text-3xl md:text-4xl font-bold mb-2 flex items-center gap-3">
+    <div className="min-h-screen bg-gradient-to-br from-background to-muted">
+      <Header />
+      
+      <main className="container mx-auto px-4 py-8">
+        <div className="mb-8">
+          <h1 className="text-4xl font-bold text-foreground mb-2 flex items-center gap-3">
             <FileText className="h-8 w-8" />
             Relatórios de Saúde Corporativo
           </h1>
-          <p className="text-lg opacity-90">
+          <p className="text-muted-foreground text-lg">
             {reports.length} {reports.length === 1 ? "relatório encontrado" : "relatórios encontrados"}
           </p>
         </div>
-      </div>
-
-      <div className="max-w-7xl mx-auto p-4 md:p-8">
         {reports.length === 0 ? (
           <Card>
             <CardContent className="flex flex-col items-center justify-center py-12">
@@ -140,7 +144,7 @@ export default function RelatorioSaudeList() {
             {reports.map((report) => (
               <Card 
                 key={report.id}
-                className="hover:shadow-lg transition-shadow cursor-pointer group"
+                className="group hover:shadow-elevated transition-all duration-300 cursor-pointer border-2 hover:border-primary/50 hover:scale-105"
                 onClick={() => navigate(`/relatorio-saude/${report.id}`)}
               >
                 <CardHeader>
@@ -197,7 +201,7 @@ export default function RelatorioSaudeList() {
             ))}
           </div>
         )}
-      </div>
+      </main>
     </div>
   );
 }

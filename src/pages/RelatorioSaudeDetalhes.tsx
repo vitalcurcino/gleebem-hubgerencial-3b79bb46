@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from "recharts";
 import { AlertCircle, TrendingUp, Users, Clock, Star, DollarSign, Activity, ArrowLeft } from "lucide-react";
+import { Header } from "@/components/Header";
 
 interface HealthReport {
   id: string;
@@ -126,36 +127,40 @@ export default function RelatorioSaudeDetalhes() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background p-4 md:p-8">
-        <div className="max-w-7xl mx-auto space-y-6">
-          <Skeleton className="h-12 w-64" />
+      <div className="min-h-screen bg-gradient-to-br from-background to-muted">
+        <Header />
+        <main className="container mx-auto px-4 py-8">
+          <Skeleton className="h-12 w-64 mb-6" />
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {[1, 2, 3, 4, 5, 6].map((i) => (
               <Skeleton key={i} className="h-32" />
             ))}
           </div>
-        </div>
+        </main>
       </div>
     );
   }
 
   if (error || !report) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <Card className="max-w-md w-full">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-destructive">
-              <AlertCircle className="h-5 w-5" />
-              Erro
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-muted-foreground mb-4">{error}</p>
-            <Button onClick={fetchReport} variant="outline" className="w-full">
-              Tentar novamente
-            </Button>
-          </CardContent>
-        </Card>
+      <div className="min-h-screen bg-gradient-to-br from-background to-muted">
+        <Header />
+        <main className="container mx-auto px-4 py-8 flex items-center justify-center">
+          <Card className="max-w-md w-full">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-destructive">
+                <AlertCircle className="h-5 w-5" />
+                Erro
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-muted-foreground mb-4">{error}</p>
+              <Button onClick={fetchReport} variant="outline" className="w-full">
+                Tentar novamente
+              </Button>
+            </CardContent>
+          </Card>
+        </main>
       </div>
     );
   }
@@ -169,29 +174,29 @@ export default function RelatorioSaudeDetalhes() {
   const recomendacoes = report.raw?.recomendacoes || [];
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="bg-primary text-primary-foreground py-8 px-4 md:px-8">
-        <div className="max-w-7xl mx-auto">
+    <div className="min-h-screen bg-gradient-to-br from-background to-muted">
+      <Header />
+      
+      <main className="container mx-auto px-4 py-8 space-y-8">
+        <div className="mb-6">
           <Button
-            variant="ghost"
-            size="sm"
+            variant="outline"
             onClick={() => navigate("/relatorio-saude")}
-            className="mb-4 text-primary-foreground hover:bg-primary-foreground/10"
+            className="mb-4"
           >
             <ArrowLeft className="h-4 w-4 mr-2" />
             Voltar para lista
           </Button>
-          <h1 className="text-3xl md:text-4xl font-bold mb-2">
+          <h1 className="text-4xl font-bold text-foreground mb-2">
             Relatório de Saúde Corporativo
           </h1>
-          <p className="text-lg opacity-90">{report.empresa}</p>
-          <p className="text-sm opacity-75 mt-1">
+          <p className="text-muted-foreground text-lg">{report.empresa}</p>
+          <p className="text-muted-foreground text-sm">
             Período: {formatDate(report.periodo_inicio)} a {formatDate(report.periodo_fim)}
           </p>
         </div>
-      </div>
 
-      <div className="max-w-7xl mx-auto p-4 md:p-8 space-y-8">{/* Métricas Principais */}
+        {/* Métricas Principais */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between pb-2">
@@ -406,7 +411,7 @@ export default function RelatorioSaudeDetalhes() {
             </CardContent>
           </Card>
         )}
-      </div>
+      </main>
     </div>
   );
 }
