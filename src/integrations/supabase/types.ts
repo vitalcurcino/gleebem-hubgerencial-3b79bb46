@@ -115,6 +115,121 @@ export type Database = {
           },
         ]
       }
+      health_report_diagnoses: {
+        Row: {
+          code: string | null
+          id: string
+          name: string | null
+          rank: number | null
+          report_id: string
+        }
+        Insert: {
+          code?: string | null
+          id?: string
+          name?: string | null
+          rank?: number | null
+          report_id: string
+        }
+        Update: {
+          code?: string | null
+          id?: string
+          name?: string | null
+          rank?: number | null
+          report_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "health_report_diagnoses_report_id_fkey"
+            columns: ["report_id"]
+            isOneToOne: false
+            referencedRelation: "health_reports"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      health_report_economy: {
+        Row: {
+          especialidade: string | null
+          id: string
+          n_consultas: number | null
+          report_id: string
+          valor_medio_brl: number | null
+          valor_total_brl: number | null
+        }
+        Insert: {
+          especialidade?: string | null
+          id?: string
+          n_consultas?: number | null
+          report_id: string
+          valor_medio_brl?: number | null
+          valor_total_brl?: number | null
+        }
+        Update: {
+          especialidade?: string | null
+          id?: string
+          n_consultas?: number | null
+          report_id?: string
+          valor_medio_brl?: number | null
+          valor_total_brl?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "health_report_economy_report_id_fkey"
+            columns: ["report_id"]
+            isOneToOne: false
+            referencedRelation: "health_reports"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      health_reports: {
+        Row: {
+          csat: number | null
+          economia_total_brl: number | null
+          empresa: string
+          especialidade_principal: string | null
+          gerado_em: string
+          id: string
+          media_espera_min: number | null
+          periodo_fim: string
+          periodo_inicio: string
+          raw: Json | null
+          source: string | null
+          total_consultas: number
+          total_usuarios: number | null
+        }
+        Insert: {
+          csat?: number | null
+          economia_total_brl?: number | null
+          empresa: string
+          especialidade_principal?: string | null
+          gerado_em?: string
+          id?: string
+          media_espera_min?: number | null
+          periodo_fim: string
+          periodo_inicio: string
+          raw?: Json | null
+          source?: string | null
+          total_consultas?: number
+          total_usuarios?: number | null
+        }
+        Update: {
+          csat?: number | null
+          economia_total_brl?: number | null
+          empresa?: string
+          especialidade_principal?: string | null
+          gerado_em?: string
+          id?: string
+          media_espera_min?: number | null
+          periodo_fim?: string
+          periodo_inicio?: string
+          raw?: Json | null
+          source?: string | null
+          total_consultas?: number
+          total_usuarios?: number | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           company_id: string | null

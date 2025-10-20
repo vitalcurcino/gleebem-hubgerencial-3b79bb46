@@ -11,6 +11,7 @@ import Companies from "./pages/Companies";
 import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
 import AnaliseRFV from "./pages/AnaliseRFV";
+import HealthReport from "./pages/HealthReport";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -29,6 +30,7 @@ const App = () => (
           <Route path="/register" element={<Register />} />
           <Route path="/companies" element={<Companies />} />
           <Route path="/analise-rfv" element={<AnaliseRFV />} />
+          <Route path="/relatorios/saude/:empresa" element={<HealthReport />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

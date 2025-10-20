@@ -5,3 +5,6 @@ verify_jwt = true
 
 [functions.webhooks-gleebem-rfms]
 verify_jwt = false
+
+[functions.webhooks-gleebem-health-report]
+verify_jwt = false
