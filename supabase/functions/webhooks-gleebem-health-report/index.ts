@@ -38,7 +38,7 @@ export async function handler(req: Request): Promise<Response> {
   const toNum = (v: any) => (v == null || v === "") ? null : Number(String(v).replace(/\./g,'').replace(',','.'));
   const toDateISO = (s: any) => (s ? new Date(String(s)).toISOString().slice(0,10) : null);
 
-  // Prepara header do relatório
+  // Prepara header do relatório (raw resumido, sem campos enormes)
   const header = {
     id: crypto.randomUUID(), // evita select para obter id
     empresa,
@@ -51,13 +51,20 @@ export async function handler(req: Request): Promise<Response> {
     especialidade_principal: body.metricas?.especialidade_principal || body.especialidade_principal || null,
     economia_total_brl: toNum(body.economia?.total_brl || body.economia_total_brl),
     source: body.source || "gleebem",
-    raw: body,
+    // raw resumido (sem campos HTML/markdown longos)
+    raw: {
+      empresa: body.empresa,
+      periodo: body.periodo,
+      metricas: body.metricas,
+      riscos: body.riscos,
+      recomendacoes: body.recomendacoes,
+    },
   };
 
-  // Tenta inserir; se já existir, pega o id existente pela UNIQUE
+  // Tenta inserir; se já existir, pega o id existente pela UNIQUE (returning minimal)
   const { error: insertErr } = await supabase
     .from("health_reports")
-    .insert(header, { count: "exact" });
+    .insert(header, { returning: "minimal" });
 
   let report_id = header.id;
   if (insertErr) {
@@ -75,7 +82,7 @@ export async function handler(req: Request): Promise<Response> {
     }
     report_id = existing.id;
 
-    // Atualiza cabeçalho (sem raw grande, se quiser)
+    // Atualiza cabeçalho (returning minimal)
     const { error: upErr } = await supabase
       .from("health_reports")
       .update({
@@ -87,7 +94,7 @@ export async function handler(req: Request): Promise<Response> {
         economia_total_brl: header.economia_total_brl,
         source: header.source,
         raw: header.raw,
-      })
+      }, { returning: "minimal" })
       .eq("id", report_id);
     if (upErr) return json({ ok:false, error:"database-error", step:"update-report", details: upErr.message }, 500);
   }
@@ -110,20 +117,28 @@ export async function handler(req: Request): Promise<Response> {
     valor_total_brl: toNum(r.valor_total_brl ?? r.v_total),
   }));
 
-  // Apaga e insere em paralelo p/ ganhar tempo
+  // Apaga e insere em paralelo p/ ganhar tempo (somente se houver dados)
   const tasks: Promise<any>[] = [];
-  tasks.push(
-    supabase.from("health_report_diagnoses").delete().eq("report_id", report_id)
-      .then(() => diagRows.length ? supabase.from("health_report_diagnoses").insert(diagRows) : null)
-  );
-  tasks.push(
-    supabase.from("health_report_economy").delete().eq("report_id", report_id)
-      .then(() => ecoRows.length ? supabase.from("health_report_economy").insert(ecoRows) : null)
-  );
+  
+  if (diagRows.length > 0) {
+    tasks.push(
+      supabase.from("health_report_diagnoses").delete().eq("report_id", report_id)
+        .then(() => supabase.from("health_report_diagnoses").insert(diagRows, { returning: "minimal" }))
+    );
+  }
+  
+  if (ecoRows.length > 0) {
+    tasks.push(
+      supabase.from("health_report_economy").delete().eq("report_id", report_id)
+        .then(() => supabase.from("health_report_economy").insert(ecoRows, { returning: "minimal" }))
+    );
+  }
 
-  const results = await Promise.all(tasks);
-  const err = results.find((r) => r && r.error)?.error;
-  if (err) return json({ ok:false, error:"database-error", step:"items-upsert", details: err.message }, 500);
+  if (tasks.length > 0) {
+    const results = await Promise.all(tasks);
+    const err = results.find((r) => r && r.error)?.error;
+    if (err) return json({ ok:false, error:"database-error", step:"items-upsert", details: err.message }, 500);
+  }
 
   // Resposta curta (rápida para o gateway)
   return json({ ok: true, report_id });
