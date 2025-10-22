@@ -8,3 +8,6 @@ verify_jwt = false
 
 [functions.webhooks-gleebem-health-report]
 verify_jwt = false
+
+[functions.process-health-reports]
+verify_jwt = false
