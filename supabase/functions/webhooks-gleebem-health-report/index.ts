@@ -99,49 +99,57 @@ export async function handler(req: Request): Promise<Response> {
     if (upErr) return json({ ok:false, error:"database-error", step:"update-report", details: upErr.message }, 500);
   }
 
-  // Constrói linhas filhas
-  const diags = Array.isArray(body.diagnosticos) ? body.diagnosticos : [];
-  const diagRows = diags.map((d: any, i: number) => ({
-    report_id,
-    rank: Number(d.rank ?? i+1),
-    code: d.code ?? d.codigo ?? null,
-    name: d.name ?? d.nome ?? String(d).replace(/^\d+\.\s*/,''),
-  }));
+  // Resposta rápida primeiro (para evitar timeout)
+  const response = json({ ok: true, report_id });
 
-  const ecoArr: any[] = Array.isArray(body.economia?.itens) ? body.economia.itens : (Array.isArray(body.economia) ? body.economia : []);
-  const ecoRows = ecoArr.map((r: any) => ({
-    report_id,
-    especialidade: r.especialidade ?? r.nome ?? r.name,
-    n_consultas: Number(r.consultas ?? r.qtd ?? r.n) || 0,
-    valor_medio_brl: toNum(r.valor_medio_brl ?? r.v_medio),
-    valor_total_brl: toNum(r.valor_total_brl ?? r.v_total),
-  }));
+  // Processa filhas em background
+  const processChildren = async () => {
+    try {
+      const diags = Array.isArray(body.diagnosticos) ? body.diagnosticos : [];
+      const diagRows = diags.map((d: any, i: number) => ({
+        report_id,
+        rank: Number(d.rank ?? i+1),
+        code: d.code ?? d.codigo ?? null,
+        name: d.name ?? d.nome ?? String(d).replace(/^\d+\.\s*/,''),
+      }));
 
-  // Apaga e insere em paralelo p/ ganhar tempo (somente se houver dados)
-  const tasks: Promise<any>[] = [];
-  
-  if (diagRows.length > 0) {
-    tasks.push(
-      supabase.from("health_report_diagnoses").delete().eq("report_id", report_id)
-        .then(() => supabase.from("health_report_diagnoses").insert(diagRows, { returning: "minimal" }))
-    );
-  }
-  
-  if (ecoRows.length > 0) {
-    tasks.push(
-      supabase.from("health_report_economy").delete().eq("report_id", report_id)
-        .then(() => supabase.from("health_report_economy").insert(ecoRows, { returning: "minimal" }))
-    );
-  }
+      const ecoArr: any[] = Array.isArray(body.economia?.itens) ? body.economia.itens : (Array.isArray(body.economia) ? body.economia : []);
+      const ecoRows = ecoArr.map((r: any) => ({
+        report_id,
+        especialidade: r.especialidade ?? r.nome ?? r.name,
+        n_consultas: Number(r.consultas ?? r.qtd ?? r.n) || 0,
+        valor_medio_brl: toNum(r.valor_medio_brl ?? r.v_medio),
+        valor_total_brl: toNum(r.valor_total_brl ?? r.v_total),
+      }));
 
-  if (tasks.length > 0) {
-    const results = await Promise.all(tasks);
-    const err = results.find((r) => r && r.error)?.error;
-    if (err) return json({ ok:false, error:"database-error", step:"items-upsert", details: err.message }, 500);
-  }
+      const tasks: Promise<any>[] = [];
+      
+      if (diagRows.length > 0) {
+        tasks.push(
+          supabase.from("health_report_diagnoses").delete().eq("report_id", report_id)
+            .then(() => supabase.from("health_report_diagnoses").insert(diagRows, { returning: "minimal" }))
+        );
+      }
+      
+      if (ecoRows.length > 0) {
+        tasks.push(
+          supabase.from("health_report_economy").delete().eq("report_id", report_id)
+            .then(() => supabase.from("health_report_economy").insert(ecoRows, { returning: "minimal" }))
+        );
+      }
 
-  // Resposta curta (rápida para o gateway)
-  return json({ ok: true, report_id });
+      if (tasks.length > 0) {
+        await Promise.all(tasks);
+      }
+    } catch (err) {
+      console.error("Background processing error:", err);
+    }
+  };
+
+  // Processa em background sem esperar
+  EdgeRuntime.waitUntil(processChildren());
+
+  return response;
 }
 
 export default handler;
