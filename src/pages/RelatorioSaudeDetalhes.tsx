@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from "recharts";
-import { AlertCircle, TrendingUp, Users, Clock, Star, DollarSign, Activity, ArrowLeft } from "lucide-react";
+import { AlertCircle, TrendingUp, Users, Clock, Star, DollarSign, Activity, ArrowLeft, Lightbulb } from "lucide-react";
 import { Header } from "@/components/Header";
 
 interface HealthReport {
@@ -171,6 +171,7 @@ export default function RelatorioSaudeDetalhes() {
   }));
 
   const riscos = report.raw?.riscos || [];
+  const solucoes = report.raw?.solucoes || [];
   const recomendacoes = report.raw?.recomendacoes || [];
 
   return (
@@ -386,6 +387,32 @@ export default function RelatorioSaudeDetalhes() {
                     </h4>
                     <p className="text-sm text-muted-foreground whitespace-pre-wrap">
                       {risco.descricao || risco}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Soluções */}
+        {solucoes.length > 0 && (
+          <Card className="border-green-500/50">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-green-600 dark:text-green-400">
+                <Lightbulb className="h-5 w-5" />
+                Soluções Propostas
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {solucoes.map((solucao: any, idx: number) => (
+                  <div key={idx} className="border-l-4 border-green-500 pl-4 py-2">
+                    <h4 className="font-semibold text-sm mb-2 capitalize text-green-700 dark:text-green-300">
+                      {solucao.tipo?.replace(/_/g, ' ') || 'Solução'}
+                    </h4>
+                    <p className="text-sm text-muted-foreground whitespace-pre-wrap">
+                      {solucao.descricao || solucao}
                     </p>
                   </div>
                 ))}
