@@ -31,83 +31,83 @@ export async function handler(req: Request): Promise<Response> {
     return json({ ok:false, error:"missing-fields", details:{empresa, periodo_inicio, periodo_fim} }, 400);
   }
 
-  const url = Deno.env.get("SUPABASE_URL")!;
-  const key = Deno.env.get("SUPABASE_ANON_KEY")!;
-  const supabase = createClient(url, key, { auth: { persistSession: false } });
+  // Gera ID único antecipadamente para resposta rápida
+  const report_id = crypto.randomUUID();
 
-  const toNum = (v: any) => (v == null || v === "") ? null : Number(String(v).replace(/\./g,'').replace(',','.'));
-  const toDateISO = (s: any) => (s ? new Date(String(s)).toISOString().slice(0,10) : null);
-
-  // Prepara header do relatório (raw resumido, sem campos enormes)
-  const header = {
-    id: crypto.randomUUID(), // evita select para obter id
-    empresa,
-    periodo_inicio: toDateISO(periodo_inicio),
-    periodo_fim:    toDateISO(periodo_fim),
-    total_consultas: Number(body.metricas?.consultas ?? body.total_consultas ?? 0) || 0,
-    total_usuarios:  Number(body.metricas?.usuarios  ?? body.total_usuarios  ?? 0) || null,
-    media_espera_min: toNum(body.metricas?.espera_min || body.media_espera_min || body.media_espera),
-    csat: toNum(body.metricas?.csat ?? body.csat),
-    especialidade_principal: body.metricas?.especialidade_principal || body.especialidade_principal || null,
-    economia_total_brl: toNum(body.economia?.total_brl || body.economia_total_brl),
-    source: body.source || "gleebem",
-    // raw resumido (sem campos HTML/markdown longos)
-    raw: {
-      empresa: body.empresa,
-      periodo: body.periodo,
-      metricas: body.metricas,
-      riscos: body.riscos,
-      recomendacoes: body.recomendacoes,
-    },
-  };
-
-  // Tenta inserir; se já existir, pega o id existente pela UNIQUE (returning minimal)
-  const { error: insertErr } = await supabase
-    .from("health_reports")
-    .insert(header, { returning: "minimal" });
-
-  let report_id = header.id;
-  if (insertErr) {
-    // conflito: já existe (empresa,periodo_inicio,periodo_fim) — buscarmos o id rapidamente
-    const { data: existing, error: qErr } = await supabase
-      .from("health_reports")
-      .select("id")
-      .eq("empresa", empresa)
-      .eq("periodo_inicio", header.periodo_inicio)
-      .eq("periodo_fim", header.periodo_fim)
-      .limit(1)
-      .maybeSingle();
-    if (qErr || !existing) {
-      return json({ ok:false, error:"database-error", step:"find-existing", details: insertErr?.message || qErr?.message }, 500);
-    }
-    report_id = existing.id;
-
-    // Atualiza cabeçalho (returning minimal)
-    const { error: upErr } = await supabase
-      .from("health_reports")
-      .update({
-        total_consultas: header.total_consultas,
-        total_usuarios: header.total_usuarios,
-        media_espera_min: header.media_espera_min,
-        csat: header.csat,
-        especialidade_principal: header.especialidade_principal,
-        economia_total_brl: header.economia_total_brl,
-        source: header.source,
-        raw: header.raw,
-      }, { returning: "minimal" })
-      .eq("id", report_id);
-    if (upErr) return json({ ok:false, error:"database-error", step:"update-report", details: upErr.message }, 500);
-  }
-
-  // Resposta rápida primeiro (para evitar timeout)
+  // Retorna resposta imediata (antes de processar!)
   const response = json({ ok: true, report_id });
 
-  // Processa filhas em background
-  const processChildren = async () => {
+  // Processa TUDO em background
+  const processAll = async () => {
     try {
+      const url = Deno.env.get("SUPABASE_URL")!;
+      const key = Deno.env.get("SUPABASE_ANON_KEY")!;
+      const supabase = createClient(url, key, { auth: { persistSession: false } });
+
+      const toNum = (v: any) => (v == null || v === "") ? null : Number(String(v).replace(/\./g,'').replace(',','.'));
+      const toDateISO = (s: any) => (s ? new Date(String(s)).toISOString().slice(0,10) : null);
+
+      const header = {
+        id: report_id,
+        empresa,
+        periodo_inicio: toDateISO(periodo_inicio),
+        periodo_fim: toDateISO(periodo_fim),
+        total_consultas: Number(body.metricas?.consultas ?? body.total_consultas ?? 0) || 0,
+        total_usuarios: Number(body.metricas?.usuarios ?? body.total_usuarios ?? 0) || null,
+        media_espera_min: toNum(body.metricas?.espera_min || body.media_espera_min || body.media_espera),
+        csat: toNum(body.metricas?.csat ?? body.csat),
+        especialidade_principal: body.metricas?.especialidade_principal || body.especialidade_principal || null,
+        economia_total_brl: toNum(body.economia?.total_brl || body.economia_total_brl),
+        source: body.source || "gleebem",
+        raw: {
+          empresa: body.empresa,
+          periodo: body.periodo,
+          metricas: body.metricas,
+          riscos: body.riscos,
+          recomendacoes: body.recomendacoes,
+        },
+      };
+
+      // Tenta inserir
+      const { error: insertErr } = await supabase
+        .from("health_reports")
+        .insert(header, { returning: "minimal" });
+
+      let final_report_id = report_id;
+
+      if (insertErr) {
+        // Já existe: busca e atualiza
+        const { data: existing } = await supabase
+          .from("health_reports")
+          .select("id")
+          .eq("empresa", empresa)
+          .eq("periodo_inicio", header.periodo_inicio)
+          .eq("periodo_fim", header.periodo_fim)
+          .limit(1)
+          .maybeSingle();
+
+        if (existing) {
+          final_report_id = existing.id;
+          await supabase
+            .from("health_reports")
+            .update({
+              total_consultas: header.total_consultas,
+              total_usuarios: header.total_usuarios,
+              media_espera_min: header.media_espera_min,
+              csat: header.csat,
+              especialidade_principal: header.especialidade_principal,
+              economia_total_brl: header.economia_total_brl,
+              source: header.source,
+              raw: header.raw,
+            }, { returning: "minimal" })
+            .eq("id", final_report_id);
+        }
+      }
+
+      // Processa filhas
       const diags = Array.isArray(body.diagnosticos) ? body.diagnosticos : [];
       const diagRows = diags.map((d: any, i: number) => ({
-        report_id,
+        report_id: final_report_id,
         rank: Number(d.rank ?? i+1),
         code: d.code ?? d.codigo ?? null,
         name: d.name ?? d.nome ?? String(d).replace(/^\d+\.\s*/,''),
@@ -115,7 +115,7 @@ export async function handler(req: Request): Promise<Response> {
 
       const ecoArr: any[] = Array.isArray(body.economia?.itens) ? body.economia.itens : (Array.isArray(body.economia) ? body.economia : []);
       const ecoRows = ecoArr.map((r: any) => ({
-        report_id,
+        report_id: final_report_id,
         especialidade: r.especialidade ?? r.nome ?? r.name,
         n_consultas: Number(r.consultas ?? r.qtd ?? r.n) || 0,
         valor_medio_brl: toNum(r.valor_medio_brl ?? r.v_medio),
@@ -126,14 +126,14 @@ export async function handler(req: Request): Promise<Response> {
       
       if (diagRows.length > 0) {
         tasks.push(
-          supabase.from("health_report_diagnoses").delete().eq("report_id", report_id)
+          supabase.from("health_report_diagnoses").delete().eq("report_id", final_report_id)
             .then(() => supabase.from("health_report_diagnoses").insert(diagRows, { returning: "minimal" }))
         );
       }
       
       if (ecoRows.length > 0) {
         tasks.push(
-          supabase.from("health_report_economy").delete().eq("report_id", report_id)
+          supabase.from("health_report_economy").delete().eq("report_id", final_report_id)
             .then(() => supabase.from("health_report_economy").insert(ecoRows, { returning: "minimal" }))
         );
       }
@@ -141,13 +141,15 @@ export async function handler(req: Request): Promise<Response> {
       if (tasks.length > 0) {
         await Promise.all(tasks);
       }
+
+      console.log(`✅ Report ${final_report_id} processed successfully`);
     } catch (err) {
-      console.error("Background processing error:", err);
+      console.error("❌ Background processing error:", err);
     }
   };
 
-  // Processa em background sem esperar
-  EdgeRuntime.waitUntil(processChildren());
+  // Processa tudo em background sem bloquear a resposta
+  EdgeRuntime.waitUntil(processAll());
 
   return response;
 }
