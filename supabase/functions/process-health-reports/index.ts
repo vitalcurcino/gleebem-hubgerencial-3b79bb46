@@ -1,14 +1,10 @@
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const json = (data: any, status = 200) =>
-  new Response(JSON.stringify(data), {
-    status,
-    headers: {
-      "Content-Type": "application/json",
-      "Access-Control-Allow-Origin": "*",
-    },
-  });
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
 
 async function processQueueItem(supabase: any, queueItem: any) {
   const body = queueItem.payload;
@@ -25,12 +21,12 @@ async function processQueueItem(supabase: any, queueItem: any) {
     empresa,
     periodo_inicio: toDateISO(periodo_inicio),
     periodo_fim: toDateISO(periodo_fim),
-    total_consultas: Number(body.metricas?.consultas ?? body.total_consultas ?? 0) || 0,
-    total_usuarios: Number(body.metricas?.usuarios ?? body.total_usuarios ?? 0) || null,
-    media_espera_min: toNum(body.metricas?.espera_min || body.media_espera_min || body.media_espera),
-    csat: toNum(body.metricas?.csat ?? body.csat),
-    especialidade_principal: body.metricas?.especialidade_principal || body.especialidade_principal || null,
-    economia_total_brl: toNum(body.economia?.total_brl || body.economia_total_brl),
+    total_consultas: Number(body.metricas?.consultas ?? 0) || 0,
+    total_usuarios: Number(body.metricas?.usuarios ?? 0) || null,
+    media_espera_min: toNum(body.metricas?.espera_min),
+    csat: toNum(body.metricas?.csat),
+    especialidade_principal: body.metricas?.especialidade_principal || null,
+    economia_total_brl: toNum(body.economia?.total_brl),
     source: body.source || "gleebem",
     raw: {
       empresa: body.empresa,
@@ -44,11 +40,12 @@ async function processQueueItem(supabase: any, queueItem: any) {
   // Tenta inserir
   const { error: insertErr } = await supabase
     .from("health_reports")
-    .insert(header, { returning: "minimal" });
+    .insert(header);
 
   let final_report_id = header.id;
 
   if (insertErr) {
+    console.log("Insert error, checking for existing:", insertErr.message);
     // Já existe: busca e atualiza
     const { data: existing } = await supabase
       .from("health_reports")
@@ -72,61 +69,54 @@ async function processQueueItem(supabase: any, queueItem: any) {
           economia_total_brl: header.economia_total_brl,
           source: header.source,
           raw: header.raw,
-        }, { returning: "minimal" })
+        })
         .eq("id", final_report_id);
     }
   }
 
-  // Processa filhas
+  // Processa diagnósticos
   const diags = Array.isArray(body.diagnosticos) ? body.diagnosticos : [];
-  const diagRows = diags.map((d: any, i: number) => ({
-    report_id: final_report_id,
-    rank: Number(d.rank ?? i+1),
-    code: d.code ?? d.codigo ?? null,
-    name: d.name ?? d.nome ?? String(d).replace(/^\d+\.\s*/,''),
-  }));
+  if (diags.length > 0) {
+    const diagRows = diags.map((d: any, i: number) => ({
+      report_id: final_report_id,
+      rank: Number(d.rank ?? i+1),
+      code: d.code ?? d.codigo ?? null,
+      name: d.name ?? d.nome ?? String(d).replace(/^\d+\.\s*/,''),
+    }));
 
-  const ecoArr: any[] = Array.isArray(body.economia?.itens) ? body.economia.itens : (Array.isArray(body.economia) ? body.economia : []);
-  const ecoRows = ecoArr.map((r: any) => ({
-    report_id: final_report_id,
-    especialidade: r.especialidade ?? r.nome ?? r.name,
-    n_consultas: Number(r.consultas ?? r.qtd ?? r.n) || 0,
-    valor_medio_brl: toNum(r.valor_medio_brl ?? r.v_medio),
-    valor_total_brl: toNum(r.valor_total_brl ?? r.v_total),
-  }));
-
-  const tasks: Promise<any>[] = [];
-  
-  if (diagRows.length > 0) {
-    tasks.push(
-      supabase.from("health_report_diagnoses").delete().eq("report_id", final_report_id)
-        .then(() => supabase.from("health_report_diagnoses").insert(diagRows, { returning: "minimal" }))
-    );
-  }
-  
-  if (ecoRows.length > 0) {
-    tasks.push(
-      supabase.from("health_report_economy").delete().eq("report_id", final_report_id)
-        .then(() => supabase.from("health_report_economy").insert(ecoRows, { returning: "minimal" }))
-    );
+    await supabase.from("health_report_diagnoses").delete().eq("report_id", final_report_id);
+    await supabase.from("health_report_diagnoses").insert(diagRows);
   }
 
-  if (tasks.length > 0) {
-    await Promise.all(tasks);
+  // Processa economia
+  const ecoArr: any[] = Array.isArray(body.economia?.itens) ? body.economia.itens : [];
+  if (ecoArr.length > 0) {
+    const ecoRows = ecoArr.map((r: any) => ({
+      report_id: final_report_id,
+      especialidade: r.especialidade ?? r.nome ?? r.name,
+      n_consultas: Number(r.consultas ?? r.qtd ?? r.n) || 0,
+      valor_medio_brl: toNum(r.valor_medio_brl ?? r.v_medio),
+      valor_total_brl: toNum(r.valor_total_brl ?? r.v_total),
+    }));
+
+    await supabase.from("health_report_economy").delete().eq("report_id", final_report_id);
+    await supabase.from("health_report_economy").insert(ecoRows);
   }
 
   return final_report_id;
 }
 
-export async function handler(req: Request): Promise<Response> {
-  if (req.method === "OPTIONS") return json({ ok: true });
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
 
   try {
     const url = Deno.env.get("SUPABASE_URL")!;
     const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(url, key);
 
-    // Pega itens pendentes (limita a 10 por execução)
+    // Pega itens pendentes
     const { data: queueItems, error: queueError } = await supabase
       .from("health_reports_queue")
       .select("*")
@@ -136,17 +126,25 @@ export async function handler(req: Request): Promise<Response> {
 
     if (queueError) {
       console.error("Queue fetch error:", queueError);
-      return json({ ok: false, error: "queue-fetch-error" }, 500);
+      return new Response(
+        JSON.stringify({ ok: false, error: "queue-fetch-error", details: queueError.message }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
     }
 
     if (!queueItems || queueItems.length === 0) {
-      return json({ ok: true, processed: 0, message: "No items to process" });
+      return new Response(
+        JSON.stringify({ ok: true, processed: 0, message: "No items to process" }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
     }
 
     const results = [];
 
     for (const item of queueItems) {
       try {
+        console.log(`Processing queue item ${item.id}...`);
+        
         // Marca como processando
         await supabase
           .from("health_reports_queue")
@@ -166,11 +164,10 @@ export async function handler(req: Request): Promise<Response> {
           .eq("id", item.id);
 
         results.push({ queue_id: item.id, report_id: reportId, status: "success" });
-        console.log(`✅ Processed queue item ${item.id} -> report ${reportId}`);
+        console.log(`✅ Processed: ${item.id} -> ${reportId}`);
       } catch (err) {
-        console.error(`❌ Error processing queue item ${item.id}:`, err);
+        console.error(`❌ Error processing ${item.id}:`, err);
         
-        // Marca como falha
         await supabase
           .from("health_reports_queue")
           .update({ 
@@ -184,15 +181,15 @@ export async function handler(req: Request): Promise<Response> {
       }
     }
 
-    return json({ 
-      ok: true, 
-      processed: results.length,
-      results 
-    });
+    return new Response(
+      JSON.stringify({ ok: true, processed: results.length, results }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
   } catch (err) {
     console.error("Processor error:", err);
-    return json({ ok: false, error: "processor-error", details: String(err) }, 500);
+    return new Response(
+      JSON.stringify({ ok: false, error: "processor-error", details: String(err) }),
+      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
   }
-}
-
-export default handler;
+});
