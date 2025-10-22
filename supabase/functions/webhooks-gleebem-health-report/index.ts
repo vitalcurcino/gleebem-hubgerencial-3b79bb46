@@ -31,11 +31,8 @@ export async function handler(req: Request): Promise<Response> {
     return json({ ok:false, error:"missing-fields", details:{empresa, periodo_inicio, periodo_fim} }, 400);
   }
 
-  // Gera ID único antecipadamente para resposta rápida
-  const report_id = crypto.randomUUID();
-
-  // Retorna resposta imediata (antes de processar!)
-  const response = json({ ok: true, report_id });
+  // RETORNA IMEDIATAMENTE (202 Accepted)
+  const response = json({ ok: true, status: "processing", message: "Report is being processed" }, 202);
 
   // Processa TUDO em background
   const processAll = async () => {
@@ -48,7 +45,7 @@ export async function handler(req: Request): Promise<Response> {
       const toDateISO = (s: any) => (s ? new Date(String(s)).toISOString().slice(0,10) : null);
 
       const header = {
-        id: report_id,
+        id: crypto.randomUUID(),
         empresa,
         periodo_inicio: toDateISO(periodo_inicio),
         periodo_fim: toDateISO(periodo_fim),
@@ -73,7 +70,7 @@ export async function handler(req: Request): Promise<Response> {
         .from("health_reports")
         .insert(header, { returning: "minimal" });
 
-      let final_report_id = report_id;
+      let final_report_id = header.id;
 
       if (insertErr) {
         // Já existe: busca e atualiza
