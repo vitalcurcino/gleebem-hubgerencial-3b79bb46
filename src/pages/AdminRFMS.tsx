@@ -677,11 +677,11 @@ const AdminRFMS = () => {
                         const label = getCellLabel(r, fm);
                         const count = cell?.total || 0;
                         
-                        return (
+                          return (
                           <div className="relative group">
                             <div 
                               key={`${r}-${fm}`}
-                              className={`h-28 rounded-xl ${bgClass} cursor-pointer transition-all flex flex-col items-center justify-center text-center p-2 border hover:shadow-lg`}
+                              className={`h-28 rounded-xl ${bgClass} cursor-pointer transition-all flex flex-col items-center justify-center text-center p-2 border hover:shadow-lg ${count === 0 ? 'opacity-20' : ''}`}
                               onClick={() => setSelectedCell({ r, fm, total: count })}
                             >
                               <p className="text-2xl font-bold text-zinc-900 mb-1">{count}</p>
