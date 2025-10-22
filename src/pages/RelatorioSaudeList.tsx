@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Building2, Calendar, TrendingUp, FileText, AlertCircle } from "lucide-react";
 import { Header } from "@/components/Header";
+import { useToast } from "@/hooks/use-toast";
 
 interface HealthReport {
   id: string;
@@ -48,13 +49,55 @@ const formatDateRange = (inicio: string, fim: string) => {
 
 export default function RelatorioSaudeList() {
   const navigate = useNavigate();
+  const { toast } = useToast();
   const [reports, setReports] = useState<HealthReport[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     fetchReports();
-  }, []);
+
+    // Realtime: atualiza automaticamente quando novos relatórios chegarem
+    const channel = supabase
+      .channel('health-reports-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'health_reports'
+        },
+        (payload) => {
+          console.log('✅ Novo relatório recebido:', payload.new);
+          const newReport = payload.new as HealthReport;
+          setReports((prev) => [newReport, ...prev]);
+          
+          toast({
+            title: "Novo relatório recebido!",
+            description: `Relatório de ${newReport.empresa} foi adicionado.`,
+          });
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'health_reports'
+        },
+        (payload) => {
+          console.log('🔄 Relatório atualizado:', payload.new);
+          setReports((prev) => 
+            prev.map((r) => r.id === (payload.new as HealthReport).id ? payload.new as HealthReport : r)
+          );
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [toast]);
 
   const fetchReports = async () => {
     setLoading(true);
