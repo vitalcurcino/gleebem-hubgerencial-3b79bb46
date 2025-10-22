@@ -378,14 +378,18 @@ export default function RelatorioSaudeDetalhes() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <ul className="space-y-2">
-                {riscos.map((risco: string, idx: number) => (
-                  <li key={idx} className="flex items-start gap-2">
-                    <span className="text-destructive mt-1">•</span>
-                    <span>{risco}</span>
-                  </li>
+              <div className="space-y-4">
+                {riscos.map((risco: any, idx: number) => (
+                  <div key={idx} className="border-l-4 border-destructive pl-4 py-2">
+                    <h4 className="font-semibold text-sm mb-2 capitalize">
+                      {risco.tipo?.replace(/_/g, ' ') || 'Risco'}
+                    </h4>
+                    <p className="text-sm text-muted-foreground whitespace-pre-wrap">
+                      {risco.descricao || risco}
+                    </p>
+                  </div>
                 ))}
-              </ul>
+              </div>
             </CardContent>
           </Card>
         )}
@@ -401,10 +405,12 @@ export default function RelatorioSaudeDetalhes() {
             </CardHeader>
             <CardContent>
               <ul className="space-y-2">
-                {recomendacoes.map((rec: string, idx: number) => (
+                {recomendacoes.map((rec: any, idx: number) => (
                   <li key={idx} className="flex items-start gap-2">
                     <span className="text-primary mt-1">•</span>
-                    <span>{rec}</span>
+                    <span className="whitespace-pre-wrap">
+                      {typeof rec === 'string' ? rec : rec.descricao || JSON.stringify(rec)}
+                    </span>
                   </li>
                 ))}
               </ul>
