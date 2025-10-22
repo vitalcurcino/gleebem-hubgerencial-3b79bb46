@@ -193,6 +193,7 @@ const AdminRFMS = () => {
       const { data, error } = await supabase
         .from("rfms_analyses")
         .select("*")
+        .neq("pagamento_status_mes", "SEM_COBRANCA")
         .order("generated_at", { ascending: false });
 
       if (error) throw error;
