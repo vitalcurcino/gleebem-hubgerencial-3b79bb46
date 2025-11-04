@@ -327,6 +327,55 @@ export function RegistrationWizard() {
         return undefined;
       };
 
+      // Buscar serviços contratados pela empresa
+      let contractedServices: string[] = [];
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session) {
+          const { data: profile } = await supabase
+            .from("profiles")
+            .select("company_id")
+            .eq("id", session.user.id)
+            .single();
+
+          if (profile?.company_id) {
+            const { data: company } = await supabase
+              .from("companies")
+              .select("*")
+              .eq("id", profile.company_id)
+              .single();
+
+            if (company) {
+              const { data: allServices } = await supabase
+                .from("services")
+                .select("name")
+                .eq("is_active", true)
+                .neq("name", "Plano Completo");
+
+              const serviceFieldMapping: Record<string, string> = {
+                "Telemedicina Básica": "services_telemedicina_basica",
+                "Telemedicina Intermediária": "services_telemedicina_intermediaria",
+                "Telemedicina Premium": "services_telemedicina_premium",
+                "Rede Saúde Familiar": "services_rede_saude_familiar",
+                "Seguro AP": "services_seguro_ap",
+                "Seguro Plano Funeral": "services_seguro_plano_funeral",
+                "Plano Odontológico": "services_plano_odontologico",
+                "Checkup Médico Anual": "services_checkup_medico_anual",
+              };
+
+              contractedServices = (allServices || [])
+                .filter((service) => {
+                  const fieldName = serviceFieldMapping[service.name];
+                  return fieldName && company[fieldName] === true;
+                })
+                .map((service) => service.name);
+            }
+          }
+        }
+      } catch (error) {
+        console.error("Erro ao buscar serviços contratados:", error);
+      }
+
       // Payload JSON que acompanha o arquivo
       const formDataForWebhook = {
         companyName: data.companyName,
@@ -353,6 +402,7 @@ export function RegistrationWizard() {
         observations: data.observations,
         cancellationName: data.cancellationName,
         cancellationCpf: data.cancellationCpf,
+        contractedServices: contractedServices,
       };
 
       // Extrai arquivos
