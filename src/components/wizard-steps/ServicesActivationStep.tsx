@@ -121,14 +121,26 @@ export const ServicesActivationStep = ({ form }: ServicesActivationStepProps) =>
                 value={field.value}
                 className="space-y-3"
               >
-                <FormItem className="flex items-center space-x-3 space-y-0">
-                  <FormControl>
-                    <RadioGroupItem value="plano-completo" />
-                  </FormControl>
-                  <FormLabel className="font-normal cursor-pointer">
-                    Ativar Plano Completo Contratado
-                  </FormLabel>
-                </FormItem>
+                <div className="space-y-2">
+                  <FormItem className="flex items-center space-x-3 space-y-0">
+                    <FormControl>
+                      <RadioGroupItem value="plano-completo" />
+                    </FormControl>
+                    <FormLabel className="font-normal cursor-pointer">
+                      Ativar Plano Completo Contratado
+                    </FormLabel>
+                  </FormItem>
+                  {!loading && services.length > 0 && (
+                    <div className="ml-9 text-xs text-muted-foreground space-y-0.5">
+                      <p className="font-medium">Serviços contratados:</p>
+                      <ul className="list-disc list-inside">
+                        {services.map((service) => (
+                          <li key={service.id}>{service.name}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
                 <FormItem className="flex items-center space-x-3 space-y-0">
                   <FormControl>
                     <RadioGroupItem value="telemedicina" />
