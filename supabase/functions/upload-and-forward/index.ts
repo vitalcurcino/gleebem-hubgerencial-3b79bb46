@@ -22,20 +22,89 @@ serve(async (req) => {
 
     // >>> PEGA MULTIPART DO CLIENTE (arquivo de verdade, não URL)
     const inForm = await req.formData();
-    const payload = inForm.get("payload");
+    const payloadStr = inForm.get("payload");
     const main = inForm.get("file") as File | null;
     const cancel = inForm.get("cancellation_file") as File | null;
 
-    if (!payload || typeof payload !== "string") {
+    if (!payloadStr || typeof payloadStr !== "string") {
       return new Response(JSON.stringify({ ok: false, error: "Missing payload string in multipart" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
+    // Validate payload size (max 1MB)
+    if (payloadStr.length > 1024 * 1024) {
+      console.error('Payload too large:', payloadStr.length)
+      return new Response(JSON.stringify({ ok: false, error: "Payload exceeds 1MB limit" }), {
+        status: 413,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Parse and validate JSON structure
+    let payload: any;
+    try {
+      payload = JSON.parse(payloadStr);
+    } catch (parseError) {
+      console.error('Invalid JSON payload:', parseError)
+      return new Response(JSON.stringify({ ok: false, error: "Invalid JSON in payload" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Validate required fields based on registration form
+    const requiredFields = ['desiredAction', 'registrationType'];
+    const missingFields = requiredFields.filter(field => !payload[field]);
+    
+    if (missingFields.length > 0) {
+      console.error('Missing required fields:', missingFields)
+      return new Response(JSON.stringify({ 
+        ok: false, 
+        error: `Missing required fields: ${missingFields.join(', ')}` 
+      }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Sanitize string fields to prevent injection
+    const sanitizeString = (str: string): string => {
+      if (typeof str !== 'string') return str;
+      return str.replace(/[<>]/g, '').trim().substring(0, 1000);
+    };
+
+    // Sanitize payload fields
+    if (payload.company?.name) payload.company.name = sanitizeString(payload.company.name);
+    if (payload.company?.cnpj) payload.company.cnpj = sanitizeString(payload.company.cnpj);
+    if (payload.company?.phone) payload.company.phone = sanitizeString(payload.company.phone);
+    if (payload.individual?.name) payload.individual.name = sanitizeString(payload.individual.name);
+    if (payload.individual?.cpf) payload.individual.cpf = sanitizeString(payload.individual.cpf);
+    if (payload.individual?.email) payload.individual.email = sanitizeString(payload.individual.email);
+
+    // Validate file sizes (max 10MB per file)
+    const maxFileSize = 10 * 1024 * 1024;
+    if (main && main.size > maxFileSize) {
+      console.error('Main file too large:', main.size)
+      return new Response(JSON.stringify({ ok: false, error: "File exceeds 10MB limit" }), {
+        status: 413,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    if (cancel && cancel.size > maxFileSize) {
+      console.error('Cancellation file too large:', cancel.size)
+      return new Response(JSON.stringify({ ok: false, error: "Cancellation file exceeds 10MB limit" }), {
+        status: 413,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    console.log('Payload validated successfully')
+
     // >>> REENCAMINHA AO n8n EM MULTIPART
     const outForm = new FormData();
-    outForm.append("payload", payload);
+    outForm.append("payload", JSON.stringify(payload));
     if (main) outForm.append("file", main, main.name || "upload.bin");
     if (cancel) outForm.append("cancellation_file", cancel, cancel.name || "cancel.bin");
 
