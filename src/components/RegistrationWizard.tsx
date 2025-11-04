@@ -377,7 +377,7 @@ export function RegistrationWizard() {
       if (cancelFile) fd.append("cancellation_file", cancelFile, cancelFile.name);
 
       // Construir URL absoluta para a Edge Function
-      const functionsUrl = new URL("/functions/v1/upload-and-forward", window.location.origin).toString();
+      const functionsUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/upload-and-forward`;
 
       // Obter token de autenticação
       const { data: { session } } = await supabase.auth.getSession();
