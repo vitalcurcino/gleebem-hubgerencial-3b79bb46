@@ -3,14 +3,10 @@ import { FormData } from '../RegistrationWizard';
 import { FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Calendar } from '@/components/ui/calendar';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Button } from '@/components/ui/button';
 import { AppIcon } from '@/components/AppIcon';
 import { format } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
-import { onlyDigits, isValidCPF, isValidCell, isValidEmail } from '@/lib/validations';
+import { onlyDigits, isValidCPF, isValidCell, isValidEmail, formatCPF, formatPhone, formatDate, isValidDate, parseDate } from '@/lib/validations';
 
 interface IndividualStepProps {
   form: UseFormReturn<FormData>;
@@ -62,12 +58,11 @@ export function IndividualStep({ form }: IndividualStepProps) {
                   <div className="relative">
                     <AppIcon name="user" className="absolute left-3 top-3 h-4 w-4 text-[#4fb8e6]" />
                     <Input 
-                      placeholder="Apenas números: 00000000000"
+                      placeholder="000.000.000-00"
                       className="pl-10"
                       inputMode="numeric"
-                      pattern="\d*"
-                      maxLength={11}
-                      value={field.value || ''}
+                      maxLength={14}
+                      value={formatCPF(field.value || '')}
                       onChange={(e) => {
                         const sanitized = onlyDigits(e.target.value);
                         field.onChange(sanitized);
@@ -90,40 +85,40 @@ export function IndividualStep({ form }: IndividualStepProps) {
             control={form.control}
             name="birthDate"
             render={({ field }) => (
-              <FormItem className="flex flex-col">
+              <FormItem>
                 <FormLabel className="text-base font-medium">Data de Nascimento *</FormLabel>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <FormControl>
-                      <Button
-                        variant="outline"
-                        className={cn(
-                          "pl-3 text-left font-normal",
-                          !field.value && "text-muted-foreground"
-                        )}
-                      >
-                        {field.value ? (
-                          format(field.value, "PPP", { locale: ptBR })
-                        ) : (
-                          <span>Selecione uma data</span>
-                        )}
-                        <AppIcon name="calendar" className="ml-auto h-4 w-4 opacity-50" />
-                      </Button>
-                    </FormControl>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar
-                      mode="single"
-                      selected={field.value}
-                      onSelect={field.onChange}
-                      disabled={(date) =>
-                        date > new Date() || date < new Date("1900-01-01")
-                      }
-                      initialFocus
-                      className={cn("p-3 pointer-events-auto")}
+                <FormControl>
+                  <div className="relative">
+                    <AppIcon name="calendar" className="absolute left-3 top-3 h-4 w-4 text-[#4fb8e6]" />
+                    <Input 
+                      placeholder="DD/MM/AAAA"
+                      className="pl-10"
+                      inputMode="numeric"
+                      maxLength={10}
+                      value={field.value ? format(field.value, "dd/MM/yyyy") : ''}
+                      onChange={(e) => {
+                        const formatted = formatDate(e.target.value);
+                        const digits = onlyDigits(e.target.value);
+                        
+                        if (digits.length === 8 && isValidDate(formatted)) {
+                          const date = parseDate(formatted);
+                          if (date) {
+                            field.onChange(date);
+                          }
+                        } else if (digits.length < 8) {
+                          // Clear the field if incomplete
+                          field.onChange(undefined);
+                        }
+                      }}
+                      onBlur={(e) => {
+                        const formatted = formatDate(e.target.value);
+                        if (!isValidDate(formatted)) {
+                          field.onChange(undefined);
+                        }
+                      }}
                     />
-                  </PopoverContent>
-                </Popover>
+                  </div>
+                </FormControl>
                 <FormMessage />
               </FormItem>
             )}
@@ -181,12 +176,11 @@ export function IndividualStep({ form }: IndividualStepProps) {
                   <div className="relative">
                     <AppIcon name="phone" className="absolute left-3 top-3 h-4 w-4 text-[#4fb8e6]" />
                     <Input 
-                      placeholder="Apenas números: 11999999999"
+                      placeholder="00 00000-0000"
                       className="pl-10"
                       inputMode="numeric"
-                      pattern="\d*"
-                      maxLength={11}
-                      value={field.value || ''}
+                      maxLength={14}
+                      value={formatPhone(field.value || '')}
                       onChange={(e) => {
                         const sanitized = onlyDigits(e.target.value);
                         field.onChange(sanitized);
@@ -196,7 +190,7 @@ export function IndividualStep({ form }: IndividualStepProps) {
                   </div>
                 </FormControl>
                 {field.value && !isValidCell(field.value) && (
-                  <p className="mt-1 text-sm text-red-600">Informe um celular válido (apenas números, 10–11 dígitos).</p>
+                  <p className="mt-1 text-sm text-red-600">Informe um celular válido (10–11 dígitos).</p>
                 )}
                 <FormMessage />
               </FormItem>
@@ -351,12 +345,11 @@ export function IndividualStep({ form }: IndividualStepProps) {
                     <div className="relative">
                       <AppIcon name="user" className="absolute left-3 top-3 h-4 w-4 text-[#4fb8e6]" />
                       <Input 
-                        placeholder="Apenas números: 00000000000"
+                        placeholder="000.000.000-00"
                         className="pl-10"
                         inputMode="numeric"
-                        pattern="\d*"
-                        maxLength={11}
-                        value={field.value || ''}
+                        maxLength={14}
+                        value={formatCPF(field.value || '')}
                         onChange={(e) => {
                           const sanitized = onlyDigits(e.target.value);
                           field.onChange(sanitized);
