@@ -40,8 +40,7 @@ export function CompanyStep({ form, loadingCompanyData = false }: CompanyStepPro
                   <AppIcon name="company" className="absolute left-3 top-3 h-4 w-4 text-[#4fb8e6]" />
                   <Input 
                     placeholder="Digite o nome da empresa" 
-                    className="pl-10 bg-muted"
-                    disabled={true}
+                    className="pl-10"
                     {...field} 
                   />
                 </div>
@@ -62,11 +61,10 @@ export function CompanyStep({ form, loadingCompanyData = false }: CompanyStepPro
                   <AppIcon name="phone" className="absolute left-3 top-3 h-4 w-4 text-[#4fb8e6]" />
                   <Input 
                     placeholder="Apenas números: 11999999999" 
-                    className="pl-10 bg-muted"
+                    className="pl-10"
                     inputMode="numeric"
                     pattern="\d*"
                     maxLength={11}
-                    disabled={true}
                     value={field.value || ''}
                     onChange={(e) => {
                       const sanitized = sanitizeDigits(e.target.value);
@@ -93,8 +91,7 @@ export function CompanyStep({ form, loadingCompanyData = false }: CompanyStepPro
                   <Input 
                     type="email" 
                     placeholder="empresa@exemplo.com" 
-                    className="pl-10 bg-muted"
-                    disabled={true}
+                    className="pl-10"
                     value={field.value || ''}
                     onChange={field.onChange}
                     aria-invalid={field.value && !isValidEmail(field.value)}
