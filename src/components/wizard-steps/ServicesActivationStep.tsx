@@ -15,26 +15,80 @@ interface ServicesActivationStepProps {
 export const ServicesActivationStep = ({ form }: ServicesActivationStepProps) => {
   const [services, setServices] = useState<any[]>([]);
   const [selectedServices, setSelectedServices] = useState<string[]>([]);
+  const [loading, setLoading] = useState(true);
   const serviceType = form.watch('serviceType');
 
   useEffect(() => {
-    loadServices();
+    loadContractedServices();
   }, []);
 
-  const loadServices = async () => {
+  const loadContractedServices = async () => {
     try {
-      const { data, error } = await supabase
+      setLoading(true);
+      
+      // Buscar sessão do usuário
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        toast.error('Usuário não autenticado');
+        return;
+      }
+
+      // Buscar perfil para obter company_id
+      const { data: profile, error: profileError } = await supabase
+        .from('profiles')
+        .select('company_id')
+        .eq('id', session.user.id)
+        .single();
+
+      if (profileError) throw profileError;
+      if (!profile?.company_id) {
+        toast.error('Empresa não encontrada');
+        return;
+      }
+
+      // Buscar dados da empresa
+      const { data: company, error: companyError } = await supabase
+        .from('companies')
+        .select('*')
+        .eq('id', profile.company_id)
+        .single();
+
+      if (companyError) throw companyError;
+
+      // Buscar todos os serviços ativos
+      const { data: allServices, error: servicesError } = await supabase
         .from('services')
         .select('*')
         .eq('is_active', true)
         .neq('name', 'Plano Completo')
         .order('name');
 
-      if (error) throw error;
-      setServices(data || []);
+      if (servicesError) throw servicesError;
+
+      // Mapear nomes de serviços para os campos da tabela companies
+      const serviceFieldMapping: Record<string, string> = {
+        'Telemedicina Básica': 'services_telemedicina_basica',
+        'Telemedicina Intermediária': 'services_telemedicina_intermediaria',
+        'Telemedicina Premium': 'services_telemedicina_premium',
+        'Rede Saúde Familiar': 'services_rede_saude_familiar',
+        'Seguro AP': 'services_seguro_ap',
+        'Seguro Plano Funeral': 'services_seguro_plano_funeral',
+        'Plano Odontológico': 'services_plano_odontologico',
+        'Checkup Médico Anual': 'services_checkup_medico_anual',
+      };
+
+      // Filtrar apenas os serviços contratados pela empresa
+      const contractedServices = (allServices || []).filter(service => {
+        const fieldName = serviceFieldMapping[service.name];
+        return fieldName && company[fieldName] === true;
+      });
+
+      setServices(contractedServices);
     } catch (error: any) {
-      console.error('Erro ao carregar serviços:', error);
-      toast.error('Erro ao carregar serviços');
+      console.error('Erro ao carregar serviços contratados:', error);
+      toast.error('Erro ao carregar serviços contratados');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -93,28 +147,38 @@ export const ServicesActivationStep = ({ form }: ServicesActivationStepProps) =>
       {serviceType === 'telemedicina' && (
         <div className="space-y-3 mt-4">
           <FormLabel className="text-base font-semibold">Selecione os Serviços</FormLabel>
-          <div className="space-y-2 border rounded-lg p-4">
-            {services.map((service) => (
-              <div key={service.id} className="flex items-start space-x-3">
-                <Checkbox
-                  id={service.id}
-                  checked={selectedServices.includes(service.id)}
-                  onCheckedChange={() => handleServiceToggle(service.id)}
-                />
-                <div className="grid gap-1.5 leading-none">
-                  <label
-                    htmlFor={service.id}
-                    className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
-                  >
-                    {service.name}
-                  </label>
-                  <p className="text-sm text-muted-foreground">
-                    {service.description}
-                  </p>
+          {loading ? (
+            <div className="border rounded-lg p-4 text-center text-muted-foreground">
+              Carregando serviços contratados...
+            </div>
+          ) : services.length === 0 ? (
+            <div className="border rounded-lg p-4 text-center text-muted-foreground">
+              Nenhum serviço contratado pela empresa. Entre em contato com o administrador.
+            </div>
+          ) : (
+            <div className="space-y-2 border rounded-lg p-4">
+              {services.map((service) => (
+                <div key={service.id} className="flex items-start space-x-3">
+                  <Checkbox
+                    id={service.id}
+                    checked={selectedServices.includes(service.id)}
+                    onCheckedChange={() => handleServiceToggle(service.id)}
+                  />
+                  <div className="grid gap-1.5 leading-none">
+                    <label
+                      htmlFor={service.id}
+                      className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+                    >
+                      {service.name}
+                    </label>
+                    <p className="text-sm text-muted-foreground">
+                      {service.description}
+                    </p>
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
