@@ -7,6 +7,7 @@ import { AppIcon } from '@/components/AppIcon';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { onlyDigits, isValidCPF, isValidCell, isValidEmail, formatCPF, formatPhone, formatDate, isValidDate, parseDate } from '@/lib/validations';
+import { useState } from 'react';
 
 interface IndividualStepProps {
   form: UseFormReturn<FormData>;
@@ -14,6 +15,7 @@ interface IndividualStepProps {
 
 export function IndividualStep({ form }: IndividualStepProps) {
   const holderType = form.watch('holderType');
+  const [birthDateText, setBirthDateText] = useState('');
 
   return (
     <div className="space-y-6">
@@ -95,18 +97,19 @@ export function IndividualStep({ form }: IndividualStepProps) {
                       className="pl-10"
                       inputMode="numeric"
                       maxLength={10}
-                      value={field.value ? format(field.value, "dd/MM/yyyy") : ''}
+                      value={birthDateText || (field.value ? format(field.value, "dd/MM/yyyy") : '')}
                       onChange={(e) => {
                         const formatted = formatDate(e.target.value);
+                        setBirthDateText(formatted);
                         const digits = onlyDigits(e.target.value);
                         
                         if (digits.length === 8 && isValidDate(formatted)) {
                           const date = parseDate(formatted);
                           if (date) {
                             field.onChange(date);
+                            setBirthDateText('');
                           }
-                        } else if (digits.length < 8) {
-                          // Clear the field if incomplete
+                        } else {
                           field.onChange(undefined);
                         }
                       }}
@@ -114,6 +117,7 @@ export function IndividualStep({ form }: IndividualStepProps) {
                         const formatted = formatDate(e.target.value);
                         if (!isValidDate(formatted)) {
                           field.onChange(undefined);
+                          setBirthDateText('');
                         }
                       }}
                     />
