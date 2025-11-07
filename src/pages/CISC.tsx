@@ -4,15 +4,25 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { DashboardSidebar } from "@/components/DashboardSidebar";
 import { Input } from "@/components/ui/input";
-import { Search, BarChart3, List } from "lucide-react";
+import { Search, BarChart3, List, Filter, AlertCircle, CheckCircle2, Clock } from "lucide-react";
 import { CompanyCard } from "@/components/cisc/CompanyCard";
 import { CISCDashboard } from "@/components/cisc/CISCDashboard";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export default function CISC() {
   const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [npsFilter, setNpsFilter] = useState<string>("all");
   const [isAdmin, setIsAdmin] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -121,57 +131,175 @@ export default function CISC() {
     return null;
   }
 
+  // Filtrar empresas
+  const filteredCompanies = companies?.filter((company) => {
+    // Filtro de status (baseado em último contato)
+    if (statusFilter !== "all") {
+      const daysSinceContact = company.last_contact_date
+        ? Math.floor(
+            (Date.now() - new Date(company.last_contact_date).getTime()) /
+              (1000 * 60 * 60 * 24)
+          )
+        : 999;
+
+      if (statusFilter === "needs-attention" && daysSinceContact <= 30) return false;
+      if (statusFilter === "active" && (daysSinceContact > 30 || !company.last_contact_date))
+        return false;
+      if (statusFilter === "inactive" && company.last_contact_date) return false;
+    }
+
+    // Filtro de NPS
+    if (npsFilter !== "all") {
+      if (npsFilter === "promoter" && (company.last_nps === null || company.last_nps < 9))
+        return false;
+      if (
+        npsFilter === "passive" &&
+        (company.last_nps === null || company.last_nps < 7 || company.last_nps >= 9)
+      )
+        return false;
+      if (npsFilter === "detractor" && (company.last_nps === null || company.last_nps >= 7))
+        return false;
+      if (npsFilter === "no-nps" && company.last_nps !== null) return false;
+    }
+
+    return true;
+  });
+
+  const statsCards = [
+    {
+      label: "Precisam Atenção",
+      value: companies?.filter((c) => {
+        const days = c.last_contact_date
+          ? Math.floor((Date.now() - new Date(c.last_contact_date).getTime()) / (1000 * 60 * 60 * 24))
+          : 999;
+        return days > 30;
+      }).length || 0,
+      icon: AlertCircle,
+      color: "text-destructive",
+    },
+    {
+      label: "Ativos",
+      value: companies?.filter((c) => {
+        const days = c.last_contact_date
+          ? Math.floor((Date.now() - new Date(c.last_contact_date).getTime()) / (1000 * 60 * 60 * 24))
+          : 999;
+        return days <= 30;
+      }).length || 0,
+      icon: CheckCircle2,
+      color: "text-green-600",
+    },
+    {
+      label: "Sem Contato",
+      value: companies?.filter((c) => !c.last_contact_date).length || 0,
+      icon: Clock,
+      color: "text-orange-500",
+    },
+  ];
+
   return (
     <div className="flex min-h-screen bg-background">
       <DashboardSidebar />
 
-      <main className="flex-1 p-8">
-        <div className="max-w-7xl mx-auto">
-          <div className="mb-8">
-            <h1 className="text-3xl font-bold mb-2">
-              Centro de Inteligência de Sucesso do Cliente
+      <main className="flex-1 p-4 md:p-8">
+        <div className="max-w-7xl mx-auto space-y-6">
+          {/* Header */}
+          <div className="space-y-2">
+            <h1 className="text-3xl font-bold tracking-tight">
+              Centro de Inteligência CS
             </h1>
             <p className="text-muted-foreground">
-              Gerencie contatos e acompanhe o NPS das suas empresas
+              Gerencie relacionamentos e acompanhe o sucesso dos clientes
             </p>
           </div>
 
-          <Tabs defaultValue="dashboard" className="space-y-6">
-            <TabsList>
-              <TabsTrigger value="dashboard" className="gap-2">
-                <BarChart3 className="h-4 w-4" />
-                Dashboard
-              </TabsTrigger>
+          <Tabs defaultValue="companies" className="space-y-6">
+            <TabsList className="grid w-full max-w-md grid-cols-2">
               <TabsTrigger value="companies" className="gap-2">
                 <List className="h-4 w-4" />
                 Empresas
               </TabsTrigger>
+              <TabsTrigger value="dashboard" className="gap-2">
+                <BarChart3 className="h-4 w-4" />
+                Dashboard
+              </TabsTrigger>
             </TabsList>
 
-            <TabsContent value="dashboard" className="space-y-6">
-              <CISCDashboard />
-            </TabsContent>
-
             <TabsContent value="companies" className="space-y-6">
-              {/* Barra de Busca */}
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  placeholder="Buscar por nome ou CNPJ..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10"
-                />
+              {/* Quick Stats */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {statsCards.map((stat) => (
+                  <div
+                    key={stat.label}
+                    className="p-4 rounded-lg border bg-card hover:shadow-md transition-shadow"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm text-muted-foreground">{stat.label}</p>
+                        <p className="text-2xl font-bold mt-1">{stat.value}</p>
+                      </div>
+                      <stat.icon className={`h-8 w-8 ${stat.color}`} />
+                    </div>
+                  </div>
+                ))}
               </div>
+
+              {/* Filtros */}
+              <div className="flex flex-col md:flex-row gap-4 p-4 rounded-lg border bg-card/50">
+                <div className="flex-1 relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    placeholder="Buscar empresas..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-10"
+                  />
+                </div>
+
+                <Select value={statusFilter} onValueChange={setStatusFilter}>
+                  <SelectTrigger className="w-full md:w-[180px]">
+                    <SelectValue placeholder="Status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Todos Status</SelectItem>
+                    <SelectItem value="needs-attention">Precisa Atenção</SelectItem>
+                    <SelectItem value="active">Ativos</SelectItem>
+                    <SelectItem value="inactive">Sem Contato</SelectItem>
+                  </SelectContent>
+                </Select>
+
+                <Select value={npsFilter} onValueChange={setNpsFilter}>
+                  <SelectTrigger className="w-full md:w-[180px]">
+                    <SelectValue placeholder="NPS" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Todos NPS</SelectItem>
+                    <SelectItem value="promoter">Promotores (9-10)</SelectItem>
+                    <SelectItem value="passive">Neutros (7-8)</SelectItem>
+                    <SelectItem value="detractor">Detratores (0-6)</SelectItem>
+                    <SelectItem value="no-nps">Sem NPS</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Contador de resultados */}
+              {filteredCompanies && filteredCompanies.length > 0 && (
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Filter className="h-4 w-4" />
+                  <span>
+                    Mostrando {filteredCompanies.length} de {companies?.length || 0} empresas
+                  </span>
+                </div>
+              )}
 
               {/* Lista de Empresas */}
               {isLoading ? (
-                <div className="text-center py-8 text-muted-foreground">
-                  Carregando empresas...
+                <div className="flex flex-col items-center justify-center py-12">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mb-4" />
+                  <p className="text-muted-foreground">Carregando empresas...</p>
                 </div>
-              ) : companies && companies.length > 0 ? (
-                <div className="grid grid-cols-1 gap-4">
-                  {companies.map((company) => (
+              ) : filteredCompanies && filteredCompanies.length > 0 ? (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  {filteredCompanies.map((company) => (
                     <CompanyCard
                       key={company.company_id}
                       company={company}
@@ -181,12 +309,22 @@ export default function CISC() {
                   ))}
                 </div>
               ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  {searchTerm
-                    ? "Nenhuma empresa encontrada com esse critério"
-                    : "Nenhuma empresa cadastrada"}
+                <div className="flex flex-col items-center justify-center py-12 text-center">
+                  <div className="p-4 rounded-full bg-muted/50 mb-4">
+                    <Search className="h-8 w-8 text-muted-foreground" />
+                  </div>
+                  <h3 className="font-semibold text-lg mb-2">Nenhuma empresa encontrada</h3>
+                  <p className="text-muted-foreground max-w-md">
+                    {searchTerm || statusFilter !== "all" || npsFilter !== "all"
+                      ? "Tente ajustar os filtros para encontrar o que procura"
+                      : "Nenhuma empresa cadastrada no sistema"}
+                  </p>
                 </div>
               )}
+            </TabsContent>
+
+            <TabsContent value="dashboard" className="space-y-6">
+              <CISCDashboard />
             </TabsContent>
           </Tabs>
         </div>

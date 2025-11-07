@@ -1,10 +1,11 @@
-import { Building2, Calendar, Phone, Mail, TrendingUp } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Building2, Calendar, Phone, Mail, TrendingUp, AlertCircle, CheckCircle2, Clock } from "lucide-react";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ContactButton } from "./ContactButton";
 import { NPSInput } from "./NPSInput";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { cn } from "@/lib/utils";
 
 interface CompanyCardProps {
   company: {
@@ -51,75 +52,135 @@ export function CompanyCard({
     return "Detrator";
   };
 
+  // Calcular status da empresa
+  const getCompanyStatus = () => {
+    if (!company.last_contact_date) {
+      return {
+        label: "Sem Contato",
+        icon: Clock,
+        color: "text-orange-500",
+        bgColor: "bg-orange-50 dark:bg-orange-950/20",
+        borderColor: "border-orange-200 dark:border-orange-800",
+      };
+    }
+
+    const daysSinceContact = Math.floor(
+      (Date.now() - new Date(company.last_contact_date).getTime()) /
+        (1000 * 60 * 60 * 24)
+    );
+
+    if (daysSinceContact > 30) {
+      return {
+        label: "Precisa Atenção",
+        icon: AlertCircle,
+        color: "text-destructive",
+        bgColor: "bg-red-50 dark:bg-red-950/20",
+        borderColor: "border-red-200 dark:border-red-800",
+      };
+    }
+
+    return {
+      label: "Ativo",
+      icon: CheckCircle2,
+      color: "text-green-600",
+      bgColor: "bg-green-50 dark:bg-green-950/20",
+      borderColor: "border-green-200 dark:border-green-800",
+    };
+  };
+
+  const status = getCompanyStatus();
+  const StatusIcon = status.icon;
+
   return (
-    <Card className="hover:shadow-lg transition-shadow">
-      <CardHeader className="pb-3">
-        <div className="flex items-start justify-between">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-primary/10">
-              <Building2 className="h-5 w-5 text-primary" />
+    <Card
+      className={cn(
+        "group hover:shadow-lg transition-all duration-200 hover:scale-[1.02] border-l-4",
+        status.borderColor
+      )}
+    >
+      <CardHeader className="pb-4">
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex items-start gap-3 flex-1 min-w-0">
+            <div className={cn("p-3 rounded-xl", status.bgColor)}>
+              <Building2 className={cn("h-5 w-5", status.color)} />
             </div>
-            <div>
-              <CardTitle className="text-lg">{company.company_name}</CardTitle>
-              {company.cnpj && (
-                <p className="text-sm text-muted-foreground">
-                  CNPJ: {company.cnpj}
-                </p>
-              )}
+            <div className="flex-1 min-w-0">
+              <h3 className="font-semibold text-lg mb-1 truncate">
+                {company.company_name}
+              </h3>
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <Badge variant="outline" className="font-normal">
+                  <StatusIcon className="h-3 w-3 mr-1" />
+                  {status.label}
+                </Badge>
+                {company.contacts_this_month > 0 && (
+                  <Badge variant="secondary" className="font-normal">
+                    {company.contacts_this_month} contato{company.contacts_this_month !== 1 ? "s" : ""}/mês
+                  </Badge>
+                )}
+              </div>
             </div>
           </div>
-          <Badge variant="outline" className="ml-2">
-            {company.contacts_this_month} contatos/mês
-          </Badge>
+
+          {/* NPS Badge */}
+          {company.last_nps !== null && (
+            <div className="flex flex-col items-end gap-1">
+              <Badge variant={getNPSColor(company.last_nps)} className="text-sm font-semibold">
+                NPS {company.last_nps}
+              </Badge>
+              <span className="text-xs text-muted-foreground">
+                {getNPSLabel(company.last_nps)}
+              </span>
+            </div>
+          )}
         </div>
       </CardHeader>
 
       <CardContent className="space-y-4">
-        {/* Informações de Contato */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-          {company.email && (
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <Mail className="h-4 w-4" />
-              <span className="truncate">{company.email}</span>
+        {/* Info Grid */}
+        <div className="grid gap-3">
+          {/* Último Contato */}
+          <div className="flex items-center gap-2 text-sm p-2 rounded-md bg-muted/30">
+            <Calendar className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+            <div className="flex-1 min-w-0">
+              <span className="text-muted-foreground">
+                {company.last_contact_date ? (
+                  <>
+                    <span className="font-medium text-foreground">
+                      {formatDate(company.last_contact_date)}
+                    </span>
+                    {company.last_contact_by && (
+                      <span className="ml-1">· {company.last_contact_by}</span>
+                    )}
+                  </>
+                ) : (
+                  <span className="font-medium">Nenhum contato registrado</span>
+                )}
+              </span>
             </div>
-          )}
-          {company.phone && (
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <Phone className="h-4 w-4" />
-              <span>{company.phone}</span>
-            </div>
-          )}
-        </div>
-
-        {/* Último Contato */}
-        <div className="flex items-center gap-2 text-sm">
-          <Calendar className="h-4 w-4 text-muted-foreground" />
-          <span className="text-muted-foreground">
-            Último contato: {formatDate(company.last_contact_date)}
-            {company.last_contact_by && (
-              <span className="ml-1">por {company.last_contact_by}</span>
-            )}
-          </span>
-        </div>
-
-        {/* NPS */}
-        {company.last_nps !== null && (
-          <div className="flex items-center gap-2 text-sm">
-            <TrendingUp className="h-4 w-4 text-muted-foreground" />
-            <span className="text-muted-foreground">
-              NPS: {company.last_nps}
-            </span>
-            <Badge variant={getNPSColor(company.last_nps)} className="text-xs">
-              {getNPSLabel(company.last_nps)}
-            </Badge>
-            <span className="text-muted-foreground text-xs">
-              ({formatDate(company.last_nps_date)})
-            </span>
           </div>
-        )}
 
-        {/* Ações */}
-        <div className="flex flex-wrap gap-3 pt-2 border-t">
+          {/* Contatos (se houver email ou telefone) */}
+          {(company.email || company.phone) && (
+            <div className="flex flex-wrap gap-2">
+              {company.email && (
+                <div className="flex items-center gap-2 text-sm px-2 py-1 rounded-md bg-muted/30 flex-1 min-w-0">
+                  <Mail className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
+                  <span className="truncate text-muted-foreground">{company.email}</span>
+                </div>
+              )}
+              {company.phone && (
+                <div className="flex items-center gap-2 text-sm px-2 py-1 rounded-md bg-muted/30">
+                  <Phone className="h-3.5 w-3.5 text-muted-foreground" />
+                  <span className="text-muted-foreground">{company.phone}</span>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Actions */}
+        <div className="flex flex-wrap gap-2 pt-3 border-t">
           <ContactButton
             companyId={company.company_id}
             companyName={company.company_name}
