@@ -64,18 +64,55 @@ export default function CISC() {
   } = useQuery({
     queryKey: ["cisc-companies", searchTerm],
     queryFn: async () => {
-      let query = supabase.from("cs_company_summary").select("*");
+      // Buscar empresas únicas da análise RFMS mais recente
+      const { data: latestBatch } = await supabase
+        .from("rfms_analyses")
+        .select("generated_at")
+        .order("generated_at", { ascending: false })
+        .limit(1)
+        .single();
+
+      if (!latestBatch) return [];
+
+      let query = supabase
+        .from("rfms_analyses")
+        .select("customer_id, empresa")
+        .eq("generated_at", latestBatch.generated_at);
 
       if (searchTerm) {
-        query = query.or(
-          `company_name.ilike.%${searchTerm}%,cnpj.ilike.%${searchTerm}%`
-        );
+        query = query.or(`empresa.ilike.%${searchTerm}%,customer_id.ilike.%${searchTerm}%`);
       }
 
-      const { data, error } = await query.order("company_name");
+      const { data: rfmsData, error } = await query;
 
       if (error) throw error;
-      return data;
+
+      // Buscar dados complementares do CS
+      const companyIds = rfmsData?.map(c => c.customer_id).filter(Boolean) || [];
+      
+      const { data: csData } = await supabase
+        .from("cs_company_summary")
+        .select("*")
+        .in("company_id", companyIds);
+
+      // Mesclar dados RFMS com dados CS
+      const companiesMap = new Map(csData?.map(c => [c.company_id, c]) || []);
+      
+      return rfmsData?.map(rfms => {
+        const csInfo = companiesMap.get(rfms.customer_id);
+        return {
+          company_id: rfms.customer_id,
+          company_name: rfms.empresa || rfms.customer_id,
+          cnpj: null,
+          email: csInfo?.email || null,
+          phone: csInfo?.phone || null,
+          last_contact_date: csInfo?.last_contact_date || null,
+          contacts_this_month: csInfo?.contacts_this_month || 0,
+          last_nps: csInfo?.last_nps || null,
+          last_nps_date: csInfo?.last_nps_date || null,
+          last_contact_by: csInfo?.last_contact_by || null,
+        };
+      }).sort((a, b) => a.company_name.localeCompare(b.company_name)) || [];
     },
     enabled: isAdmin,
   });
