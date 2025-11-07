@@ -107,11 +107,120 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "company_services_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "cs_company_summary"
+            referencedColumns: ["company_id"]
+          },
+          {
             foreignKeyName: "company_services_service_id_fkey"
             columns: ["service_id"]
             isOneToOne: false
             referencedRelation: "services"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      cs_contact_logs: {
+        Row: {
+          company_id: string
+          company_name: string
+          created_at: string
+          cs_user_email: string | null
+          cs_user_id: string
+          cs_user_name: string | null
+          happened_at: string
+          id: string
+          month_key: string
+        }
+        Insert: {
+          company_id: string
+          company_name: string
+          created_at?: string
+          cs_user_email?: string | null
+          cs_user_id: string
+          cs_user_name?: string | null
+          happened_at?: string
+          id?: string
+          month_key: string
+        }
+        Update: {
+          company_id?: string
+          company_name?: string
+          created_at?: string
+          cs_user_email?: string | null
+          cs_user_id?: string
+          cs_user_name?: string | null
+          happened_at?: string
+          id?: string
+          month_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cs_contact_logs_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cs_contact_logs_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "cs_company_summary"
+            referencedColumns: ["company_id"]
+          },
+        ]
+      }
+      cs_nps_logs: {
+        Row: {
+          company_id: string
+          company_name: string
+          created_at: string
+          cs_user_email: string | null
+          cs_user_id: string
+          cs_user_name: string | null
+          happened_at: string
+          id: string
+          nps_score: number
+        }
+        Insert: {
+          company_id: string
+          company_name: string
+          created_at?: string
+          cs_user_email?: string | null
+          cs_user_id: string
+          cs_user_name?: string | null
+          happened_at?: string
+          id?: string
+          nps_score: number
+        }
+        Update: {
+          company_id?: string
+          company_name?: string
+          created_at?: string
+          cs_user_email?: string | null
+          cs_user_id?: string
+          cs_user_name?: string | null
+          happened_at?: string
+          id?: string
+          nps_score?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cs_nps_logs_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cs_nps_logs_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "cs_company_summary"
+            referencedColumns: ["company_id"]
           },
         ]
       }
@@ -289,6 +398,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "companies"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profiles_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "cs_company_summary"
+            referencedColumns: ["company_id"]
           },
         ]
       }
@@ -489,6 +605,21 @@ export type Database = {
       }
     }
     Views: {
+      cs_company_summary: {
+        Row: {
+          cnpj: string | null
+          company_id: string | null
+          company_name: string | null
+          contacts_this_month: number | null
+          email: string | null
+          last_contact_by: string | null
+          last_contact_date: string | null
+          last_nps: number | null
+          last_nps_date: string | null
+          phone: string | null
+        }
+        Relationships: []
+      }
       rfv_matrix_cell_details_v1: {
         Row: {
           customer_id: string | null
