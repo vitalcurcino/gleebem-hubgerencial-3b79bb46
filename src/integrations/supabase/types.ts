@@ -107,13 +107,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "company_services_company_id_fkey"
-            columns: ["company_id"]
-            isOneToOne: false
-            referencedRelation: "cs_company_summary"
-            referencedColumns: ["company_id"]
-          },
-          {
             foreignKeyName: "company_services_service_id_fkey"
             columns: ["service_id"]
             isOneToOne: false
@@ -156,22 +149,7 @@ export type Database = {
           id?: string
           month_key?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "cs_contact_logs_company_id_fkey"
-            columns: ["company_id"]
-            isOneToOne: false
-            referencedRelation: "companies"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "cs_contact_logs_company_id_fkey"
-            columns: ["company_id"]
-            isOneToOne: false
-            referencedRelation: "cs_company_summary"
-            referencedColumns: ["company_id"]
-          },
-        ]
+        Relationships: []
       }
       cs_nps_logs: {
         Row: {
@@ -207,22 +185,7 @@ export type Database = {
           id?: string
           nps_score?: number
         }
-        Relationships: [
-          {
-            foreignKeyName: "cs_nps_logs_company_id_fkey"
-            columns: ["company_id"]
-            isOneToOne: false
-            referencedRelation: "companies"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "cs_nps_logs_company_id_fkey"
-            columns: ["company_id"]
-            isOneToOne: false
-            referencedRelation: "cs_company_summary"
-            referencedColumns: ["company_id"]
-          },
-        ]
+        Relationships: []
       }
       health_report_diagnoses: {
         Row: {
@@ -398,13 +361,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "companies"
             referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "profiles_company_id_fkey"
-            columns: ["company_id"]
-            isOneToOne: false
-            referencedRelation: "cs_company_summary"
-            referencedColumns: ["company_id"]
           },
         ]
       }
