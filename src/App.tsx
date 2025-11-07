@@ -11,6 +11,7 @@ import Companies from "./pages/Companies";
 import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
 import AnaliseRFV from "./pages/AnaliseRFV";
+import CISC from "./pages/CISC";
 import RelatorioSaudeList from "./pages/RelatorioSaudeList";
 import RelatorioSaudeDetalhes from "./pages/RelatorioSaudeDetalhes";
 import NotFound from "./pages/NotFound";
@@ -30,6 +31,7 @@ const App = () => (
           <Route path="/admin/rfms" element={<AdminRFMS />} />
           <Route path="/register" element={<Register />} />
           <Route path="/companies" element={<Companies />} />
+          <Route path="/cisc" element={<CISC />} />
           <Route path="/analise-rfv" element={<AnaliseRFV />} />
           <Route path="/relatorio-saude" element={<RelatorioSaudeList />} />
           <Route path="/relatorio-saude/:id" element={<RelatorioSaudeDetalhes />} />

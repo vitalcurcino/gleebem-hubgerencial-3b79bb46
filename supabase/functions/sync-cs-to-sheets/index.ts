@@ -1,0 +1,148 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.38.4";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type",
+};
+
+interface ContactLogPayload {
+  type: "contact";
+  companyId: string;
+  companyName: string;
+  csUserId: string;
+  csUserName: string;
+  csUserEmail: string;
+}
+
+interface NPSLogPayload {
+  type: "nps";
+  companyId: string;
+  companyName: string;
+  csUserId: string;
+  csUserName: string;
+  csUserEmail: string;
+  npsScore: number;
+}
+
+type Payload = ContactLogPayload | NPSLogPayload;
+
+serve(async (req) => {
+  // Handle CORS preflight requests
+  if (req.method === "OPTIONS") {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const n8nWebhookUrl = Deno.env.get("CISC_N8N_WEBHOOK_URL");
+
+    if (!n8nWebhookUrl) {
+      throw new Error("CISC_N8N_WEBHOOK_URL não configurado");
+    }
+
+    const supabase = createClient(supabaseUrl, supabaseKey);
+
+    const payload: Payload = await req.json();
+    console.log("Payload recebido:", JSON.stringify(payload));
+
+    const now = new Date();
+    const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+
+    // Preparar dados para n8n
+    let n8nPayload: any = {
+      timestamp: now.toISOString(),
+      type: payload.type,
+      companyId: payload.companyId,
+      companyName: payload.companyName,
+      csUserId: payload.csUserId,
+      csUserName: payload.csUserName,
+      csUserEmail: payload.csUserEmail,
+    };
+
+    // Inserir no banco de dados
+    if (payload.type === "contact") {
+      const { error: insertError } = await supabase
+        .from("cs_contact_logs")
+        .insert({
+          company_id: payload.companyId,
+          company_name: payload.companyName,
+          cs_user_id: payload.csUserId,
+          cs_user_name: payload.csUserName,
+          cs_user_email: payload.csUserEmail,
+          happened_at: now.toISOString(),
+          month_key: monthKey,
+        });
+
+      if (insertError) {
+        console.error("Erro ao inserir log de contato:", insertError);
+        throw insertError;
+      }
+
+      n8nPayload.monthKey = monthKey;
+      console.log("Log de contato inserido com sucesso");
+    } else if (payload.type === "nps") {
+      const { error: insertError } = await supabase
+        .from("cs_nps_logs")
+        .insert({
+          company_id: payload.companyId,
+          company_name: payload.companyName,
+          cs_user_id: payload.csUserId,
+          cs_user_name: payload.csUserName,
+          cs_user_email: payload.csUserEmail,
+          nps_score: payload.npsScore,
+          happened_at: now.toISOString(),
+        });
+
+      if (insertError) {
+        console.error("Erro ao inserir log de NPS:", insertError);
+        throw insertError;
+      }
+
+      n8nPayload.npsScore = payload.npsScore;
+      console.log("Log de NPS inserido com sucesso");
+    }
+
+    // Enviar para n8n
+    console.log("Enviando para n8n:", n8nWebhookUrl);
+    const n8nResponse = await fetch(n8nWebhookUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(n8nPayload),
+    });
+
+    if (!n8nResponse.ok) {
+      const errorText = await n8nResponse.text();
+      console.error("Erro ao enviar para n8n:", errorText);
+      throw new Error(`n8n retornou erro: ${n8nResponse.status}`);
+    }
+
+    console.log("Sincronização com n8n concluída com sucesso");
+
+    return new Response(
+      JSON.stringify({
+        success: true,
+        message: "Dados sincronizados com sucesso",
+      }),
+      {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      }
+    );
+  } catch (error) {
+    console.error("Erro na função sync-cs-to-sheets:", error);
+    return new Response(
+      JSON.stringify({
+        success: false,
+        error: error.message,
+      }),
+      {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      }
+    );
+  }
+});

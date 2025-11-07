@@ -1,10 +1,11 @@
-import { Home, Users, MessageSquare, Settings, BarChart3, FileText, Activity } from "lucide-react";
+import { Home, Users, MessageSquare, Settings, BarChart3, FileText, Activity, Target } from "lucide-react";
 import { NavLink } from "react-router-dom";
 import { BrandLogo } from "./BrandLogo";
 
 const menuItems = [
   { title: "Dashboard", icon: Home, path: "/dashboard" },
   { title: "Clientes", icon: Users, path: "/companies" },
+  { title: "CISC", icon: Target, path: "/cisc" },
   { title: "Contatos", icon: MessageSquare, path: "/contatos" },
   { title: "Gestão", icon: Settings, path: "/admin" },
   { title: "Relatório", icon: FileText, path: "/relatorio" },

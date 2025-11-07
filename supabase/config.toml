@@ -11,3 +11,6 @@ verify_jwt = false
 
 [functions.process-health-reports]
 verify_jwt = false
+
+[functions.sync-cs-to-sheets]
+verify_jwt = true
