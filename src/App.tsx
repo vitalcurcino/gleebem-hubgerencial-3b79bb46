@@ -12,6 +12,9 @@ import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
 import AnaliseRFV from "./pages/AnaliseRFV";
 import CISC from "./pages/CISC";
+import CISCEmpresas from "./pages/CISCEmpresas";
+import CISCDashboard from "./pages/CISCDashboard";
+import CISCRFMS from "./pages/CISCRFMS";
 import RelatorioSaudeList from "./pages/RelatorioSaudeList";
 import RelatorioSaudeDetalhes from "./pages/RelatorioSaudeDetalhes";
 import NotFound from "./pages/NotFound";
@@ -32,6 +35,9 @@ const App = () => (
           <Route path="/register" element={<Register />} />
           <Route path="/companies" element={<Companies />} />
           <Route path="/cisc" element={<CISC />} />
+          <Route path="/cisc/empresas" element={<CISCEmpresas />} />
+          <Route path="/cisc/dashboard" element={<CISCDashboard />} />
+          <Route path="/cisc/rfms" element={<CISCRFMS />} />
           <Route path="/analise-rfv" element={<AnaliseRFV />} />
           <Route path="/relatorio-saude" element={<RelatorioSaudeList />} />
           <Route path="/relatorio-saude/:id" element={<RelatorioSaudeDetalhes />} />

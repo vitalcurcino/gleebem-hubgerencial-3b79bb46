@@ -1,16 +1,20 @@
-import { Home, Users, MessageSquare, Settings, BarChart3, FileText, Activity, Target } from "lucide-react";
+import { Home, Users, List, BarChart3, Filter, Settings } from "lucide-react";
 import { NavLink } from "react-router-dom";
 import { BrandLogo } from "./BrandLogo";
 
 const menuItems = [
   { title: "Dashboard", icon: Home, path: "/dashboard" },
-  { title: "Clientes", icon: Users, path: "/companies" },
-  { title: "CISC", icon: Target, path: "/cisc" },
-  { title: "Contatos", icon: MessageSquare, path: "/contatos" },
+  { 
+    title: "CISC", 
+    icon: Users, 
+    path: "/cisc",
+    subItems: [
+      { title: "Empresas", icon: List, path: "/cisc/empresas" },
+      { title: "Dashboard", icon: BarChart3, path: "/cisc/dashboard" },
+      { title: "RFMS", icon: Filter, path: "/cisc/rfms" },
+    ]
+  },
   { title: "Gestão", icon: Settings, path: "/admin" },
-  { title: "Relatório", icon: FileText, path: "/relatorio" },
-  { title: "Análise RFV", icon: Activity, path: "/analise-rfv" },
-  { title: "Configurações", icon: Settings, path: "/configuracoes" },
 ];
 
 export function DashboardSidebar() {
@@ -22,20 +26,43 @@ export function DashboardSidebar() {
       
       <nav className="flex-1 px-4 py-6 space-y-1">
         {menuItems.map((item) => (
-          <NavLink
-            key={item.path}
-            to={item.path}
-            className={({ isActive }) =>
-              `flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors ${
-                isActive
-                  ? "bg-primary/10 text-primary"
-                  : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
-              }`
-            }
-          >
-            <item.icon className="h-5 w-5" />
-            <span>{item.title}</span>
-          </NavLink>
+          <div key={item.path}>
+            <NavLink
+              to={item.path}
+              end={!item.subItems}
+              className={({ isActive }) =>
+                `flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors ${
+                  isActive
+                    ? "bg-primary/10 text-primary"
+                    : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+                }`
+              }
+            >
+              <item.icon className="h-5 w-5" />
+              <span>{item.title}</span>
+            </NavLink>
+            
+            {item.subItems && (
+              <div className="ml-4 mt-1 space-y-1">
+                {item.subItems.map((subItem) => (
+                  <NavLink
+                    key={subItem.path}
+                    to={subItem.path}
+                    className={({ isActive }) =>
+                      `flex items-center gap-3 px-4 py-2 rounded-lg text-sm transition-colors ${
+                        isActive
+                          ? "bg-primary/10 text-primary font-medium"
+                          : "text-zinc-500 hover:bg-zinc-50 hover:text-zinc-700"
+                      }`
+                    }
+                  >
+                    <subItem.icon className="h-4 w-4" />
+                    <span>{subItem.title}</span>
+                  </NavLink>
+                ))}
+              </div>
+            )}
+          </div>
         ))}
       </nav>
     </aside>
