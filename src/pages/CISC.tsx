@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Search, BarChart3, List, Filter, AlertCircle, CheckCircle2, Clock } from "lucide-react";
 import { CompanyCard } from "@/components/cisc/CompanyCard";
 import { CISCDashboard } from "@/components/cisc/CISCDashboard";
+import { RFMSAnalysis } from "@/components/cisc/RFMSAnalysis";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -213,7 +214,7 @@ export default function CISC() {
           </div>
 
           <Tabs defaultValue="companies" className="space-y-6">
-            <TabsList className="grid w-full max-w-md grid-cols-2">
+            <TabsList className="grid w-full max-w-2xl grid-cols-3">
               <TabsTrigger value="companies" className="gap-2">
                 <List className="h-4 w-4" />
                 Empresas
@@ -221,6 +222,10 @@ export default function CISC() {
               <TabsTrigger value="dashboard" className="gap-2">
                 <BarChart3 className="h-4 w-4" />
                 Dashboard
+              </TabsTrigger>
+              <TabsTrigger value="rfms" className="gap-2">
+                <Filter className="h-4 w-4" />
+                RFMS
               </TabsTrigger>
             </TabsList>
 
@@ -325,6 +330,10 @@ export default function CISC() {
 
             <TabsContent value="dashboard" className="space-y-6">
               <CISCDashboard />
+            </TabsContent>
+
+            <TabsContent value="rfms" className="space-y-6">
+              <RFMSAnalysis />
             </TabsContent>
           </Tabs>
         </div>
