@@ -38,14 +38,17 @@ Deno.serve(async (req) => {
       )
     }
 
-    // Check if user has admin role
-    const { data: userRoles, error: rolesError } = await supabaseClient
+    // Cliente com service role para todas as operações (incluindo verificação de admin)
+    const supabase = createClient(supabaseUrl, supabaseServiceKey)
+
+    // Check if user has admin role usando service role para ignorar RLS
+    const { data: userRoles, error: rolesError } = await supabase
       .from('user_roles')
       .select('role')
       .eq('user_id', user.id)
 
     if (rolesError || !userRoles?.some(r => r.role === 'admin')) {
-      console.error('User is not an admin:', user.id)
+      console.error('User is not an admin:', user.id, rolesError)
       return new Response(
         JSON.stringify({ error: 'Forbidden: Admin access required' }),
         { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -53,9 +56,6 @@ Deno.serve(async (req) => {
     }
 
     console.log('Admin user verified:', user.id)
-    
-    // Cliente com service role para todas as operações
-    const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
     const { action, email, password, role, userId, name, companyId } = await req.json()
 
