@@ -55,7 +55,7 @@ export function TutorialVideos({ companyId }: TutorialVideosProps) {
 
       // Carregar vídeos ativos
       const { data, error } = await supabase
-        .from("tutorial_videos")
+        .from("tutorial_videos" as any)
         .select("*")
         .eq("is_active", true)
         .order("display_order", { ascending: true });
@@ -63,14 +63,14 @@ export function TutorialVideos({ companyId }: TutorialVideosProps) {
       if (error) throw error;
 
       // Filtrar vídeos relevantes
-      const relevantVideos = (data || []).filter((video) => {
+      const relevantVideos = ((data || []) as any[]).filter((video: any) => {
         // Vídeos de boas-vindas (service_type null) aparecem para todos
         if (!video.service_type) return true;
         // Vídeos de serviços específicos só aparecem se a empresa tiver o serviço
         return contractedServices.includes(video.service_type);
       });
 
-      setVideos(relevantVideos);
+      setVideos(relevantVideos as TutorialVideo[]);
     } catch (error: any) {
       toast.error("Erro ao carregar vídeos: " + error.message);
     } finally {

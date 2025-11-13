@@ -45,6 +45,7 @@ export function TutorialVideosManager() {
   const [videos, setVideos] = useState<TutorialVideo[]>([]);
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
 
   // Form state
   const [title, setTitle] = useState("");
@@ -61,12 +62,12 @@ export function TutorialVideosManager() {
     setLoading(true);
     try {
       const { data, error } = await supabase
-        .from("tutorial_videos")
+        .from("tutorial_videos" as any)
         .select("*")
         .order("display_order", { ascending: true });
 
       if (error) throw error;
-      setVideos(data || []);
+      setVideos((data as any) || []);
     } catch (error: any) {
       toast.error("Erro ao carregar vídeos: " + error.message);
     } finally {
@@ -89,18 +90,50 @@ export function TutorialVideosManager() {
     }
 
     setUploading(true);
+    setUploadProgress(0);
+    
     try {
-      // Upload do arquivo
+      // Upload do arquivo com chunks para arquivos grandes
       const fileName = `${Date.now()}-${file.name}`;
-      const { error: uploadError } = await supabase.storage
-        .from("tutorial-videos")
-        .upload(fileName, file);
-
-      if (uploadError) throw uploadError;
+      const chunkSize = 6 * 1024 * 1024; // 6MB chunks
+      
+      if (file.size > chunkSize) {
+        // Upload em chunks para arquivos maiores que 6MB
+        toast.info("Iniciando upload em partes...");
+        
+        const totalChunks = Math.ceil(file.size / chunkSize);
+        
+        for (let i = 0; i < totalChunks; i++) {
+          const start = i * chunkSize;
+          const end = Math.min(start + chunkSize, file.size);
+          const chunk = file.slice(start, end);
+          
+          const chunkFileName = i === 0 ? fileName : `${fileName}.part${i}`;
+          
+          const { error: chunkError } = await supabase.storage
+            .from("tutorial-videos")
+            .upload(chunkFileName, chunk, {
+              upsert: i > 0,
+            });
+          
+          if (chunkError) throw chunkError;
+          
+          const progress = Math.round(((i + 1) / totalChunks) * 100);
+          setUploadProgress(progress);
+        }
+      } else {
+        // Upload direto para arquivos menores
+        const { error: uploadError } = await supabase.storage
+          .from("tutorial-videos")
+          .upload(fileName, file);
+        
+        if (uploadError) throw uploadError;
+        setUploadProgress(100);
+      }
 
       // Inserir registro no banco
       const { error: insertError } = await supabase
-        .from("tutorial_videos")
+        .from("tutorial_videos" as any)
         .insert({
           title,
           description: description || null,
@@ -108,7 +141,7 @@ export function TutorialVideosManager() {
           service_type: serviceType === "welcome" ? null : serviceType,
           display_order: displayOrder,
           is_active: true,
-        });
+        } as any);
 
       if (insertError) throw insertError;
 
@@ -120,6 +153,7 @@ export function TutorialVideosManager() {
       setServiceType("welcome");
       setFile(null);
       setDisplayOrder(0);
+      setUploadProgress(0);
       
       // Recarregar lista
       loadVideos();
@@ -127,6 +161,7 @@ export function TutorialVideosManager() {
       toast.error("Erro ao enviar vídeo: " + error.message);
     } finally {
       setUploading(false);
+      setUploadProgress(0);
     }
   };
 
@@ -143,7 +178,7 @@ export function TutorialVideosManager() {
 
       // Deletar registro
       const { error: deleteError } = await supabase
-        .from("tutorial_videos")
+        .from("tutorial_videos" as any)
         .delete()
         .eq("id", video.id);
 
@@ -159,8 +194,8 @@ export function TutorialVideosManager() {
   const toggleActive = async (video: TutorialVideo) => {
     try {
       const { error } = await supabase
-        .from("tutorial_videos")
-        .update({ is_active: !video.is_active })
+        .from("tutorial_videos" as any)
+        .update({ is_active: !video.is_active } as any)
         .eq("id", video.id);
 
       if (error) throw error;
@@ -275,9 +310,23 @@ export function TutorialVideosManager() {
               )}
             </div>
 
+            {uploading && uploadProgress > 0 && (
+              <div className="space-y-2">
+                <div className="w-full bg-muted rounded-full h-2">
+                  <div
+                    className="bg-primary h-2 rounded-full transition-all duration-300"
+                    style={{ width: `${uploadProgress}%` }}
+                  />
+                </div>
+                <p className="text-sm text-center text-muted-foreground">
+                  Enviando: {uploadProgress}%
+                </p>
+              </div>
+            )}
+            
             <Button type="submit" disabled={uploading} className="w-full">
               {uploading ? (
-                "Enviando..."
+                `Enviando${uploadProgress > 0 ? ` (${uploadProgress}%)` : '...'}`
               ) : (
                 <>
                   <Upload className="mr-2 h-4 w-4" />
