@@ -129,32 +129,35 @@ export function TutorialVideosManager() {
         }
         setUploadProgress(100);
       } else if (file) {
-        // Determinar o content-type correto baseado na extensão
+        // FORÇAR detecção do content-type correto SEMPRE
         const fileExtension = file.name.split('.').pop()?.toLowerCase();
-        let contentType = file.type;
+        let contentType: string;
         
-        // Se o browser não detectou o tipo ou retornou application/octet-stream
-        if (!contentType || contentType === 'application/octet-stream') {
-          switch (fileExtension) {
-            case 'mp4':
-              contentType = 'video/mp4';
-              break;
-            case 'webm':
-              contentType = 'video/webm';
-              break;
-            case 'ogg':
-              contentType = 'video/ogg';
-              break;
-            case 'mov':
-              contentType = 'video/quicktime';
-              break;
-            case 'avi':
-              contentType = 'video/x-msvideo';
-              break;
-            default:
-              contentType = 'video/mp4'; // fallback seguro
-          }
+        // Mapear extensão para mime type - NUNCA confiar no browser
+        switch (fileExtension) {
+          case 'mp4':
+            contentType = 'video/mp4';
+            break;
+          case 'webm':
+            contentType = 'video/webm';
+            break;
+          case 'ogg':
+            contentType = 'video/ogg';
+            break;
+          case 'mov':
+            contentType = 'video/quicktime';
+            break;
+          case 'avi':
+            contentType = 'video/x-msvideo';
+            break;
+          default:
+            // Se não reconhecer, tentar usar o tipo do arquivo ou forçar mp4
+            contentType = (file.type && file.type !== 'application/octet-stream') 
+              ? file.type 
+              : 'video/mp4';
         }
+
+        console.log(`Upload: ${file.name} (${fileExtension}) -> contentType: ${contentType}`);
         
         // Upload do arquivo com chunks para arquivos grandes
         fileName = `${Date.now()}-${file.name}`;
@@ -171,29 +174,41 @@ export function TutorialVideosManager() {
             const end = Math.min(start + chunkSize, file.size);
             const chunk = file.slice(start, end);
             
+            // CRÍTICO: Criar um novo Blob com o tipo correto
+            const typedChunk = new Blob([chunk], { type: contentType });
+            
             const chunkFileName = i === 0 ? fileName : `${fileName}.part${i}`;
             
             const { error: chunkError } = await supabase.storage
               .from("tutorial-videos")
-              .upload(chunkFileName, chunk, {
-                contentType,
+              .upload(chunkFileName, typedChunk, {
+                contentType, // SEMPRE especificar
                 upsert: i > 0,
               });
             
-            if (chunkError) throw chunkError;
+            if (chunkError) {
+              console.error('Erro no chunk:', chunkError);
+              throw chunkError;
+            }
             
             const progress = Math.round(((i + 1) / totalChunks) * 100);
             setUploadProgress(progress);
           }
         } else {
-          // Upload direto para arquivos menores
+          // Upload direto - criar novo File com tipo correto
+          const typedFile = new File([file], file.name, { type: contentType });
+          
           const { error: uploadError } = await supabase.storage
             .from("tutorial-videos")
-            .upload(fileName, file, {
-              contentType,
+            .upload(fileName, typedFile, {
+              contentType, // SEMPRE especificar
+              cacheControl: '3600',
             });
           
-          if (uploadError) throw uploadError;
+          if (uploadError) {
+            console.error('Erro no upload:', uploadError);
+            throw uploadError;
+          }
           setUploadProgress(100);
         }
         videoSource = 'upload';
