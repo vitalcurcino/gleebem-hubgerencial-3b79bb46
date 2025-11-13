@@ -108,6 +108,24 @@ export function TutorialVideos({ companyId }: TutorialVideosProps) {
     return '';
   };
 
+  const getVideoMimeType = (videoPath: string | null) => {
+    if (!videoPath) return 'video/mp4';
+    
+    const extension = videoPath.split('.').pop()?.toLowerCase();
+    switch (extension) {
+      case 'mp4':
+        return 'video/mp4';
+      case 'webm':
+        return 'video/webm';
+      case 'ogg':
+        return 'video/ogg';
+      case 'mov':
+        return 'video/quicktime';
+      default:
+        return 'video/mp4';
+    }
+  };
+
   if (loading) {
     return (
       <Card>
@@ -150,12 +168,12 @@ export function TutorialVideos({ companyId }: TutorialVideosProps) {
                 <video
                   controls
                   className="w-full"
-                  preload="metadata"
+                  preload="auto"
+                  playsInline
                   style={{ maxHeight: "240px" }}
+                  key={getVideoUrl(video)}
                 >
-                  <source src={getVideoUrl(video)} type="video/mp4" />
-                  <source src={getVideoUrl(video)} type="video/webm" />
-                  <source src={getVideoUrl(video)} type="video/ogg" />
+                  <source src={getVideoUrl(video)} type={getVideoMimeType(video.video_path)} />
                   Seu navegador não suporta a reprodução de vídeos.
                 </video>
               ) : (
