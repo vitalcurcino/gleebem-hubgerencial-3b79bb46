@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { BrandLogo } from "@/components/BrandLogo";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { LogOut, Menu, X } from "lucide-react";
 import { toast } from "sonner";
 
@@ -78,6 +79,7 @@ export const Header = () => {
 
           {/* Desktop Actions */}
           <div className="hidden md:flex items-center gap-2">
+            <ThemeToggle />
             <Button variant="outline" onClick={handleLogout} className="gap-2">
               <LogOut className="w-4 h-4" />
               Sair
@@ -106,10 +108,13 @@ export const Header = () => {
                 {item.label}
               </Button>
             ))}
-            <Button variant="outline" onClick={handleLogout} className="w-full justify-start gap-2">
-              <LogOut className="w-4 h-4" />
-              Sair
-            </Button>
+            <div className="flex items-center gap-2">
+              <ThemeToggle />
+              <Button variant="outline" onClick={handleLogout} className="flex-1 justify-start gap-2">
+                <LogOut className="w-4 h-4" />
+                Sair
+              </Button>
+            </div>
           </div>
         )}
       </div>

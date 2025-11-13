@@ -14,6 +14,7 @@ const Dashboard = () => {
   const [isAdmin, setIsAdmin] = useState(false);
   const [company, setCompany] = useState<any>(null);
   const [services, setServices] = useState<any[]>([]);
+  const [userName, setUserName] = useState<string>("");
 
   useEffect(() => {
     checkAuthAndLoadData();
@@ -34,6 +35,18 @@ const Dashboard = () => {
 
       const hasAdminRole = roles?.some((r) => r.role === "admin");
       setIsAdmin(hasAdminRole || false);
+
+      // Carregar nome do usuário do profile
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("name")
+        .eq("id", session.user.id)
+        .single();
+
+      if (profile?.name) {
+        const firstName = profile.name.split(' ')[0];
+        setUserName(firstName);
+      }
 
       // Carregar dados da empresa
       const { data: companyData } = await supabase
@@ -94,75 +107,61 @@ const Dashboard = () => {
               </div>
             </div>
             <h1 className="text-3xl sm:text-4xl font-bold text-foreground mb-3">
-              Boa tarde, {company?.name?.split(' ')[0] || 'Usuário'}! 👋
+              {(() => {
+                const hour = new Date().getHours();
+                const greeting = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite';
+                return `${greeting}, ${userName || 'Usuário'}! 👋`;
+              })()}
             </h1>
-            <p className="text-muted-foreground text-base sm:text-lg mb-6 max-w-2xl">
-              Continue sua jornada de crescimento. Explore novas soluções e desenvolva seu negócio.
+            <p className="text-muted-foreground text-base sm:text-lg max-w-2xl">
+              Gerencie seus cadastros e acompanhe as informações da sua empresa.
             </p>
-            <Button 
-              onClick={() => navigate("/register")}
-              className="bg-primary hover:bg-primary-hover text-primary-foreground font-semibold shadow-lg hover:shadow-glow transition-all"
-            >
-              Explorar Soluções →
-            </Button>
           </CardContent>
         </Card>
 
-        {/* Stats Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6 mb-8">
-          {/* Services Active */}
-          <Card className="border-border/50 bg-card/50 backdrop-blur-sm hover:border-primary/30 transition-all">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between mb-4">
-                <div className="p-3 rounded-xl bg-primary/10">
-                  <Package className="w-6 h-6 text-primary" />
+        {/* Quick Access Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-8">
+          {/* Formulário de Cadastro - Destaque */}
+          <Card
+            className="group relative overflow-hidden border-border/50 bg-card/50 backdrop-blur-sm hover:border-primary/50 hover:shadow-glow transition-all duration-300 cursor-pointer col-span-1 sm:col-span-2 md:col-span-1"
+            onClick={() => navigate("/register")}
+          >
+            <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+            <CardContent className="relative p-8">
+              <div className="flex items-start gap-6">
+                <div className="p-5 rounded-2xl bg-primary/10 group-hover:bg-primary/20 transition-colors shrink-0">
+                  <FileText className="w-10 h-10 text-primary" />
                 </div>
-                <span className="text-sm text-primary font-medium">100%</span>
-              </div>
-              <div className="space-y-2">
-                <h3 className="text-3xl font-bold text-foreground">{services.length}</h3>
-                <p className="text-sm text-muted-foreground">Serviços ativos na plataforma</p>
-              </div>
-              <div className="mt-4 w-full h-1.5 bg-secondary rounded-full overflow-hidden">
-                <div className="h-full bg-primary rounded-full" style={{ width: '100%' }}></div>
+                <div className="flex-1 min-w-0">
+                  <h3 className="text-2xl font-bold text-foreground mb-2 group-hover:text-primary transition-colors">
+                    Formulário de Cadastro
+                  </h3>
+                  <p className="text-base text-muted-foreground">
+                    Preencha e gerencie cadastros de novos usuários
+                  </p>
+                </div>
               </div>
             </CardContent>
           </Card>
 
-          {/* Company Info */}
+          {/* Serviços - Info */}
           <Card className="border-border/50 bg-card/50 backdrop-blur-sm hover:border-primary/30 transition-all">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between mb-4">
-                <div className="p-3 rounded-xl bg-primary/10">
-                  <Building2 className="w-6 h-6 text-primary" />
+            <CardContent className="p-8">
+              <div className="flex items-start gap-6">
+                <div className="p-5 rounded-2xl bg-success/10 shrink-0">
+                  <Package className="w-10 h-10 text-success" />
                 </div>
-                <span className="text-sm text-success font-medium">Ativo</span>
-              </div>
-              <div className="space-y-2">
-                <h3 className="text-3xl font-bold text-foreground">1</h3>
-                <p className="text-sm text-muted-foreground">Empresa cadastrada e ativa</p>
-              </div>
-              <div className="mt-4 w-full h-1.5 bg-secondary rounded-full overflow-hidden">
-                <div className="h-full bg-success rounded-full" style={{ width: '100%' }}></div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Actions Available */}
-          <Card className="border-border/50 bg-card/50 backdrop-blur-sm hover:border-primary/30 transition-all">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between mb-4">
-                <div className="p-3 rounded-xl bg-primary/10">
-                  <FileText className="w-6 h-6 text-primary" />
+                <div className="flex-1">
+                  <div className="flex items-center justify-between mb-2">
+                    <h3 className="text-2xl font-bold text-foreground">{services.length}</h3>
+                    <span className="text-sm text-success font-medium px-3 py-1 rounded-full bg-success/10 border border-success/20">
+                      Ativos
+                    </span>
+                  </div>
+                  <p className="text-base text-muted-foreground">
+                    Serviços contratados
+                  </p>
                 </div>
-                <span className="text-sm text-primary font-medium">Disponível</span>
-              </div>
-              <div className="space-y-2">
-                <h3 className="text-3xl font-bold text-foreground">{isAdmin ? 4 : 2}</h3>
-                <p className="text-sm text-muted-foreground">Ações disponíveis no sistema</p>
-              </div>
-              <div className="mt-4 w-full h-1.5 bg-secondary rounded-full overflow-hidden">
-                <div className="h-full bg-primary rounded-full transition-all" style={{ width: '75%' }}></div>
               </div>
             </CardContent>
           </Card>
@@ -173,35 +172,13 @@ const Dashboard = () => {
           <TutorialVideos companyId={company?.id} />
         </div>
 
-        {/* Main Actions Section */}
+        {/* Company Info & Services Section */}
         <div className="mb-6">
-          <h2 className="text-2xl font-bold text-foreground mb-2">Ações principais</h2>
-          <p className="text-muted-foreground mb-6">Acesse as funcionalidades da plataforma</p>
+          <h2 className="text-2xl font-bold text-foreground mb-2">Informações da conta</h2>
+          <p className="text-muted-foreground mb-6">Dados cadastrais e serviços</p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-          {/* Formulário de Cadastro */}
-          <Card
-            className="group relative overflow-hidden border-border/50 bg-card/50 backdrop-blur-sm hover:border-primary/50 hover:shadow-glow transition-all duration-300 cursor-pointer"
-            onClick={() => navigate("/register")}
-          >
-            <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
-            <CardContent className="relative p-6">
-              <div className="flex items-start gap-4 mb-4">
-                <div className="p-4 rounded-2xl bg-primary/10 group-hover:bg-primary/20 transition-colors">
-                  <FileText className="w-8 h-8 text-primary" />
-                </div>
-                <div className="flex-1">
-                  <h3 className="text-xl font-bold text-foreground mb-2 group-hover:text-primary transition-colors">
-                    Formulário de Cadastro
-                  </h3>
-                  <p className="text-sm text-muted-foreground">
-                    Preencher novo cadastro de usuário
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
 
           {/* Minha Empresa */}
           <Card className="border-border/50 bg-card/50 backdrop-blur-sm hover:border-primary/50 transition-all">
@@ -279,82 +256,88 @@ const Dashboard = () => {
               )}
             </CardContent>
           </Card>
-
-          {/* Painel Administrativo - Apenas para Admin */}
-          {isAdmin && (
-            <Card
-              className="group relative overflow-hidden border-border/50 bg-card/50 backdrop-blur-sm hover:border-destructive/50 hover:shadow-glow transition-all duration-300 cursor-pointer"
-              onClick={() => navigate("/admin")}
-            >
-              <div className="absolute inset-0 bg-gradient-to-br from-destructive/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
-              <CardContent className="relative p-6">
-                <div className="flex items-start gap-4">
-                  <div className="p-4 rounded-2xl bg-destructive/10 group-hover:bg-destructive/20 transition-colors">
-                    <Shield className="w-8 h-8 text-destructive" />
-                  </div>
-                  <div className="flex-1">
-                    <h3 className="text-xl font-bold text-foreground mb-2 group-hover:text-destructive transition-colors">
-                      Painel Administrativo
-                    </h3>
-                    <p className="text-sm text-muted-foreground">
-                      Gerenciar usuários, empresas e serviços
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          {/* CISC - Apenas para Admin */}
-          {isAdmin && (
-            <Card
-              className="group relative overflow-hidden border-border/50 bg-card/50 backdrop-blur-sm hover:border-primary/50 hover:shadow-glow transition-all duration-300 cursor-pointer"
-              onClick={() => navigate("/cisc")}
-            >
-              <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
-              <CardContent className="relative p-6">
-                <div className="flex items-start gap-4">
-                  <div className="p-4 rounded-2xl bg-primary/10 group-hover:bg-primary/20 transition-colors">
-                    <Target className="w-8 h-8 text-primary" />
-                  </div>
-                  <div className="flex-1">
-                    <h3 className="text-xl font-bold text-foreground mb-2 group-hover:text-primary transition-colors">
-                      CISC
-                    </h3>
-                    <p className="text-sm text-muted-foreground">
-                      Centro de Inteligência de Sucesso do Cliente
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          {/* Análise RFMS - Apenas para Admin */}
-          {isAdmin && (
-            <Card
-              className="group relative overflow-hidden border-border/50 bg-card/50 backdrop-blur-sm hover:border-primary/50 hover:shadow-glow transition-all duration-300 cursor-pointer"
-              onClick={() => navigate("/admin/rfms")}
-            >
-              <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
-              <CardContent className="relative p-6">
-                <div className="flex items-start gap-4">
-                  <div className="p-4 rounded-2xl bg-primary/10 group-hover:bg-primary/20 transition-colors">
-                    <BarChart3 className="w-8 h-8 text-primary" />
-                  </div>
-                  <div className="flex-1">
-                    <h3 className="text-xl font-bold text-foreground mb-2 group-hover:text-primary transition-colors">
-                      Análise RFMS
-                    </h3>
-                    <p className="text-sm text-muted-foreground">
-                      Visualize métricas e segmentações de clientes
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          )}
         </div>
+
+        {/* Admin Section - Only for Admins */}
+        {isAdmin && (
+          <>
+            <div className="mb-6 mt-12">
+              <h2 className="text-2xl font-bold text-foreground mb-2">Painéis Administrativos</h2>
+              <p className="text-muted-foreground mb-6">Ferramentas de gestão e análise</p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {/* Painel Administrativo */}
+              <Card
+                className="group relative overflow-hidden border-border/50 bg-card/50 backdrop-blur-sm hover:border-destructive/50 hover:shadow-glow transition-all duration-300 cursor-pointer"
+                onClick={() => navigate("/admin")}
+              >
+                <div className="absolute inset-0 bg-gradient-to-br from-destructive/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                <CardContent className="relative p-6">
+                  <div className="flex flex-col items-center text-center gap-4">
+                    <div className="p-4 rounded-2xl bg-destructive/10 group-hover:bg-destructive/20 transition-colors">
+                      <Shield className="w-8 h-8 text-destructive" />
+                    </div>
+                    <div>
+                      <h3 className="text-lg font-bold text-foreground mb-2 group-hover:text-destructive transition-colors">
+                        Painel Admin
+                      </h3>
+                      <p className="text-sm text-muted-foreground">
+                        Gerenciar usuários e empresas
+                      </p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* CISC */}
+              <Card
+                className="group relative overflow-hidden border-border/50 bg-card/50 backdrop-blur-sm hover:border-primary/50 hover:shadow-glow transition-all duration-300 cursor-pointer"
+                onClick={() => navigate("/cisc")}
+              >
+                <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                <CardContent className="relative p-6">
+                  <div className="flex flex-col items-center text-center gap-4">
+                    <div className="p-4 rounded-2xl bg-primary/10 group-hover:bg-primary/20 transition-colors">
+                      <Target className="w-8 h-8 text-primary" />
+                    </div>
+                    <div>
+                      <h3 className="text-lg font-bold text-foreground mb-2 group-hover:text-primary transition-colors">
+                        CISC
+                      </h3>
+                      <p className="text-sm text-muted-foreground">
+                        Inteligência de Sucesso do Cliente
+                      </p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Análise RFMS */}
+              <Card
+                className="group relative overflow-hidden border-border/50 bg-card/50 backdrop-blur-sm hover:border-primary/50 hover:shadow-glow transition-all duration-300 cursor-pointer"
+                onClick={() => navigate("/admin/rfms")}
+              >
+                <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                <CardContent className="relative p-6">
+                  <div className="flex flex-col items-center text-center gap-4">
+                    <div className="p-4 rounded-2xl bg-primary/10 group-hover:bg-primary/20 transition-colors">
+                      <BarChart3 className="w-8 h-8 text-primary" />
+                    </div>
+                    <div>
+                      <h3 className="text-lg font-bold text-foreground mb-2 group-hover:text-primary transition-colors">
+                        Análise RFMS
+                      </h3>
+                      <p className="text-sm text-muted-foreground">
+                        Métricas e segmentações
+                      </p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </>
+        )}
       </main>
     </div>
   );
