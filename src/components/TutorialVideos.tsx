@@ -176,7 +176,7 @@ export function TutorialVideos({ companyId }: TutorialVideosProps) {
         </div>
       </div>
 
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-6 sm:grid-cols-1 lg:grid-cols-2">
         {videos.map((video, index) => (
           <Card 
             key={video.id} 
@@ -184,11 +184,11 @@ export function TutorialVideos({ companyId }: TutorialVideosProps) {
             style={{ animationDelay: `${index * 100}ms` }}
           >
             <CardContent className="p-0">
-              <div className="relative overflow-hidden bg-muted">
+              <div className="relative w-full bg-muted" style={{ paddingBottom: '56.25%' }}>
                 {video.video_source === 'upload' ? (
                   <video
                     controls
-                    className="w-full aspect-video object-cover"
+                    className="absolute top-0 left-0 w-full h-full object-contain bg-black"
                     preload="auto"
                     playsInline
                     crossOrigin="anonymous"
@@ -200,13 +200,13 @@ export function TutorialVideos({ companyId }: TutorialVideosProps) {
                 ) : (
                   <iframe
                     src={videoUrls[video.id]}
-                    className="w-full aspect-video"
+                    className="absolute top-0 left-0 w-full h-full"
                     frameBorder="0"
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                     allowFullScreen
                   />
                 )}
-                <div className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-background/80 backdrop-blur-sm border border-border/50 flex items-center gap-1.5">
+                <div className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-background/80 backdrop-blur-sm border border-border/50 flex items-center gap-1.5 z-10">
                   {video.video_source === 'upload' ? (
                     <PlayCircle className="h-3.5 w-3.5 text-primary" />
                   ) : video.video_source === 'youtube' ? (
