@@ -29,10 +29,26 @@ export function TutorialVideos({ companyId }: TutorialVideosProps) {
   const [videos, setVideos] = useState<TutorialVideo[]>([]);
   const [loading, setLoading] = useState(true);
   const [contractedServices, setContractedServices] = useState<string[]>([]);
+  const [videoUrls, setVideoUrls] = useState<Record<string, string>>({});
 
   useEffect(() => {
     loadVideos();
   }, [companyId]);
+
+  useEffect(() => {
+    // Carregar URLs dos vídeos
+    const loadUrls = async () => {
+      const urls: Record<string, string> = {};
+      for (const video of videos) {
+        urls[video.id] = await getVideoUrl(video);
+      }
+      setVideoUrls(urls);
+    };
+    
+    if (videos.length > 0) {
+      loadUrls();
+    }
+  }, [videos]);
 
   const loadVideos = async () => {
     setLoading(true);
@@ -80,9 +96,8 @@ export function TutorialVideos({ companyId }: TutorialVideosProps) {
     }
   };
 
-  const getVideoUrl = (video: TutorialVideo) => {
+  const getVideoUrl = async (video: TutorialVideo) => {
     if (video.video_source === 'youtube' && video.video_url) {
-      // Extrair ID do vídeo do YouTube
       const youtubeRegex = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/;
       const match = video.video_url.match(youtubeRegex);
       const videoId = match ? match[1] : null;
@@ -90,19 +105,28 @@ export function TutorialVideos({ companyId }: TutorialVideosProps) {
     }
     
     if (video.video_source === 'vimeo' && video.video_url) {
-      // Extrair ID do vídeo do Vimeo
       const vimeoRegex = /vimeo\.com\/(\d+)/;
       const match = video.video_url.match(vimeoRegex);
       const videoId = match ? match[1] : null;
       return videoId ? `https://player.vimeo.com/video/${videoId}` : video.video_url;
     }
     
-    // Upload local
+    // Upload local - usar signed URL com expiração longa
     if (video.video_path) {
-      const { data } = supabase.storage
+      const { data, error } = await supabase.storage
         .from("tutorial-videos")
-        .getPublicUrl(video.video_path);
-      return data.publicUrl;
+        .createSignedUrl(video.video_path, 3600); // 1 hora
+      
+      if (error) {
+        console.error('Erro ao gerar signed URL:', error);
+        // Fallback para public URL
+        const { data: publicData } = supabase.storage
+          .from("tutorial-videos")
+          .getPublicUrl(video.video_path);
+        return publicData.publicUrl;
+      }
+      
+      return data.signedUrl;
     }
     
     return '';
@@ -171,14 +195,15 @@ export function TutorialVideos({ companyId }: TutorialVideosProps) {
                   preload="auto"
                   playsInline
                   style={{ maxHeight: "240px" }}
-                  key={getVideoUrl(video)}
+                  key={videoUrls[video.id]}
+                  crossOrigin="anonymous"
                 >
-                  <source src={getVideoUrl(video)} type={getVideoMimeType(video.video_path)} />
+                  <source src={videoUrls[video.id]} type={getVideoMimeType(video.video_path)} />
                   Seu navegador não suporta a reprodução de vídeos.
                 </video>
               ) : (
                 <iframe
-                  src={getVideoUrl(video)}
+                  src={videoUrls[video.id]}
                   className="w-full"
                   style={{ height: "240px" }}
                   frameBorder="0"
