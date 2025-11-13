@@ -81,6 +81,13 @@ export function TutorialVideosManager() {
       return;
     }
 
+    // Validar tamanho do arquivo (2GB = 2147483648 bytes)
+    const maxSize = 2147483648;
+    if (file.size > maxSize) {
+      toast.error(`O vídeo é muito grande. Tamanho máximo: 2GB. Seu arquivo: ${(file.size / 1024 / 1024 / 1024).toFixed(2)}GB`);
+      return;
+    }
+
     setUploading(true);
     try {
       // Upload do arquivo
@@ -242,14 +249,30 @@ export function TutorialVideosManager() {
             </div>
 
             <div>
-              <Label htmlFor="video">Arquivo de Vídeo * (MP4, WebM, OGG)</Label>
+              <Label htmlFor="video">Arquivo de Vídeo * (MP4, WebM, OGG - Máx: 2GB)</Label>
               <Input
                 id="video"
                 type="file"
                 accept="video/mp4,video/webm,video/ogg"
-                onChange={(e) => setFile(e.target.files?.[0] || null)}
+                onChange={(e) => {
+                  const selectedFile = e.target.files?.[0] || null;
+                  if (selectedFile) {
+                    const sizeInGB = selectedFile.size / 1024 / 1024 / 1024;
+                    if (sizeInGB > 2) {
+                      toast.error(`Arquivo muito grande (${sizeInGB.toFixed(2)}GB). Máximo: 2GB`);
+                      e.target.value = '';
+                      return;
+                    }
+                  }
+                  setFile(selectedFile);
+                }}
                 required
               />
+              {file && (
+                <p className="text-sm text-muted-foreground mt-1">
+                  Tamanho: {(file.size / 1024 / 1024).toFixed(2)}MB
+                </p>
+              )}
             </div>
 
             <Button type="submit" disabled={uploading} className="w-full">
