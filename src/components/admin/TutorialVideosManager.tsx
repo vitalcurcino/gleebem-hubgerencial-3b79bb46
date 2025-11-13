@@ -159,25 +159,26 @@ export function TutorialVideosManager() {
 
         console.log(`Upload: ${file.name} (${fileExtension}) -> contentType: ${contentType}`);
         
-        // Upload direto do arquivo completo
+        // Upload direto do arquivo completo SEM criar novo File
         fileName = `${Date.now()}-${file.name}`;
-        
-        // Criar novo File com tipo correto
-        const typedFile = new File([file], file.name, { type: contentType });
         
         toast.info("Enviando vídeo...");
         
+        // Upload do arquivo ORIGINAL apenas especificando contentType correto
         const { error: uploadError } = await supabase.storage
           .from("tutorial-videos")
-          .upload(fileName, typedFile, {
-            contentType,
+          .upload(fileName, file, {
+            contentType, // Força o tipo correto
             cacheControl: '3600',
+            upsert: false,
           });
         
         if (uploadError) {
           console.error('Erro no upload:', uploadError);
           throw uploadError;
         }
+        
+        console.log(`Upload completo: ${fileName}`);
         setUploadProgress(100);
         videoSource = 'upload';
       }
