@@ -8,12 +8,17 @@ import { TutorialVideos } from "@/components/TutorialVideos";
 import { FileText, Building2, Package, Shield, BarChart3, Target } from "lucide-react";
 import { toast } from "sonner";
 
+interface ContractedService {
+  name: string;
+  active: boolean;
+}
+
 const Dashboard = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
   const [company, setCompany] = useState<any>(null);
-  const [services, setServices] = useState<any[]>([]);
+  const [contractedServices, setContractedServices] = useState<ContractedService[]>([]);
   const [userName, setUserName] = useState<string>("");
 
   useEffect(() => {
@@ -57,24 +62,20 @@ const Dashboard = () => {
 
       setCompany(companyData);
 
-      // Carregar serviços contratados
+      // Mapear serviços contratados baseados nas colunas booleanas
       if (companyData) {
-        const { data: contractedServices } = await supabase
-          .from("company_services")
-          .select(
-            `
-            id,
-            contracted_at,
-            service:services (
-              id,
-              name,
-              description
-            )
-          `,
-          )
-          .eq("company_id", companyData.id);
+        const services: ContractedService[] = [
+          { name: "Telemedicina Básica", active: companyData.services_telemedicina_basica || false },
+          { name: "Telemedicina Intermediária", active: companyData.services_telemedicina_intermediaria || false },
+          { name: "Telemedicina Premium", active: companyData.services_telemedicina_premium || false },
+          { name: "Rede Saúde Familiar", active: companyData.services_rede_saude_familiar || false },
+          { name: "Seguro AP", active: companyData.services_seguro_ap || false },
+          { name: "Seguro Plano Funeral", active: companyData.services_seguro_plano_funeral || false },
+          { name: "Plano Odontológico", active: companyData.services_plano_odontologico || false },
+          { name: "Checkup Médico Anual", active: companyData.services_checkup_medico_anual || false },
+        ];
 
-        setServices(contractedServices || []);
+        setContractedServices(services);
       }
     } catch (error: any) {
       console.error("Erro ao carregar dados:", error);
@@ -153,7 +154,9 @@ const Dashboard = () => {
                 </div>
                 <div className="flex-1">
                   <div className="flex items-center justify-between mb-2">
-                    <h3 className="text-2xl font-bold text-foreground">{services.length}</h3>
+                    <h3 className="text-2xl font-bold text-foreground">
+                      {contractedServices.filter(s => s.active).length}
+                    </h3>
                     <span className="text-sm text-success font-medium px-3 py-1 rounded-full bg-success/10 border border-success/20">
                       Ativos
                     </span>
@@ -237,17 +240,12 @@ const Dashboard = () => {
                   </p>
                 </div>
               </div>
-              {services.length > 0 ? (
-                <div className="space-y-3">
-                  {services.map((item: any, idx: number) => (
-                    <div key={item.id} className="flex items-start gap-3 p-3 rounded-lg bg-secondary/50 border border-border/30">
-                      <div className="px-2 py-1 rounded bg-success/20 border border-success/30">
-                        <span className="text-xs font-medium text-success">#{idx + 1}</span>
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-semibold text-foreground">{item.service.name}</p>
-                        <p className="text-xs text-muted-foreground line-clamp-1">{item.service.description}</p>
-                      </div>
+              {contractedServices.filter(s => s.active).length > 0 ? (
+                <div className="space-y-2">
+                  {contractedServices.filter(s => s.active).map((service, idx) => (
+                    <div key={service.name} className="flex items-center gap-3 p-3 rounded-lg bg-secondary/50 border border-border/30">
+                      <div className="w-2 h-2 rounded-full bg-success shrink-0"></div>
+                      <p className="text-sm font-medium text-foreground">{service.name}</p>
                     </div>
                   ))}
                 </div>
