@@ -82,46 +82,52 @@ const Dashboard = () => {
     <div className="min-h-screen bg-gradient-to-br from-background to-muted">
       <Header />
 
-      <main className="container mx-auto px-4 py-12">
-        <div className="mb-8 text-center">
-          <h1 className="text-4xl font-bold text-foreground mb-2">Bem-vindo ao hub gerencial da Gleebem</h1>
-          <p className="text-muted-foreground text-lg">Selecione uma opção para continuar</p>
+      <main className="container mx-auto px-4 py-8 sm:py-12 max-w-7xl">
+        {/* Hero Header */}
+        <div className="mb-12 text-center space-y-3">
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold bg-gradient-to-r from-primary via-primary/80 to-primary/60 bg-clip-text text-transparent">
+            Bem-vindo ao hub gerencial da Gleebem
+          </h1>
+          <p className="text-muted-foreground text-base sm:text-lg max-w-2xl mx-auto">
+            Selecione uma opção para continuar
+          </p>
         </div>
 
         {/* Vídeos Tutoriais */}
-        <div className="mb-12 max-w-6xl mx-auto">
+        <div className="mb-16">
           <TutorialVideos companyId={company?.id} />
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-8 max-w-5xl mx-auto">
+        {/* Cards Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8 max-w-6xl mx-auto">
           {/* Formulário de Cadastro */}
           <Card
-            className="group hover:shadow-elevated transition-all duration-300 cursor-pointer border-2 hover:border-primary/50 hover:scale-105"
+            className="group hover:shadow-xl transition-all duration-300 cursor-pointer border-2 hover:border-primary/50 hover:-translate-y-1 bg-card/50 backdrop-blur"
             onClick={() => navigate("/register")}
           >
-            <CardHeader className="pb-4">
+            <CardHeader className="pb-3">
               <div className="flex flex-col items-center text-center gap-4">
-                <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center group-hover:scale-110 transition-transform">
-                  <FileText className="w-10 h-10 text-primary" />
+                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-primary/10 flex items-center justify-center group-hover:scale-110 group-hover:bg-primary/15 transition-all duration-300">
+                  <FileText className="w-8 h-8 sm:w-10 sm:h-10 text-primary" />
                 </div>
                 <div>
-                  <CardTitle className="text-xl mb-2">Formulário de Cadastro</CardTitle>
-                  <CardDescription className="text-base">Preencher novo cadastro de usuário</CardDescription>
+                  <CardTitle className="text-lg sm:text-xl mb-1.5">Formulário de Cadastro</CardTitle>
+                  <CardDescription className="text-sm sm:text-base">Preencher novo cadastro de usuário</CardDescription>
                 </div>
               </div>
             </CardHeader>
           </Card>
 
           {/* Informações da Empresa */}
-          <Card className="group hover:shadow-elevated transition-all duration-300 border-2 hover:border-primary/50">
-            <CardHeader className="pb-4">
+          <Card className="group hover:shadow-xl transition-all duration-300 border-2 hover:border-primary/50 hover:-translate-y-1 bg-card/50 backdrop-blur">
+            <CardHeader className="pb-3">
               <div className="flex flex-col items-center text-center gap-4">
-                <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center group-hover:scale-110 transition-transform">
-                  <Building2 className="w-10 h-10 text-primary" />
+                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-primary/10 flex items-center justify-center group-hover:scale-110 group-hover:bg-primary/15 transition-all duration-300">
+                  <Building2 className="w-8 h-8 sm:w-10 sm:h-10 text-primary" />
                 </div>
                 <div>
-                  <CardTitle className="text-xl mb-2">Minha Empresa</CardTitle>
-                  <CardDescription className="text-base">Informações cadastrais da empresa</CardDescription>
+                  <CardTitle className="text-lg sm:text-xl mb-1.5">Minha Empresa</CardTitle>
+                  <CardDescription className="text-sm sm:text-base">Informações cadastrais da empresa</CardDescription>
                 </div>
               </div>
             </CardHeader>
@@ -148,15 +154,15 @@ const Dashboard = () => {
           </Card>
 
           {/* Serviços Contratados */}
-          <Card className="group hover:shadow-elevated transition-all duration-300 border-2 hover:border-primary/50">
-            <CardHeader className="pb-4">
+          <Card className="group hover:shadow-xl transition-all duration-300 border-2 hover:border-primary/50 hover:-translate-y-1 bg-card/50 backdrop-blur">
+            <CardHeader className="pb-3">
               <div className="flex flex-col items-center text-center gap-4">
-                <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center group-hover:scale-110 transition-transform">
-                  <Package className="w-10 h-10 text-primary" />
+                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-primary/10 flex items-center justify-center group-hover:scale-110 group-hover:bg-primary/15 transition-all duration-300">
+                  <Package className="w-8 h-8 sm:w-10 sm:h-10 text-primary" />
                 </div>
                 <div>
-                  <CardTitle className="text-xl mb-2">Serviços Contratados</CardTitle>
-                  <CardDescription className="text-base">Planos e serviços ativos</CardDescription>
+                  <CardTitle className="text-lg sm:text-xl mb-1.5">Serviços Contratados</CardTitle>
+                  <CardDescription className="text-sm sm:text-base">Planos e serviços ativos</CardDescription>
                 </div>
               </div>
             </CardHeader>
@@ -179,17 +185,17 @@ const Dashboard = () => {
           {/* Painel Administrativo - Apenas para Admin */}
           {isAdmin && (
             <Card
-              className="group hover:shadow-elevated transition-all duration-300 cursor-pointer border-2 hover:border-destructive/50 hover:scale-105"
+              className="group hover:shadow-xl transition-all duration-300 cursor-pointer border-2 hover:border-destructive/50 hover:-translate-y-1 bg-card/50 backdrop-blur"
               onClick={() => navigate("/admin")}
             >
-              <CardHeader className="pb-4">
+              <CardHeader className="pb-3">
                 <div className="flex flex-col items-center text-center gap-4">
-                  <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-destructive/20 to-destructive/5 flex items-center justify-center group-hover:scale-110 transition-transform">
-                    <Shield className="w-10 h-10 text-destructive" />
+                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-destructive/10 flex items-center justify-center group-hover:scale-110 group-hover:bg-destructive/15 transition-all duration-300">
+                    <Shield className="w-8 h-8 sm:w-10 sm:h-10 text-destructive" />
                   </div>
                   <div>
-                    <CardTitle className="text-xl mb-2">Painel Administrativo</CardTitle>
-                    <CardDescription className="text-base">Gerenciar usuários, empresas e serviços</CardDescription>
+                    <CardTitle className="text-lg sm:text-xl mb-1.5">Painel Administrativo</CardTitle>
+                    <CardDescription className="text-sm sm:text-base">Gerenciar usuários, empresas e serviços</CardDescription>
                   </div>
                 </div>
               </CardHeader>
@@ -199,17 +205,17 @@ const Dashboard = () => {
           {/* CISC - Apenas para Admin */}
           {isAdmin && (
             <Card
-              className="group hover:shadow-elevated transition-all duration-300 cursor-pointer border-2 hover:border-primary/50 hover:scale-105"
+              className="group hover:shadow-xl transition-all duration-300 cursor-pointer border-2 hover:border-primary/50 hover:-translate-y-1 bg-card/50 backdrop-blur"
               onClick={() => navigate("/cisc")}
             >
-              <CardHeader className="pb-4">
+              <CardHeader className="pb-3">
                 <div className="flex flex-col items-center text-center gap-4">
-                  <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center group-hover:scale-110 transition-transform">
-                    <Target className="w-10 h-10 text-primary" />
+                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-primary/10 flex items-center justify-center group-hover:scale-110 group-hover:bg-primary/15 transition-all duration-300">
+                    <Target className="w-8 h-8 sm:w-10 sm:h-10 text-primary" />
                   </div>
                   <div>
-                    <CardTitle className="text-xl mb-2">CISC</CardTitle>
-                    <CardDescription className="text-base">Centro de Inteligência de Sucesso do Cliente</CardDescription>
+                    <CardTitle className="text-lg sm:text-xl mb-1.5">CISC</CardTitle>
+                    <CardDescription className="text-sm sm:text-base">Centro de Inteligência de Sucesso do Cliente</CardDescription>
                   </div>
                 </div>
               </CardHeader>
@@ -219,17 +225,17 @@ const Dashboard = () => {
           {/* Análise RFMS - Apenas para Admin */}
           {isAdmin && (
             <Card
-              className="group hover:shadow-elevated transition-all duration-300 cursor-pointer border-2 hover:border-primary/50 hover:scale-105"
+              className="group hover:shadow-xl transition-all duration-300 cursor-pointer border-2 hover:border-primary/50 hover:-translate-y-1 bg-card/50 backdrop-blur"
               onClick={() => navigate("/admin/rfms")}
             >
-              <CardHeader className="pb-4">
+              <CardHeader className="pb-3">
                 <div className="flex flex-col items-center text-center gap-4">
-                  <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center group-hover:scale-110 transition-transform">
-                    <BarChart3 className="w-10 h-10 text-primary" />
+                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-primary/10 flex items-center justify-center group-hover:scale-110 group-hover:bg-primary/15 transition-all duration-300">
+                    <BarChart3 className="w-8 h-8 sm:w-10 sm:h-10 text-primary" />
                   </div>
                   <div>
-                    <CardTitle className="text-xl mb-2">Análise RFMS</CardTitle>
-                    <CardDescription className="text-base">Visualize métricas e segmentações de clientes</CardDescription>
+                    <CardTitle className="text-lg sm:text-xl mb-1.5">Análise RFMS</CardTitle>
+                    <CardDescription className="text-sm sm:text-base">Visualize métricas e segmentações de clientes</CardDescription>
                   </div>
                 </div>
               </CardHeader>
