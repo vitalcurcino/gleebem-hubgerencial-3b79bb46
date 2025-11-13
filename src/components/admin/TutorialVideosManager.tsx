@@ -159,58 +159,26 @@ export function TutorialVideosManager() {
 
         console.log(`Upload: ${file.name} (${fileExtension}) -> contentType: ${contentType}`);
         
-        // Upload do arquivo com chunks para arquivos grandes
+        // Upload direto do arquivo completo
         fileName = `${Date.now()}-${file.name}`;
-        const chunkSize = 6 * 1024 * 1024; // 6MB chunks
         
-        if (file.size > chunkSize) {
-          // Upload em chunks para arquivos maiores que 6MB
-          toast.info("Iniciando upload em partes...");
-          
-          const totalChunks = Math.ceil(file.size / chunkSize);
-          
-          for (let i = 0; i < totalChunks; i++) {
-            const start = i * chunkSize;
-            const end = Math.min(start + chunkSize, file.size);
-            const chunk = file.slice(start, end);
-            
-            // CRÍTICO: Criar um novo Blob com o tipo correto
-            const typedChunk = new Blob([chunk], { type: contentType });
-            
-            const chunkFileName = i === 0 ? fileName : `${fileName}.part${i}`;
-            
-            const { error: chunkError } = await supabase.storage
-              .from("tutorial-videos")
-              .upload(chunkFileName, typedChunk, {
-                contentType, // SEMPRE especificar
-                upsert: i > 0,
-              });
-            
-            if (chunkError) {
-              console.error('Erro no chunk:', chunkError);
-              throw chunkError;
-            }
-            
-            const progress = Math.round(((i + 1) / totalChunks) * 100);
-            setUploadProgress(progress);
-          }
-        } else {
-          // Upload direto - criar novo File com tipo correto
-          const typedFile = new File([file], file.name, { type: contentType });
-          
-          const { error: uploadError } = await supabase.storage
-            .from("tutorial-videos")
-            .upload(fileName, typedFile, {
-              contentType, // SEMPRE especificar
-              cacheControl: '3600',
-            });
-          
-          if (uploadError) {
-            console.error('Erro no upload:', uploadError);
-            throw uploadError;
-          }
-          setUploadProgress(100);
+        // Criar novo File com tipo correto
+        const typedFile = new File([file], file.name, { type: contentType });
+        
+        toast.info("Enviando vídeo...");
+        
+        const { error: uploadError } = await supabase.storage
+          .from("tutorial-videos")
+          .upload(fileName, typedFile, {
+            contentType,
+            cacheControl: '3600',
+          });
+        
+        if (uploadError) {
+          console.error('Erro no upload:', uploadError);
+          throw uploadError;
         }
+        setUploadProgress(100);
         videoSource = 'upload';
       }
 
