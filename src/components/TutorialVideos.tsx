@@ -14,7 +14,9 @@ interface TutorialVideo {
   id: string;
   title: string;
   description: string | null;
-  video_path: string;
+  video_path: string | null;
+  video_url: string | null;
+  video_source: 'upload' | 'youtube' | 'vimeo';
   service_type: string | null;
   display_order: number;
 }
@@ -78,11 +80,32 @@ export function TutorialVideos({ companyId }: TutorialVideosProps) {
     }
   };
 
-  const getVideoUrl = (videoPath: string) => {
-    const { data } = supabase.storage
-      .from("tutorial-videos")
-      .getPublicUrl(videoPath);
-    return data.publicUrl;
+  const getVideoUrl = (video: TutorialVideo) => {
+    if (video.video_source === 'youtube' && video.video_url) {
+      // Extrair ID do vídeo do YouTube
+      const youtubeRegex = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/;
+      const match = video.video_url.match(youtubeRegex);
+      const videoId = match ? match[1] : null;
+      return videoId ? `https://www.youtube.com/embed/${videoId}` : video.video_url;
+    }
+    
+    if (video.video_source === 'vimeo' && video.video_url) {
+      // Extrair ID do vídeo do Vimeo
+      const vimeoRegex = /vimeo\.com\/(\d+)/;
+      const match = video.video_url.match(vimeoRegex);
+      const videoId = match ? match[1] : null;
+      return videoId ? `https://player.vimeo.com/video/${videoId}` : video.video_url;
+    }
+    
+    // Upload local
+    if (video.video_path) {
+      const { data } = supabase.storage
+        .from("tutorial-videos")
+        .getPublicUrl(video.video_path);
+      return data.publicUrl;
+    }
+    
+    return '';
   };
 
   if (loading) {
@@ -123,17 +146,28 @@ export function TutorialVideos({ companyId }: TutorialVideosProps) {
               </div>
             </CardHeader>
             <CardContent className="p-0">
-              <video
-                controls
-                className="w-full"
-                preload="metadata"
-                style={{ maxHeight: "240px" }}
-              >
-                <source src={getVideoUrl(video.video_path)} type="video/mp4" />
-                <source src={getVideoUrl(video.video_path)} type="video/webm" />
-                <source src={getVideoUrl(video.video_path)} type="video/ogg" />
-                Seu navegador não suporta a reprodução de vídeos.
-              </video>
+              {video.video_source === 'upload' ? (
+                <video
+                  controls
+                  className="w-full"
+                  preload="metadata"
+                  style={{ maxHeight: "240px" }}
+                >
+                  <source src={getVideoUrl(video)} type="video/mp4" />
+                  <source src={getVideoUrl(video)} type="video/webm" />
+                  <source src={getVideoUrl(video)} type="video/ogg" />
+                  Seu navegador não suporta a reprodução de vídeos.
+                </video>
+              ) : (
+                <iframe
+                  src={getVideoUrl(video)}
+                  className="w-full"
+                  style={{ height: "240px" }}
+                  frameBorder="0"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                />
+              )}
             </CardContent>
           </Card>
         ))}
