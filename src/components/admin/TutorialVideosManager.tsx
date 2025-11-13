@@ -93,6 +93,9 @@ export function TutorialVideosManager() {
     setUploadProgress(0);
     
     try {
+      // Determinar o content-type correto
+      const contentType = file.type || 'video/mp4';
+      
       // Upload do arquivo com chunks para arquivos grandes
       const fileName = `${Date.now()}-${file.name}`;
       const chunkSize = 6 * 1024 * 1024; // 6MB chunks
@@ -113,6 +116,7 @@ export function TutorialVideosManager() {
           const { error: chunkError } = await supabase.storage
             .from("tutorial-videos")
             .upload(chunkFileName, chunk, {
+              contentType,
               upsert: i > 0,
             });
           
@@ -125,7 +129,9 @@ export function TutorialVideosManager() {
         // Upload direto para arquivos menores
         const { error: uploadError } = await supabase.storage
           .from("tutorial-videos")
-          .upload(fileName, file);
+          .upload(fileName, file, {
+            contentType,
+          });
         
         if (uploadError) throw uploadError;
         setUploadProgress(100);
