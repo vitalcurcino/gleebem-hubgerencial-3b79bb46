@@ -165,52 +165,68 @@ export function TutorialVideos({ companyId }: TutorialVideosProps) {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center gap-2">
-        <Video className="h-5 w-5" />
-        <h2 className="text-xl font-semibold">Vídeos Tutoriais</h2>
+    <div className="space-y-6">
+      <div className="flex items-center gap-3">
+        <div className="p-2 rounded-lg bg-primary/10">
+          <Video className="h-6 w-6 text-primary" />
+        </div>
+        <div>
+          <h2 className="text-2xl font-bold">Vídeos Tutoriais</h2>
+          <p className="text-sm text-muted-foreground">Aprenda a usar a plataforma</p>
+        </div>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {videos.map((video) => (
-          <Card key={video.id} className="overflow-hidden">
-            <CardHeader className="pb-3">
-              <div className="flex items-start gap-2">
-                <PlayCircle className="h-5 w-5 text-primary mt-0.5 flex-shrink-0" />
-                <div>
-                  <CardTitle className="text-base">{video.title}</CardTitle>
-                  {video.description && (
-                    <CardDescription className="mt-1">
-                      {video.description}
-                    </CardDescription>
+      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {videos.map((video, index) => (
+          <Card 
+            key={video.id} 
+            className="group overflow-hidden hover:shadow-lg transition-all duration-300 animate-fade-in border-border/50"
+            style={{ animationDelay: `${index * 100}ms` }}
+          >
+            <CardContent className="p-0">
+              <div className="relative overflow-hidden bg-muted">
+                {video.video_source === 'upload' ? (
+                  <video
+                    controls
+                    className="w-full aspect-video object-cover"
+                    preload="auto"
+                    playsInline
+                    crossOrigin="anonymous"
+                    key={videoUrls[video.id]}
+                  >
+                    <source src={videoUrls[video.id]} type={getVideoMimeType(video.video_path)} />
+                    Seu navegador não suporta a reprodução de vídeos.
+                  </video>
+                ) : (
+                  <iframe
+                    src={videoUrls[video.id]}
+                    className="w-full aspect-video"
+                    frameBorder="0"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                  />
+                )}
+                <div className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-background/80 backdrop-blur-sm border border-border/50 flex items-center gap-1.5">
+                  {video.video_source === 'upload' ? (
+                    <PlayCircle className="h-3.5 w-3.5 text-primary" />
+                  ) : video.video_source === 'youtube' ? (
+                    <span className="text-xs font-medium text-red-500">▶ YouTube</span>
+                  ) : (
+                    <span className="text-xs font-medium text-blue-500">🎬 Vimeo</span>
                   )}
                 </div>
               </div>
-            </CardHeader>
-            <CardContent className="p-0">
-              {video.video_source === 'upload' ? (
-                <video
-                  controls
-                  className="w-full"
-                  preload="auto"
-                  playsInline
-                  style={{ maxHeight: "240px" }}
-                  key={videoUrls[video.id]}
-                  crossOrigin="anonymous"
-                >
-                  <source src={videoUrls[video.id]} type={getVideoMimeType(video.video_path)} />
-                  Seu navegador não suporta a reprodução de vídeos.
-                </video>
-              ) : (
-                <iframe
-                  src={videoUrls[video.id]}
-                  className="w-full"
-                  style={{ height: "240px" }}
-                  frameBorder="0"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                />
-              )}
+              
+              <div className="p-4 space-y-2">
+                <h3 className="font-semibold text-lg group-hover:text-primary transition-colors">
+                  {video.title}
+                </h3>
+                {video.description && (
+                  <p className="text-sm text-muted-foreground line-clamp-2">
+                    {video.description}
+                  </p>
+                )}
+              </div>
             </CardContent>
           </Card>
         ))}
