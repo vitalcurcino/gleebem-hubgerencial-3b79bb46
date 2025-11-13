@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Header } from "@/components/Header";
+import { TutorialVideos } from "@/components/TutorialVideos";
 import { FileText, Building2, Package, Shield, BarChart3, Target } from "lucide-react";
 import { toast } from "sonner";
 
@@ -86,6 +87,12 @@ const Dashboard = () => {
           <h1 className="text-4xl font-bold text-foreground mb-2">Bem-vindo ao hub gerencial da Gleebem</h1>
           <p className="text-muted-foreground text-lg">Selecione uma opção para continuar</p>
         </div>
+
+        {/* Vídeos Tutoriais */}
+        <div className="mb-12 max-w-6xl mx-auto">
+          <TutorialVideos companyId={company?.id} />
+        </div>
+
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-8 max-w-5xl mx-auto">
           {/* Formulário de Cadastro */}
           <Card

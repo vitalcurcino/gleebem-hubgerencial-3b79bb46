@@ -9,13 +9,14 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from 'sonner';
 import { Header } from '@/components/Header';
-import { Users, Building2, Plus, Edit } from 'lucide-react';
+import { Users, Building2, Plus, Edit, Video } from 'lucide-react';
 import { CreateUserForm } from '@/components/admin/CreateUserForm';
 import { CreateCompanyDialog } from '@/components/admin/CreateCompanyDialog';
 import { EditUserDialog } from '@/components/admin/EditUserDialog';
 import { EditCompanyDialog } from '@/components/admin/EditCompanyDialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { ServicesManager } from '@/components/admin/ServicesManager';
+import { TutorialVideosManager } from '@/components/admin/TutorialVideosManager';
 
 const Admin = () => {
   const navigate = useNavigate();
@@ -106,7 +107,7 @@ const Admin = () => {
           <p className="text-muted-foreground">Gerencie usuários, empresas e serviços</p>
         </div>
         <Tabs defaultValue="users" className="w-full">
-          <TabsList className="grid w-full grid-cols-3 max-w-2xl">
+          <TabsList className="grid w-full grid-cols-4 max-w-3xl">
             <TabsTrigger value="users">
               <Users className="w-4 h-4 mr-2" />
               Usuários
@@ -118,6 +119,10 @@ const Admin = () => {
             <TabsTrigger value="services">
               <Users className="w-4 h-4 mr-2" />
               Serviços
+            </TabsTrigger>
+            <TabsTrigger value="videos">
+              <Video className="w-4 h-4 mr-2" />
+              Vídeos
             </TabsTrigger>
           </TabsList>
 
@@ -246,6 +251,10 @@ const Admin = () => {
 
           <TabsContent value="services">
             <ServicesManager />
+          </TabsContent>
+
+          <TabsContent value="videos">
+            <TutorialVideosManager />
           </TabsContent>
         </Tabs>
 
