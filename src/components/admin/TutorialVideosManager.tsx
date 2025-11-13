@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useVideoCompression } from "@/hooks/useVideoCompression";
 import {
   Select,
   SelectContent,
@@ -48,6 +49,7 @@ export function TutorialVideosManager() {
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
+  const { compressVideo, isCompressing, compressionProgress } = useVideoCompression();
 
   // Form state
   const [title, setTitle] = useState("");
@@ -57,6 +59,9 @@ export function TutorialVideosManager() {
   const [displayOrder, setDisplayOrder] = useState(0);
   const [uploadMethod, setUploadMethod] = useState<'file' | 'url'>('file');
   const [videoUrl, setVideoUrl] = useState("");
+  
+  // Tamanho mínimo para compressão automática (50MB)
+  const COMPRESSION_THRESHOLD = 50 * 1024 * 1024;
 
   useEffect(() => {
     loadVideos();
@@ -113,6 +118,7 @@ export function TutorialVideosManager() {
       let fileName: string | null = null;
       let finalVideoUrl: string | null = null;
       let videoSource: 'upload' | 'youtube' | 'vimeo' = 'upload';
+      let fileToUpload = file;
 
       if (uploadMethod === 'url') {
         // Validar e determinar fonte do vídeo
@@ -128,10 +134,23 @@ export function TutorialVideosManager() {
           return;
         }
         setUploadProgress(100);
-      } else if (file) {
+      } else if (fileToUpload) {
+        // Comprimir automaticamente se arquivo for maior que 50MB
+        if (fileToUpload.size > COMPRESSION_THRESHOLD) {
+          toast.info("Vídeo grande detectado. Comprimindo automaticamente...");
+          try {
+            fileToUpload = await compressVideo(fileToUpload);
+            toast.success(`Vídeo comprimido! Tamanho reduzido de ${(file!.size / 1024 / 1024).toFixed(1)}MB para ${(fileToUpload.size / 1024 / 1024).toFixed(1)}MB`);
+          } catch (error: any) {
+            toast.error("Erro ao comprimir vídeo: " + error.message);
+            setUploading(false);
+            return;
+          }
+        }
+
         // Determinar o content-type correto baseado na extensão
-        const fileExtension = file.name.split('.').pop()?.toLowerCase();
-        let contentType = file.type;
+        const fileExtension = fileToUpload.name.split('.').pop()?.toLowerCase();
+        let contentType = fileToUpload.type;
         
         // Se o browser não detectou o tipo ou retornou application/octet-stream
         if (!contentType || contentType === 'application/octet-stream') {
@@ -157,19 +176,19 @@ export function TutorialVideosManager() {
         }
         
         // Upload do arquivo com chunks para arquivos grandes
-        fileName = `${Date.now()}-${file.name}`;
+        fileName = `${Date.now()}-${fileToUpload.name}`;
         const chunkSize = 6 * 1024 * 1024; // 6MB chunks
         
-        if (file.size > chunkSize) {
+        if (fileToUpload.size > chunkSize) {
           // Upload em chunks para arquivos maiores que 6MB
           toast.info("Iniciando upload em partes...");
           
-          const totalChunks = Math.ceil(file.size / chunkSize);
+          const totalChunks = Math.ceil(fileToUpload.size / chunkSize);
           
           for (let i = 0; i < totalChunks; i++) {
             const start = i * chunkSize;
-            const end = Math.min(start + chunkSize, file.size);
-            const chunk = file.slice(start, end);
+            const end = Math.min(start + chunkSize, fileToUpload.size);
+            const chunk = fileToUpload.slice(start, end);
             
             const chunkFileName = i === 0 ? fileName : `${fileName}.part${i}`;
             
@@ -189,7 +208,7 @@ export function TutorialVideosManager() {
           // Upload direto para arquivos menores
           const { error: uploadError } = await supabase.storage
             .from("tutorial-videos")
-            .upload(fileName, file, {
+            .upload(fileName, fileToUpload, {
               contentType,
             });
           
@@ -372,9 +391,16 @@ export function TutorialVideosManager() {
                   required={uploadMethod === 'file'}
                 />
                 {file && (
-                  <p className="text-sm text-muted-foreground mt-1">
-                    Tamanho: {(file.size / 1024 / 1024).toFixed(2)}MB
-                  </p>
+                  <div className="mt-2 space-y-1">
+                    <p className="text-sm text-muted-foreground">
+                      Tamanho: {(file.size / 1024 / 1024).toFixed(2)}MB
+                    </p>
+                    {file.size > COMPRESSION_THRESHOLD && (
+                      <p className="text-sm text-yellow-600">
+                        ⚡ Este vídeo será comprimido automaticamente antes do upload para melhor desempenho
+                      </p>
+                    )}
+                  </div>
                 )}
               </div>
             ) : (
@@ -426,22 +452,41 @@ export function TutorialVideosManager() {
               />
             </div>
 
-            {uploading && uploadProgress > 0 && (
+            {(uploading || isCompressing) && (uploadProgress > 0 || compressionProgress > 0) && (
               <div className="space-y-2">
-                <div className="w-full bg-muted rounded-full h-2">
-                  <div
-                    className="bg-primary h-2 rounded-full transition-all duration-300"
-                    style={{ width: `${uploadProgress}%` }}
-                  />
-                </div>
-                <p className="text-sm text-center text-muted-foreground">
-                  Enviando: {uploadProgress}%
-                </p>
+                {isCompressing && (
+                  <>
+                    <div className="w-full bg-muted rounded-full h-2">
+                      <div
+                        className="bg-yellow-500 h-2 rounded-full transition-all duration-300"
+                        style={{ width: `${compressionProgress}%` }}
+                      />
+                    </div>
+                    <p className="text-sm text-center text-muted-foreground">
+                      Comprimindo vídeo: {compressionProgress}%
+                    </p>
+                  </>
+                )}
+                {uploading && !isCompressing && (
+                  <>
+                    <div className="w-full bg-muted rounded-full h-2">
+                      <div
+                        className="bg-primary h-2 rounded-full transition-all duration-300"
+                        style={{ width: `${uploadProgress}%` }}
+                      />
+                    </div>
+                    <p className="text-sm text-center text-muted-foreground">
+                      Enviando: {uploadProgress}%
+                    </p>
+                  </>
+                )}
               </div>
             )}
             
-            <Button type="submit" disabled={uploading} className="w-full">
-              {uploading ? (
+            <Button type="submit" disabled={uploading || isCompressing} className="w-full">
+              {isCompressing ? (
+                `Comprimindo (${compressionProgress}%)...`
+              ) : uploading ? (
                 `Enviando${uploadProgress > 0 ? ` (${uploadProgress}%)` : '...'}`
               ) : (
                 <>
