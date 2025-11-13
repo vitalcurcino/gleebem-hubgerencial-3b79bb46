@@ -129,8 +129,32 @@ export function TutorialVideosManager() {
         }
         setUploadProgress(100);
       } else if (file) {
-        // Determinar o content-type correto
-        const contentType = file.type || 'video/mp4';
+        // Determinar o content-type correto baseado na extensão
+        const fileExtension = file.name.split('.').pop()?.toLowerCase();
+        let contentType = file.type;
+        
+        // Se o browser não detectou o tipo ou retornou application/octet-stream
+        if (!contentType || contentType === 'application/octet-stream') {
+          switch (fileExtension) {
+            case 'mp4':
+              contentType = 'video/mp4';
+              break;
+            case 'webm':
+              contentType = 'video/webm';
+              break;
+            case 'ogg':
+              contentType = 'video/ogg';
+              break;
+            case 'mov':
+              contentType = 'video/quicktime';
+              break;
+            case 'avi':
+              contentType = 'video/x-msvideo';
+              break;
+            default:
+              contentType = 'video/mp4'; // fallback seguro
+          }
+        }
         
         // Upload do arquivo com chunks para arquivos grandes
         fileName = `${Date.now()}-${file.name}`;
@@ -328,11 +352,11 @@ export function TutorialVideosManager() {
 
             {uploadMethod === 'file' ? (
               <div>
-                <Label htmlFor="video">Arquivo de Vídeo * (MP4, WebM, OGG - Máx: 2GB)</Label>
+                <Label htmlFor="video">Arquivo de Vídeo * (MP4, WebM, OGG, MOV - Máx: 2GB)</Label>
                 <Input
                   id="video"
                   type="file"
-                  accept="video/mp4,video/webm,video/ogg"
+                  accept="video/mp4,video/webm,video/ogg,video/quicktime,.mp4,.webm,.ogg,.mov"
                   onChange={(e) => {
                     const selectedFile = e.target.files?.[0] || null;
                     if (selectedFile) {
