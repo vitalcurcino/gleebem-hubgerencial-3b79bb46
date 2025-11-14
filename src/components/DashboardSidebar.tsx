@@ -1,4 +1,4 @@
-import { Home, Users, List, BarChart3, Filter, Settings } from "lucide-react";
+import { Home, Users, List, BarChart3, Filter, Settings, Briefcase } from "lucide-react";
 import { NavLink } from "react-router-dom";
 import { BrandLogo } from "./BrandLogo";
 
@@ -14,6 +14,7 @@ const menuItems = [
       { title: "RFMS", icon: Filter, path: "/cisc/rfms" },
     ]
   },
+  { title: "CIC", icon: Briefcase, path: "/cic" },
   { title: "Gestão", icon: Settings, path: "/admin" },
 ];
 

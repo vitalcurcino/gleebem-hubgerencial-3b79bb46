@@ -14,3 +14,6 @@ verify_jwt = false
 
 [functions.sync-cs-to-sheets]
 verify_jwt = true
+
+[functions.cic-analyze-objection]
+verify_jwt = true
