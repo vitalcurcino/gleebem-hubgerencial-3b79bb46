@@ -29,6 +29,7 @@ import {
 import { toast } from "sonner";
 import { Upload, Trash2, Video } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
+import { EditVideoDialog } from "./EditVideoDialog";
 
 interface TutorialVideo {
   id: string;
@@ -498,13 +499,19 @@ export function TutorialVideosManager() {
                       />
                     </TableCell>
                     <TableCell>
-                      <Button
-                        variant="destructive"
-                        size="sm"
-                        onClick={() => handleDelete(video)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
+                      <div className="flex items-center gap-2">
+                        <EditVideoDialog 
+                          video={video}
+                          onVideoUpdated={loadVideos}
+                        />
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          onClick={() => handleDelete(video)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}

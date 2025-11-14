@@ -514,6 +514,48 @@ export type Database = {
         }
         Relationships: []
       }
+      tutorial_videos: {
+        Row: {
+          created_at: string
+          description: string | null
+          display_order: number | null
+          id: string
+          is_active: boolean | null
+          service_type: string | null
+          title: string
+          updated_at: string
+          video_path: string | null
+          video_source: string | null
+          video_url: string | null
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          display_order?: number | null
+          id?: string
+          is_active?: boolean | null
+          service_type?: string | null
+          title: string
+          updated_at?: string
+          video_path?: string | null
+          video_source?: string | null
+          video_url?: string | null
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          display_order?: number | null
+          id?: string
+          is_active?: boolean | null
+          service_type?: string | null
+          title?: string
+          updated_at?: string
+          video_path?: string | null
+          video_source?: string | null
+          video_url?: string | null
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
