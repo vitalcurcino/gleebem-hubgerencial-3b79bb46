@@ -1,0 +1,154 @@
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Phone, MessageCircle, Users } from "lucide-react";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
+
+const contactTypeIcons = {
+  presencial: Users,
+  ligacao: Phone,
+  whatsapp: MessageCircle,
+};
+
+const contactTypeLabels = {
+  presencial: "Presencial",
+  ligacao: "Ligação",
+  whatsapp: "WhatsApp",
+};
+
+const sentimentConfig = {
+  muito_positivo: { label: "Muito Positivo", emoji: "😄", color: "bg-green-600" },
+  positivo: { label: "Positivo", emoji: "🙂", color: "bg-green-500" },
+  neutro: { label: "Neutro", emoji: "😐", color: "bg-yellow-500" },
+  negativo: { label: "Negativo", emoji: "😟", color: "bg-orange-500" },
+  muito_negativo: { label: "Muito Negativo", emoji: "😢", color: "bg-red-500" },
+};
+
+export function ContactHistory() {
+  const { data: contacts, isLoading } = useQuery({
+    queryKey: ["contact-logs"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("cs_contact_logs")
+        .select("*")
+        .order("happened_at", { ascending: false });
+
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  if (isLoading) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Histórico de Contatos</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-muted-foreground">Carregando contatos...</p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Histórico de Contatos</CardTitle>
+        <p className="text-sm text-muted-foreground">
+          Todos os contatos registrados com empresas
+        </p>
+      </CardHeader>
+      <CardContent>
+        {contacts && contacts.length > 0 ? (
+          <div className="rounded-md border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Data</TableHead>
+                  <TableHead>Empresa</TableHead>
+                  <TableHead>Tipo</TableHead>
+                  <TableHead>Sentimento</TableHead>
+                  <TableHead>CS</TableHead>
+                  <TableHead>Observações</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {contacts.map((contact) => {
+                  const Icon = contact.contact_type
+                    ? contactTypeIcons[contact.contact_type as keyof typeof contactTypeIcons]
+                    : null;
+                  const sentiment = contact.contact_sentiment
+                    ? sentimentConfig[contact.contact_sentiment as keyof typeof sentimentConfig]
+                    : null;
+
+                  return (
+                    <TableRow key={contact.id}>
+                      <TableCell className="whitespace-nowrap">
+                        {format(new Date(contact.happened_at), "dd/MM/yyyy HH:mm", {
+                          locale: ptBR,
+                        })}
+                      </TableCell>
+                      <TableCell className="font-medium">
+                        {contact.company_name}
+                      </TableCell>
+                      <TableCell>
+                        {Icon && contact.contact_type && (
+                          <div className="flex items-center gap-2">
+                            <Icon className="h-4 w-4" />
+                            <span className="text-sm">
+                              {contactTypeLabels[contact.contact_type as keyof typeof contactTypeLabels]}
+                            </span>
+                          </div>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        {sentiment && (
+                          <Badge variant="outline" className="gap-1">
+                            <span>{sentiment.emoji}</span>
+                            <span className="text-xs">{sentiment.label}</span>
+                          </Badge>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex flex-col">
+                          <span className="text-sm font-medium">
+                            {contact.cs_user_name}
+                          </span>
+                          <span className="text-xs text-muted-foreground">
+                            {contact.cs_user_email}
+                          </span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="max-w-xs">
+                        {contact.feedback_notes && (
+                          <p className="text-sm text-muted-foreground truncate">
+                            {contact.feedback_notes}
+                          </p>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
+        ) : (
+          <p className="text-center text-muted-foreground py-8">
+            Nenhum contato registrado ainda
+          </p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
