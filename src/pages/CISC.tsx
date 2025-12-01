@@ -8,6 +8,7 @@ import { Search, BarChart3, List, Filter, AlertCircle, CheckCircle2, Clock } fro
 import { CompanyCard } from "@/components/cisc/CompanyCard";
 import { CISCDashboard } from "@/components/cisc/CISCDashboard";
 import { RFMSAnalysis } from "@/components/cisc/RFMSAnalysis";
+import { ContactHistory } from "@/components/cisc/ContactHistory";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -166,10 +167,14 @@ export default function CISC() {
           </div>
 
           <Tabs defaultValue="companies" className="space-y-6">
-            <TabsList className="grid w-full max-w-2xl grid-cols-3">
+            <TabsList className="grid w-full max-w-3xl grid-cols-4">
               <TabsTrigger value="companies" className="gap-2">
                 <List className="h-4 w-4" />
                 Empresas
+              </TabsTrigger>
+              <TabsTrigger value="contacts" className="gap-2">
+                <Clock className="h-4 w-4" />
+                Histórico
               </TabsTrigger>
               <TabsTrigger value="dashboard" className="gap-2">
                 <BarChart3 className="h-4 w-4" />
@@ -251,6 +256,10 @@ export default function CISC() {
                     {searchTerm || statusFilter !== "all" || npsFilter !== "all" ? "Tente ajustar os filtros para encontrar o que procura" : "Nenhuma empresa cadastrada no sistema"}
                   </p>
                 </div>}
+            </TabsContent>
+
+            <TabsContent value="contacts" className="space-y-6">
+              <ContactHistory />
             </TabsContent>
 
             <TabsContent value="dashboard" className="space-y-6">
