@@ -14,6 +14,9 @@ interface ContactLogPayload {
   csUserId: string;
   csUserName: string;
   csUserEmail: string;
+  contactType?: string;
+  contactSentiment?: string;
+  feedbackNotes?: string;
 }
 
 interface NPSLogPayload {
@@ -74,6 +77,9 @@ serve(async (req) => {
           cs_user_email: payload.csUserEmail,
           happened_at: now.toISOString(),
           month_key: monthKey,
+          contact_type: payload.contactType,
+          contact_sentiment: payload.contactSentiment,
+          feedback_notes: payload.feedbackNotes,
         });
 
       if (insertError) {
@@ -82,6 +88,9 @@ serve(async (req) => {
       }
 
       n8nPayload.monthKey = monthKey;
+      n8nPayload.contactType = payload.contactType;
+      n8nPayload.contactSentiment = payload.contactSentiment;
+      n8nPayload.feedbackNotes = payload.feedbackNotes;
       console.log("Log de contato inserido com sucesso");
     } else if (payload.type === "nps") {
       const { error: insertError } = await supabase

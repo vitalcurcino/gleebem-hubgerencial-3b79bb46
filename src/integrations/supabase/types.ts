@@ -119,10 +119,13 @@ export type Database = {
         Row: {
           company_id: string
           company_name: string
+          contact_sentiment: string | null
+          contact_type: string | null
           created_at: string
           cs_user_email: string | null
           cs_user_id: string
           cs_user_name: string | null
+          feedback_notes: string | null
           happened_at: string
           id: string
           month_key: string
@@ -130,10 +133,13 @@ export type Database = {
         Insert: {
           company_id: string
           company_name: string
+          contact_sentiment?: string | null
+          contact_type?: string | null
           created_at?: string
           cs_user_email?: string | null
           cs_user_id: string
           cs_user_name?: string | null
+          feedback_notes?: string | null
           happened_at?: string
           id?: string
           month_key: string
@@ -141,10 +147,13 @@ export type Database = {
         Update: {
           company_id?: string
           company_name?: string
+          contact_sentiment?: string | null
+          contact_type?: string | null
           created_at?: string
           cs_user_email?: string | null
           cs_user_id?: string
           cs_user_name?: string | null
+          feedback_notes?: string | null
           happened_at?: string
           id?: string
           month_key?: string
