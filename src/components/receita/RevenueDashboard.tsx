@@ -140,24 +140,56 @@ export function RevenueDashboard() {
 
       if (clientError) throw clientError;
 
+      // Carregar breakdown atrasado/em_aberto da tabela revenue_entries (se existir)
+      const { data: entriesBreakdown } = await supabase
+        .from("revenue_entries")
+        .select("cliente_nome, valor_nao_pago, eh_atrasado, eh_pendente")
+        .eq("mes_referencia", month)
+        .gt("valor_nao_pago", 0);
+
+      // Agregar breakdown por cliente
+      const breakdownByClient: Record<string, { atrasado: number; em_aberto: number }> = {};
+      (entriesBreakdown || []).forEach((e) => {
+        const nome = e.cliente_nome || "Sem nome";
+        if (!breakdownByClient[nome]) {
+          breakdownByClient[nome] = { atrasado: 0, em_aberto: 0 };
+        }
+        const valor = Number(e.valor_nao_pago) || 0;
+        if (e.eh_atrasado) {
+          breakdownByClient[nome].atrasado += valor;
+        } else if (e.eh_pendente) {
+          breakdownByClient[nome].em_aberto += valor;
+        }
+      });
+
+      const hasEntriesData = Object.keys(breakdownByClient).length > 0;
+
       // Mapear dados para o formato esperado
-      // Para dados antigos sem distinção atrasado/em_aberto, usamos valor_nao_pago como atrasado
-      // (faturas antigas não pagas são por definição atrasadas)
       const clientDataMapped: ClientData[] = (clientResult || []).map((c) => {
         const valorNaoPago = Number(c.valor_nao_pago) || 0;
-        const valorAtrasado = Number(c.valor_atrasado) || 0;
-        const valorEmAberto = Number(c.valor_em_aberto) || 0;
+        const breakdown = breakdownByClient[c.cliente_nome];
         
-        // Se ambos são 0 mas há valor não pago, considerar tudo como atrasado (dados antigos)
-        const hasNoBreakdown = valorAtrasado === 0 && valorEmAberto === 0 && valorNaoPago > 0;
+        // Se temos dados de entries, usar o breakdown correto
+        // Senão, para dados antigos, considerar tudo como atrasado
+        let valorAtrasado = 0;
+        let valorEmAberto = 0;
+        
+        if (hasEntriesData && breakdown) {
+          valorAtrasado = breakdown.atrasado;
+          valorEmAberto = breakdown.em_aberto;
+        } else if (valorNaoPago > 0) {
+          // Dados antigos sem breakdown: considerar tudo atrasado
+          valorAtrasado = valorNaoPago;
+          valorEmAberto = 0;
+        }
         
         return {
           cliente_nome: c.cliente_nome,
           valor_total: Number(c.valor_total) || 0,
           valor_pago: Number(c.valor_pago) || 0,
           valor_nao_pago: valorNaoPago,
-          valor_atrasado: hasNoBreakdown ? valorNaoPago : valorAtrasado,
-          valor_em_aberto: hasNoBreakdown ? 0 : valorEmAberto,
+          valor_atrasado: valorAtrasado,
+          valor_em_aberto: valorEmAberto,
           quantidade: Number(c.quantidade) || 1,
         };
       }).sort((a, b) => b.valor_total - a.valor_total);
