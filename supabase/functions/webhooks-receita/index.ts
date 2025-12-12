@@ -2,36 +2,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-webhook-secret",
 };
 
-interface StatusData {
-  status: string;
-  valor_total: number;
-  valor_pago: number;
-  valor_nao_pago: number;
-  quantidade: number;
-}
-
-interface ClientData {
-  cliente_nome: string;
-  valor_total: number;
-  valor_pago: number;
-  valor_nao_pago: number;
-  quantidade: number;
-}
-
-interface RevenuePayload {
-  mes_referencia: string;
-  totais: {
-    valor_total_em_aberto: number;
-    valor_total_recebido: number;
-    valor_total_vencido: number;
-    valor_total_geral: number;
-  };
-  por_status: StatusData[];
-  por_cliente: ClientData[];
-}
+const WEBHOOK_SECRET = Deno.env.get("RECEITA_WEBHOOK_SECRET");
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -39,6 +13,16 @@ Deno.serve(async (req) => {
   }
 
   try {
+    // Validar segredo do webhook
+    const secret = req.headers.get("x-webhook-secret") ?? "";
+    if (!WEBHOOK_SECRET || secret !== WEBHOOK_SECRET) {
+      console.error("Webhook receita - unauthorized request");
+      return new Response(
+        JSON.stringify({ success: false, error: "unauthorized" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
