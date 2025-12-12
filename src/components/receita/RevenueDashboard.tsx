@@ -185,7 +185,7 @@ export function RevenueDashboard() {
       const { data, error } = await query;
       if (error) throw error;
 
-      // Agregar por cliente
+      // Agregar por cliente com base no status filtrado
       const aggregated = (data || []).reduce((acc, entry) => {
         const nome = entry.cliente_nome || "Sem nome";
         if (!acc[nome]) {
@@ -194,7 +194,12 @@ export function RevenueDashboard() {
         acc[nome].valor_total += Number(entry.valor_total) || 0;
         acc[nome].valor_pago += Number(entry.valor_pago) || 0;
         acc[nome].valor_nao_pago += Number(entry.valor_nao_pago) || 0;
-        acc[nome].valor_atrasado += Number(entry.valor_nao_pago) || 0;
+        // Colocar no campo correto baseado no status filtrado
+        if (status === "ATRASADO") {
+          acc[nome].valor_atrasado += Number(entry.valor_nao_pago) || 0;
+        } else if (status === "EM_ABERTO") {
+          acc[nome].valor_em_aberto += Number(entry.valor_nao_pago) || 0;
+        }
         acc[nome].quantidade += 1;
         return acc;
       }, {} as Record<string, ClientData>);
