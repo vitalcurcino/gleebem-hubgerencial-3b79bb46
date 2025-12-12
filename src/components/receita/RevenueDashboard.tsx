@@ -366,7 +366,7 @@ export function RevenueDashboard() {
                       <Tooltip
                         formatter={(value: number, name: string) => [
                           formatCurrency(value),
-                          name === "valor_pago" ? "Pago" : "Não Pago",
+                          name === "valor_pago" ? "Pago" : "Em Aberto",
                         ]}
                         labelFormatter={(label, payload) => payload?.[0]?.payload?.fullName || label}
                         contentStyle={{
@@ -376,10 +376,10 @@ export function RevenueDashboard() {
                         }}
                       />
                       <Legend
-                        formatter={(value) => (value === "valor_pago" ? "Pago" : "Não Pago")}
+                        formatter={(value) => (value === "valor_pago" ? "Pago" : "Em Aberto")}
                       />
                       <Bar dataKey="valor_pago" stackId="a" fill="#22c55e" />
-                      <Bar dataKey="valor_nao_pago" stackId="a" fill="#ef4444" />
+                      <Bar dataKey="valor_nao_pago" stackId="a" fill="#3b82f6" />
                     </BarChart>
                   </ResponsiveContainer>
                 ) : (
