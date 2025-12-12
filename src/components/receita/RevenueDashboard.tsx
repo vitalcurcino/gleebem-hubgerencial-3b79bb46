@@ -141,15 +141,26 @@ export function RevenueDashboard() {
       if (clientError) throw clientError;
 
       // Mapear dados para o formato esperado
-      const clientDataMapped: ClientData[] = (clientResult || []).map((c) => ({
-        cliente_nome: c.cliente_nome,
-        valor_total: Number(c.valor_total) || 0,
-        valor_pago: Number(c.valor_pago) || 0,
-        valor_nao_pago: Number(c.valor_nao_pago) || 0,
-        valor_atrasado: Number((c as any).valor_atrasado) || 0,
-        valor_em_aberto: Number((c as any).valor_em_aberto) || 0,
-        quantidade: Number(c.quantidade) || 1,
-      })).sort((a, b) => b.valor_total - a.valor_total);
+      // Para dados antigos sem distinção atrasado/em_aberto, usamos valor_nao_pago como atrasado
+      // (faturas antigas não pagas são por definição atrasadas)
+      const clientDataMapped: ClientData[] = (clientResult || []).map((c) => {
+        const valorNaoPago = Number(c.valor_nao_pago) || 0;
+        const valorAtrasado = Number(c.valor_atrasado) || 0;
+        const valorEmAberto = Number(c.valor_em_aberto) || 0;
+        
+        // Se ambos são 0 mas há valor não pago, considerar tudo como atrasado (dados antigos)
+        const hasNoBreakdown = valorAtrasado === 0 && valorEmAberto === 0 && valorNaoPago > 0;
+        
+        return {
+          cliente_nome: c.cliente_nome,
+          valor_total: Number(c.valor_total) || 0,
+          valor_pago: Number(c.valor_pago) || 0,
+          valor_nao_pago: valorNaoPago,
+          valor_atrasado: hasNoBreakdown ? valorNaoPago : valorAtrasado,
+          valor_em_aberto: hasNoBreakdown ? 0 : valorEmAberto,
+          quantidade: Number(c.quantidade) || 1,
+        };
+      }).sort((a, b) => b.valor_total - a.valor_total);
 
       setClientData(clientDataMapped);
     } catch (error) {
