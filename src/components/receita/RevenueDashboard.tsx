@@ -56,7 +56,9 @@ export function RevenueDashboard() {
   const [summary, setSummary] = useState<MonthlySummary | null>(null);
   const [statusData, setStatusData] = useState<StatusData[]>([]);
   const [clientData, setClientData] = useState<ClientData[]>([]);
+  const [filteredClientData, setFilteredClientData] = useState<ClientData[]>([]);
   const [selectedStatus, setSelectedStatus] = useState<string | null>(null);
+  const [filterLoading, setFilterLoading] = useState(false);
 
   useEffect(() => {
     loadMonths();
@@ -139,9 +141,65 @@ export function RevenueDashboard() {
     return `${monthNames[parseInt(m) - 1]} ${year}`;
   };
 
-  const handleStatusClick = (status: string | null) => {
-    setSelectedStatus(selectedStatus === status ? null : status);
+  const loadFilteredClients = async (status: string | null, month: string) => {
+    if (!status) {
+      setFilteredClientData(clientData);
+      return;
+    }
+
+    setFilterLoading(true);
+    try {
+      let query = supabase
+        .from("revenue_entries")
+        .select("cliente_nome, valor_total, valor_pago, valor_nao_pago")
+        .eq("mes_referencia", month);
+
+      if (status === "RECEBIDO") {
+        query = query.eq("eh_recebido", true);
+      } else if (status === "ATRASADO") {
+        query = query.eq("eh_atrasado", true);
+      } else if (status === "EM_ABERTO") {
+        query = query.eq("eh_pendente", true).eq("eh_atrasado", false);
+      }
+
+      const { data, error } = await query;
+      if (error) throw error;
+
+      // Agregar por cliente
+      const aggregated = (data || []).reduce((acc, entry) => {
+        const nome = entry.cliente_nome || "Sem nome";
+        if (!acc[nome]) {
+          acc[nome] = { cliente_nome: nome, valor_total: 0, valor_pago: 0, valor_nao_pago: 0, quantidade: 0 };
+        }
+        acc[nome].valor_total += Number(entry.valor_total) || 0;
+        acc[nome].valor_pago += Number(entry.valor_pago) || 0;
+        acc[nome].valor_nao_pago += Number(entry.valor_nao_pago) || 0;
+        acc[nome].quantidade += 1;
+        return acc;
+      }, {} as Record<string, ClientData>);
+
+      const sorted = Object.values(aggregated).sort((a, b) => b.valor_total - a.valor_total);
+      setFilteredClientData(sorted);
+    } catch (error) {
+      console.error("Erro ao filtrar clientes:", error);
+      setFilteredClientData([]);
+    } finally {
+      setFilterLoading(false);
+    }
   };
+
+  const handleStatusClick = (status: string | null) => {
+    const newStatus = selectedStatus === status ? null : status;
+    setSelectedStatus(newStatus);
+    loadFilteredClients(newStatus, selectedMonth);
+  };
+
+  // Sync filteredClientData when clientData changes and no filter is active
+  useEffect(() => {
+    if (!selectedStatus) {
+      setFilteredClientData(clientData);
+    }
+  }, [clientData, selectedStatus]);
 
   const pieChartData = statusData.map((s) => ({
     name: STATUS_LABELS[s.status] || s.status,
@@ -150,18 +208,6 @@ export function RevenueDashboard() {
     quantidade: s.quantidade,
     status: s.status,
   }));
-
-  // Filter clients based on selected status
-  const filteredClientData = selectedStatus
-    ? clientData.filter((c) => {
-        if (selectedStatus === "RECEBIDO") {
-          return c.valor_pago > 0 && c.valor_nao_pago === 0;
-        } else if (selectedStatus === "EM_ABERTO" || selectedStatus === "ATRASADO") {
-          return c.valor_nao_pago > 0;
-        }
-        return true;
-      })
-    : clientData;
 
   const barChartData = filteredClientData.slice(0, 10).map((c) => ({
     name: c.cliente_nome.length > 20 ? c.cliente_nome.substring(0, 20) + "..." : c.cliente_nome,
