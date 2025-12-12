@@ -52,7 +52,7 @@ export default function Receita() {
   return (
     <div className="flex min-h-screen bg-background">
       <DashboardSidebar />
-      <div className="flex-1">
+      <div className="flex-1 bg-background">
         <Header />
         <main className="p-6">
           {/* Hero Section */}
