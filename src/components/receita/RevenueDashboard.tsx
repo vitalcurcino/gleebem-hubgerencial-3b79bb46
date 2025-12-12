@@ -1,0 +1,430 @@
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from "recharts";
+import { DollarSign, TrendingUp, AlertTriangle, CheckCircle2, Clock, Users } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+
+interface MonthlySummary {
+  mes_referencia: string;
+  valor_total_em_aberto: number;
+  valor_total_recebido: number;
+  valor_total_vencido: number;
+  valor_total_geral: number;
+}
+
+interface StatusData {
+  status: string;
+  valor_total: number;
+  valor_pago: number;
+  valor_nao_pago: number;
+  quantidade: number;
+}
+
+interface ClientData {
+  cliente_nome: string;
+  valor_total: number;
+  valor_pago: number;
+  valor_nao_pago: number;
+  quantidade: number;
+}
+
+const STATUS_COLORS: Record<string, string> = {
+  RECEBIDO: "#22c55e",
+  EM_ABERTO: "#3b82f6",
+  ATRASADO: "#ef4444",
+};
+
+const STATUS_LABELS: Record<string, string> = {
+  RECEBIDO: "Recebido",
+  EM_ABERTO: "Em Aberto",
+  ATRASADO: "Atrasado",
+};
+
+const formatCurrency = (value: number) => {
+  return new Intl.NumberFormat("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+  }).format(value);
+};
+
+export function RevenueDashboard() {
+  const [loading, setLoading] = useState(true);
+  const [months, setMonths] = useState<string[]>([]);
+  const [selectedMonth, setSelectedMonth] = useState<string>("");
+  const [summary, setSummary] = useState<MonthlySummary | null>(null);
+  const [statusData, setStatusData] = useState<StatusData[]>([]);
+  const [clientData, setClientData] = useState<ClientData[]>([]);
+
+  useEffect(() => {
+    loadMonths();
+  }, []);
+
+  useEffect(() => {
+    if (selectedMonth) {
+      loadMonthData(selectedMonth);
+    }
+  }, [selectedMonth]);
+
+  const loadMonths = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("revenue_monthly_summary")
+        .select("mes_referencia")
+        .order("mes_referencia", { ascending: false });
+
+      if (error) throw error;
+
+      const monthsList = data?.map((d) => d.mes_referencia) || [];
+      setMonths(monthsList);
+
+      if (monthsList.length > 0) {
+        setSelectedMonth(monthsList[0]);
+      } else {
+        setLoading(false);
+      }
+    } catch (error) {
+      console.error("Erro ao carregar meses:", error);
+      setLoading(false);
+    }
+  };
+
+  const loadMonthData = async (month: string) => {
+    setLoading(true);
+    try {
+      // Carregar resumo
+      const { data: summaryData, error: summaryError } = await supabase
+        .from("revenue_monthly_summary")
+        .select("*")
+        .eq("mes_referencia", month)
+        .maybeSingle();
+
+      if (summaryError) throw summaryError;
+      setSummary(summaryData);
+
+      // Carregar dados por status
+      const { data: statusResult, error: statusError } = await supabase
+        .from("revenue_by_status")
+        .select("*")
+        .eq("mes_referencia", month);
+
+      if (statusError) throw statusError;
+      setStatusData(statusResult || []);
+
+      // Carregar dados por cliente (top 15)
+      const { data: clientResult, error: clientError } = await supabase
+        .from("revenue_by_client")
+        .select("*")
+        .eq("mes_referencia", month)
+        .order("valor_total", { ascending: false })
+        .limit(15);
+
+      if (clientError) throw clientError;
+      setClientData(clientResult || []);
+    } catch (error) {
+      console.error("Erro ao carregar dados do mês:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const formatMonthLabel = (month: string) => {
+    const [year, m] = month.split("-");
+    const monthNames = [
+      "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+      "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
+    ];
+    return `${monthNames[parseInt(m) - 1]} ${year}`;
+  };
+
+  const pieChartData = statusData.map((s) => ({
+    name: STATUS_LABELS[s.status] || s.status,
+    value: s.valor_total,
+    color: STATUS_COLORS[s.status] || "#94a3b8",
+    quantidade: s.quantidade,
+  }));
+
+  const barChartData = clientData.slice(0, 10).map((c) => ({
+    name: c.cliente_nome.length > 20 ? c.cliente_nome.substring(0, 20) + "..." : c.cliente_nome,
+    fullName: c.cliente_nome,
+    valor_pago: c.valor_pago,
+    valor_nao_pago: c.valor_nao_pago,
+  }));
+
+  if (loading && months.length === 0) {
+    return (
+      <div className="space-y-6">
+        <Skeleton className="h-10 w-48" />
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          {[1, 2, 3, 4].map((i) => (
+            <Skeleton key={i} className="h-32" />
+          ))}
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <Skeleton className="h-80" />
+          <Skeleton className="h-80" />
+        </div>
+      </div>
+    );
+  }
+
+  if (months.length === 0) {
+    return (
+      <Card className="border-border/50 bg-card/50">
+        <CardContent className="p-8 text-center">
+          <DollarSign className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+          <h3 className="text-lg font-medium text-foreground mb-2">Nenhum dado de receita disponível</h3>
+          <p className="text-muted-foreground">
+            Os dados serão exibidos aqui assim que forem recebidos via webhook.
+          </p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Month Selector */}
+      <div className="flex items-center gap-4">
+        <label className="text-sm font-medium text-foreground">Mês de referência:</label>
+        <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+          <SelectTrigger className="w-48">
+            <SelectValue placeholder="Selecione o mês" />
+          </SelectTrigger>
+          <SelectContent>
+            {months.map((month) => (
+              <SelectItem key={month} value={month}>
+                {formatMonthLabel(month)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      {loading ? (
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          {[1, 2, 3, 4].map((i) => (
+            <Skeleton key={i} className="h-32" />
+          ))}
+        </div>
+      ) : (
+        <>
+          {/* Summary Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <Card className="border-border/50 bg-card/50 hover:border-primary/30 transition-all">
+              <CardContent className="p-6">
+                <div className="flex items-center gap-4">
+                  <div className="p-3 rounded-xl bg-primary/10">
+                    <DollarSign className="h-6 w-6 text-primary" />
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">Total Geral</p>
+                    <p className="text-xl font-bold text-foreground">
+                      {formatCurrency(summary?.valor_total_geral || 0)}
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-border/50 bg-card/50 hover:border-success/30 transition-all">
+              <CardContent className="p-6">
+                <div className="flex items-center gap-4">
+                  <div className="p-3 rounded-xl bg-success/10">
+                    <CheckCircle2 className="h-6 w-6 text-success" />
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">Recebido</p>
+                    <p className="text-xl font-bold text-success">
+                      {formatCurrency(summary?.valor_total_recebido || 0)}
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-border/50 bg-card/50 hover:border-blue-500/30 transition-all">
+              <CardContent className="p-6">
+                <div className="flex items-center gap-4">
+                  <div className="p-3 rounded-xl bg-blue-500/10">
+                    <Clock className="h-6 w-6 text-blue-500" />
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">Em Aberto</p>
+                    <p className="text-xl font-bold text-blue-500">
+                      {formatCurrency(summary?.valor_total_em_aberto || 0)}
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-border/50 bg-card/50 hover:border-destructive/30 transition-all">
+              <CardContent className="p-6">
+                <div className="flex items-center gap-4">
+                  <div className="p-3 rounded-xl bg-destructive/10">
+                    <AlertTriangle className="h-6 w-6 text-destructive" />
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">Vencido</p>
+                    <p className="text-xl font-bold text-destructive">
+                      {formatCurrency(summary?.valor_total_vencido || 0)}
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Charts */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Pie Chart - Por Status */}
+            <Card className="border-border/50 bg-card/50">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-lg">
+                  <TrendingUp className="h-5 w-5 text-primary" />
+                  Distribuição por Status
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {pieChartData.length > 0 ? (
+                  <ResponsiveContainer width="100%" height={300}>
+                    <PieChart>
+                      <Pie
+                        data={pieChartData}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={60}
+                        outerRadius={100}
+                        paddingAngle={2}
+                        dataKey="value"
+                        label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                      >
+                        {pieChartData.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={entry.color} />
+                        ))}
+                      </Pie>
+                      <Tooltip
+                        formatter={(value: number) => formatCurrency(value)}
+                        contentStyle={{
+                          backgroundColor: "hsl(var(--card))",
+                          border: "1px solid hsl(var(--border))",
+                          borderRadius: "8px",
+                        }}
+                      />
+                    </PieChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="h-[300px] flex items-center justify-center text-muted-foreground">
+                    Sem dados de status
+                  </div>
+                )}
+
+                {/* Status Legend */}
+                <div className="flex flex-wrap justify-center gap-4 mt-4">
+                  {pieChartData.map((item) => (
+                    <div key={item.name} className="flex items-center gap-2">
+                      <div
+                        className="w-3 h-3 rounded-full"
+                        style={{ backgroundColor: item.color }}
+                      />
+                      <span className="text-sm text-muted-foreground">
+                        {item.name}: {item.quantidade} faturas
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Bar Chart - Top Clientes */}
+            <Card className="border-border/50 bg-card/50">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-lg">
+                  <Users className="h-5 w-5 text-primary" />
+                  Top 10 Clientes
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {barChartData.length > 0 ? (
+                  <ResponsiveContainer width="100%" height={300}>
+                    <BarChart data={barChartData} layout="vertical" margin={{ left: 20 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                      <XAxis
+                        type="number"
+                        tickFormatter={(v) => `R$ ${(v / 1000).toFixed(0)}k`}
+                        stroke="hsl(var(--muted-foreground))"
+                      />
+                      <YAxis
+                        type="category"
+                        dataKey="name"
+                        width={100}
+                        tick={{ fontSize: 11 }}
+                        stroke="hsl(var(--muted-foreground))"
+                      />
+                      <Tooltip
+                        formatter={(value: number, name: string) => [
+                          formatCurrency(value),
+                          name === "valor_pago" ? "Pago" : "Não Pago",
+                        ]}
+                        labelFormatter={(label, payload) => payload?.[0]?.payload?.fullName || label}
+                        contentStyle={{
+                          backgroundColor: "hsl(var(--card))",
+                          border: "1px solid hsl(var(--border))",
+                          borderRadius: "8px",
+                        }}
+                      />
+                      <Legend
+                        formatter={(value) => (value === "valor_pago" ? "Pago" : "Não Pago")}
+                      />
+                      <Bar dataKey="valor_pago" stackId="a" fill="#22c55e" />
+                      <Bar dataKey="valor_nao_pago" stackId="a" fill="#ef4444" />
+                    </BarChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="h-[300px] flex items-center justify-center text-muted-foreground">
+                    Sem dados de clientes
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Client Table */}
+          <Card className="border-border/50 bg-card/50">
+            <CardHeader>
+              <CardTitle className="text-lg">Detalhamento por Cliente</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-border">
+                      <th className="text-left py-3 px-4 font-medium text-muted-foreground">Cliente</th>
+                      <th className="text-right py-3 px-4 font-medium text-muted-foreground">Valor Total</th>
+                      <th className="text-right py-3 px-4 font-medium text-muted-foreground">Pago</th>
+                      <th className="text-right py-3 px-4 font-medium text-muted-foreground">Não Pago</th>
+                      <th className="text-center py-3 px-4 font-medium text-muted-foreground">Qtd</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {clientData.map((client, idx) => (
+                      <tr key={idx} className="border-b border-border/50 hover:bg-muted/30">
+                        <td className="py-3 px-4 text-foreground">{client.cliente_nome}</td>
+                        <td className="py-3 px-4 text-right text-foreground">{formatCurrency(client.valor_total)}</td>
+                        <td className="py-3 px-4 text-right text-success">{formatCurrency(client.valor_pago)}</td>
+                        <td className="py-3 px-4 text-right text-destructive">{formatCurrency(client.valor_nao_pago)}</td>
+                        <td className="py-3 px-4 text-center text-muted-foreground">{client.quantidade}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </CardContent>
+          </Card>
+        </>
+      )}
+    </div>
+  );
+}

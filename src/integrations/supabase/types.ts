@@ -373,6 +373,72 @@ export type Database = {
           },
         ]
       }
+      revenue_by_client: {
+        Row: {
+          cliente_nome: string
+          created_at: string
+          id: string
+          mes_referencia: string
+          quantidade: number | null
+          valor_nao_pago: number | null
+          valor_pago: number | null
+          valor_total: number | null
+        }
+        Insert: {
+          cliente_nome: string
+          created_at?: string
+          id?: string
+          mes_referencia: string
+          quantidade?: number | null
+          valor_nao_pago?: number | null
+          valor_pago?: number | null
+          valor_total?: number | null
+        }
+        Update: {
+          cliente_nome?: string
+          created_at?: string
+          id?: string
+          mes_referencia?: string
+          quantidade?: number | null
+          valor_nao_pago?: number | null
+          valor_pago?: number | null
+          valor_total?: number | null
+        }
+        Relationships: []
+      }
+      revenue_by_status: {
+        Row: {
+          created_at: string
+          id: string
+          mes_referencia: string
+          quantidade: number | null
+          status: string
+          valor_nao_pago: number | null
+          valor_pago: number | null
+          valor_total: number | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          mes_referencia: string
+          quantidade?: number | null
+          status: string
+          valor_nao_pago?: number | null
+          valor_pago?: number | null
+          valor_total?: number | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          mes_referencia?: string
+          quantidade?: number | null
+          status?: string
+          valor_nao_pago?: number | null
+          valor_pago?: number | null
+          valor_total?: number | null
+        }
+        Relationships: []
+      }
       revenue_entries: {
         Row: {
           ano_vencimento: number | null
@@ -445,6 +511,39 @@ export type Database = {
           valor_nao_pago?: number | null
           valor_pago?: number | null
           valor_total?: number | null
+        }
+        Relationships: []
+      }
+      revenue_monthly_summary: {
+        Row: {
+          created_at: string
+          id: string
+          mes_referencia: string
+          updated_at: string
+          valor_total_em_aberto: number | null
+          valor_total_geral: number | null
+          valor_total_recebido: number | null
+          valor_total_vencido: number | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          mes_referencia: string
+          updated_at?: string
+          valor_total_em_aberto?: number | null
+          valor_total_geral?: number | null
+          valor_total_recebido?: number | null
+          valor_total_vencido?: number | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          mes_referencia?: string
+          updated_at?: string
+          valor_total_em_aberto?: number | null
+          valor_total_geral?: number | null
+          valor_total_recebido?: number | null
+          valor_total_vencido?: number | null
         }
         Relationships: []
       }
