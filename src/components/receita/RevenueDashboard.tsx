@@ -56,6 +56,7 @@ export function RevenueDashboard() {
   const [summary, setSummary] = useState<MonthlySummary | null>(null);
   const [statusData, setStatusData] = useState<StatusData[]>([]);
   const [clientData, setClientData] = useState<ClientData[]>([]);
+  const [selectedStatus, setSelectedStatus] = useState<string | null>(null);
 
   useEffect(() => {
     loadMonths();
@@ -138,14 +139,31 @@ export function RevenueDashboard() {
     return `${monthNames[parseInt(m) - 1]} ${year}`;
   };
 
+  const handleStatusClick = (status: string | null) => {
+    setSelectedStatus(selectedStatus === status ? null : status);
+  };
+
   const pieChartData = statusData.map((s) => ({
     name: STATUS_LABELS[s.status] || s.status,
     value: s.valor_total,
     color: STATUS_COLORS[s.status] || "#94a3b8",
     quantidade: s.quantidade,
+    status: s.status,
   }));
 
-  const barChartData = clientData.slice(0, 10).map((c) => ({
+  // Filter clients based on selected status
+  const filteredClientData = selectedStatus
+    ? clientData.filter((c) => {
+        if (selectedStatus === "RECEBIDO") {
+          return c.valor_pago > 0 && c.valor_nao_pago === 0;
+        } else if (selectedStatus === "EM_ABERTO" || selectedStatus === "ATRASADO") {
+          return c.valor_nao_pago > 0;
+        }
+        return true;
+      })
+    : clientData;
+
+  const barChartData = filteredClientData.slice(0, 10).map((c) => ({
     name: c.cliente_nome.length > 20 ? c.cliente_nome.substring(0, 20) + "..." : c.cliente_nome,
     fullName: c.cliente_nome,
     valor_pago: c.valor_pago,
@@ -212,7 +230,10 @@ export function RevenueDashboard() {
         <>
           {/* Summary Cards */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <Card className="border-border/50 bg-card/50 hover:border-primary/30 transition-all">
+            <Card 
+              className="border-border/50 bg-card/50 hover:border-primary/30 transition-all cursor-pointer"
+              onClick={() => handleStatusClick(null)}
+            >
               <CardContent className="p-6">
                 <div className="flex items-center gap-4">
                   <div className="p-3 rounded-xl bg-primary/10">
@@ -228,7 +249,10 @@ export function RevenueDashboard() {
               </CardContent>
             </Card>
 
-            <Card className="border-border/50 bg-card/50 hover:border-success/30 transition-all">
+            <Card 
+              className={`border-border/50 bg-card/50 hover:border-success/30 transition-all cursor-pointer ${selectedStatus === "RECEBIDO" ? "ring-2 ring-success border-success" : ""}`}
+              onClick={() => handleStatusClick("RECEBIDO")}
+            >
               <CardContent className="p-6">
                 <div className="flex items-center gap-4">
                   <div className="p-3 rounded-xl bg-success/10">
@@ -244,7 +268,10 @@ export function RevenueDashboard() {
               </CardContent>
             </Card>
 
-            <Card className="border-border/50 bg-card/50 hover:border-blue-500/30 transition-all">
+            <Card 
+              className={`border-border/50 bg-card/50 hover:border-blue-500/30 transition-all cursor-pointer ${selectedStatus === "EM_ABERTO" ? "ring-2 ring-blue-500 border-blue-500" : ""}`}
+              onClick={() => handleStatusClick("EM_ABERTO")}
+            >
               <CardContent className="p-6">
                 <div className="flex items-center gap-4">
                   <div className="p-3 rounded-xl bg-blue-500/10">
@@ -260,7 +287,10 @@ export function RevenueDashboard() {
               </CardContent>
             </Card>
 
-            <Card className="border-border/50 bg-card/50 hover:border-destructive/30 transition-all">
+            <Card 
+              className={`border-border/50 bg-card/50 hover:border-destructive/30 transition-all cursor-pointer ${selectedStatus === "ATRASADO" ? "ring-2 ring-destructive border-destructive" : ""}`}
+              onClick={() => handleStatusClick("ATRASADO")}
+            >
               <CardContent className="p-6">
                 <div className="flex items-center gap-4">
                   <div className="p-3 rounded-xl bg-destructive/10">
@@ -276,6 +306,20 @@ export function RevenueDashboard() {
               </CardContent>
             </Card>
           </div>
+
+          {/* Active Filter Indicator */}
+          {selectedStatus && (
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-muted-foreground">Filtro ativo:</span>
+              <span 
+                className="px-3 py-1 rounded-full text-sm font-medium text-white cursor-pointer hover:opacity-80"
+                style={{ backgroundColor: STATUS_COLORS[selectedStatus] }}
+                onClick={() => setSelectedStatus(null)}
+              >
+                {STATUS_LABELS[selectedStatus]} ✕
+              </span>
+            </div>
+          )}
 
           {/* Charts */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -300,9 +344,15 @@ export function RevenueDashboard() {
                         paddingAngle={2}
                         dataKey="value"
                         label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                        onClick={(data) => handleStatusClick(data.status)}
+                        style={{ cursor: "pointer" }}
                       >
                         {pieChartData.map((entry, index) => (
-                          <Cell key={`cell-${index}`} fill={entry.color} />
+                          <Cell 
+                            key={`cell-${index}`} 
+                            fill={entry.color} 
+                            opacity={selectedStatus && selectedStatus !== entry.status ? 0.3 : 1}
+                          />
                         ))}
                       </Pie>
                       <Tooltip
@@ -409,12 +459,12 @@ export function RevenueDashboard() {
                     </tr>
                   </thead>
                   <tbody>
-                    {clientData.map((client, idx) => (
+                    {filteredClientData.map((client, idx) => (
                       <tr key={idx} className="border-b border-border/50 hover:bg-muted/30">
                         <td className="py-3 px-4 text-foreground">{client.cliente_nome}</td>
                         <td className="py-3 px-4 text-right text-foreground">{formatCurrency(client.valor_total)}</td>
                         <td className="py-3 px-4 text-right text-success">{formatCurrency(client.valor_pago)}</td>
-                        <td className="py-3 px-4 text-right text-destructive">{formatCurrency(client.valor_nao_pago)}</td>
+                        <td className="py-3 px-4 text-right text-blue-500">{formatCurrency(client.valor_nao_pago)}</td>
                         <td className="py-3 px-4 text-center text-muted-foreground">{client.quantidade}</td>
                       </tr>
                     ))}
