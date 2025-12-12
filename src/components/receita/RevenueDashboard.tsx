@@ -143,7 +143,7 @@ export function RevenueDashboard() {
         return acc;
       }, {} as Record<string, ClientData>);
 
-      const sorted = Object.values(aggregated).sort((a, b) => b.valor_total - a.valor_total).slice(0, 15);
+      const sorted = Object.values(aggregated).sort((a, b) => b.valor_total - a.valor_total);
       setClientData(sorted);
     } catch (error) {
       console.error("Erro ao carregar dados do mês:", error);
