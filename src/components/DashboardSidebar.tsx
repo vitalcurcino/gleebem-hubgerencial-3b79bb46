@@ -21,8 +21,8 @@ const menuItems = [
 
 export function DashboardSidebar() {
   return (
-    <aside className="w-64 bg-white border-r border-zinc-200 h-screen sticky top-0 flex flex-col">
-      <div className="p-6 border-b border-zinc-200">
+    <aside className="w-64 bg-card border-r border-border h-screen sticky top-0 flex flex-col">
+      <div className="p-6 border-b border-border">
         <BrandLogo />
       </div>
       
@@ -36,7 +36,7 @@ export function DashboardSidebar() {
                 `flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors ${
                   isActive
                     ? "bg-primary/10 text-primary"
-                    : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 }`
               }
             >
@@ -54,7 +54,7 @@ export function DashboardSidebar() {
                       `flex items-center gap-3 px-4 py-2 rounded-lg text-sm transition-colors ${
                         isActive
                           ? "bg-primary/10 text-primary font-medium"
-                          : "text-zinc-500 hover:bg-zinc-50 hover:text-zinc-700"
+                          : "text-muted-foreground hover:bg-muted hover:text-foreground"
                       }`
                     }
                   >
