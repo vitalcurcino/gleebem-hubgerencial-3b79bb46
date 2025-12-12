@@ -16,6 +16,7 @@ import CISCEmpresas from "./pages/CISCEmpresas";
 import CISCDashboard from "./pages/CISCDashboard";
 import CISCRFMS from "./pages/CISCRFMS";
 import CIC from "./pages/CIC";
+import Receita from "./pages/Receita";
 import RelatorioSaudeList from "./pages/RelatorioSaudeList";
 import RelatorioSaudeDetalhes from "./pages/RelatorioSaudeDetalhes";
 import NotFound from "./pages/NotFound";
@@ -40,6 +41,7 @@ const App = () => (
           <Route path="/cisc/dashboard" element={<CISCDashboard />} />
           <Route path="/cisc/rfms" element={<CISCRFMS />} />
           <Route path="/cic" element={<CIC />} />
+          <Route path="/receita" element={<Receita />} />
           <Route path="/analise-rfv" element={<AnaliseRFV />} />
           <Route path="/relatorio-saude" element={<RelatorioSaudeList />} />
           <Route path="/relatorio-saude/:id" element={<RelatorioSaudeDetalhes />} />
