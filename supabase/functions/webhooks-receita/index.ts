@@ -46,8 +46,17 @@ Deno.serve(async (req) => {
     const payload = await req.json();
     console.log("Webhook receita - payload recebido:", JSON.stringify(payload, null, 2));
 
-    // O n8n pode enviar um único item ou um array
-    const items: RevenuePayload[] = Array.isArray(payload) ? payload : [payload];
+    // O n8n envia { dados: [...] } ou um array direto
+    let items: RevenuePayload[];
+    if (payload.dados && Array.isArray(payload.dados)) {
+      // Formato do n8n: { dados: [...] }
+      items = payload.dados;
+      console.log(`Recebido payload com ${items.length} meses via 'dados'`);
+    } else if (Array.isArray(payload)) {
+      items = payload;
+    } else {
+      items = [payload];
+    }
 
     if (items.length === 0) {
       return new Response(
