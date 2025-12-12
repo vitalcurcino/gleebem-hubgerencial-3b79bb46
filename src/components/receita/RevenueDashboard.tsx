@@ -260,6 +260,20 @@ export function RevenueDashboard() {
     valor_atrasado: c.valor_atrasado,
   }));
 
+  // Cálculo do Ticket Médio
+  const ticketMedioComBanese = useMemo(() => {
+    if (clientData.length === 0) return 0;
+    const total = clientData.reduce((sum, c) => sum + c.valor_total, 0);
+    return total / clientData.length;
+  }, [clientData]);
+
+  const ticketMedioSemBanese = useMemo(() => {
+    const semBanese = clientData.filter(c => !c.cliente_nome.toLowerCase().includes("banese"));
+    if (semBanese.length === 0) return 0;
+    const total = semBanese.reduce((sum, c) => sum + c.valor_total, 0);
+    return total / semBanese.length;
+  }, [clientData]);
+
   if (loading && months.length === 0) {
     return (
       <div className="space-y-6">
@@ -415,6 +429,45 @@ export function RevenueDashboard() {
                     <p className="text-sm text-muted-foreground">Vencido</p>
                     <p className="text-xl font-bold text-destructive">
                       {formatCurrency(summary?.valor_total_vencido || 0)}
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Ticket Médio Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Card className="border-border/50 bg-card/50">
+              <CardContent className="p-6">
+                <div className="flex items-center gap-4">
+                  <div className="p-3 rounded-xl bg-purple-500/10">
+                    <TrendingUp className="h-6 w-6 text-purple-500" />
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">Ticket Médio (com Banese)</p>
+                    <p className="text-xl font-bold text-purple-500">
+                      {formatCurrency(ticketMedioComBanese)}
+                    </p>
+                    <p className="text-xs text-muted-foreground">{clientData.length} clientes</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-border/50 bg-card/50">
+              <CardContent className="p-6">
+                <div className="flex items-center gap-4">
+                  <div className="p-3 rounded-xl bg-orange-500/10">
+                    <TrendingUp className="h-6 w-6 text-orange-500" />
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">Ticket Médio (sem Banese)</p>
+                    <p className="text-xl font-bold text-orange-500">
+                      {formatCurrency(ticketMedioSemBanese)}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {clientData.filter(c => !c.cliente_nome.toLowerCase().includes("banese")).length} clientes
                     </p>
                   </div>
                 </div>
