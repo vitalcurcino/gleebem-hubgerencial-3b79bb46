@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Header } from "@/components/Header";
 import { TutorialVideos } from "@/components/TutorialVideos";
-import { FileText, Building2, Package, Shield, BarChart3, Target } from "lucide-react";
+import { FileText, Building2, Package, Shield, BarChart3, Target, DollarSign } from "lucide-react";
 import { toast } from "sonner";
 
 interface ContractedService {
@@ -264,7 +264,7 @@ const Dashboard = () => {
               <p className="text-muted-foreground mb-6">Ferramentas de gestão e análise</p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
               {/* Painel Administrativo */}
               <Card
                 className="group relative overflow-hidden border-border/50 bg-card/50 backdrop-blur-sm hover:border-destructive/50 hover:shadow-glow transition-all duration-300 cursor-pointer"
@@ -328,6 +328,29 @@ const Dashboard = () => {
                       </h3>
                       <p className="text-sm text-muted-foreground">
                         Métricas e segmentações
+                      </p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Receita */}
+              <Card
+                className="group relative overflow-hidden border-border/50 bg-card/50 backdrop-blur-sm hover:border-success/50 hover:shadow-glow transition-all duration-300 cursor-pointer"
+                onClick={() => navigate("/receita")}
+              >
+                <div className="absolute inset-0 bg-gradient-to-br from-success/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                <CardContent className="relative p-6">
+                  <div className="flex flex-col items-center text-center gap-4">
+                    <div className="p-4 rounded-2xl bg-success/10 group-hover:bg-success/20 transition-colors">
+                      <DollarSign className="w-8 h-8 text-success" />
+                    </div>
+                    <div>
+                      <h3 className="text-lg font-bold text-foreground mb-2 group-hover:text-success transition-colors">
+                        Receita
+                      </h3>
+                      <p className="text-sm text-muted-foreground">
+                        Gestão de faturamento
                       </p>
                     </div>
                   </div>
