@@ -373,6 +373,81 @@ export type Database = {
           },
         ]
       }
+      revenue_entries: {
+        Row: {
+          ano_vencimento: number | null
+          cliente_id: string | null
+          cliente_nome: string | null
+          created_at: string
+          data_alteracao: string | null
+          data_criacao: string | null
+          data_vencimento: string | null
+          descricao: string | null
+          dia_vencimento: number | null
+          eh_atrasado: boolean | null
+          eh_pendente: boolean | null
+          eh_recebido: boolean | null
+          id: string
+          id_evento: string
+          mes_referencia: string | null
+          mes_vencimento: number | null
+          status: string | null
+          status_traduzido: string | null
+          updated_at: string
+          valor_nao_pago: number | null
+          valor_pago: number | null
+          valor_total: number | null
+        }
+        Insert: {
+          ano_vencimento?: number | null
+          cliente_id?: string | null
+          cliente_nome?: string | null
+          created_at?: string
+          data_alteracao?: string | null
+          data_criacao?: string | null
+          data_vencimento?: string | null
+          descricao?: string | null
+          dia_vencimento?: number | null
+          eh_atrasado?: boolean | null
+          eh_pendente?: boolean | null
+          eh_recebido?: boolean | null
+          id?: string
+          id_evento: string
+          mes_referencia?: string | null
+          mes_vencimento?: number | null
+          status?: string | null
+          status_traduzido?: string | null
+          updated_at?: string
+          valor_nao_pago?: number | null
+          valor_pago?: number | null
+          valor_total?: number | null
+        }
+        Update: {
+          ano_vencimento?: number | null
+          cliente_id?: string | null
+          cliente_nome?: string | null
+          created_at?: string
+          data_alteracao?: string | null
+          data_criacao?: string | null
+          data_vencimento?: string | null
+          descricao?: string | null
+          dia_vencimento?: number | null
+          eh_atrasado?: boolean | null
+          eh_pendente?: boolean | null
+          eh_recebido?: boolean | null
+          id?: string
+          id_evento?: string
+          mes_referencia?: string | null
+          mes_vencimento?: number | null
+          status?: string | null
+          status_traduzido?: string | null
+          updated_at?: string
+          valor_nao_pago?: number | null
+          valor_pago?: number | null
+          valor_total?: number | null
+        }
+        Relationships: []
+      }
       rfms_analyses: {
         Row: {
           csat_medio: number | null

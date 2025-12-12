@@ -17,3 +17,6 @@ verify_jwt = true
 
 [functions.cic-analyze-objection]
 verify_jwt = true
+
+[functions.webhooks-receita]
+verify_jwt = false
