@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from "recharts";
-import { DollarSign, TrendingUp, AlertTriangle, CheckCircle2, Clock, Users } from "lucide-react";
+import { DollarSign, TrendingUp, AlertTriangle, CheckCircle2, Clock, Users, Search, X } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 
 interface MonthlySummary {
   mes_referencia: string;
@@ -61,6 +63,12 @@ export function RevenueDashboard() {
   const [filteredClientData, setFilteredClientData] = useState<ClientData[]>([]);
   const [selectedStatus, setSelectedStatus] = useState<string | null>(null);
   const [filterLoading, setFilterLoading] = useState(false);
+  const [clientSearch, setClientSearch] = useState<string>("");
+
+  // Lista única de clientes para o filtro
+  const clientList = useMemo(() => {
+    return [...new Set(clientData.map(c => c.cliente_nome))].sort();
+  }, [clientData]);
 
   useEffect(() => {
     loadMonths();
@@ -220,12 +228,21 @@ export function RevenueDashboard() {
     loadFilteredClients(newStatus, selectedMonth);
   };
 
-  // Sync filteredClientData when clientData changes and no filter is active
+  // Sync filteredClientData when clientData changes or client search changes
   useEffect(() => {
-    if (!selectedStatus) {
-      setFilteredClientData(clientData);
+    let filtered = clientData;
+    
+    // Aplicar filtro de busca por cliente
+    if (clientSearch) {
+      filtered = filtered.filter(c => 
+        c.cliente_nome.toLowerCase().includes(clientSearch.toLowerCase())
+      );
     }
-  }, [clientData, selectedStatus]);
+    
+    if (!selectedStatus) {
+      setFilteredClientData(filtered);
+    }
+  }, [clientData, selectedStatus, clientSearch]);
 
   const pieChartData = statusData.map((s) => ({
     name: STATUS_LABELS[s.status] || s.status,
@@ -276,21 +293,46 @@ export function RevenueDashboard() {
 
   return (
     <div className="space-y-6">
-      {/* Month Selector */}
-      <div className="flex items-center gap-4">
-        <label className="text-sm font-medium text-foreground">Mês de referência:</label>
-        <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-          <SelectTrigger className="w-48">
-            <SelectValue placeholder="Selecione o mês" />
-          </SelectTrigger>
-          <SelectContent>
-            {months.map((month) => (
-              <SelectItem key={month} value={month}>
-                {formatMonthLabel(month)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+      {/* Filters */}
+      <div className="flex flex-wrap items-center gap-4">
+        <div className="flex items-center gap-2">
+          <label className="text-sm font-medium text-foreground">Mês:</label>
+          <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+            <SelectTrigger className="w-48">
+              <SelectValue placeholder="Selecione o mês" />
+            </SelectTrigger>
+            <SelectContent>
+              {months.map((month) => (
+                <SelectItem key={month} value={month}>
+                  {formatMonthLabel(month)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <label className="text-sm font-medium text-foreground">Cliente:</label>
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Buscar cliente..."
+              value={clientSearch}
+              onChange={(e) => setClientSearch(e.target.value)}
+              className="w-64 pl-9 pr-9"
+            />
+            {clientSearch && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="absolute right-1 top-1/2 -translate-y-1/2 h-6 w-6"
+                onClick={() => setClientSearch("")}
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            )}
+          </div>
+        </div>
       </div>
 
       {loading ? (
