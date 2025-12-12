@@ -2,8 +2,11 @@ import { useEffect, useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from "recharts";
-import { DollarSign, TrendingUp, AlertTriangle, CheckCircle2, Clock, Users, Search, X } from "lucide-react";
+import { 
+  PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, 
+  CartesianGrid, Tooltip, Legend, LineChart, Line, Area, AreaChart 
+} from "recharts";
+import { DollarSign, TrendingUp, AlertTriangle, CheckCircle2, Clock, Users, Search, X, LineChartIcon } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -64,6 +67,7 @@ export function RevenueDashboard() {
   const [selectedStatus, setSelectedStatus] = useState<string | null>(null);
   const [filterLoading, setFilterLoading] = useState(false);
   const [clientSearch, setClientSearch] = useState<string>("");
+  const [allMonthsSummary, setAllMonthsSummary] = useState<MonthlySummary[]>([]);
 
   // Lista única de clientes para o filtro
   const clientList = useMemo(() => {
@@ -84,12 +88,15 @@ export function RevenueDashboard() {
     try {
       const { data, error } = await supabase
         .from("revenue_monthly_summary")
-        .select("mes_referencia")
-        .order("mes_referencia", { ascending: false });
+        .select("*")
+        .order("mes_referencia", { ascending: true });
 
       if (error) throw error;
 
-      const monthsList = data?.map((d) => d.mes_referencia) || [];
+      const summaries = data || [];
+      setAllMonthsSummary(summaries);
+      
+      const monthsList = summaries.map((d) => d.mes_referencia).reverse();
       setMonths(monthsList);
 
       if (monthsList.length > 0) {
@@ -273,6 +280,22 @@ export function RevenueDashboard() {
     const total = semBanese.reduce((sum, c) => sum + c.valor_total, 0);
     return total / semBanese.length;
   }, [clientData]);
+
+  // Dados para gráfico de evolução temporal
+  const timelineChartData = useMemo(() => {
+    return allMonthsSummary.map((m) => {
+      const [year, month] = m.mes_referencia.split("-");
+      const monthNames = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+      return {
+        mes: `${monthNames[parseInt(month) - 1]}/${year.slice(2)}`,
+        mes_referencia: m.mes_referencia,
+        total: m.valor_total_geral,
+        recebido: m.valor_total_recebido,
+        em_aberto: m.valor_total_em_aberto,
+        vencido: m.valor_total_vencido,
+      };
+    });
+  }, [allMonthsSummary]);
 
   if (loading && months.length === 0) {
     return (
@@ -474,6 +497,100 @@ export function RevenueDashboard() {
               </CardContent>
             </Card>
           </div>
+
+          {/* Timeline Chart - Evolução Temporal */}
+          {timelineChartData.length > 1 && (
+            <Card className="border-border/50 bg-card/50">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-lg">
+                  <LineChartIcon className="h-5 w-5 text-primary" />
+                  Evolução do Faturamento ao Longo do Tempo
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={350}>
+                  <AreaChart data={timelineChartData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="colorRecebido" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#22c55e" stopOpacity={0.3}/>
+                        <stop offset="95%" stopColor="#22c55e" stopOpacity={0}/>
+                      </linearGradient>
+                      <linearGradient id="colorEmAberto" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3}/>
+                        <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
+                      </linearGradient>
+                      <linearGradient id="colorVencido" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#ef4444" stopOpacity={0.3}/>
+                        <stop offset="95%" stopColor="#ef4444" stopOpacity={0}/>
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                    <XAxis 
+                      dataKey="mes" 
+                      stroke="hsl(var(--muted-foreground))"
+                      tick={{ fontSize: 11 }}
+                      interval={Math.max(0, Math.floor(timelineChartData.length / 12))}
+                    />
+                    <YAxis 
+                      stroke="hsl(var(--muted-foreground))"
+                      tickFormatter={(v) => `R$ ${(v / 1000).toFixed(0)}k`}
+                      tick={{ fontSize: 11 }}
+                    />
+                    <Tooltip
+                      formatter={(value: number, name: string) => {
+                        const labels: Record<string, string> = {
+                          recebido: "Recebido",
+                          em_aberto: "Em Aberto",
+                          vencido: "Vencido",
+                          total: "Total Geral",
+                        };
+                        return [formatCurrency(value), labels[name] || name];
+                      }}
+                      contentStyle={{
+                        backgroundColor: "hsl(var(--card))",
+                        border: "1px solid hsl(var(--border))",
+                        borderRadius: "8px",
+                      }}
+                    />
+                    <Legend
+                      formatter={(value) => {
+                        const labels: Record<string, string> = {
+                          recebido: "Recebido",
+                          em_aberto: "Em Aberto",
+                          vencido: "Vencido",
+                        };
+                        return labels[value] || value;
+                      }}
+                    />
+                    <Area 
+                      type="monotone" 
+                      dataKey="recebido" 
+                      stroke="#22c55e" 
+                      strokeWidth={2}
+                      fillOpacity={1} 
+                      fill="url(#colorRecebido)" 
+                    />
+                    <Area 
+                      type="monotone" 
+                      dataKey="em_aberto" 
+                      stroke="#3b82f6" 
+                      strokeWidth={2}
+                      fillOpacity={1} 
+                      fill="url(#colorEmAberto)" 
+                    />
+                    <Area 
+                      type="monotone" 
+                      dataKey="vencido" 
+                      stroke="#ef4444" 
+                      strokeWidth={2}
+                      fillOpacity={1} 
+                      fill="url(#colorVencido)" 
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+          )}
 
           {/* Active Filter Indicator */}
           {selectedStatus && (
