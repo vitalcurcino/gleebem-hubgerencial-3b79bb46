@@ -132,34 +132,26 @@ export function RevenueDashboard() {
       if (statusError) throw statusError;
       setStatusData(statusResult || []);
 
-      // Carregar dados por cliente com distinção de atrasado/em aberto
-      const { data: entriesResult, error: entriesError } = await supabase
-        .from("revenue_entries")
-        .select("cliente_nome, valor_total, valor_pago, valor_nao_pago, eh_atrasado, eh_pendente")
+      // Carregar dados por cliente da tabela revenue_by_client
+      const { data: clientResult, error: clientError } = await supabase
+        .from("revenue_by_client")
+        .select("*")
         .eq("mes_referencia", month);
 
-      if (entriesError) throw entriesError;
+      if (clientError) throw clientError;
 
-      // Agregar por cliente com distinção de atrasado/em aberto
-      const aggregated = (entriesResult || []).reduce((acc, entry) => {
-        const nome = entry.cliente_nome || "Sem nome";
-        if (!acc[nome]) {
-          acc[nome] = { cliente_nome: nome, valor_total: 0, valor_pago: 0, valor_nao_pago: 0, valor_atrasado: 0, valor_em_aberto: 0, quantidade: 0 };
-        }
-        acc[nome].valor_total += Number(entry.valor_total) || 0;
-        acc[nome].valor_pago += Number(entry.valor_pago) || 0;
-        acc[nome].valor_nao_pago += Number(entry.valor_nao_pago) || 0;
-        if (entry.eh_atrasado) {
-          acc[nome].valor_atrasado += Number(entry.valor_nao_pago) || 0;
-        } else if (entry.eh_pendente) {
-          acc[nome].valor_em_aberto += Number(entry.valor_nao_pago) || 0;
-        }
-        acc[nome].quantidade += 1;
-        return acc;
-      }, {} as Record<string, ClientData>);
+      // Mapear dados para o formato esperado
+      const clientDataMapped: ClientData[] = (clientResult || []).map((c) => ({
+        cliente_nome: c.cliente_nome,
+        valor_total: Number(c.valor_total) || 0,
+        valor_pago: Number(c.valor_pago) || 0,
+        valor_nao_pago: Number(c.valor_nao_pago) || 0,
+        valor_atrasado: 0, // Será calculado se necessário via entries
+        valor_em_aberto: Number(c.valor_nao_pago) || 0, // valor não pago = em aberto
+        quantidade: Number(c.quantidade) || 1,
+      })).sort((a, b) => b.valor_total - a.valor_total);
 
-      const sorted = Object.values(aggregated).sort((a, b) => b.valor_total - a.valor_total);
-      setClientData(sorted);
+      setClientData(clientDataMapped);
     } catch (error) {
       console.error("Erro ao carregar dados do mês:", error);
     } finally {
