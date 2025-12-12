@@ -1,4 +1,4 @@
-import { Home, Users, List, BarChart3, Filter, Settings, Briefcase } from "lucide-react";
+import { Home, Users, List, BarChart3, Filter, Settings, Briefcase, DollarSign } from "lucide-react";
 import { NavLink } from "react-router-dom";
 import { BrandLogo } from "./BrandLogo";
 
@@ -15,6 +15,7 @@ const menuItems = [
     ]
   },
   { title: "CIC", icon: Briefcase, path: "/cic" },
+  { title: "Receita", icon: DollarSign, path: "/receita", adminOnly: true },
   { title: "Gestão", icon: Settings, path: "/admin" },
 ];
 
