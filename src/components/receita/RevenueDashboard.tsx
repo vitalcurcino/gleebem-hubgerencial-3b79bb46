@@ -65,7 +65,7 @@ export function RevenueDashboard() {
   const [clientData, setClientData] = useState<ClientData[]>([]);
   const [filteredClientData, setFilteredClientData] = useState<ClientData[]>([]);
   const [selectedStatus, setSelectedStatus] = useState<string | null>(null);
-  const [filterLoading, setFilterLoading] = useState(false);
+  
   const [clientSearch, setClientSearch] = useState<string>("");
   const [allMonthsSummary, setAllMonthsSummary] = useState<MonthlySummary[]>([]);
 
@@ -179,79 +179,47 @@ export function RevenueDashboard() {
     return `${monthNames[parseInt(m) - 1]} ${year}`;
   };
 
-  const loadFilteredClients = async (status: string | null, month: string) => {
+  // Filtrar clientes com base no status selecionado usando dados já carregados
+  // (revenue_entries só tem dados do mês atual, então usamos clientData agregado)
+  const filterClientsByStatus = (status: string | null) => {
     if (!status) {
-      setFilteredClientData(clientData);
-      return;
+      return clientData;
     }
 
-    setFilterLoading(true);
-    try {
-      let query = supabase
-        .from("revenue_entries")
-        .select("cliente_nome, valor_total, valor_pago, valor_nao_pago")
-        .eq("mes_referencia", month);
-
-      if (status === "RECEBIDO") {
-        query = query.eq("eh_recebido", true);
-      } else if (status === "ATRASADO") {
-        query = query.eq("eh_atrasado", true);
-      } else if (status === "EM_ABERTO") {
-        query = query.eq("eh_pendente", true).eq("eh_atrasado", false);
-      }
-
-      const { data, error } = await query;
-      if (error) throw error;
-
-      // Agregar por cliente com base no status filtrado
-      const aggregated = (data || []).reduce((acc, entry) => {
-        const nome = entry.cliente_nome || "Sem nome";
-        if (!acc[nome]) {
-          acc[nome] = { cliente_nome: nome, valor_total: 0, valor_pago: 0, valor_nao_pago: 0, valor_atrasado: 0, valor_em_aberto: 0, quantidade: 0 };
-        }
-        acc[nome].valor_total += Number(entry.valor_total) || 0;
-        acc[nome].valor_pago += Number(entry.valor_pago) || 0;
-        acc[nome].valor_nao_pago += Number(entry.valor_nao_pago) || 0;
-        // Colocar no campo correto baseado no status filtrado
-        if (status === "ATRASADO") {
-          acc[nome].valor_atrasado += Number(entry.valor_nao_pago) || 0;
-        } else if (status === "EM_ABERTO") {
-          acc[nome].valor_em_aberto += Number(entry.valor_nao_pago) || 0;
-        }
-        acc[nome].quantidade += 1;
-        return acc;
-      }, {} as Record<string, ClientData>);
-
-      const sorted = Object.values(aggregated).sort((a, b) => b.valor_total - a.valor_total);
-      setFilteredClientData(sorted);
-    } catch (error) {
-      console.error("Erro ao filtrar clientes:", error);
-      setFilteredClientData([]);
-    } finally {
-      setFilterLoading(false);
+    // Filtrar baseado no status
+    if (status === "RECEBIDO") {
+      // Clientes que têm valor pago > 0
+      return clientData.filter(c => c.valor_pago > 0);
+    } else if (status === "ATRASADO") {
+      // Clientes que têm valor atrasado > 0
+      return clientData.filter(c => c.valor_atrasado > 0);
+    } else if (status === "EM_ABERTO") {
+      // Clientes que têm valor em aberto > 0
+      return clientData.filter(c => c.valor_em_aberto > 0);
     }
+    
+    return clientData;
   };
 
   const handleStatusClick = (status: string | null) => {
     const newStatus = selectedStatus === status ? null : status;
     setSelectedStatus(newStatus);
-    loadFilteredClients(newStatus, selectedMonth);
+    // Filtro é aplicado no useEffect abaixo
   };
 
-  // Sync filteredClientData when clientData changes or client search changes
+  // Sync filteredClientData when clientData, status or search changes
   useEffect(() => {
-    let filtered = clientData;
+    // Primeiro, aplicar filtro de status
+    let filtered = filterClientsByStatus(selectedStatus);
     
-    // Aplicar filtro de busca por cliente
+    // Depois, aplicar filtro de busca por cliente
     if (clientSearch) {
       filtered = filtered.filter(c => 
         c.cliente_nome.toLowerCase().includes(clientSearch.toLowerCase())
       );
     }
     
-    if (!selectedStatus) {
-      setFilteredClientData(filtered);
-    }
+    setFilteredClientData(filtered);
   }, [clientData, selectedStatus, clientSearch]);
 
   const pieChartData = statusData.map((s) => ({
