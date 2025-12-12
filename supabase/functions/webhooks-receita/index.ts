@@ -5,30 +5,35 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-interface RevenueEntry {
-  id_evento: string;
-  descricao?: string;
-  cliente_id?: string;
-  cliente_nome?: string;
-  data_vencimento?: string;
-  ano_vencimento?: number;
-  mes_vencimento?: number;
-  dia_vencimento?: number;
-  mes_referencia?: string;
-  data_criacao?: string;
-  data_alteracao?: string;
-  status?: string;
-  status_traduzido?: string;
-  valor_total?: number;
-  valor_pago?: number;
-  valor_nao_pago?: number;
-  eh_recebido?: boolean;
-  eh_pendente?: boolean;
-  eh_atrasado?: boolean;
+interface StatusData {
+  status: string;
+  valor_total: number;
+  valor_pago: number;
+  valor_nao_pago: number;
+  quantidade: number;
+}
+
+interface ClientData {
+  cliente_nome: string;
+  valor_total: number;
+  valor_pago: number;
+  valor_nao_pago: number;
+  quantidade: number;
+}
+
+interface RevenuePayload {
+  mes_referencia: string;
+  totais: {
+    valor_total_em_aberto: number;
+    valor_total_recebido: number;
+    valor_total_vencido: number;
+    valor_total_geral: number;
+  };
+  por_status: StatusData[];
+  por_cliente: ClientData[];
 }
 
 Deno.serve(async (req) => {
-  // Handle CORS preflight
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
@@ -41,92 +46,95 @@ Deno.serve(async (req) => {
     const payload = await req.json();
     console.log("Webhook receita - payload recebido:", JSON.stringify(payload, null, 2));
 
-    // O n8n pode enviar um único item ou um array de itens
-    const entries: RevenueEntry[] = Array.isArray(payload) ? payload : [payload];
+    // O n8n pode enviar um único item ou um array
+    const items: RevenuePayload[] = Array.isArray(payload) ? payload : [payload];
 
-    if (entries.length === 0) {
-      console.log("Nenhuma entrada para processar");
+    if (items.length === 0) {
       return new Response(
-        JSON.stringify({ success: true, message: "Nenhuma entrada para processar", count: 0 }),
+        JSON.stringify({ success: true, message: "Nenhum dado para processar" }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    console.log(`Processando ${entries.length} entradas de receita...`);
+    for (const item of items) {
+      const { mes_referencia, totais, por_status, por_cliente } = item;
 
-    let insertedCount = 0;
-    let updatedCount = 0;
-    let errorCount = 0;
-
-    for (const entry of entries) {
-      if (!entry.id_evento) {
-        console.warn("Entrada sem id_evento, pulando:", entry);
-        errorCount++;
+      if (!mes_referencia) {
+        console.warn("Item sem mes_referencia, pulando:", item);
         continue;
       }
 
-      const record = {
-        id_evento: entry.id_evento,
-        descricao: entry.descricao || null,
-        cliente_id: entry.cliente_id || null,
-        cliente_nome: entry.cliente_nome || null,
-        data_vencimento: entry.data_vencimento || null,
-        ano_vencimento: entry.ano_vencimento || null,
-        mes_vencimento: entry.mes_vencimento || null,
-        dia_vencimento: entry.dia_vencimento || null,
-        mes_referencia: entry.mes_referencia || null,
-        data_criacao: entry.data_criacao || null,
-        data_alteracao: entry.data_alteracao || null,
-        status: entry.status || null,
-        status_traduzido: entry.status_traduzido || null,
-        valor_total: entry.valor_total || 0,
-        valor_pago: entry.valor_pago || 0,
-        valor_nao_pago: entry.valor_nao_pago || 0,
-        eh_recebido: entry.eh_recebido || false,
-        eh_pendente: entry.eh_pendente || false,
-        eh_atrasado: entry.eh_atrasado || false,
-      };
+      console.log(`Processando dados do mês ${mes_referencia}...`);
 
-      // Upsert - atualiza se já existir, insere se não
-      const { error } = await supabase
-        .from("revenue_entries")
-        .upsert(record, { onConflict: "id_evento" });
+      // 1. Upsert resumo mensal
+      const { error: summaryError } = await supabase
+        .from("revenue_monthly_summary")
+        .upsert({
+          mes_referencia,
+          valor_total_em_aberto: totais?.valor_total_em_aberto || 0,
+          valor_total_recebido: totais?.valor_total_recebido || 0,
+          valor_total_vencido: totais?.valor_total_vencido || 0,
+          valor_total_geral: totais?.valor_total_geral || 0,
+        }, { onConflict: "mes_referencia" });
 
-      if (error) {
-        console.error(`Erro ao inserir/atualizar entrada ${entry.id_evento}:`, error);
-        errorCount++;
-      } else {
-        // Verificar se foi insert ou update
-        const { data: existing } = await supabase
-          .from("revenue_entries")
-          .select("created_at, updated_at")
-          .eq("id_evento", entry.id_evento)
-          .maybeSingle();
+      if (summaryError) {
+        console.error("Erro ao inserir resumo mensal:", summaryError);
+      }
 
-        if (existing && existing.created_at !== existing.updated_at) {
-          updatedCount++;
-        } else {
-          insertedCount++;
+      // 2. Deletar dados antigos de status e cliente para o mês
+      await supabase.from("revenue_by_status").delete().eq("mes_referencia", mes_referencia);
+      await supabase.from("revenue_by_client").delete().eq("mes_referencia", mes_referencia);
+
+      // 3. Inserir dados por status
+      if (por_status && por_status.length > 0) {
+        const statusRecords = por_status.map((s) => ({
+          mes_referencia,
+          status: s.status,
+          valor_total: s.valor_total || 0,
+          valor_pago: s.valor_pago || 0,
+          valor_nao_pago: s.valor_nao_pago || 0,
+          quantidade: s.quantidade || 0,
+        }));
+
+        const { error: statusError } = await supabase
+          .from("revenue_by_status")
+          .insert(statusRecords);
+
+        if (statusError) {
+          console.error("Erro ao inserir dados por status:", statusError);
         }
       }
+
+      // 4. Inserir dados por cliente
+      if (por_cliente && por_cliente.length > 0) {
+        const clientRecords = por_cliente.map((c) => ({
+          mes_referencia,
+          cliente_nome: c.cliente_nome || "SEM CLIENTE",
+          valor_total: c.valor_total || 0,
+          valor_pago: c.valor_pago || 0,
+          valor_nao_pago: c.valor_nao_pago || 0,
+          quantidade: c.quantidade || 0,
+        }));
+
+        const { error: clientError } = await supabase
+          .from("revenue_by_client")
+          .insert(clientRecords);
+
+        if (clientError) {
+          console.error("Erro ao inserir dados por cliente:", clientError);
+        }
+      }
+
+      console.log(`Dados do mês ${mes_referencia} processados com sucesso!`);
     }
 
-    const response = {
-      success: true,
-      message: `Processamento concluído`,
-      stats: {
-        total: entries.length,
-        inserted: insertedCount,
-        updated: updatedCount,
-        errors: errorCount,
-      },
-    };
-
-    console.log("Resultado do processamento:", response);
-
-    return new Response(JSON.stringify(response), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return new Response(
+      JSON.stringify({
+        success: true,
+        message: `Processados ${items.length} mês(es) de dados`,
+      }),
+      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
   } catch (error) {
     console.error("Erro no webhook de receita:", error);
     return new Response(
