@@ -380,6 +380,8 @@ export type Database = {
           id: string
           mes_referencia: string
           quantidade: number | null
+          valor_atrasado: number | null
+          valor_em_aberto: number | null
           valor_nao_pago: number | null
           valor_pago: number | null
           valor_total: number | null
@@ -390,6 +392,8 @@ export type Database = {
           id?: string
           mes_referencia: string
           quantidade?: number | null
+          valor_atrasado?: number | null
+          valor_em_aberto?: number | null
           valor_nao_pago?: number | null
           valor_pago?: number | null
           valor_total?: number | null
@@ -400,6 +404,8 @@ export type Database = {
           id?: string
           mes_referencia?: string
           quantidade?: number | null
+          valor_atrasado?: number | null
+          valor_em_aberto?: number | null
           valor_nao_pago?: number | null
           valor_pago?: number | null
           valor_total?: number | null

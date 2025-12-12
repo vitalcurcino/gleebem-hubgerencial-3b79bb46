@@ -146,8 +146,8 @@ export function RevenueDashboard() {
         valor_total: Number(c.valor_total) || 0,
         valor_pago: Number(c.valor_pago) || 0,
         valor_nao_pago: Number(c.valor_nao_pago) || 0,
-        valor_atrasado: 0, // Será calculado se necessário via entries
-        valor_em_aberto: Number(c.valor_nao_pago) || 0, // valor não pago = em aberto
+        valor_atrasado: Number((c as any).valor_atrasado) || 0,
+        valor_em_aberto: Number((c as any).valor_em_aberto) || 0,
         quantidade: Number(c.quantidade) || 1,
       })).sort((a, b) => b.valor_total - a.valor_total);
 
