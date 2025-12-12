@@ -27,6 +27,8 @@ interface ClientData {
   valor_total: number;
   valor_pago: number;
   valor_nao_pago: number;
+  valor_atrasado: number;
+  valor_em_aberto: number;
   quantidade: number;
 }
 
@@ -115,16 +117,34 @@ export function RevenueDashboard() {
       if (statusError) throw statusError;
       setStatusData(statusResult || []);
 
-      // Carregar dados por cliente (top 15)
-      const { data: clientResult, error: clientError } = await supabase
-        .from("revenue_by_client")
-        .select("*")
-        .eq("mes_referencia", month)
-        .order("valor_total", { ascending: false })
-        .limit(15);
+      // Carregar dados por cliente com distinção de atrasado/em aberto
+      const { data: entriesResult, error: entriesError } = await supabase
+        .from("revenue_entries")
+        .select("cliente_nome, valor_total, valor_pago, valor_nao_pago, eh_atrasado, eh_pendente")
+        .eq("mes_referencia", month);
 
-      if (clientError) throw clientError;
-      setClientData(clientResult || []);
+      if (entriesError) throw entriesError;
+
+      // Agregar por cliente com distinção de atrasado/em aberto
+      const aggregated = (entriesResult || []).reduce((acc, entry) => {
+        const nome = entry.cliente_nome || "Sem nome";
+        if (!acc[nome]) {
+          acc[nome] = { cliente_nome: nome, valor_total: 0, valor_pago: 0, valor_nao_pago: 0, valor_atrasado: 0, valor_em_aberto: 0, quantidade: 0 };
+        }
+        acc[nome].valor_total += Number(entry.valor_total) || 0;
+        acc[nome].valor_pago += Number(entry.valor_pago) || 0;
+        acc[nome].valor_nao_pago += Number(entry.valor_nao_pago) || 0;
+        if (entry.eh_atrasado) {
+          acc[nome].valor_atrasado += Number(entry.valor_nao_pago) || 0;
+        } else if (entry.eh_pendente) {
+          acc[nome].valor_em_aberto += Number(entry.valor_nao_pago) || 0;
+        }
+        acc[nome].quantidade += 1;
+        return acc;
+      }, {} as Record<string, ClientData>);
+
+      const sorted = Object.values(aggregated).sort((a, b) => b.valor_total - a.valor_total).slice(0, 15);
+      setClientData(sorted);
     } catch (error) {
       console.error("Erro ao carregar dados do mês:", error);
     } finally {
@@ -169,11 +189,12 @@ export function RevenueDashboard() {
       const aggregated = (data || []).reduce((acc, entry) => {
         const nome = entry.cliente_nome || "Sem nome";
         if (!acc[nome]) {
-          acc[nome] = { cliente_nome: nome, valor_total: 0, valor_pago: 0, valor_nao_pago: 0, quantidade: 0 };
+          acc[nome] = { cliente_nome: nome, valor_total: 0, valor_pago: 0, valor_nao_pago: 0, valor_atrasado: 0, valor_em_aberto: 0, quantidade: 0 };
         }
         acc[nome].valor_total += Number(entry.valor_total) || 0;
         acc[nome].valor_pago += Number(entry.valor_pago) || 0;
         acc[nome].valor_nao_pago += Number(entry.valor_nao_pago) || 0;
+        acc[nome].valor_atrasado += Number(entry.valor_nao_pago) || 0;
         acc[nome].quantidade += 1;
         return acc;
       }, {} as Record<string, ClientData>);
@@ -213,7 +234,8 @@ export function RevenueDashboard() {
     name: c.cliente_nome.length > 20 ? c.cliente_nome.substring(0, 20) + "..." : c.cliente_nome,
     fullName: c.cliente_nome,
     valor_pago: c.valor_pago,
-    valor_nao_pago: c.valor_nao_pago,
+    valor_em_aberto: c.valor_em_aberto,
+    valor_atrasado: c.valor_atrasado,
   }));
 
   if (loading && months.length === 0) {
@@ -460,10 +482,14 @@ export function RevenueDashboard() {
                         stroke="hsl(var(--muted-foreground))"
                       />
                       <Tooltip
-                        formatter={(value: number, name: string) => [
-                          formatCurrency(value),
-                          name === "valor_pago" ? "Pago" : "Em Aberto",
-                        ]}
+                        formatter={(value: number, name: string) => {
+                          const labels: Record<string, string> = {
+                            valor_pago: "Pago",
+                            valor_em_aberto: "Em Aberto",
+                            valor_atrasado: "Atrasado",
+                          };
+                          return [formatCurrency(value), labels[name] || name];
+                        }}
                         labelFormatter={(label, payload) => payload?.[0]?.payload?.fullName || label}
                         contentStyle={{
                           backgroundColor: "hsl(var(--card))",
@@ -472,10 +498,18 @@ export function RevenueDashboard() {
                         }}
                       />
                       <Legend
-                        formatter={(value) => (value === "valor_pago" ? "Pago" : "Em Aberto")}
+                        formatter={(value) => {
+                          const labels: Record<string, string> = {
+                            valor_pago: "Pago",
+                            valor_em_aberto: "Em Aberto",
+                            valor_atrasado: "Atrasado",
+                          };
+                          return labels[value] || value;
+                        }}
                       />
                       <Bar dataKey="valor_pago" stackId="a" fill="#22c55e" />
-                      <Bar dataKey="valor_nao_pago" stackId="a" fill="#3b82f6" />
+                      <Bar dataKey="valor_em_aberto" stackId="a" fill="#3b82f6" />
+                      <Bar dataKey="valor_atrasado" stackId="a" fill="#ef4444" />
                     </BarChart>
                   </ResponsiveContainer>
                 ) : (
@@ -500,7 +534,8 @@ export function RevenueDashboard() {
                       <th className="text-left py-3 px-4 font-medium text-muted-foreground">Cliente</th>
                       <th className="text-right py-3 px-4 font-medium text-muted-foreground">Valor Total</th>
                       <th className="text-right py-3 px-4 font-medium text-muted-foreground">Pago</th>
-                      <th className="text-right py-3 px-4 font-medium text-muted-foreground">Não Pago</th>
+                      <th className="text-right py-3 px-4 font-medium text-muted-foreground">Em Aberto</th>
+                      <th className="text-right py-3 px-4 font-medium text-muted-foreground">Atrasado</th>
                       <th className="text-center py-3 px-4 font-medium text-muted-foreground">Qtd</th>
                     </tr>
                   </thead>
@@ -509,8 +544,9 @@ export function RevenueDashboard() {
                       <tr key={idx} className="border-b border-border/50 hover:bg-muted/30">
                         <td className="py-3 px-4 text-foreground">{client.cliente_nome}</td>
                         <td className="py-3 px-4 text-right text-foreground">{formatCurrency(client.valor_total)}</td>
-                        <td className="py-3 px-4 text-right text-success">{formatCurrency(client.valor_pago)}</td>
-                        <td className="py-3 px-4 text-right text-blue-500">{formatCurrency(client.valor_nao_pago)}</td>
+                        <td className="py-3 px-4 text-right text-green-500">{formatCurrency(client.valor_pago)}</td>
+                        <td className="py-3 px-4 text-right text-blue-500">{formatCurrency(client.valor_em_aberto)}</td>
+                        <td className="py-3 px-4 text-right text-red-500">{formatCurrency(client.valor_atrasado)}</td>
                         <td className="py-3 px-4 text-center text-muted-foreground">{client.quantidade}</td>
                       </tr>
                     ))}
