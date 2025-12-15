@@ -25,14 +25,21 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Handshake, Save, Trash2, Plus, Building2 } from "lucide-react";
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import { Handshake, Save, Trash2, Plus, Building2, Check, ChevronsUpDown } from "lucide-react";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 
 interface Partner {
   id: string;
@@ -61,6 +68,9 @@ export function PartnersManager({ onUpdate }: { onUpdate?: () => void }) {
   
   // New commission form (per partner)
   const [newCommission, setNewCommission] = useState<Record<string, { cliente: string; percentage: number }>>({});
+  
+  // Popover open state per partner
+  const [popoverOpen, setPopoverOpen] = useState<Record<string, boolean>>({});
   
   // Edited commission values
   const [editedCommissions, setEditedCommissions] = useState<Record<string, number>>({});
@@ -264,26 +274,52 @@ export function PartnersManager({ onUpdate }: { onUpdate?: () => void }) {
                       {/* Add Commission Form */}
                       <div className="flex gap-2 p-2 bg-background border rounded-md">
                         <div className="flex-1">
-                          <Select
-                            value={commissionData.cliente}
-                            onValueChange={(value) =>
-                              setNewCommission({
-                                ...newCommission,
-                                [partner.id]: { ...commissionData, cliente: value },
-                              })
-                            }
+                          <Popover 
+                            open={popoverOpen[partner.id] || false} 
+                            onOpenChange={(open) => setPopoverOpen({ ...popoverOpen, [partner.id]: open })}
                           >
-                            <SelectTrigger className="h-8 text-sm">
-                              <SelectValue placeholder="Selecione o cliente" />
-                            </SelectTrigger>
-                            <SelectContent className="max-h-60">
-                              {clients.map((client) => (
-                                <SelectItem key={client} value={client}>
-                                  {client}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
+                            <PopoverTrigger asChild>
+                              <Button
+                                variant="outline"
+                                role="combobox"
+                                className="h-8 w-full justify-between text-sm font-normal"
+                              >
+                                {commissionData.cliente || "Selecione o cliente"}
+                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                              </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-[300px] p-0" align="start">
+                              <Command>
+                                <CommandInput placeholder="Buscar cliente..." />
+                                <CommandList>
+                                  <CommandEmpty>Nenhum cliente encontrado.</CommandEmpty>
+                                  <CommandGroup>
+                                    {clients.map((client) => (
+                                      <CommandItem
+                                        key={client}
+                                        value={client}
+                                        onSelect={() => {
+                                          setNewCommission({
+                                            ...newCommission,
+                                            [partner.id]: { ...commissionData, cliente: client },
+                                          });
+                                          setPopoverOpen({ ...popoverOpen, [partner.id]: false });
+                                        }}
+                                      >
+                                        <Check
+                                          className={cn(
+                                            "mr-2 h-4 w-4",
+                                            commissionData.cliente === client ? "opacity-100" : "opacity-0"
+                                          )}
+                                        />
+                                        {client}
+                                      </CommandItem>
+                                    ))}
+                                  </CommandGroup>
+                                </CommandList>
+                              </Command>
+                            </PopoverContent>
+                          </Popover>
                         </div>
                         <div className="w-24">
                           <Input
