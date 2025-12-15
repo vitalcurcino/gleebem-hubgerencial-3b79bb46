@@ -24,6 +24,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Handshake, Save, Trash2, Plus, Building2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -46,6 +53,7 @@ export function PartnersManager({ onUpdate }: { onUpdate?: () => void }) {
   const [open, setOpen] = useState(false);
   const [partners, setPartners] = useState<Partner[]>([]);
   const [commissions, setCommissions] = useState<Commission[]>([]);
+  const [clients, setClients] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   
   // New partner form
@@ -59,9 +67,10 @@ export function PartnersManager({ onUpdate }: { onUpdate?: () => void }) {
 
   const loadData = async () => {
     setLoading(true);
-    const [partnersRes, commissionsRes] = await Promise.all([
+    const [partnersRes, commissionsRes, clientsRes] = await Promise.all([
       supabase.from("margin_partners").select("*").eq("is_active", true).order("name"),
       supabase.from("margin_partner_commissions").select("*").order("cliente_nome"),
+      supabase.from("revenue_by_client").select("cliente_nome").order("cliente_nome"),
     ]);
 
     if (partnersRes.data) setPartners(partnersRes.data);
@@ -72,6 +81,11 @@ export function PartnersManager({ onUpdate }: { onUpdate?: () => void }) {
         edited[c.id] = c.commission_percentage;
       });
       setEditedCommissions(edited);
+    }
+    if (clientsRes.data) {
+      // Get unique client names
+      const uniqueClients = [...new Set(clientsRes.data.map(c => c.cliente_nome))].filter(Boolean);
+      setClients(uniqueClients);
     }
     setLoading(false);
   };
@@ -250,17 +264,26 @@ export function PartnersManager({ onUpdate }: { onUpdate?: () => void }) {
                       {/* Add Commission Form */}
                       <div className="flex gap-2 p-2 bg-background border rounded-md">
                         <div className="flex-1">
-                          <Input
-                            placeholder="Nome do cliente"
+                          <Select
                             value={commissionData.cliente}
-                            onChange={(e) =>
+                            onValueChange={(value) =>
                               setNewCommission({
                                 ...newCommission,
-                                [partner.id]: { ...commissionData, cliente: e.target.value },
+                                [partner.id]: { ...commissionData, cliente: value },
                               })
                             }
-                            className="h-8 text-sm"
-                          />
+                          >
+                            <SelectTrigger className="h-8 text-sm">
+                              <SelectValue placeholder="Selecione o cliente" />
+                            </SelectTrigger>
+                            <SelectContent className="max-h-60">
+                              {clients.map((client) => (
+                                <SelectItem key={client} value={client}>
+                                  {client}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
                         </div>
                         <div className="w-24">
                           <Input
