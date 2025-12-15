@@ -81,9 +81,11 @@ export type Database = {
       }
       company_lives_monthly: {
         Row: {
+          cnpj_key: string | null
           cnpjs: Json | null
           created_at: string
           empresa: string
+          empresa_grupo: string | null
           id: string
           mes_referencia: string
           raw: Json | null
@@ -93,9 +95,11 @@ export type Database = {
           vidas_ativas: number
         }
         Insert: {
+          cnpj_key?: string | null
           cnpjs?: Json | null
           created_at?: string
           empresa: string
+          empresa_grupo?: string | null
           id?: string
           mes_referencia: string
           raw?: Json | null
@@ -105,9 +109,11 @@ export type Database = {
           vidas_ativas?: number
         }
         Update: {
+          cnpj_key?: string | null
           cnpjs?: Json | null
           created_at?: string
           empresa?: string
+          empresa_grupo?: string | null
           id?: string
           mes_referencia?: string
           raw?: Json | null
