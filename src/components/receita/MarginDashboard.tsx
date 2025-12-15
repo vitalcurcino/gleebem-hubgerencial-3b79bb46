@@ -136,7 +136,7 @@ export function MarginDashboard() {
         // Fetch vidas from company_lives_monthly for the PREVIOUS month
         supabase
           .from("company_lives_monthly")
-          .select("empresa, empresa_grupo, cnpj_key, vidas_ativas")
+          .select("empresa, empresa_grupo, cnpj_key, vidas_ativas, subgrupos")
           .eq("mes_referencia", vidasMonth),
       ]);
 
@@ -148,30 +148,28 @@ export function MarginDashboard() {
         setClientData(clientsRes.data);
       }
 
-      // Build map of company -> vidas using empresa_grupo for grouping
+      // Build map of subgrupo -> vidas
       if (vidasRes.data) {
         const vidasMap = new Map<string, number>();
-        const groupTotals = new Map<string, number>();
         
         for (const row of vidasRes.data) {
-          // Sum vidas by empresa_grupo (consolidated group)
-          const groupName = (row.empresa_grupo || row.empresa || "").toLowerCase().trim();
-          if (groupName) {
-            const currentTotal = groupTotals.get(groupName) || 0;
-            groupTotals.set(groupName, currentTotal + (row.vidas_ativas || 0));
+          // Map each subgrupo name to its vidas count
+          const subgrupos = row.subgrupos as Record<string, number> | null;
+          if (subgrupos && typeof subgrupos === 'object') {
+            for (const [subgrupoName, vidasCount] of Object.entries(subgrupos)) {
+              const normalizedSubgrupo = subgrupoName.toLowerCase().trim();
+              if (normalizedSubgrupo && normalizedSubgrupo !== 'sem subgrupo') {
+                vidasMap.set(normalizedSubgrupo, (vidasMap.get(normalizedSubgrupo) || 0) + (vidasCount || 0));
+              }
+            }
           }
           
-          // Also map by original empresa name for direct matches
-          const originalName = (row.empresa || "").toLowerCase().trim();
-          if (originalName && !vidasMap.has(originalName)) {
-            vidasMap.set(originalName, row.vidas_ativas || 0);
+          // Also map by empresa_grupo for companies without subgrupos
+          const groupName = (row.empresa_grupo || row.empresa || "").toLowerCase().trim();
+          if (groupName && !vidasMap.has(groupName)) {
+            vidasMap.set(groupName, row.vidas_ativas || 0);
           }
         }
-        
-        // Merge group totals into main map
-        groupTotals.forEach((total, groupName) => {
-          vidasMap.set(groupName, total);
-        });
         
         setVidasData(vidasMap);
       } else {
@@ -186,37 +184,36 @@ export function MarginDashboard() {
     return suppliers.reduce((sum, s) => sum + s.cost_per_life, 0);
   }, [suppliers]);
 
-  // Helper function for fuzzy matching company names
+  // Extract subgrupo from client name (part after ":" or "RH:")
+  const extractSubgrupo = (clientName: string): string => {
+    // Pattern: "Company Name - RH: SUBGRUPO" or "Company Name: SUBGRUPO"
+    const colonIndex = clientName.lastIndexOf(":");
+    if (colonIndex !== -1) {
+      return clientName.substring(colonIndex + 1).trim().toLowerCase();
+    }
+    return clientName.toLowerCase().trim();
+  };
+
+  // Helper function for matching company names by subgrupo
   const findMatchingVidas = (clientName: string, vidasMap: Map<string, number>): number => {
-    const normalizedClient = clientName.toLowerCase().trim();
+    // Extract subgrupo from client name (part after ":")
+    const subgrupo = extractSubgrupo(clientName);
     
-    // Exact match first
+    // Direct match with subgrupo
+    if (vidasMap.has(subgrupo)) {
+      return vidasMap.get(subgrupo) || 0;
+    }
+    
+    // Try normalized full name as fallback
+    const normalizedClient = clientName.toLowerCase().trim();
     if (vidasMap.has(normalizedClient)) {
       return vidasMap.get(normalizedClient) || 0;
     }
     
-    // Try matching the first part (before ":" or "-")
-    const clientParts = normalizedClient.split(/[:\-]/);
-    const clientFirstPart = clientParts[0].trim();
-    
-    for (const [vidasName, vidas] of vidasMap.entries()) {
-      const vidasParts = vidasName.split(/[:\-]/);
-      const vidasFirstPart = vidasParts[0].trim();
-      
-      // Match first parts
-      if (clientFirstPart === vidasFirstPart) {
-        return vidas;
-      }
-      
-      // Check if one contains the other
-      if (normalizedClient.includes(vidasName) || vidasName.includes(normalizedClient)) {
-        return vidas;
-      }
-      
-      // Check if first part of client contains vidas name or vice versa
-      if (clientFirstPart.includes(vidasFirstPart) || vidasFirstPart.includes(clientFirstPart)) {
-        return vidas;
-      }
+    // Try first part (before ":") as empresa_grupo fallback
+    const firstPart = normalizedClient.split(/[:\-]/)[0].trim();
+    if (vidasMap.has(firstPart)) {
+      return vidasMap.get(firstPart) || 0;
     }
     
     return 0;
