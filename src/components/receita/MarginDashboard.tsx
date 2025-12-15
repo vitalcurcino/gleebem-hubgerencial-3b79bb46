@@ -21,6 +21,7 @@ import {
 import { TrendingUp, TrendingDown, DollarSign, Percent, Search, Building2 } from "lucide-react";
 import { MarginConfig } from "./MarginConfig";
 import { VidasOverrideManager } from "./VidasOverrideManager";
+import { PartnersManager } from "./PartnersManager";
 import {
   BarChart,
   Bar,
@@ -45,6 +46,7 @@ interface ClientMargin {
   vidas: number;
   custo_fornecedores: number;
   custo_imposto: number;
+  custo_comissao: number;
   custo_total: number;
   lucro: number;
   margem_percentual: number;
@@ -75,6 +77,7 @@ export function MarginDashboard() {
   const [clientData, setClientData] = useState<any[]>([]);
   const [vidasData, setVidasData] = useState<Map<string, number>>(new Map());
   const [vidasOverrides, setVidasOverrides] = useState<Map<string, number>>(new Map());
+  const [partnerCommissions, setPartnerCommissions] = useState<Map<string, number>>(new Map());
   const [monthRevenue, setMonthRevenue] = useState<number>(0);
   const [clientSearch, setClientSearch] = useState("");
   useEffect(() => {
@@ -90,7 +93,7 @@ export function MarginDashboard() {
   const loadInitialData = async () => {
     setLoading(true);
     try {
-      const [monthsRes, suppliersRes, taxRes, overridesRes] = await Promise.all([
+      const [monthsRes, suppliersRes, taxRes, overridesRes, commissionsRes] = await Promise.all([
         supabase
           .from("revenue_monthly_summary")
           .select("mes_referencia")
@@ -98,6 +101,7 @@ export function MarginDashboard() {
         supabase.from("margin_supplier_costs").select("*").eq("is_active", true),
         supabase.from("margin_tax_config").select("*").maybeSingle(),
         supabase.from("margin_vidas_overrides").select("cliente_nome, vidas_ativas"),
+        supabase.from("margin_partner_commissions").select("cliente_nome, commission_percentage"),
       ]);
 
       if (monthsRes.data) {
@@ -118,6 +122,17 @@ export function MarginDashboard() {
           overridesMap.set(override.cliente_nome.toLowerCase().trim(), override.vidas_ativas);
         }
         setVidasOverrides(overridesMap);
+      }
+      
+      // Build commissions map (sum all partner commissions per client)
+      if (commissionsRes.data) {
+        const commissionsMap = new Map<string, number>();
+        for (const comm of commissionsRes.data) {
+          const key = comm.cliente_nome.toLowerCase().trim();
+          const existing = commissionsMap.get(key) || 0;
+          commissionsMap.set(key, existing + (comm.commission_percentage || 0));
+        }
+        setPartnerCommissions(commissionsMap);
       }
     } catch (error) {
       console.error("Error loading initial data:", error);
@@ -250,9 +265,13 @@ export function MarginDashboard() {
       
       const valorTotal = client.valor_pago || 0;
       
+      // Get partner commission percentage for this client
+      const commissionPercentage = partnerCommissions.get(normalizedClientName) || 0;
+      
       const custoFornecedores = vidas * totalSupplierCostPerLife;
       const custoImposto = valorTotal * (taxPercentage / 100);
-      const custoTotal = custoFornecedores + custoImposto;
+      const custoComissao = valorTotal * (commissionPercentage / 100);
+      const custoTotal = custoFornecedores + custoImposto + custoComissao;
       const lucro = valorTotal - custoTotal;
       const margemPercentual = valorTotal > 0 ? (lucro / valorTotal) * 100 : 0;
 
@@ -262,12 +281,13 @@ export function MarginDashboard() {
         vidas,
         custo_fornecedores: custoFornecedores,
         custo_imposto: custoImposto,
+        custo_comissao: custoComissao,
         custo_total: custoTotal,
         lucro,
         margem_percentual: margemPercentual,
       };
     });
-  }, [clientData, vidasData, vidasOverrides, totalSupplierCostPerLife, taxPercentage]);
+  }, [clientData, vidasData, vidasOverrides, partnerCommissions, totalSupplierCostPerLife, taxPercentage]);
 
   const filteredClients = useMemo(() => {
     if (!clientSearch) return clientMargins;
@@ -282,7 +302,8 @@ export function MarginDashboard() {
     const totalVidas = clientMargins.reduce((sum, c) => sum + c.vidas, 0);
     const totalCustoFornecedores = clientMargins.reduce((sum, c) => sum + c.custo_fornecedores, 0);
     const totalCustoImposto = clientMargins.reduce((sum, c) => sum + c.custo_imposto, 0);
-    const totalCusto = totalCustoFornecedores + totalCustoImposto;
+    const totalCustoComissao = clientMargins.reduce((sum, c) => sum + c.custo_comissao, 0);
+    const totalCusto = totalCustoFornecedores + totalCustoImposto + totalCustoComissao;
     const totalLucro = totalReceita - totalCusto;
     const margemGeral = totalReceita > 0 ? (totalLucro / totalReceita) * 100 : 0;
 
@@ -291,6 +312,7 @@ export function MarginDashboard() {
       totalVidas,
       totalCustoFornecedores,
       totalCustoImposto,
+      totalCustoComissao,
       totalCusto,
       totalLucro,
       margemGeral,
@@ -354,6 +376,7 @@ export function MarginDashboard() {
           </Select>
           <MarginConfig />
           <VidasOverrideManager onUpdate={loadInitialData} />
+          <PartnersManager onUpdate={loadInitialData} />
         </div>
       </div>
 
@@ -381,7 +404,7 @@ export function MarginDashboard() {
               {formatCurrency(generalStats.totalCusto)}
             </p>
             <p className="text-[10px] md:text-xs text-muted-foreground mt-1">
-              Forn: {formatCurrency(generalStats.totalCustoFornecedores)} | Imp: {formatCurrency(generalStats.totalCustoImposto)}
+              Forn: {formatCurrency(generalStats.totalCustoFornecedores)} | Imp: {formatCurrency(generalStats.totalCustoImposto)} | Com: {formatCurrency(generalStats.totalCustoComissao)}
             </p>
           </CardContent>
         </Card>
