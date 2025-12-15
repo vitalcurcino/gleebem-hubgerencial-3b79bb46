@@ -332,13 +332,13 @@ export function RevenueDashboard() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       {/* Filters */}
-      <div className="flex flex-wrap items-center gap-4">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 sm:gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
           <label className="text-sm font-medium text-foreground">Mês:</label>
           <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-            <SelectTrigger className="w-48">
+            <SelectTrigger className="w-full sm:w-48">
               <SelectValue placeholder="Selecione o mês" />
             </SelectTrigger>
             <SelectContent>
@@ -351,15 +351,15 @@ export function RevenueDashboard() {
           </Select>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
           <label className="text-sm font-medium text-foreground">Cliente:</label>
-          <div className="relative">
+          <div className="relative w-full sm:w-64">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Buscar cliente..."
               value={clientSearch}
               onChange={(e) => setClientSearch(e.target.value)}
-              className="w-64 pl-9 pr-9"
+              className="w-full pl-9 pr-9"
             />
             {clientSearch && (
               <Button
@@ -384,19 +384,19 @@ export function RevenueDashboard() {
       ) : (
         <>
           {/* Summary Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
             <Card 
               className="border-border/50 bg-card/50 hover:border-primary/30 transition-all cursor-pointer"
               onClick={() => handleStatusClick(null)}
             >
-              <CardContent className="p-6">
-                <div className="flex items-center gap-4">
-                  <div className="p-3 rounded-xl bg-primary/10">
-                    <DollarSign className="h-6 w-6 text-primary" />
+              <CardContent className="p-3 md:p-6">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4">
+                  <div className="p-2 md:p-3 rounded-xl bg-primary/10">
+                    <DollarSign className="h-5 w-5 md:h-6 md:w-6 text-primary" />
                   </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">Total Geral</p>
-                    <p className="text-xl font-bold text-foreground">
+                  <div className="min-w-0">
+                    <p className="text-xs md:text-sm text-muted-foreground">Total Geral</p>
+                    <p className="text-base md:text-xl font-bold text-foreground truncate">
                       {formatCurrency(summary?.valor_total_geral || 0)}
                     </p>
                   </div>
@@ -408,14 +408,14 @@ export function RevenueDashboard() {
               className={`border-border/50 bg-card/50 hover:border-success/30 transition-all cursor-pointer ${selectedStatus === "RECEBIDO" ? "ring-2 ring-success border-success" : ""}`}
               onClick={() => handleStatusClick("RECEBIDO")}
             >
-              <CardContent className="p-6">
-                <div className="flex items-center gap-4">
-                  <div className="p-3 rounded-xl bg-success/10">
-                    <CheckCircle2 className="h-6 w-6 text-success" />
+              <CardContent className="p-3 md:p-6">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4">
+                  <div className="p-2 md:p-3 rounded-xl bg-success/10">
+                    <CheckCircle2 className="h-5 w-5 md:h-6 md:w-6 text-success" />
                   </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">Recebido</p>
-                    <p className="text-xl font-bold text-success">
+                  <div className="min-w-0">
+                    <p className="text-xs md:text-sm text-muted-foreground">Recebido</p>
+                    <p className="text-base md:text-xl font-bold text-success truncate">
                       {formatCurrency(summary?.valor_total_recebido || 0)}
                     </p>
                   </div>
@@ -427,14 +427,14 @@ export function RevenueDashboard() {
               className={`border-border/50 bg-card/50 hover:border-blue-500/30 transition-all cursor-pointer ${selectedStatus === "EM_ABERTO" ? "ring-2 ring-blue-500 border-blue-500" : ""}`}
               onClick={() => handleStatusClick("EM_ABERTO")}
             >
-              <CardContent className="p-6">
-                <div className="flex items-center gap-4">
-                  <div className="p-3 rounded-xl bg-blue-500/10">
-                    <Clock className="h-6 w-6 text-blue-500" />
+              <CardContent className="p-3 md:p-6">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4">
+                  <div className="p-2 md:p-3 rounded-xl bg-blue-500/10">
+                    <Clock className="h-5 w-5 md:h-6 md:w-6 text-blue-500" />
                   </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">Em Aberto</p>
-                    <p className="text-xl font-bold text-blue-500">
+                  <div className="min-w-0">
+                    <p className="text-xs md:text-sm text-muted-foreground">Em Aberto</p>
+                    <p className="text-base md:text-xl font-bold text-blue-500 truncate">
                       {formatCurrency(summary?.valor_total_em_aberto || 0)}
                     </p>
                   </div>
@@ -446,14 +446,14 @@ export function RevenueDashboard() {
               className={`border-border/50 bg-card/50 hover:border-destructive/30 transition-all cursor-pointer ${selectedStatus === "ATRASADO" ? "ring-2 ring-destructive border-destructive" : ""}`}
               onClick={() => handleStatusClick("ATRASADO")}
             >
-              <CardContent className="p-6">
-                <div className="flex items-center gap-4">
-                  <div className="p-3 rounded-xl bg-destructive/10">
-                    <AlertTriangle className="h-6 w-6 text-destructive" />
+              <CardContent className="p-3 md:p-6">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4">
+                  <div className="p-2 md:p-3 rounded-xl bg-destructive/10">
+                    <AlertTriangle className="h-5 w-5 md:h-6 md:w-6 text-destructive" />
                   </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">Vencido</p>
-                    <p className="text-xl font-bold text-destructive">
+                  <div className="min-w-0">
+                    <p className="text-xs md:text-sm text-muted-foreground">Vencido</p>
+                    <p className="text-base md:text-xl font-bold text-destructive truncate">
                       {formatCurrency(summary?.valor_total_vencido || 0)}
                     </p>
                   </div>
@@ -463,16 +463,16 @@ export function RevenueDashboard() {
           </div>
 
           {/* Ticket Médio Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
             <Card className="border-border/50 bg-card/50">
-              <CardContent className="p-6">
-                <div className="flex items-center gap-4">
-                  <div className="p-3 rounded-xl bg-purple-500/10">
-                    <TrendingUp className="h-6 w-6 text-purple-500" />
+              <CardContent className="p-4 md:p-6">
+                <div className="flex items-center gap-3 md:gap-4">
+                  <div className="p-2 md:p-3 rounded-xl bg-purple-500/10">
+                    <TrendingUp className="h-5 w-5 md:h-6 md:w-6 text-purple-500" />
                   </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">Ticket Médio (com Banese)</p>
-                    <p className="text-xl font-bold text-purple-500">
+                  <div className="min-w-0">
+                    <p className="text-xs md:text-sm text-muted-foreground">Ticket Médio (com Banese)</p>
+                    <p className="text-lg md:text-xl font-bold text-purple-500 truncate">
                       {formatCurrency(ticketMedioComBanese)}
                     </p>
                     <p className="text-xs text-muted-foreground">{clientData.length} clientes</p>
@@ -482,14 +482,14 @@ export function RevenueDashboard() {
             </Card>
 
             <Card className="border-border/50 bg-card/50">
-              <CardContent className="p-6">
-                <div className="flex items-center gap-4">
-                  <div className="p-3 rounded-xl bg-orange-500/10">
-                    <TrendingUp className="h-6 w-6 text-orange-500" />
+              <CardContent className="p-4 md:p-6">
+                <div className="flex items-center gap-3 md:gap-4">
+                  <div className="p-2 md:p-3 rounded-xl bg-orange-500/10">
+                    <TrendingUp className="h-5 w-5 md:h-6 md:w-6 text-orange-500" />
                   </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">Ticket Médio (sem Banese)</p>
-                    <p className="text-xl font-bold text-orange-500">
+                  <div className="min-w-0">
+                    <p className="text-xs md:text-sm text-muted-foreground">Ticket Médio (sem Banese)</p>
+                    <p className="text-lg md:text-xl font-bold text-orange-500 truncate">
                       {formatCurrency(ticketMedioSemBanese)}
                     </p>
                     <p className="text-xs text-muted-foreground">
@@ -504,15 +504,16 @@ export function RevenueDashboard() {
           {/* Timeline Chart - Evolução Temporal */}
           {timelineChartData.length > 1 && (
             <Card className="border-border/50 bg-card/50">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-lg">
-                  <LineChartIcon className="h-5 w-5 text-primary" />
-                  Evolução do Faturamento ao Longo do Tempo
+              <CardHeader className="pb-2 md:pb-6">
+                <CardTitle className="flex items-center gap-2 text-sm md:text-lg">
+                  <LineChartIcon className="h-4 w-4 md:h-5 md:w-5 text-primary" />
+                  <span className="hidden sm:inline">Evolução do Faturamento ao Longo do Tempo</span>
+                  <span className="sm:hidden">Evolução do Faturamento</span>
                 </CardTitle>
               </CardHeader>
-              <CardContent>
-                <ResponsiveContainer width="100%" height={350}>
-                  <AreaChart data={timelineChartData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
+              <CardContent className="p-2 md:p-6">
+                <ResponsiveContainer width="100%" height={250} className="md:!h-[350px]">
+                  <AreaChart data={timelineChartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                     <defs>
                       <linearGradient id="colorRecebido" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="5%" stopColor="#22c55e" stopOpacity={0.3}/>
@@ -531,13 +532,14 @@ export function RevenueDashboard() {
                     <XAxis 
                       dataKey="mes" 
                       stroke="hsl(var(--muted-foreground))"
-                      tick={{ fontSize: 11 }}
-                      interval={Math.max(0, Math.floor(timelineChartData.length / 12))}
+                      tick={{ fontSize: 9 }}
+                      interval={Math.max(0, Math.floor(timelineChartData.length / 6))}
                     />
                     <YAxis 
                       stroke="hsl(var(--muted-foreground))"
-                      tickFormatter={(v) => `R$ ${(v / 1000).toFixed(0)}k`}
-                      tick={{ fontSize: 11 }}
+                      tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`}
+                      tick={{ fontSize: 9 }}
+                      width={40}
                     />
                     <Tooltip
                       formatter={(value: number, name: string) => {
@@ -553,9 +555,11 @@ export function RevenueDashboard() {
                         backgroundColor: "hsl(var(--card))",
                         border: "1px solid hsl(var(--border))",
                         borderRadius: "8px",
+                        fontSize: "12px",
                       }}
                     />
                     <Legend
+                      wrapperStyle={{ fontSize: "10px" }}
                       formatter={(value) => {
                         const labels: Record<string, string> = {
                           recebido: "Recebido",
@@ -610,28 +614,28 @@ export function RevenueDashboard() {
           )}
 
           {/* Charts */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
             {/* Pie Chart - Por Status */}
             <Card className="border-border/50 bg-card/50">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-lg">
-                  <TrendingUp className="h-5 w-5 text-primary" />
+              <CardHeader className="pb-2 md:pb-6">
+                <CardTitle className="flex items-center gap-2 text-sm md:text-lg">
+                  <TrendingUp className="h-4 w-4 md:h-5 md:w-5 text-primary" />
                   Distribuição por Status
                 </CardTitle>
               </CardHeader>
-              <CardContent>
+              <CardContent className="p-2 md:p-6">
                 {pieChartData.length > 0 ? (
-                  <ResponsiveContainer width="100%" height={300}>
+                  <ResponsiveContainer width="100%" height={220} className="md:!h-[300px]">
                     <PieChart>
                       <Pie
                         data={pieChartData}
                         cx="50%"
                         cy="50%"
-                        innerRadius={60}
-                        outerRadius={100}
+                        innerRadius={40}
+                        outerRadius={70}
                         paddingAngle={2}
                         dataKey="value"
-                        label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                        label={({ name, percent }) => `${(percent * 100).toFixed(0)}%`}
                         onClick={(data) => handleStatusClick(data.status)}
                         style={{ cursor: "pointer" }}
                       >
@@ -649,26 +653,27 @@ export function RevenueDashboard() {
                           backgroundColor: "hsl(var(--card))",
                           border: "1px solid hsl(var(--border))",
                           borderRadius: "8px",
+                          fontSize: "12px",
                         }}
                       />
                     </PieChart>
                   </ResponsiveContainer>
                 ) : (
-                  <div className="h-[300px] flex items-center justify-center text-muted-foreground">
+                  <div className="h-[220px] md:h-[300px] flex items-center justify-center text-muted-foreground">
                     Sem dados de status
                   </div>
                 )}
 
                 {/* Status Legend */}
-                <div className="flex flex-wrap justify-center gap-4 mt-4">
+                <div className="flex flex-wrap justify-center gap-2 md:gap-4 mt-2 md:mt-4">
                   {pieChartData.map((item) => (
-                    <div key={item.name} className="flex items-center gap-2">
+                    <div key={item.name} className="flex items-center gap-1 md:gap-2">
                       <div
-                        className="w-3 h-3 rounded-full"
+                        className="w-2 h-2 md:w-3 md:h-3 rounded-full"
                         style={{ backgroundColor: item.color }}
                       />
-                      <span className="text-sm text-muted-foreground">
-                        {item.name}: {item.quantidade} faturas
+                      <span className="text-xs md:text-sm text-muted-foreground">
+                        {item.name}: {item.quantidade}
                       </span>
                     </div>
                   ))}
@@ -678,28 +683,30 @@ export function RevenueDashboard() {
 
             {/* Bar Chart - Top Clientes */}
             <Card className="border-border/50 bg-card/50">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-lg">
-                  <Users className="h-5 w-5 text-primary" />
+              <CardHeader className="pb-2 md:pb-6">
+                <CardTitle className="flex items-center gap-2 text-sm md:text-lg">
+                  <Users className="h-4 w-4 md:h-5 md:w-5 text-primary" />
                   Top 10 Clientes
                 </CardTitle>
               </CardHeader>
-              <CardContent>
+              <CardContent className="p-2 md:p-6">
                 {barChartData.length > 0 ? (
-                  <ResponsiveContainer width="100%" height={300}>
-                    <BarChart data={barChartData} layout="vertical" margin={{ left: 20 }}>
+                  <ResponsiveContainer width="100%" height={280} className="md:!h-[300px]">
+                    <BarChart data={barChartData} layout="vertical" margin={{ left: 0, right: 10 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                       <XAxis
                         type="number"
-                        tickFormatter={(v) => `R$ ${(v / 1000).toFixed(0)}k`}
+                        tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`}
                         stroke="hsl(var(--muted-foreground))"
+                        tick={{ fontSize: 9 }}
                       />
                       <YAxis
                         type="category"
                         dataKey="name"
-                        width={100}
-                        tick={{ fontSize: 11 }}
+                        width={70}
+                        tick={{ fontSize: 9 }}
                         stroke="hsl(var(--muted-foreground))"
+                        tickFormatter={(v) => v.length > 12 ? v.substring(0, 12) + "..." : v}
                       />
                       <Tooltip
                         formatter={(value: number, name: string) => {
@@ -715,13 +722,15 @@ export function RevenueDashboard() {
                           backgroundColor: "hsl(var(--card))",
                           border: "1px solid hsl(var(--border))",
                           borderRadius: "8px",
+                          fontSize: "12px",
                         }}
                       />
                       <Legend
+                        wrapperStyle={{ fontSize: "10px" }}
                         formatter={(value) => {
                           const labels: Record<string, string> = {
                             valor_pago: "Pago",
-                            valor_em_aberto: "Em Aberto",
+                            valor_em_aberto: "Aberto",
                             valor_atrasado: "Atrasado",
                           };
                           return labels[value] || value;
@@ -733,7 +742,7 @@ export function RevenueDashboard() {
                     </BarChart>
                   </ResponsiveContainer>
                 ) : (
-                  <div className="h-[300px] flex items-center justify-center text-muted-foreground">
+                  <div className="h-[280px] md:h-[300px] flex items-center justify-center text-muted-foreground">
                     Sem dados de clientes
                   </div>
                 )}
@@ -743,31 +752,31 @@ export function RevenueDashboard() {
 
           {/* Client Table */}
           <Card className="border-border/50 bg-card/50">
-            <CardHeader>
-              <CardTitle className="text-lg">Detalhamento por Cliente</CardTitle>
+            <CardHeader className="pb-2 md:pb-6">
+              <CardTitle className="text-sm md:text-lg">Detalhamento por Cliente</CardTitle>
             </CardHeader>
-            <CardContent>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
+            <CardContent className="p-2 md:p-6">
+              <div className="overflow-x-auto -mx-2 md:mx-0">
+                <table className="w-full text-xs md:text-sm min-w-[600px]">
                   <thead>
                     <tr className="border-b border-border">
-                      <th className="text-left py-3 px-4 font-medium text-muted-foreground">Cliente</th>
-                      <th className="text-right py-3 px-4 font-medium text-muted-foreground">Valor Total</th>
-                      <th className="text-right py-3 px-4 font-medium text-muted-foreground">Pago</th>
-                      <th className="text-right py-3 px-4 font-medium text-muted-foreground">Em Aberto</th>
-                      <th className="text-right py-3 px-4 font-medium text-muted-foreground">Atrasado</th>
-                      <th className="text-center py-3 px-4 font-medium text-muted-foreground">Qtd</th>
+                      <th className="text-left py-2 md:py-3 px-2 md:px-4 font-medium text-muted-foreground">Cliente</th>
+                      <th className="text-right py-2 md:py-3 px-2 md:px-4 font-medium text-muted-foreground">Total</th>
+                      <th className="text-right py-2 md:py-3 px-2 md:px-4 font-medium text-muted-foreground">Pago</th>
+                      <th className="text-right py-2 md:py-3 px-2 md:px-4 font-medium text-muted-foreground">Aberto</th>
+                      <th className="text-right py-2 md:py-3 px-2 md:px-4 font-medium text-muted-foreground">Atrasado</th>
+                      <th className="text-center py-2 md:py-3 px-2 md:px-4 font-medium text-muted-foreground">Qtd</th>
                     </tr>
                   </thead>
                   <tbody>
                     {filteredClientData.map((client, idx) => (
                       <tr key={idx} className="border-b border-border/50 hover:bg-muted/30">
-                        <td className="py-3 px-4 text-foreground">{client.cliente_nome}</td>
-                        <td className="py-3 px-4 text-right text-foreground">{formatCurrency(client.valor_total)}</td>
-                        <td className="py-3 px-4 text-right text-green-500">{formatCurrency(client.valor_pago)}</td>
-                        <td className="py-3 px-4 text-right text-blue-500">{formatCurrency(client.valor_em_aberto)}</td>
-                        <td className="py-3 px-4 text-right text-red-500">{formatCurrency(client.valor_atrasado)}</td>
-                        <td className="py-3 px-4 text-center text-muted-foreground">{client.quantidade}</td>
+                        <td className="py-2 md:py-3 px-2 md:px-4 text-foreground max-w-[120px] md:max-w-none truncate">{client.cliente_nome}</td>
+                        <td className="py-2 md:py-3 px-2 md:px-4 text-right text-foreground whitespace-nowrap">{formatCurrency(client.valor_total)}</td>
+                        <td className="py-2 md:py-3 px-2 md:px-4 text-right text-green-500 whitespace-nowrap">{formatCurrency(client.valor_pago)}</td>
+                        <td className="py-2 md:py-3 px-2 md:px-4 text-right text-blue-500 whitespace-nowrap">{formatCurrency(client.valor_em_aberto)}</td>
+                        <td className="py-2 md:py-3 px-2 md:px-4 text-right text-red-500 whitespace-nowrap">{formatCurrency(client.valor_atrasado)}</td>
+                        <td className="py-2 md:py-3 px-2 md:px-4 text-center text-muted-foreground">{client.quantidade}</td>
                       </tr>
                     ))}
                   </tbody>
