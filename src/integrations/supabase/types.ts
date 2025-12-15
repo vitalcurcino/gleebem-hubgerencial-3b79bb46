@@ -338,6 +338,69 @@ export type Database = {
         }
         Relationships: []
       }
+      margin_authorized_users: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          id?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+        }
+        Relationships: []
+      }
+      margin_supplier_costs: {
+        Row: {
+          cost_per_life: number
+          created_at: string
+          id: string
+          is_active: boolean
+          supplier_name: string
+          updated_at: string
+        }
+        Insert: {
+          cost_per_life?: number
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          supplier_name: string
+          updated_at?: string
+        }
+        Update: {
+          cost_per_life?: number
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          supplier_name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      margin_tax_config: {
+        Row: {
+          id: string
+          tax_percentage: number
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          tax_percentage?: number
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          tax_percentage?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           company_id: string | null

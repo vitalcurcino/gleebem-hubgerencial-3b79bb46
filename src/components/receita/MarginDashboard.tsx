@@ -1,0 +1,435 @@
+import { useState, useEffect, useMemo } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { TrendingUp, TrendingDown, DollarSign, Percent, Search, Building2 } from "lucide-react";
+import { MarginConfig } from "./MarginConfig";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  Cell,
+} from "recharts";
+
+interface SupplierCost {
+  id: string;
+  supplier_name: string;
+  cost_per_life: number;
+  is_active: boolean;
+}
+
+interface ClientMargin {
+  cliente_nome: string;
+  valor_total: number;
+  vidas: number;
+  custo_fornecedores: number;
+  custo_imposto: number;
+  custo_total: number;
+  lucro: number;
+  margem_percentual: number;
+}
+
+interface MonthlySummary {
+  mes_referencia: string;
+  valor_total_geral: number;
+}
+
+const formatCurrency = (value: number) =>
+  new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value);
+
+const formatPercent = (value: number) =>
+  `${value.toFixed(1)}%`;
+
+export function MarginDashboard() {
+  const [loading, setLoading] = useState(true);
+  const [months, setMonths] = useState<string[]>([]);
+  const [selectedMonth, setSelectedMonth] = useState<string>("");
+  const [suppliers, setSuppliers] = useState<SupplierCost[]>([]);
+  const [taxPercentage, setTaxPercentage] = useState<number>(0);
+  const [clientData, setClientData] = useState<any[]>([]);
+  const [rfmsData, setRfmsData] = useState<Map<string, number>>(new Map());
+  const [monthRevenue, setMonthRevenue] = useState<number>(0);
+  const [clientSearch, setClientSearch] = useState("");
+
+  useEffect(() => {
+    loadInitialData();
+  }, []);
+
+  useEffect(() => {
+    if (selectedMonth) {
+      loadMonthData(selectedMonth);
+    }
+  }, [selectedMonth, suppliers, taxPercentage]);
+
+  const loadInitialData = async () => {
+    setLoading(true);
+    try {
+      const [monthsRes, suppliersRes, taxRes, rfmsRes] = await Promise.all([
+        supabase
+          .from("revenue_monthly_summary")
+          .select("mes_referencia")
+          .order("mes_referencia", { ascending: false }),
+        supabase.from("margin_supplier_costs").select("*").eq("is_active", true),
+        supabase.from("margin_tax_config").select("*").single(),
+        supabase
+          .from("rfms_analyses")
+          .select("empresa, vidas_ativas")
+          .order("generated_at", { ascending: false }),
+      ]);
+
+      if (monthsRes.data) {
+        const uniqueMonths = [...new Set(monthsRes.data.map((m) => m.mes_referencia))];
+        setMonths(uniqueMonths);
+        if (uniqueMonths.length > 0) {
+          setSelectedMonth(uniqueMonths[0]);
+        }
+      }
+
+      if (suppliersRes.data) setSuppliers(suppliersRes.data);
+      if (taxRes.data) setTaxPercentage(taxRes.data.tax_percentage);
+
+      // Build map of company -> vidas
+      if (rfmsRes.data) {
+        const vidasMap = new Map<string, number>();
+        const seen = new Set<string>();
+        for (const row of rfmsRes.data) {
+          const name = row.empresa?.toLowerCase().trim();
+          if (name && !seen.has(name)) {
+            vidasMap.set(name, row.vidas_ativas || 0);
+            seen.add(name);
+          }
+        }
+        setRfmsData(vidasMap);
+      }
+    } catch (error) {
+      console.error("Error loading initial data:", error);
+    }
+    setLoading(false);
+  };
+
+  const loadMonthData = async (month: string) => {
+    try {
+      const [summaryRes, clientsRes] = await Promise.all([
+        supabase
+          .from("revenue_monthly_summary")
+          .select("valor_total_geral")
+          .eq("mes_referencia", month)
+          .single(),
+        supabase
+          .from("revenue_by_client")
+          .select("*")
+          .eq("mes_referencia", month)
+          .order("valor_total", { ascending: false }),
+      ]);
+
+      if (summaryRes.data) {
+        setMonthRevenue(summaryRes.data.valor_total_geral || 0);
+      }
+
+      if (clientsRes.data) {
+        setClientData(clientsRes.data);
+      }
+    } catch (error) {
+      console.error("Error loading month data:", error);
+    }
+  };
+
+  const totalSupplierCostPerLife = useMemo(() => {
+    return suppliers.reduce((sum, s) => sum + s.cost_per_life, 0);
+  }, [suppliers]);
+
+  const clientMargins: ClientMargin[] = useMemo(() => {
+    return clientData.map((client) => {
+      const clientName = client.cliente_nome || "";
+      const normalizedName = clientName.toLowerCase().trim();
+      const vidas = rfmsData.get(normalizedName) || 0;
+      const valorTotal = client.valor_pago || 0;
+      
+      const custoFornecedores = vidas * totalSupplierCostPerLife;
+      const custoImposto = valorTotal * (taxPercentage / 100);
+      const custoTotal = custoFornecedores + custoImposto;
+      const lucro = valorTotal - custoTotal;
+      const margemPercentual = valorTotal > 0 ? (lucro / valorTotal) * 100 : 0;
+
+      return {
+        cliente_nome: clientName,
+        valor_total: valorTotal,
+        vidas,
+        custo_fornecedores: custoFornecedores,
+        custo_imposto: custoImposto,
+        custo_total: custoTotal,
+        lucro,
+        margem_percentual: margemPercentual,
+      };
+    });
+  }, [clientData, rfmsData, totalSupplierCostPerLife, taxPercentage]);
+
+  const filteredClients = useMemo(() => {
+    if (!clientSearch) return clientMargins;
+    const search = clientSearch.toLowerCase();
+    return clientMargins.filter((c) =>
+      c.cliente_nome.toLowerCase().includes(search)
+    );
+  }, [clientMargins, clientSearch]);
+
+  const generalStats = useMemo(() => {
+    const totalReceita = clientMargins.reduce((sum, c) => sum + c.valor_total, 0);
+    const totalVidas = clientMargins.reduce((sum, c) => sum + c.vidas, 0);
+    const totalCustoFornecedores = clientMargins.reduce((sum, c) => sum + c.custo_fornecedores, 0);
+    const totalCustoImposto = clientMargins.reduce((sum, c) => sum + c.custo_imposto, 0);
+    const totalCusto = totalCustoFornecedores + totalCustoImposto;
+    const totalLucro = totalReceita - totalCusto;
+    const margemGeral = totalReceita > 0 ? (totalLucro / totalReceita) * 100 : 0;
+
+    return {
+      totalReceita,
+      totalVidas,
+      totalCustoFornecedores,
+      totalCustoImposto,
+      totalCusto,
+      totalLucro,
+      margemGeral,
+    };
+  }, [clientMargins]);
+
+  const chartData = useMemo(() => {
+    return filteredClients
+      .filter((c) => c.valor_total > 0)
+      .slice(0, 10)
+      .map((c) => ({
+        name: c.cliente_nome.length > 15 
+          ? c.cliente_nome.substring(0, 15) + "..." 
+          : c.cliente_nome,
+        margem: c.margem_percentual,
+        lucro: c.lucro,
+      }));
+  }, [filteredClients]);
+
+  const formatMonthLabel = (month: string) => {
+    const [year, monthNum] = month.split("-");
+    const monthNames = [
+      "Jan", "Fev", "Mar", "Abr", "Mai", "Jun",
+      "Jul", "Ago", "Set", "Out", "Nov", "Dez"
+    ];
+    return `${monthNames[parseInt(monthNum) - 1]}/${year}`;
+  };
+
+  if (loading) {
+    return (
+      <div className="space-y-4">
+        <Skeleton className="h-8 w-48" />
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          {[1, 2, 3, 4].map((i) => (
+            <Skeleton key={i} className="h-24" />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4 md:space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+        <div className="flex items-center gap-3">
+          <h2 className="text-lg md:text-xl font-semibold">Margem e Lucratividade</h2>
+        </div>
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+            <SelectTrigger className="w-full sm:w-40">
+              <SelectValue placeholder="Mês" />
+            </SelectTrigger>
+            <SelectContent>
+              {months.map((month) => (
+                <SelectItem key={month} value={month}>
+                  {formatMonthLabel(month)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <MarginConfig />
+        </div>
+      </div>
+
+      {/* Summary Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <Card className="bg-gradient-to-br from-blue-500/10 to-blue-600/5 border-blue-500/20">
+          <CardContent className="p-3 md:p-4">
+            <div className="flex items-center gap-2 mb-1">
+              <DollarSign className="h-4 w-4 text-blue-500" />
+              <span className="text-xs text-muted-foreground">Receita (Recebido)</span>
+            </div>
+            <p className="text-base md:text-xl font-bold text-blue-600">
+              {formatCurrency(generalStats.totalReceita)}
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-gradient-to-br from-orange-500/10 to-orange-600/5 border-orange-500/20">
+          <CardContent className="p-3 md:p-4">
+            <div className="flex items-center gap-2 mb-1">
+              <Building2 className="h-4 w-4 text-orange-500" />
+              <span className="text-xs text-muted-foreground">Custo Total</span>
+            </div>
+            <p className="text-base md:text-xl font-bold text-orange-600">
+              {formatCurrency(generalStats.totalCusto)}
+            </p>
+            <p className="text-[10px] md:text-xs text-muted-foreground mt-1">
+              Forn: {formatCurrency(generalStats.totalCustoFornecedores)} | Imp: {formatCurrency(generalStats.totalCustoImposto)}
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className={`bg-gradient-to-br ${generalStats.totalLucro >= 0 ? 'from-green-500/10 to-green-600/5 border-green-500/20' : 'from-red-500/10 to-red-600/5 border-red-500/20'}`}>
+          <CardContent className="p-3 md:p-4">
+            <div className="flex items-center gap-2 mb-1">
+              {generalStats.totalLucro >= 0 ? (
+                <TrendingUp className="h-4 w-4 text-green-500" />
+              ) : (
+                <TrendingDown className="h-4 w-4 text-red-500" />
+              )}
+              <span className="text-xs text-muted-foreground">Lucro</span>
+            </div>
+            <p className={`text-base md:text-xl font-bold ${generalStats.totalLucro >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+              {formatCurrency(generalStats.totalLucro)}
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className={`bg-gradient-to-br ${generalStats.margemGeral >= 0 ? 'from-emerald-500/10 to-emerald-600/5 border-emerald-500/20' : 'from-red-500/10 to-red-600/5 border-red-500/20'}`}>
+          <CardContent className="p-3 md:p-4">
+            <div className="flex items-center gap-2 mb-1">
+              <Percent className="h-4 w-4 text-emerald-500" />
+              <span className="text-xs text-muted-foreground">Margem Geral</span>
+            </div>
+            <p className={`text-base md:text-xl font-bold ${generalStats.margemGeral >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+              {formatPercent(generalStats.margemGeral)}
+            </p>
+            <p className="text-[10px] md:text-xs text-muted-foreground mt-1">
+              {generalStats.totalVidas} vidas
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Chart */}
+      {chartData.length > 0 && (
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm md:text-base">Top 10 Clientes - Margem (%)</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="h-48 md:h-64">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={chartData} layout="vertical" margin={{ left: 0, right: 20 }}>
+                  <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                  <XAxis type="number" fontSize={10} tickFormatter={(v) => `${v.toFixed(0)}%`} />
+                  <YAxis type="category" dataKey="name" width={80} fontSize={10} />
+                  <Tooltip
+                    formatter={(value: number, name: string) => [
+                      name === "margem" ? `${value.toFixed(1)}%` : formatCurrency(value),
+                      name === "margem" ? "Margem" : "Lucro"
+                    ]}
+                  />
+                  <Bar dataKey="margem" radius={[0, 4, 4, 0]}>
+                    {chartData.map((entry, index) => (
+                      <Cell
+                        key={`cell-${index}`}
+                        fill={entry.margem >= 0 ? "hsl(142, 76%, 36%)" : "hsl(0, 84%, 60%)"}
+                      />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Client Search */}
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <Input
+          placeholder="Buscar cliente..."
+          value={clientSearch}
+          onChange={(e) => setClientSearch(e.target.value)}
+          className="pl-9"
+        />
+      </div>
+
+      {/* Client Table */}
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm md:text-base">Margem por Cliente</CardTitle>
+        </CardHeader>
+        <CardContent className="p-0">
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="text-xs">Cliente</TableHead>
+                  <TableHead className="text-xs text-right">Recebido</TableHead>
+                  <TableHead className="text-xs text-right hidden sm:table-cell">Vidas</TableHead>
+                  <TableHead className="text-xs text-right hidden md:table-cell">Custo</TableHead>
+                  <TableHead className="text-xs text-right">Lucro</TableHead>
+                  <TableHead className="text-xs text-right">Margem</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredClients.slice(0, 50).map((client, idx) => (
+                  <TableRow key={idx}>
+                    <TableCell className="text-xs font-medium max-w-[120px] truncate">
+                      {client.cliente_nome}
+                    </TableCell>
+                    <TableCell className="text-xs text-right">
+                      {formatCurrency(client.valor_total)}
+                    </TableCell>
+                    <TableCell className="text-xs text-right hidden sm:table-cell">
+                      {client.vidas}
+                    </TableCell>
+                    <TableCell className="text-xs text-right hidden md:table-cell">
+                      {formatCurrency(client.custo_total)}
+                    </TableCell>
+                    <TableCell className={`text-xs text-right font-medium ${client.lucro >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                      {formatCurrency(client.lucro)}
+                    </TableCell>
+                    <TableCell className={`text-xs text-right font-bold ${client.margem_percentual >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                      {formatPercent(client.margem_percentual)}
+                    </TableCell>
+                  </TableRow>
+                ))}
+                {filteredClients.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={6} className="text-center text-muted-foreground py-8">
+                      Nenhum cliente encontrado
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
