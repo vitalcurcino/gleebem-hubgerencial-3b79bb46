@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/table";
 import { TrendingUp, TrendingDown, DollarSign, Percent, Search, Building2 } from "lucide-react";
 import { MarginConfig } from "./MarginConfig";
+import { VidasOverrideManager } from "./VidasOverrideManager";
 import {
   BarChart,
   Bar,
@@ -352,6 +353,7 @@ export function MarginDashboard() {
             </SelectContent>
           </Select>
           <MarginConfig />
+          <VidasOverrideManager onUpdate={loadInitialData} />
         </div>
       </div>
 
