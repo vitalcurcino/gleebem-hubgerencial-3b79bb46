@@ -95,7 +95,10 @@ export function PartnersManager({ onUpdate }: { onUpdate?: () => void }) {
       setEditedCommissions(edited);
     }
     if (clientsRes.data) {
-      const uniqueClients = [...new Set(clientsRes.data.map(c => c.cliente_nome))].filter(Boolean);
+      const uniqueClients = [...new Set(clientsRes.data.map(c => c.cliente_nome))].filter(Boolean) as string[];
+      console.log("DEBUG: Loaded clients count=", uniqueClients.length, "sample=", uniqueClients.slice(0, 5));
+      console.log("DEBUG: Has Supermoda?", uniqueClients.some(c => c.toLowerCase().includes("supermoda")));
+      console.log("DEBUG: Has Vitoria?", uniqueClients.some(c => c.toLowerCase().includes("vitória") || c.toLowerCase().includes("vitoria")));
       setClients(uniqueClients);
     }
     setLoading(false);
@@ -115,15 +118,28 @@ export function PartnersManager({ onUpdate }: { onUpdate?: () => void }) {
 
   // Filter clients based on search query (word-based search with accent normalization)
   const getFilteredClients = (partnerId: string) => {
-    const query = normalizeText(searchQuery[partnerId] || "").trim();
+    const rawQuery = searchQuery[partnerId] || "";
+    const query = normalizeText(rawQuery).trim();
+    
+    console.log("DEBUG: rawQuery=", rawQuery, "normalized=", query, "totalClients=", clients.length);
+    
     if (!query) return clients;
     
     // Split query into words and check if ALL words are present in the client name
     const queryWords = query.split(/\s+/).filter(Boolean);
-    return clients.filter(client => {
+    console.log("DEBUG: queryWords=", queryWords);
+    
+    const filtered = clients.filter(client => {
       const clientNormalized = normalizeText(client);
-      return queryWords.every(word => clientNormalized.includes(word));
+      const match = queryWords.every(word => clientNormalized.includes(word));
+      if (clientNormalized.includes("supermoda") || clientNormalized.includes("vitoria")) {
+        console.log("DEBUG: checking", client, "normalized=", clientNormalized, "match=", match);
+      }
+      return match;
     });
+    
+    console.log("DEBUG: filtered count=", filtered.length);
+    return filtered;
   };
 
   const handleAddPartner = async () => {
