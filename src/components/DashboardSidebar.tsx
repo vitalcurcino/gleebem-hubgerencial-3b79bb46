@@ -59,11 +59,11 @@ export function DashboardSidebar() {
       {/* Sidebar */}
       <aside 
         className={cn(
-          "bg-card border-r border-border h-screen sticky top-0 flex flex-col transition-all duration-300 z-50",
-          // Desktop: collapsed or expanded
+          "bg-card border-r border-border h-screen flex flex-col transition-all duration-300 shrink-0",
+          // Desktop: collapsed or expanded, relative positioning
           isCollapsed ? "w-16" : "w-64",
-          // Mobile: hidden or slide in
-          "fixed md:relative",
+          // Mobile: fixed and slide in/out
+          "fixed md:sticky md:top-0 z-40",
           isMobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
         )}
       >
