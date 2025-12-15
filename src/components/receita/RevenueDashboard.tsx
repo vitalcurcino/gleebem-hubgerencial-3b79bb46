@@ -6,11 +6,12 @@ import {
   PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, 
   CartesianGrid, Tooltip, Legend, LineChart, Line, Area, AreaChart 
 } from "recharts";
-import { DollarSign, TrendingUp, AlertTriangle, CheckCircle2, Clock, Users, Search, X, LineChartIcon } from "lucide-react";
+import { DollarSign, TrendingUp, AlertTriangle, CheckCircle2, Clock, Users, Search, X, LineChartIcon, Percent } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { MarginDashboard } from "./MarginDashboard";
 interface MonthlySummary {
   mes_referencia: string;
   valor_total_em_aberto: number;
@@ -68,6 +69,8 @@ export function RevenueDashboard() {
   
   const [clientSearch, setClientSearch] = useState<string>("");
   const [allMonthsSummary, setAllMonthsSummary] = useState<MonthlySummary[]>([]);
+  const [canViewMargin, setCanViewMargin] = useState(false);
+  const [activeTab, setActiveTab] = useState("faturamento");
 
   // Lista única de clientes para o filtro
   const clientList = useMemo(() => {
@@ -76,6 +79,7 @@ export function RevenueDashboard() {
 
   useEffect(() => {
     loadMonths();
+    checkMarginAccess();
   }, []);
 
   useEffect(() => {
@@ -83,6 +87,23 @@ export function RevenueDashboard() {
       loadMonthData(selectedMonth);
     }
   }, [selectedMonth]);
+
+  const checkMarginAccess = async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user?.email) return;
+
+      const { data } = await supabase
+        .from("margin_authorized_users")
+        .select("id")
+        .eq("email", user.email.toLowerCase())
+        .maybeSingle();
+
+      setCanViewMargin(!!data);
+    } catch (error) {
+      console.error("Error checking margin access:", error);
+    }
+  };
 
   const loadMonths = async () => {
     try {
@@ -332,7 +353,30 @@ export function RevenueDashboard() {
   }
 
   return (
-    <div className="space-y-4 md:space-y-6">
+    <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 md:space-y-6">
+      {/* Tab Navigation */}
+      <TabsList className={`grid w-full ${canViewMargin ? 'grid-cols-2' : 'grid-cols-1'} max-w-md`}>
+        <TabsTrigger value="faturamento" className="gap-2">
+          <DollarSign className="h-4 w-4" />
+          <span className="hidden sm:inline">Faturamento</span>
+        </TabsTrigger>
+        {canViewMargin && (
+          <TabsTrigger value="margem" className="gap-2">
+            <Percent className="h-4 w-4" />
+            <span className="hidden sm:inline">Margem</span>
+          </TabsTrigger>
+        )}
+      </TabsList>
+
+      {/* Margin Tab */}
+      {canViewMargin && (
+        <TabsContent value="margem" className="mt-0">
+          <MarginDashboard />
+        </TabsContent>
+      )}
+
+      {/* Revenue Tab */}
+      <TabsContent value="faturamento" className="mt-0 space-y-4 md:space-y-6">
       {/* Filters */}
       <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 sm:gap-4">
         <div className="flex flex-col sm:flex-row sm:items-center gap-2">
@@ -786,6 +830,7 @@ export function RevenueDashboard() {
           </Card>
         </>
       )}
-    </div>
+      </TabsContent>
+    </Tabs>
   );
 }
