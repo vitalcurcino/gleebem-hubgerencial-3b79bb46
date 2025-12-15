@@ -431,6 +431,71 @@ export type Database = {
         }
         Relationships: []
       }
+      margin_partner_commissions: {
+        Row: {
+          cliente_nome: string
+          commission_percentage: number
+          created_at: string
+          id: string
+          notes: string | null
+          partner_id: string
+          updated_at: string
+        }
+        Insert: {
+          cliente_nome: string
+          commission_percentage?: number
+          created_at?: string
+          id?: string
+          notes?: string | null
+          partner_id: string
+          updated_at?: string
+        }
+        Update: {
+          cliente_nome?: string
+          commission_percentage?: number
+          created_at?: string
+          id?: string
+          notes?: string | null
+          partner_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "margin_partner_commissions_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "margin_partners"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      margin_partners: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          notes: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          notes?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          notes?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       margin_supplier_costs: {
         Row: {
           cost_per_life: number
