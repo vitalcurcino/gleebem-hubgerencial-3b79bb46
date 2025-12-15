@@ -41,6 +41,34 @@ function normalizeMonthReference(mesRef: string): string {
   return mesRef;
 }
 
+// Normalize company grouping: Grupo / CNPJ / Subgrupo
+function normalizeCompanyGrouping(empresaNome: string, subGrupo?: string): {
+  empresa_grupo: string;
+  cnpj_key: string;
+  subgrupo: string | null;
+} {
+  // If EMPRESA contains ":"
+  if (empresaNome.includes(':')) {
+    const colonIndex = empresaNome.indexOf(':');
+    const empresaGrupo = empresaNome.substring(0, colonIndex).trim();
+    const afterColon = empresaNome.substring(colonIndex + 1).trim();
+    
+    return {
+      empresa_grupo: empresaGrupo,
+      cnpj_key: afterColon,
+      subgrupo: afterColon // Overrides SUB GRUPO for consistency
+    };
+  }
+  
+  // If EMPRESA doesn't contain ":"
+  return {
+    empresa_grupo: empresaNome,
+    cnpj_key: subGrupo || empresaNome,
+    subgrupo: subGrupo || null
+  };
+}
+}
+
 Deno.serve(async (req) => {
   // Handle CORS preflight
   if (req.method === "OPTIONS") {
@@ -106,16 +134,23 @@ Deno.serve(async (req) => {
         console.error("[webhooks-vidas-ativas] Error upserting summary:", summaryError);
       }
 
-      // Process each company
+      // Process each company with grouping normalization
       const companyRecords = [];
       for (const [empresaNome, empresaData] of Object.entries(empresas)) {
         const data = empresaData as any;
+        const originalSubGrupo = data.subGrupo || data.sub_grupo || null;
+        
+        // Apply normalization logic
+        const { empresa_grupo, cnpj_key, subgrupo } = normalizeCompanyGrouping(empresaNome, originalSubGrupo);
+        
         companyRecords.push({
           mes_referencia: mesReferencia,
-          empresa: empresaNome,
+          empresa: empresaNome, // Keep original name for reference
+          empresa_grupo: empresa_grupo,
+          cnpj_key: cnpj_key,
           vidas_ativas: data.totalVidasCobrar || data.vidas_ativas || 0,
           servicos: data.servicos || {},
-          subgrupos: data.subgrupos || {},
+          subgrupos: subgrupo ? { [subgrupo]: data.subgrupos?.[subgrupo] || data } : (data.subgrupos || {}),
           cnpjs: data.cnpjs || {},
           raw: data,
           updated_at: new Date().toISOString()
