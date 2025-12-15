@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,15 +29,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import { Handshake, Save, Trash2, Plus, Building2, Check, ChevronsUpDown } from "lucide-react";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Handshake, Save, Trash2, Plus, Building2, Check, ChevronsUpDown, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -56,6 +49,11 @@ interface Commission {
   notes: string | null;
 }
 
+interface PendingCommission {
+  cliente: string;
+  percentage: number;
+}
+
 export function PartnersManager({ onUpdate }: { onUpdate?: () => void }) {
   const [open, setOpen] = useState(false);
   const [partners, setPartners] = useState<Partner[]>([]);
@@ -66,11 +64,15 @@ export function PartnersManager({ onUpdate }: { onUpdate?: () => void }) {
   // New partner form
   const [newPartnerName, setNewPartnerName] = useState("");
   
-  // New commission form (per partner)
-  const [newCommission, setNewCommission] = useState<Record<string, { cliente: string; percentage: number }>>({});
+  // Pending commissions to add (batch mode)
+  const [pendingCommissions, setPendingCommissions] = useState<Record<string, PendingCommission[]>>({});
   
-  // Popover open state per partner
+  // Current selection per partner
+  const [currentSelection, setCurrentSelection] = useState<Record<string, { cliente: string; percentage: number }>>({});
+  
+  // Popover and search state per partner
   const [popoverOpen, setPopoverOpen] = useState<Record<string, boolean>>({});
+  const [searchQuery, setSearchQuery] = useState<Record<string, string>>({});
   
   // Edited commission values
   const [editedCommissions, setEditedCommissions] = useState<Record<string, number>>({});
@@ -93,7 +95,6 @@ export function PartnersManager({ onUpdate }: { onUpdate?: () => void }) {
       setEditedCommissions(edited);
     }
     if (clientsRes.data) {
-      // Get unique client names
       const uniqueClients = [...new Set(clientsRes.data.map(c => c.cliente_nome))].filter(Boolean);
       setClients(uniqueClients);
     }
@@ -103,6 +104,15 @@ export function PartnersManager({ onUpdate }: { onUpdate?: () => void }) {
   useEffect(() => {
     if (open) loadData();
   }, [open]);
+
+  // Filter clients based on search query
+  const getFilteredClients = (partnerId: string) => {
+    const query = (searchQuery[partnerId] || "").toLowerCase().trim();
+    if (!query) return clients;
+    return clients.filter(client => 
+      client.toLowerCase().includes(query)
+    );
+  };
 
   const handleAddPartner = async () => {
     if (!newPartnerName.trim()) {
@@ -140,32 +150,68 @@ export function PartnersManager({ onUpdate }: { onUpdate?: () => void }) {
     }
   };
 
-  const handleAddCommission = async (partnerId: string) => {
-    const data = newCommission[partnerId];
+  // Add to pending list
+  const handleAddToPending = (partnerId: string) => {
+    const data = currentSelection[partnerId];
     if (!data?.cliente?.trim()) {
-      toast.error("Nome do cliente é obrigatório");
+      toast.error("Selecione um cliente");
       return;
     }
-    if (data.percentage <= 0 || data.percentage > 100) {
+    if (!data.percentage || data.percentage <= 0 || data.percentage > 100) {
       toast.error("Percentual deve ser entre 0.01 e 100");
       return;
     }
 
-    const { error } = await supabase.from("margin_partner_commissions").insert({
-      partner_id: partnerId,
-      cliente_nome: data.cliente.trim(),
-      commission_percentage: data.percentage,
+    const existing = pendingCommissions[partnerId] || [];
+    if (existing.some(p => p.cliente === data.cliente)) {
+      toast.error("Cliente já está na lista");
+      return;
+    }
+
+    setPendingCommissions({
+      ...pendingCommissions,
+      [partnerId]: [...existing, { cliente: data.cliente, percentage: data.percentage }],
     });
+    setCurrentSelection({
+      ...currentSelection,
+      [partnerId]: { cliente: "", percentage: 0 },
+    });
+  };
+
+  // Remove from pending list
+  const handleRemoveFromPending = (partnerId: string, cliente: string) => {
+    const existing = pendingCommissions[partnerId] || [];
+    setPendingCommissions({
+      ...pendingCommissions,
+      [partnerId]: existing.filter(p => p.cliente !== cliente),
+    });
+  };
+
+  // Save all pending commissions for a partner
+  const handleSaveAllPending = async (partnerId: string) => {
+    const pending = pendingCommissions[partnerId] || [];
+    if (pending.length === 0) {
+      toast.error("Nenhuma comissão para salvar");
+      return;
+    }
+
+    const inserts = pending.map(p => ({
+      partner_id: partnerId,
+      cliente_nome: p.cliente,
+      commission_percentage: p.percentage,
+    }));
+
+    const { error } = await supabase.from("margin_partner_commissions").insert(inserts);
 
     if (error) {
       if (error.code === "23505") {
-        toast.error("Este cliente já está vinculado a este parceiro");
+        toast.error("Alguns clientes já estão vinculados a este parceiro");
       } else {
-        toast.error("Erro ao adicionar comissão");
+        toast.error("Erro ao salvar comissões");
       }
     } else {
-      toast.success("Comissão adicionada!");
-      setNewCommission({ ...newCommission, [partnerId]: { cliente: "", percentage: 0 } });
+      toast.success(`${pending.length} comissão(ões) salva(s)!`);
+      setPendingCommissions({ ...pendingCommissions, [partnerId]: [] });
       loadData();
       onUpdate?.();
     }
@@ -253,7 +299,9 @@ export function PartnersManager({ onUpdate }: { onUpdate?: () => void }) {
             <Accordion type="multiple" className="space-y-2">
               {partners.map((partner) => {
                 const partnerCommissions = getPartnerCommissions(partner.id);
-                const commissionData = newCommission[partner.id] || { cliente: "", percentage: 0 };
+                const selectionData = currentSelection[partner.id] || { cliente: "", percentage: 0 };
+                const pending = pendingCommissions[partner.id] || [];
+                const filteredClients = getFilteredClients(partner.id);
                 
                 return (
                   <AccordionItem
@@ -276,7 +324,10 @@ export function PartnersManager({ onUpdate }: { onUpdate?: () => void }) {
                         <div className="flex-1">
                           <Popover 
                             open={popoverOpen[partner.id] || false} 
-                            onOpenChange={(open) => setPopoverOpen({ ...popoverOpen, [partner.id]: open })}
+                            onOpenChange={(open) => {
+                              setPopoverOpen({ ...popoverOpen, [partner.id]: open });
+                              if (!open) setSearchQuery({ ...searchQuery, [partner.id]: "" });
+                            }}
                           >
                             <PopoverTrigger asChild>
                               <Button
@@ -284,56 +335,70 @@ export function PartnersManager({ onUpdate }: { onUpdate?: () => void }) {
                                 role="combobox"
                                 className="h-8 w-full justify-between text-sm font-normal"
                               >
-                                {commissionData.cliente || "Selecione o cliente"}
+                                {selectionData.cliente || "Selecione o cliente"}
                                 <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                               </Button>
                             </PopoverTrigger>
-                            <PopoverContent className="w-[300px] p-0" align="start">
-                              <Command>
-                                <CommandInput placeholder="Buscar cliente..." />
-                                <CommandList>
-                                  <CommandEmpty>Nenhum cliente encontrado.</CommandEmpty>
-                                  <CommandGroup>
-                                    {clients.map((client) => (
-                                      <CommandItem
+                            <PopoverContent className="w-[350px] p-0" align="start">
+                              <div className="p-2 border-b">
+                                <Input
+                                  placeholder="Buscar cliente..."
+                                  value={searchQuery[partner.id] || ""}
+                                  onChange={(e) => setSearchQuery({ ...searchQuery, [partner.id]: e.target.value })}
+                                  className="h-8"
+                                />
+                              </div>
+                              <ScrollArea className="h-[200px]">
+                                {filteredClients.length === 0 ? (
+                                  <p className="text-sm text-muted-foreground text-center py-4">
+                                    Nenhum cliente encontrado
+                                  </p>
+                                ) : (
+                                  <div className="p-1">
+                                    {filteredClients.map((client) => (
+                                      <button
                                         key={client}
-                                        value={client}
-                                        onSelect={() => {
-                                          setNewCommission({
-                                            ...newCommission,
-                                            [partner.id]: { ...commissionData, cliente: client },
+                                        className={cn(
+                                          "w-full text-left px-2 py-1.5 text-sm rounded hover:bg-accent flex items-center gap-2",
+                                          selectionData.cliente === client && "bg-accent"
+                                        )}
+                                        onClick={() => {
+                                          setCurrentSelection({
+                                            ...currentSelection,
+                                            [partner.id]: { ...selectionData, cliente: client },
                                           });
                                           setPopoverOpen({ ...popoverOpen, [partner.id]: false });
+                                          setSearchQuery({ ...searchQuery, [partner.id]: "" });
                                         }}
                                       >
                                         <Check
                                           className={cn(
-                                            "mr-2 h-4 w-4",
-                                            commissionData.cliente === client ? "opacity-100" : "opacity-0"
+                                            "h-4 w-4",
+                                            selectionData.cliente === client ? "opacity-100" : "opacity-0"
                                           )}
                                         />
                                         {client}
-                                      </CommandItem>
+                                      </button>
                                     ))}
-                                  </CommandGroup>
-                                </CommandList>
-                              </Command>
+                                  </div>
+                                )}
+                              </ScrollArea>
                             </PopoverContent>
                           </Popover>
                         </div>
-                        <div className="w-24">
+                        <div className="w-20">
                           <Input
                             type="number"
                             min={0}
                             max={100}
                             step={0.1}
                             placeholder="%"
-                            value={commissionData.percentage || ""}
+                            value={selectionData.percentage || ""}
                             onChange={(e) =>
-                              setNewCommission({
-                                ...newCommission,
+                              setCurrentSelection({
+                                ...currentSelection,
                                 [partner.id]: {
-                                  ...commissionData,
+                                  ...selectionData,
                                   percentage: parseFloat(e.target.value) || 0,
                                 },
                               })
@@ -345,13 +410,51 @@ export function PartnersManager({ onUpdate }: { onUpdate?: () => void }) {
                           size="sm"
                           variant="secondary"
                           className="h-8"
-                          onClick={() => handleAddCommission(partner.id)}
+                          onClick={() => handleAddToPending(partner.id)}
                         >
                           <Plus className="h-4 w-4" />
                         </Button>
                       </div>
 
-                      {/* Commissions Table */}
+                      {/* Pending Commissions (batch) */}
+                      {pending.length > 0 && (
+                        <div className="p-2 bg-primary/5 border border-primary/20 rounded-md space-y-2">
+                          <div className="flex justify-between items-center">
+                            <span className="text-xs font-medium text-primary">
+                              {pending.length} comissão(ões) pendente(s)
+                            </span>
+                            <Button
+                              size="sm"
+                              onClick={() => handleSaveAllPending(partner.id)}
+                              className="h-7 gap-1"
+                            >
+                              <Save className="h-3 w-3" />
+                              Salvar Todas
+                            </Button>
+                          </div>
+                          <div className="space-y-1">
+                            {pending.map((p) => (
+                              <div
+                                key={p.cliente}
+                                className="flex items-center justify-between bg-background rounded px-2 py-1 text-sm"
+                              >
+                                <span className="truncate flex-1">{p.cliente}</span>
+                                <span className="text-muted-foreground mx-2">{p.percentage}%</span>
+                                <Button
+                                  size="icon"
+                                  variant="ghost"
+                                  className="h-6 w-6"
+                                  onClick={() => handleRemoveFromPending(partner.id, p.cliente)}
+                                >
+                                  <X className="h-3 w-3" />
+                                </Button>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Existing Commissions Table */}
                       {partnerCommissions.length > 0 ? (
                         <Table>
                           <TableHeader>
