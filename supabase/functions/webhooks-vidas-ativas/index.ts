@@ -67,7 +67,6 @@ function normalizeCompanyGrouping(empresaNome: string, subGrupo?: string): {
     subgrupo: subGrupo || null
   };
 }
-}
 
 Deno.serve(async (req) => {
   // Handle CORS preflight
