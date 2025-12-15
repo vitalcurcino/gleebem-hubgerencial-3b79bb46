@@ -6,12 +6,13 @@ import {
   PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, 
   CartesianGrid, Tooltip, Legend, LineChart, Line, Area, AreaChart 
 } from "recharts";
-import { DollarSign, TrendingUp, AlertTriangle, CheckCircle2, Clock, Users, Search, X, LineChartIcon, Percent } from "lucide-react";
+import { DollarSign, TrendingUp, AlertTriangle, CheckCircle2, Clock, Users, Search, X, LineChartIcon, Percent, Handshake } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MarginDashboard } from "./MarginDashboard";
+import { PartnershipsTab } from "./PartnershipsTab";
 interface MonthlySummary {
   mes_referencia: string;
   valor_total_em_aberto: number;
@@ -355,16 +356,22 @@ export function RevenueDashboard() {
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 md:space-y-6">
       {/* Tab Navigation */}
-      <TabsList className={`grid w-full ${canViewMargin ? 'grid-cols-2' : 'grid-cols-1'} max-w-md`}>
+      <TabsList className={`grid w-full ${canViewMargin ? 'grid-cols-3' : 'grid-cols-1'} max-w-lg`}>
         <TabsTrigger value="faturamento" className="gap-2">
           <DollarSign className="h-4 w-4" />
           <span className="hidden sm:inline">Faturamento</span>
         </TabsTrigger>
         {canViewMargin && (
-          <TabsTrigger value="margem" className="gap-2">
-            <Percent className="h-4 w-4" />
-            <span className="hidden sm:inline">Margem</span>
-          </TabsTrigger>
+          <>
+            <TabsTrigger value="margem" className="gap-2">
+              <Percent className="h-4 w-4" />
+              <span className="hidden sm:inline">Margem</span>
+            </TabsTrigger>
+            <TabsTrigger value="parcerias" className="gap-2">
+              <Handshake className="h-4 w-4" />
+              <span className="hidden sm:inline">Parcerias</span>
+            </TabsTrigger>
+          </>
         )}
       </TabsList>
 
@@ -372,6 +379,13 @@ export function RevenueDashboard() {
       {canViewMargin && (
         <TabsContent value="margem" className="mt-0">
           <MarginDashboard />
+        </TabsContent>
+      )}
+
+      {/* Partnerships Tab */}
+      {canViewMargin && (
+        <TabsContent value="parcerias" className="mt-0">
+          <PartnershipsTab />
         </TabsContent>
       )}
 
