@@ -1,14 +1,16 @@
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Users, Building2, Percent, CheckCircle2, XCircle, AlertTriangle, Search } from "lucide-react";
+import { Users, Building2, Percent, CheckCircle2, XCircle, AlertTriangle, Search, FileDown } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { PartnersManager } from "./PartnersManager";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from "recharts";
 
 interface Partner {
   id: string;
@@ -209,6 +211,145 @@ export function PartnershipsTab() {
     return groups;
   }, [filteredData]);
 
+  // Chart data for commissions by partner
+  const chartData = useMemo(() => {
+    const COLORS = ["#22c55e", "#3b82f6", "#f59e0b", "#ef4444", "#8b5cf6", "#06b6d4", "#ec4899", "#84cc16"];
+    
+    return partners
+      .map((partner, index) => {
+        const partnerData = groupedByPartner[partner.id] || [];
+        const totalCommission = partnerData.reduce((sum, item) => sum + item.commissionValue, 0);
+        const clientCount = partnerData.length;
+        
+        return {
+          name: partner.name.length > 15 ? partner.name.substring(0, 15) + "..." : partner.name,
+          fullName: partner.name,
+          comissao: totalCommission,
+          empresas: clientCount,
+          color: COLORS[index % COLORS.length],
+        };
+      })
+      .filter(p => p.comissao > 0)
+      .sort((a, b) => b.comissao - a.comissao);
+  }, [partners, groupedByPartner]);
+
+  const reportRef = useRef<HTMLDivElement>(null);
+
+  const handleExportPDF = () => {
+    const printContent = reportRef.current;
+    if (!printContent) return;
+
+    const printWindow = window.open("", "_blank");
+    if (!printWindow) return;
+
+    const monthLabel = selectedMonth ? formatMonthLabel(selectedMonth) : "Todos os meses";
+
+    printWindow.document.write(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>Relatório de Parcerias - ${monthLabel}</title>
+          <style>
+            body { font-family: system-ui, -apple-system, sans-serif; padding: 20px; color: #1a1a1a; }
+            h1 { font-size: 24px; margin-bottom: 8px; }
+            h2 { font-size: 18px; margin-top: 24px; margin-bottom: 12px; color: #374151; }
+            .subtitle { color: #6b7280; margin-bottom: 24px; }
+            .summary { display: flex; gap: 24px; margin-bottom: 24px; flex-wrap: wrap; }
+            .summary-item { background: #f3f4f6; padding: 16px; border-radius: 8px; min-width: 150px; }
+            .summary-label { font-size: 12px; color: #6b7280; }
+            .summary-value { font-size: 20px; font-weight: bold; }
+            table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+            th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid #e5e7eb; }
+            th { background: #f9fafb; font-weight: 600; font-size: 12px; text-transform: uppercase; }
+            .partner-section { margin-bottom: 32px; page-break-inside: avoid; }
+            .partner-header { background: #f3f4f6; padding: 12px; border-radius: 8px; margin-bottom: 8px; }
+            .partner-name { font-weight: 600; font-size: 16px; }
+            .partner-stats { font-size: 12px; color: #6b7280; }
+            .status-paid { color: #22c55e; }
+            .status-unpaid { color: #ef4444; }
+            .status-partial { color: #f59e0b; }
+            .text-right { text-align: right; }
+            @media print { body { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
+          </style>
+        </head>
+        <body>
+          <h1>Relatório de Parcerias</h1>
+          <p class="subtitle">${monthLabel} • Gerado em ${new Date().toLocaleDateString("pt-BR")}</p>
+          
+          <div class="summary">
+            <div class="summary-item">
+              <div class="summary-label">Parceiros</div>
+              <div class="summary-value">${summaryStats.totalPartners}</div>
+            </div>
+            <div class="summary-item">
+              <div class="summary-label">Empresas</div>
+              <div class="summary-value">${summaryStats.totalClients}</div>
+            </div>
+            <div class="summary-item">
+              <div class="summary-label">Pagos</div>
+              <div class="summary-value" style="color: #22c55e">${summaryStats.paidClients}</div>
+            </div>
+            <div class="summary-item">
+              <div class="summary-label">Comissão Total</div>
+              <div class="summary-value">${formatCurrency(summaryStats.totalCommissionValue)}</div>
+            </div>
+          </div>
+
+          ${partners.filter(p => groupedByPartner[p.id]?.length > 0).map(partner => {
+            const partnerData = groupedByPartner[partner.id] || [];
+            const totalCommission = partnerData.reduce((sum, item) => sum + item.commissionValue, 0);
+            const paidCount = partnerData.filter(item => item.paymentStatus.status === "paid").length;
+            
+            return `
+              <div class="partner-section">
+                <div class="partner-header">
+                  <div class="partner-name">${partner.name}</div>
+                  <div class="partner-stats">${partnerData.length} empresa(s) • ${paidCount}/${partnerData.length} pagos • Comissão: ${formatCurrency(totalCommission)}</div>
+                </div>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Empresa</th>
+                      <th>Comissão %</th>
+                      <th>Status</th>
+                      <th class="text-right">Faturamento</th>
+                      <th class="text-right">Valor Comissão</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${partnerData.map(item => `
+                      <tr>
+                        <td>${item.cliente_nome}</td>
+                        <td>${item.commission_percentage}%</td>
+                        <td class="${
+                          item.paymentStatus.status === "paid" ? "status-paid" : 
+                          item.paymentStatus.status === "unpaid" ? "status-unpaid" : 
+                          item.paymentStatus.status === "partial" ? "status-partial" : ""
+                        }">${
+                          item.paymentStatus.status === "paid" ? "Pago" :
+                          item.paymentStatus.status === "unpaid" ? "Não Pago" :
+                          item.paymentStatus.status === "partial" ? "Parcial" : "Sem dados"
+                        }</td>
+                        <td class="text-right">${item.paymentStatus.total > 0 ? formatCurrency(item.paymentStatus.total) : "-"}</td>
+                        <td class="text-right">${item.commissionValue > 0 ? formatCurrency(item.commissionValue) : "-"}</td>
+                      </tr>
+                    `).join("")}
+                  </tbody>
+                </table>
+              </div>
+            `;
+          }).join("")}
+        </body>
+      </html>
+    `);
+    
+    printWindow.document.close();
+    printWindow.focus();
+    setTimeout(() => {
+      printWindow.print();
+    }, 250);
+  };
+
   if (loading) {
     return (
       <div className="space-y-4">
@@ -219,11 +360,17 @@ export function PartnershipsTab() {
   }
 
   return (
-    <div className="space-y-4 md:space-y-6">
+    <div className="space-y-4 md:space-y-6" ref={reportRef}>
       {/* Header with Manager Button */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <h2 className="text-lg font-semibold text-foreground">Gestão de Parcerias</h2>
-        <PartnersManager onUpdate={loadData} />
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" onClick={handleExportPDF} className="gap-2">
+            <FileDown className="h-4 w-4" />
+            Exportar PDF
+          </Button>
+          <PartnersManager onUpdate={loadData} />
+        </div>
       </div>
 
       {/* Summary Cards */}
@@ -284,6 +431,52 @@ export function PartnershipsTab() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Chart - Commissions by Partner */}
+      {chartData.length > 0 && (
+        <Card className="border-border/50 bg-card/50">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base font-semibold">Comissões por Parceiro</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="h-64">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={chartData} layout="vertical" margin={{ left: 20, right: 20 }}>
+                  <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} stroke="hsl(var(--border))" />
+                  <XAxis 
+                    type="number" 
+                    tickFormatter={(value) => formatCurrency(value)} 
+                    tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
+                    axisLine={{ stroke: "hsl(var(--border))" }}
+                  />
+                  <YAxis 
+                    type="category" 
+                    dataKey="name" 
+                    width={120} 
+                    tick={{ fontSize: 12, fill: "hsl(var(--foreground))" }}
+                    axisLine={{ stroke: "hsl(var(--border))" }}
+                  />
+                  <Tooltip
+                    formatter={(value: number) => [formatCurrency(value), "Comissão"]}
+                    labelFormatter={(label, payload) => payload?.[0]?.payload?.fullName || label}
+                    contentStyle={{
+                      backgroundColor: "hsl(var(--card))",
+                      border: "1px solid hsl(var(--border))",
+                      borderRadius: "8px",
+                      color: "hsl(var(--foreground))",
+                    }}
+                  />
+                  <Bar dataKey="comissao" radius={[0, 4, 4, 0]}>
+                    {chartData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Filters */}
       <div className="flex flex-col sm:flex-row gap-3">
