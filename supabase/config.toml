@@ -20,3 +20,6 @@ verify_jwt = true
 
 [functions.webhooks-receita]
 verify_jwt = false
+
+[functions.webhooks-vidas-ativas]
+verify_jwt = false
