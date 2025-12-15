@@ -60,6 +60,11 @@ const formatCurrency = (value: number) =>
 const formatPercent = (value: number) =>
   `${value.toFixed(1)}%`;
 
+interface VidasOverride {
+  cliente_nome: string;
+  vidas_ativas: number;
+}
+
 export function MarginDashboard() {
   const [loading, setLoading] = useState(true);
   const [months, setMonths] = useState<string[]>([]);
@@ -68,9 +73,9 @@ export function MarginDashboard() {
   const [taxPercentage, setTaxPercentage] = useState<number>(0);
   const [clientData, setClientData] = useState<any[]>([]);
   const [vidasData, setVidasData] = useState<Map<string, number>>(new Map());
+  const [vidasOverrides, setVidasOverrides] = useState<Map<string, number>>(new Map());
   const [monthRevenue, setMonthRevenue] = useState<number>(0);
   const [clientSearch, setClientSearch] = useState("");
-
   useEffect(() => {
     loadInitialData();
   }, []);
@@ -84,13 +89,14 @@ export function MarginDashboard() {
   const loadInitialData = async () => {
     setLoading(true);
     try {
-      const [monthsRes, suppliersRes, taxRes] = await Promise.all([
+      const [monthsRes, suppliersRes, taxRes, overridesRes] = await Promise.all([
         supabase
           .from("revenue_monthly_summary")
           .select("mes_referencia")
           .order("mes_referencia", { ascending: false }),
         supabase.from("margin_supplier_costs").select("*").eq("is_active", true),
         supabase.from("margin_tax_config").select("*").maybeSingle(),
+        supabase.from("margin_vidas_overrides").select("cliente_nome, vidas_ativas"),
       ]);
 
       if (monthsRes.data) {
@@ -103,6 +109,15 @@ export function MarginDashboard() {
 
       if (suppliersRes.data) setSuppliers(suppliersRes.data);
       if (taxRes.data) setTaxPercentage(taxRes.data.tax_percentage);
+      
+      // Build overrides map
+      if (overridesRes.data) {
+        const overridesMap = new Map<string, number>();
+        for (const override of overridesRes.data) {
+          overridesMap.set(override.cliente_nome.toLowerCase().trim(), override.vidas_ativas);
+        }
+        setVidasOverrides(overridesMap);
+      }
     } catch (error) {
       console.error("Error loading initial data:", error);
     }
@@ -222,7 +237,16 @@ export function MarginDashboard() {
   const clientMargins: ClientMargin[] = useMemo(() => {
     return clientData.map((client) => {
       const clientName = client.cliente_nome || "";
-      const vidas = findMatchingVidas(clientName, vidasData);
+      const normalizedClientName = clientName.toLowerCase().trim();
+      
+      // Check for manual override first
+      let vidas = 0;
+      if (vidasOverrides.has(normalizedClientName)) {
+        vidas = vidasOverrides.get(normalizedClientName) || 0;
+      } else {
+        vidas = findMatchingVidas(clientName, vidasData);
+      }
+      
       const valorTotal = client.valor_pago || 0;
       
       const custoFornecedores = vidas * totalSupplierCostPerLife;
@@ -242,7 +266,7 @@ export function MarginDashboard() {
         margem_percentual: margemPercentual,
       };
     });
-  }, [clientData, vidasData, totalSupplierCostPerLife, taxPercentage]);
+  }, [clientData, vidasData, vidasOverrides, totalSupplierCostPerLife, taxPercentage]);
 
   const filteredClients = useMemo(() => {
     if (!clientSearch) return clientMargins;

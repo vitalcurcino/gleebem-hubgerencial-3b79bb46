@@ -476,6 +476,33 @@ export type Database = {
         }
         Relationships: []
       }
+      margin_vidas_overrides: {
+        Row: {
+          cliente_nome: string
+          created_at: string
+          id: string
+          notes: string | null
+          updated_at: string
+          vidas_ativas: number
+        }
+        Insert: {
+          cliente_nome: string
+          created_at?: string
+          id?: string
+          notes?: string | null
+          updated_at?: string
+          vidas_ativas?: number
+        }
+        Update: {
+          cliente_nome?: string
+          created_at?: string
+          id?: string
+          notes?: string | null
+          updated_at?: string
+          vidas_ativas?: number
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           company_id: string | null
