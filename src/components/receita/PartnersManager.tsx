@@ -105,13 +105,17 @@ export function PartnersManager({ onUpdate }: { onUpdate?: () => void }) {
     if (open) loadData();
   }, [open]);
 
-  // Filter clients based on search query
+  // Filter clients based on search query (word-based search)
   const getFilteredClients = (partnerId: string) => {
     const query = (searchQuery[partnerId] || "").toLowerCase().trim();
     if (!query) return clients;
-    return clients.filter(client => 
-      client.toLowerCase().includes(query)
-    );
+    
+    // Split query into words and check if ALL words are present in the client name
+    const queryWords = query.split(/\s+/).filter(Boolean);
+    return clients.filter(client => {
+      const clientLower = client.toLowerCase();
+      return queryWords.every(word => clientLower.includes(word));
+    });
   };
 
   const handleAddPartner = async () => {
