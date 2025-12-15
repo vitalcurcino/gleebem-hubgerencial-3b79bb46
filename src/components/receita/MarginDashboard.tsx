@@ -67,7 +67,7 @@ export function MarginDashboard() {
   const [suppliers, setSuppliers] = useState<SupplierCost[]>([]);
   const [taxPercentage, setTaxPercentage] = useState<number>(0);
   const [clientData, setClientData] = useState<any[]>([]);
-  const [rfmsData, setRfmsData] = useState<Map<string, number>>(new Map());
+  const [vidasData, setVidasData] = useState<Map<string, number>>(new Map());
   const [monthRevenue, setMonthRevenue] = useState<number>(0);
   const [clientSearch, setClientSearch] = useState("");
 
@@ -84,17 +84,13 @@ export function MarginDashboard() {
   const loadInitialData = async () => {
     setLoading(true);
     try {
-      const [monthsRes, suppliersRes, taxRes, rfmsRes] = await Promise.all([
+      const [monthsRes, suppliersRes, taxRes] = await Promise.all([
         supabase
           .from("revenue_monthly_summary")
           .select("mes_referencia")
           .order("mes_referencia", { ascending: false }),
         supabase.from("margin_supplier_costs").select("*").eq("is_active", true),
-        supabase.from("margin_tax_config").select("*").single(),
-        supabase
-          .from("rfms_analyses")
-          .select("empresa, vidas_ativas")
-          .order("generated_at", { ascending: false }),
+        supabase.from("margin_tax_config").select("*").maybeSingle(),
       ]);
 
       if (monthsRes.data) {
@@ -107,20 +103,6 @@ export function MarginDashboard() {
 
       if (suppliersRes.data) setSuppliers(suppliersRes.data);
       if (taxRes.data) setTaxPercentage(taxRes.data.tax_percentage);
-
-      // Build map of company -> vidas
-      if (rfmsRes.data) {
-        const vidasMap = new Map<string, number>();
-        const seen = new Set<string>();
-        for (const row of rfmsRes.data) {
-          const name = row.empresa?.toLowerCase().trim();
-          if (name && !seen.has(name)) {
-            vidasMap.set(name, row.vidas_ativas || 0);
-            seen.add(name);
-          }
-        }
-        setRfmsData(vidasMap);
-      }
     } catch (error) {
       console.error("Error loading initial data:", error);
     }
@@ -129,17 +111,22 @@ export function MarginDashboard() {
 
   const loadMonthData = async (month: string) => {
     try {
-      const [summaryRes, clientsRes] = await Promise.all([
+      const [summaryRes, clientsRes, vidasRes] = await Promise.all([
         supabase
           .from("revenue_monthly_summary")
           .select("valor_total_geral")
           .eq("mes_referencia", month)
-          .single(),
+          .maybeSingle(),
         supabase
           .from("revenue_by_client")
           .select("*")
           .eq("mes_referencia", month)
           .order("valor_total", { ascending: false }),
+        // Fetch vidas from company_lives_monthly for the selected month
+        supabase
+          .from("company_lives_monthly")
+          .select("empresa, empresa_grupo, cnpj_key, vidas_ativas")
+          .eq("mes_referencia", month),
       ]);
 
       if (summaryRes.data) {
@@ -148,6 +135,36 @@ export function MarginDashboard() {
 
       if (clientsRes.data) {
         setClientData(clientsRes.data);
+      }
+
+      // Build map of company -> vidas using empresa_grupo for grouping
+      if (vidasRes.data) {
+        const vidasMap = new Map<string, number>();
+        const groupTotals = new Map<string, number>();
+        
+        for (const row of vidasRes.data) {
+          // Sum vidas by empresa_grupo (consolidated group)
+          const groupName = (row.empresa_grupo || row.empresa || "").toLowerCase().trim();
+          if (groupName) {
+            const currentTotal = groupTotals.get(groupName) || 0;
+            groupTotals.set(groupName, currentTotal + (row.vidas_ativas || 0));
+          }
+          
+          // Also map by original empresa name for direct matches
+          const originalName = (row.empresa || "").toLowerCase().trim();
+          if (originalName && !vidasMap.has(originalName)) {
+            vidasMap.set(originalName, row.vidas_ativas || 0);
+          }
+        }
+        
+        // Merge group totals into main map
+        groupTotals.forEach((total, groupName) => {
+          vidasMap.set(groupName, total);
+        });
+        
+        setVidasData(vidasMap);
+      } else {
+        setVidasData(new Map());
       }
     } catch (error) {
       console.error("Error loading month data:", error);
@@ -162,7 +179,7 @@ export function MarginDashboard() {
     return clientData.map((client) => {
       const clientName = client.cliente_nome || "";
       const normalizedName = clientName.toLowerCase().trim();
-      const vidas = rfmsData.get(normalizedName) || 0;
+      const vidas = vidasData.get(normalizedName) || 0;
       const valorTotal = client.valor_pago || 0;
       
       const custoFornecedores = vidas * totalSupplierCostPerLife;
@@ -182,7 +199,7 @@ export function MarginDashboard() {
         margem_percentual: margemPercentual,
       };
     });
-  }, [clientData, rfmsData, totalSupplierCostPerLife, taxPercentage]);
+  }, [clientData, vidasData, totalSupplierCostPerLife, taxPercentage]);
 
   const filteredClients = useMemo(() => {
     if (!clientSearch) return clientMargins;
