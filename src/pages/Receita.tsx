@@ -54,17 +54,17 @@ export default function Receita() {
       <DashboardSidebar />
       <div className="flex-1 bg-background">
         <Header />
-        <main className="p-6">
+        <main className="p-3 md:p-6">
           {/* Hero Section */}
-          <div className="bg-gradient-to-r from-success/10 via-success/5 to-background rounded-2xl p-8 border border-border/50 mb-6">
-            <div className="flex items-center gap-4">
-              <div className="p-3 rounded-xl bg-success/10">
-                <DollarSign className="h-8 w-8 text-success" />
+          <div className="bg-gradient-to-r from-success/10 via-success/5 to-background rounded-xl md:rounded-2xl p-4 md:p-8 border border-border/50 mb-4 md:mb-6">
+            <div className="flex items-center gap-3 md:gap-4">
+              <div className="p-2 md:p-3 rounded-xl bg-success/10">
+                <DollarSign className="h-6 w-6 md:h-8 md:w-8 text-success" />
               </div>
               <div>
-                <h1 className="text-3xl font-bold text-foreground">Receita</h1>
-                <p className="text-muted-foreground mt-1">
-                  Dashboard financeiro com análise de faturamento e recebimentos
+                <h1 className="text-xl md:text-3xl font-bold text-foreground">Receita</h1>
+                <p className="text-xs md:text-base text-muted-foreground mt-0.5 md:mt-1">
+                  Dashboard financeiro com análise de faturamento
                 </p>
               </div>
             </div>
