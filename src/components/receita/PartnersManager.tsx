@@ -105,16 +105,24 @@ export function PartnersManager({ onUpdate }: { onUpdate?: () => void }) {
     if (open) loadData();
   }, [open]);
 
-  // Filter clients based on search query (word-based search)
+  // Normalize text by removing accents for better search matching
+  const normalizeText = (text: string) => {
+    return text
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+  };
+
+  // Filter clients based on search query (word-based search with accent normalization)
   const getFilteredClients = (partnerId: string) => {
-    const query = (searchQuery[partnerId] || "").toLowerCase().trim();
+    const query = normalizeText(searchQuery[partnerId] || "").trim();
     if (!query) return clients;
     
     // Split query into words and check if ALL words are present in the client name
     const queryWords = query.split(/\s+/).filter(Boolean);
     return clients.filter(client => {
-      const clientLower = client.toLowerCase();
-      return queryWords.every(word => clientLower.includes(word));
+      const clientNormalized = normalizeText(client);
+      return queryWords.every(word => clientNormalized.includes(word));
     });
   };
 
