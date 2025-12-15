@@ -319,9 +319,10 @@ export function MarginDashboard() {
     };
   }, [clientMargins]);
 
-  const chartData = useMemo(() => {
-    return filteredClients
+  const topMarginsChart = useMemo(() => {
+    return [...clientMargins]
       .filter((c) => c.valor_total > 0)
+      .sort((a, b) => b.margem_percentual - a.margem_percentual)
       .slice(0, 10)
       .map((c) => ({
         name: c.cliente_nome.length > 15 
@@ -330,7 +331,21 @@ export function MarginDashboard() {
         margem: c.margem_percentual,
         lucro: c.lucro,
       }));
-  }, [filteredClients]);
+  }, [clientMargins]);
+
+  const worstMarginsChart = useMemo(() => {
+    return [...clientMargins]
+      .filter((c) => c.valor_total > 0)
+      .sort((a, b) => a.margem_percentual - b.margem_percentual)
+      .slice(0, 10)
+      .map((c) => ({
+        name: c.cliente_nome.length > 15 
+          ? c.cliente_nome.substring(0, 15) + "..." 
+          : c.cliente_nome,
+        margem: c.margem_percentual,
+        lucro: c.lucro,
+      }));
+  }, [clientMargins]);
 
   const formatMonthLabel = (month: string) => {
     const [year, monthNum] = month.split("-");
@@ -441,39 +456,82 @@ export function MarginDashboard() {
         </Card>
       </div>
 
-      {/* Chart */}
-      {chartData.length > 0 && (
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm md:text-base">Top 10 Clientes - Margem (%)</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="h-48 md:h-64">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chartData} layout="vertical" margin={{ left: 0, right: 20 }}>
-                  <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                  <XAxis type="number" fontSize={10} tickFormatter={(v) => `${v.toFixed(0)}%`} />
-                  <YAxis type="category" dataKey="name" width={80} fontSize={10} />
-                  <Tooltip
-                    formatter={(value: number, name: string) => [
-                      name === "margem" ? `${value.toFixed(1)}%` : formatCurrency(value),
-                      name === "margem" ? "Margem" : "Lucro"
-                    ]}
-                  />
-                  <Bar dataKey="margem" radius={[0, 4, 4, 0]}>
-                    {chartData.map((entry, index) => (
-                      <Cell
-                        key={`cell-${index}`}
-                        fill={entry.margem >= 0 ? "hsl(142, 76%, 36%)" : "hsl(0, 84%, 60%)"}
-                      />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </CardContent>
-        </Card>
-      )}
+      {/* Charts Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {/* Top Margins Chart */}
+        {topMarginsChart.length > 0 && (
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm md:text-base flex items-center gap-2">
+                <TrendingUp className="h-4 w-4 text-green-500" />
+                Top 10 Melhores Margens
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="h-48 md:h-64">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={topMarginsChart} layout="vertical" margin={{ left: 0, right: 20 }}>
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                    <XAxis type="number" fontSize={10} tickFormatter={(v) => `${v.toFixed(0)}%`} />
+                    <YAxis type="category" dataKey="name" width={80} fontSize={10} />
+                    <Tooltip
+                      formatter={(value: number, name: string) => [
+                        name === "margem" ? `${value.toFixed(1)}%` : formatCurrency(value),
+                        name === "margem" ? "Margem" : "Lucro"
+                      ]}
+                    />
+                    <Bar dataKey="margem" radius={[0, 4, 4, 0]}>
+                      {topMarginsChart.map((entry, index) => (
+                        <Cell
+                          key={`cell-${index}`}
+                          fill={entry.margem >= 0 ? "hsl(142, 76%, 36%)" : "hsl(0, 84%, 60%)"}
+                        />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Worst Margins Chart */}
+        {worstMarginsChart.length > 0 && (
+          <Card className="border-red-500/30">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm md:text-base flex items-center gap-2">
+                <TrendingDown className="h-4 w-4 text-red-500" />
+                Top 10 Piores Margens
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="h-48 md:h-64">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={worstMarginsChart} layout="vertical" margin={{ left: 0, right: 20 }}>
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                    <XAxis type="number" fontSize={10} tickFormatter={(v) => `${v.toFixed(0)}%`} />
+                    <YAxis type="category" dataKey="name" width={80} fontSize={10} />
+                    <Tooltip
+                      formatter={(value: number, name: string) => [
+                        name === "margem" ? `${value.toFixed(1)}%` : formatCurrency(value),
+                        name === "margem" ? "Margem" : "Lucro"
+                      ]}
+                    />
+                    <Bar dataKey="margem" radius={[0, 4, 4, 0]}>
+                      {worstMarginsChart.map((entry, index) => (
+                        <Cell
+                          key={`cell-${index}`}
+                          fill={entry.margem >= 0 ? "hsl(45, 93%, 47%)" : "hsl(0, 84%, 60%)"}
+                        />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+      </div>
 
       {/* Client Search */}
       <div className="relative">
@@ -501,7 +559,7 @@ export function MarginDashboard() {
                   <TableHead className="text-xs text-right hidden sm:table-cell">Vidas</TableHead>
                   <TableHead className="text-xs text-right hidden md:table-cell">Custo</TableHead>
                   <TableHead className="text-xs text-right">Lucro</TableHead>
-                  <TableHead className="text-xs text-right">Margem</TableHead>
+                  <TableHead className="text-xs text-right bg-primary/10 font-bold">Margem</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -522,8 +580,18 @@ export function MarginDashboard() {
                     <TableCell className={`text-xs text-right font-medium ${client.lucro >= 0 ? 'text-green-600' : 'text-red-600'}`}>
                       {formatCurrency(client.lucro)}
                     </TableCell>
-                    <TableCell className={`text-xs text-right font-bold ${client.margem_percentual >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                      {formatPercent(client.margem_percentual)}
+                    <TableCell className={`text-xs text-right font-bold bg-primary/5 ${client.margem_percentual >= 30 ? 'text-green-600' : client.margem_percentual >= 0 ? 'text-yellow-600' : 'text-red-600'}`}>
+                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] ${
+                        client.margem_percentual >= 30 
+                          ? 'bg-green-100 dark:bg-green-900/30' 
+                          : client.margem_percentual >= 0 
+                            ? 'bg-yellow-100 dark:bg-yellow-900/30' 
+                            : 'bg-red-100 dark:bg-red-900/30'
+                      }`}>
+                        {client.margem_percentual < 0 && <TrendingDown className="h-3 w-3" />}
+                        {client.margem_percentual >= 30 && <TrendingUp className="h-3 w-3" />}
+                        {formatPercent(client.margem_percentual)}
+                      </span>
                     </TableCell>
                   </TableRow>
                 ))}
