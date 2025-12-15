@@ -109,8 +109,19 @@ export function MarginDashboard() {
     setLoading(false);
   };
 
+  // Calculate previous month (vidas ativas do mês anterior são faturadas no mês atual)
+  const getPreviousMonth = (month: string): string => {
+    const [year, monthNum] = month.split("-").map(Number);
+    const prevMonth = monthNum === 1 ? 12 : monthNum - 1;
+    const prevYear = monthNum === 1 ? year - 1 : year;
+    return `${prevYear}-${String(prevMonth).padStart(2, "0")}`;
+  };
+
   const loadMonthData = async (month: string) => {
     try {
+      // Vidas ativas do mês anterior são faturadas no mês atual
+      const vidasMonth = getPreviousMonth(month);
+      
       const [summaryRes, clientsRes, vidasRes] = await Promise.all([
         supabase
           .from("revenue_monthly_summary")
@@ -122,11 +133,11 @@ export function MarginDashboard() {
           .select("*")
           .eq("mes_referencia", month)
           .order("valor_total", { ascending: false }),
-        // Fetch vidas from company_lives_monthly for the selected month
+        // Fetch vidas from company_lives_monthly for the PREVIOUS month
         supabase
           .from("company_lives_monthly")
           .select("empresa, empresa_grupo, cnpj_key, vidas_ativas")
-          .eq("mes_referencia", month),
+          .eq("mes_referencia", vidasMonth),
       ]);
 
       if (summaryRes.data) {
