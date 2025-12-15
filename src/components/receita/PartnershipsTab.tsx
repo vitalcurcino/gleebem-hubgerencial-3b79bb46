@@ -235,9 +235,178 @@ export function PartnershipsTab() {
 
   const reportRef = useRef<HTMLDivElement>(null);
 
-  const handleExportPDF = () => {
-    const printContent = reportRef.current;
-    if (!printContent) return;
+  // Beautiful PDF styling
+  const getPDFStyles = () => `
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { 
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; 
+      color: #1a1a2e; 
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 40px;
+    }
+    .container {
+      background: white;
+      border-radius: 24px;
+      box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
+      overflow: hidden;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    .header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 48px 40px;
+      position: relative;
+      overflow: hidden;
+    }
+    .header::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      right: -20%;
+      width: 300px;
+      height: 300px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 50%;
+    }
+    .header::after {
+      content: '';
+      position: absolute;
+      bottom: -30%;
+      left: -10%;
+      width: 200px;
+      height: 200px;
+      background: rgba(255,255,255,0.05);
+      border-radius: 50%;
+    }
+    .logo { font-size: 14px; font-weight: 600; letter-spacing: 2px; opacity: 0.9; margin-bottom: 16px; }
+    h1 { font-size: 32px; font-weight: 700; margin-bottom: 8px; position: relative; z-index: 1; }
+    .partner-badge { 
+      display: inline-block;
+      background: rgba(255,255,255,0.2);
+      padding: 8px 20px;
+      border-radius: 50px;
+      font-size: 14px;
+      margin-top: 12px;
+      backdrop-filter: blur(10px);
+    }
+    .subtitle { opacity: 0.9; font-size: 14px; position: relative; z-index: 1; }
+    .content { padding: 40px; }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+      margin-bottom: 40px;
+    }
+    .metric {
+      background: linear-gradient(135deg, #f8f9ff 0%, #f0f4ff 100%);
+      border-radius: 16px;
+      padding: 24px;
+      text-align: center;
+      border: 1px solid #e8ecf4;
+    }
+    .metric-value { 
+      font-size: 28px; 
+      font-weight: 700; 
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .metric-value.success { background: linear-gradient(135deg, #10b981 0%, #059669 100%); -webkit-background-clip: text; background-clip: text; }
+    .metric-value.warning { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); -webkit-background-clip: text; background-clip: text; }
+    .metric-label { font-size: 12px; color: #6b7280; margin-top: 8px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+    .section-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: #1a1a2e;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .section-title::before {
+      content: '';
+      width: 4px;
+      height: 24px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      border-radius: 2px;
+    }
+    table { width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 8px; }
+    thead tr { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+    th { 
+      padding: 16px 20px; 
+      text-align: left; 
+      font-weight: 600; 
+      font-size: 12px; 
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: white;
+    }
+    th:first-child { border-radius: 12px 0 0 0; }
+    th:last-child { border-radius: 0 12px 0 0; }
+    td { 
+      padding: 16px 20px; 
+      border-bottom: 1px solid #f0f4f8;
+      font-size: 14px;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:last-child td:first-child { border-radius: 0 0 0 12px; }
+    tr:last-child td:last-child { border-radius: 0 0 12px 0; }
+    tbody tr { transition: background 0.2s; }
+    tbody tr:nth-child(even) { background: #f8fafc; }
+    .status { 
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 50px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .status-paid { background: #d1fae5; color: #065f46; }
+    .status-unpaid { background: #fee2e2; color: #991b1b; }
+    .status-partial { background: #fef3c7; color: #92400e; }
+    .status-none { background: #f3f4f6; color: #6b7280; }
+    .text-right { text-align: right; }
+    .text-center { text-align: center; }
+    .currency { font-weight: 600; font-family: 'SF Mono', 'Roboto Mono', monospace; }
+    .currency.success { color: #059669; }
+    .footer {
+      background: #f8fafc;
+      padding: 24px 40px;
+      text-align: center;
+      font-size: 12px;
+      color: #6b7280;
+      border-top: 1px solid #e8ecf4;
+    }
+    .footer strong { color: #667eea; }
+    .total-row td { 
+      background: linear-gradient(135deg, #f0f4ff 0%, #e8ecf4 100%) !important;
+      font-weight: 700;
+      border-top: 2px solid #667eea;
+    }
+    @media print { 
+      body { 
+        background: white !important; 
+        padding: 0 !important;
+        print-color-adjust: exact; 
+        -webkit-print-color-adjust: exact; 
+      }
+      .container { box-shadow: none; }
+    }
+  `;
+
+  const handleExportPartnerPDF = (partnerId: string) => {
+    const partner = partners.find(p => p.id === partnerId);
+    if (!partner) return;
+
+    const partnerData = groupedByPartner[partnerId] || [];
+    const totalCommission = partnerData.reduce((sum, item) => sum + item.commissionValue, 0);
+    const totalRevenue = partnerData.reduce((sum, item) => sum + item.paymentStatus.total, 0);
+    const paidCount = partnerData.filter(item => item.paymentStatus.status === "paid").length;
+    const unpaidCount = partnerData.filter(item => item.paymentStatus.status === "unpaid" || item.paymentStatus.status === "partial").length;
 
     const printWindow = window.open("", "_blank");
     if (!printWindow) return;
@@ -248,106 +417,207 @@ export function PartnershipsTab() {
       <!DOCTYPE html>
       <html>
         <head>
-          <title>Relatório de Parcerias - ${monthLabel}</title>
-          <style>
-            body { font-family: system-ui, -apple-system, sans-serif; padding: 20px; color: #1a1a1a; }
-            h1 { font-size: 24px; margin-bottom: 8px; }
-            h2 { font-size: 18px; margin-top: 24px; margin-bottom: 12px; color: #374151; }
-            .subtitle { color: #6b7280; margin-bottom: 24px; }
-            .summary { display: flex; gap: 24px; margin-bottom: 24px; flex-wrap: wrap; }
-            .summary-item { background: #f3f4f6; padding: 16px; border-radius: 8px; min-width: 150px; }
-            .summary-label { font-size: 12px; color: #6b7280; }
-            .summary-value { font-size: 20px; font-weight: bold; }
-            table { width: 100%; border-collapse: collapse; margin-top: 12px; }
-            th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid #e5e7eb; }
-            th { background: #f9fafb; font-weight: 600; font-size: 12px; text-transform: uppercase; }
-            .partner-section { margin-bottom: 32px; page-break-inside: avoid; }
-            .partner-header { background: #f3f4f6; padding: 12px; border-radius: 8px; margin-bottom: 8px; }
-            .partner-name { font-weight: 600; font-size: 16px; }
-            .partner-stats { font-size: 12px; color: #6b7280; }
-            .status-paid { color: #22c55e; }
-            .status-unpaid { color: #ef4444; }
-            .status-partial { color: #f59e0b; }
-            .text-right { text-align: right; }
-            @media print { body { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
-          </style>
+          <title>Relatório - ${partner.name}</title>
+          <style>${getPDFStyles()}</style>
         </head>
         <body>
-          <h1>Relatório de Parcerias</h1>
-          <p class="subtitle">${monthLabel} • Gerado em ${new Date().toLocaleDateString("pt-BR")}</p>
-          
-          <div class="summary">
-            <div class="summary-item">
-              <div class="summary-label">Parceiros</div>
-              <div class="summary-value">${summaryStats.totalPartners}</div>
+          <div class="container">
+            <div class="header">
+              <div class="logo">GLEEBEM • RELATÓRIO DE PARCERIA</div>
+              <h1>${partner.name}</h1>
+              <p class="subtitle">${monthLabel}</p>
+              <div class="partner-badge">📊 ${partnerData.length} empresa${partnerData.length !== 1 ? 's' : ''} vinculada${partnerData.length !== 1 ? 's' : ''}</div>
             </div>
-            <div class="summary-item">
-              <div class="summary-label">Empresas</div>
-              <div class="summary-value">${summaryStats.totalClients}</div>
-            </div>
-            <div class="summary-item">
-              <div class="summary-label">Pagos</div>
-              <div class="summary-value" style="color: #22c55e">${summaryStats.paidClients}</div>
-            </div>
-            <div class="summary-item">
-              <div class="summary-label">Comissão Total</div>
-              <div class="summary-value">${formatCurrency(summaryStats.totalCommissionValue)}</div>
-            </div>
-          </div>
-
-          ${partners.filter(p => groupedByPartner[p.id]?.length > 0).map(partner => {
-            const partnerData = groupedByPartner[partner.id] || [];
-            const totalCommission = partnerData.reduce((sum, item) => sum + item.commissionValue, 0);
-            const paidCount = partnerData.filter(item => item.paymentStatus.status === "paid").length;
             
-            return `
-              <div class="partner-section">
-                <div class="partner-header">
-                  <div class="partner-name">${partner.name}</div>
-                  <div class="partner-stats">${partnerData.length} empresa(s) • ${paidCount}/${partnerData.length} pagos • Comissão: ${formatCurrency(totalCommission)}</div>
+            <div class="content">
+              <div class="metrics">
+                <div class="metric">
+                  <div class="metric-value">${partnerData.length}</div>
+                  <div class="metric-label">Empresas</div>
                 </div>
-                <table>
-                  <thead>
+                <div class="metric">
+                  <div class="metric-value success">${paidCount}</div>
+                  <div class="metric-label">Pagamentos OK</div>
+                </div>
+                <div class="metric">
+                  <div class="metric-value warning">${unpaidCount}</div>
+                  <div class="metric-label">Pendentes</div>
+                </div>
+                <div class="metric">
+                  <div class="metric-value">${formatCurrency(totalCommission)}</div>
+                  <div class="metric-label">Comissão Total</div>
+                </div>
+              </div>
+
+              <div class="section-title">Detalhamento por Empresa</div>
+              
+              <table>
+                <thead>
+                  <tr>
+                    <th>Empresa</th>
+                    <th class="text-center">Comissão</th>
+                    <th class="text-center">Status</th>
+                    <th class="text-right">Faturamento</th>
+                    <th class="text-right">Valor Comissão</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${partnerData.map(item => `
                     <tr>
-                      <th>Empresa</th>
-                      <th>Comissão %</th>
-                      <th>Status</th>
-                      <th class="text-right">Faturamento</th>
-                      <th class="text-right">Valor Comissão</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    ${partnerData.map(item => `
-                      <tr>
-                        <td>${item.cliente_nome}</td>
-                        <td>${item.commission_percentage}%</td>
-                        <td class="${
+                      <td><strong>${item.cliente_nome}</strong></td>
+                      <td class="text-center">${item.commission_percentage}%</td>
+                      <td class="text-center">
+                        <span class="status ${
                           item.paymentStatus.status === "paid" ? "status-paid" : 
                           item.paymentStatus.status === "unpaid" ? "status-unpaid" : 
-                          item.paymentStatus.status === "partial" ? "status-partial" : ""
-                        }">${
-                          item.paymentStatus.status === "paid" ? "Pago" :
-                          item.paymentStatus.status === "unpaid" ? "Não Pago" :
-                          item.paymentStatus.status === "partial" ? "Parcial" : "Sem dados"
-                        }</td>
-                        <td class="text-right">${item.paymentStatus.total > 0 ? formatCurrency(item.paymentStatus.total) : "-"}</td>
-                        <td class="text-right">${item.commissionValue > 0 ? formatCurrency(item.commissionValue) : "-"}</td>
-                      </tr>
-                    `).join("")}
-                  </tbody>
-                </table>
-              </div>
-            `;
-          }).join("")}
+                          item.paymentStatus.status === "partial" ? "status-partial" : "status-none"
+                        }">
+                          ${item.paymentStatus.status === "paid" ? "✓ Pago" :
+                            item.paymentStatus.status === "unpaid" ? "✗ Não Pago" :
+                            item.paymentStatus.status === "partial" ? "◐ Parcial" : "— Sem dados"}
+                        </span>
+                      </td>
+                      <td class="text-right currency">${item.paymentStatus.total > 0 ? formatCurrency(item.paymentStatus.total) : "—"}</td>
+                      <td class="text-right currency success">${item.commissionValue > 0 ? formatCurrency(item.commissionValue) : "—"}</td>
+                    </tr>
+                  `).join("")}
+                  <tr class="total-row">
+                    <td colspan="3"><strong>TOTAL</strong></td>
+                    <td class="text-right currency"><strong>${formatCurrency(totalRevenue)}</strong></td>
+                    <td class="text-right currency success"><strong>${formatCurrency(totalCommission)}</strong></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            
+            <div class="footer">
+              Relatório gerado automaticamente em <strong>${new Date().toLocaleDateString("pt-BR", { 
+                day: '2-digit', 
+                month: 'long', 
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+              })}</strong> • Gleebem Hub Gerencial
+            </div>
+          </div>
         </body>
       </html>
     `);
     
     printWindow.document.close();
     printWindow.focus();
-    setTimeout(() => {
-      printWindow.print();
-    }, 250);
+    setTimeout(() => printWindow.print(), 300);
+  };
+
+  const handleExportPDF = () => {
+    const printWindow = window.open("", "_blank");
+    if (!printWindow) return;
+
+    const monthLabel = selectedMonth ? formatMonthLabel(selectedMonth) : "Todos os meses";
+
+    printWindow.document.write(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>Relatório Geral de Parcerias - ${monthLabel}</title>
+          <style>${getPDFStyles()}</style>
+        </head>
+        <body>
+          <div class="container">
+            <div class="header">
+              <div class="logo">GLEEBEM • RELATÓRIO DE PARCERIAS</div>
+              <h1>Relatório Geral</h1>
+              <p class="subtitle">${monthLabel}</p>
+              <div class="partner-badge">📊 ${summaryStats.totalPartners} parceiro${summaryStats.totalPartners !== 1 ? 's' : ''} • ${summaryStats.totalClients} empresa${summaryStats.totalClients !== 1 ? 's' : ''}</div>
+            </div>
+            
+            <div class="content">
+              <div class="metrics">
+                <div class="metric">
+                  <div class="metric-value">${summaryStats.totalPartners}</div>
+                  <div class="metric-label">Parceiros</div>
+                </div>
+                <div class="metric">
+                  <div class="metric-value">${summaryStats.totalClients}</div>
+                  <div class="metric-label">Empresas</div>
+                </div>
+                <div class="metric">
+                  <div class="metric-value success">${summaryStats.paidClients}</div>
+                  <div class="metric-label">Pagos</div>
+                </div>
+                <div class="metric">
+                  <div class="metric-value">${formatCurrency(summaryStats.totalCommissionValue)}</div>
+                  <div class="metric-label">Comissão Total</div>
+                </div>
+              </div>
+
+              ${partners.filter(p => groupedByPartner[p.id]?.length > 0).map(partner => {
+                const partnerData = groupedByPartner[partner.id] || [];
+                const totalCommission = partnerData.reduce((sum, item) => sum + item.commissionValue, 0);
+                const totalRevenue = partnerData.reduce((sum, item) => sum + item.paymentStatus.total, 0);
+                const paidCount = partnerData.filter(item => item.paymentStatus.status === "paid").length;
+                
+                return `
+                  <div class="section-title">${partner.name} <span style="font-weight: 400; font-size: 14px; color: #6b7280;">(${paidCount}/${partnerData.length} pagos)</span></div>
+                  
+                  <table style="margin-bottom: 32px;">
+                    <thead>
+                      <tr>
+                        <th>Empresa</th>
+                        <th class="text-center">Comissão</th>
+                        <th class="text-center">Status</th>
+                        <th class="text-right">Faturamento</th>
+                        <th class="text-right">Valor Comissão</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${partnerData.map(item => `
+                        <tr>
+                          <td><strong>${item.cliente_nome}</strong></td>
+                          <td class="text-center">${item.commission_percentage}%</td>
+                          <td class="text-center">
+                            <span class="status ${
+                              item.paymentStatus.status === "paid" ? "status-paid" : 
+                              item.paymentStatus.status === "unpaid" ? "status-unpaid" : 
+                              item.paymentStatus.status === "partial" ? "status-partial" : "status-none"
+                            }">
+                              ${item.paymentStatus.status === "paid" ? "✓ Pago" :
+                                item.paymentStatus.status === "unpaid" ? "✗ Não Pago" :
+                                item.paymentStatus.status === "partial" ? "◐ Parcial" : "— Sem dados"}
+                            </span>
+                          </td>
+                          <td class="text-right currency">${item.paymentStatus.total > 0 ? formatCurrency(item.paymentStatus.total) : "—"}</td>
+                          <td class="text-right currency success">${item.commissionValue > 0 ? formatCurrency(item.commissionValue) : "—"}</td>
+                        </tr>
+                      `).join("")}
+                      <tr class="total-row">
+                        <td colspan="3"><strong>Subtotal ${partner.name}</strong></td>
+                        <td class="text-right currency"><strong>${formatCurrency(totalRevenue)}</strong></td>
+                        <td class="text-right currency success"><strong>${formatCurrency(totalCommission)}</strong></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                `;
+              }).join("")}
+            </div>
+            
+            <div class="footer">
+              Relatório gerado automaticamente em <strong>${new Date().toLocaleDateString("pt-BR", { 
+                day: '2-digit', 
+                month: 'long', 
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+              })}</strong> • Gleebem Hub Gerencial
+            </div>
+          </div>
+        </body>
+      </html>
+    `);
+    
+    printWindow.document.close();
+    printWindow.focus();
+    setTimeout(() => printWindow.print(), 300);
   };
 
   if (loading) {
@@ -607,6 +877,17 @@ export function PartnershipsTab() {
                         ))}
                       </TableBody>
                     </Table>
+                    <div className="flex justify-end mt-4">
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        onClick={() => handleExportPartnerPDF(partner.id)}
+                        className="gap-2"
+                      >
+                        <FileDown className="h-4 w-4" />
+                        Exportar Relatório
+                      </Button>
+                    </div>
                   </div>
                 </AccordionContent>
               </AccordionItem>
