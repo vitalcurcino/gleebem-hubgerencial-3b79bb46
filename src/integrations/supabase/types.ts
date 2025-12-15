@@ -79,6 +79,45 @@ export type Database = {
           },
         ]
       }
+      company_lives_monthly: {
+        Row: {
+          cnpjs: Json | null
+          created_at: string
+          empresa: string
+          id: string
+          mes_referencia: string
+          raw: Json | null
+          servicos: Json | null
+          subgrupos: Json | null
+          updated_at: string
+          vidas_ativas: number
+        }
+        Insert: {
+          cnpjs?: Json | null
+          created_at?: string
+          empresa: string
+          id?: string
+          mes_referencia: string
+          raw?: Json | null
+          servicos?: Json | null
+          subgrupos?: Json | null
+          updated_at?: string
+          vidas_ativas?: number
+        }
+        Update: {
+          cnpjs?: Json | null
+          created_at?: string
+          empresa?: string
+          id?: string
+          mes_referencia?: string
+          raw?: Json | null
+          servicos?: Json | null
+          subgrupos?: Json | null
+          updated_at?: string
+          vidas_ativas?: number
+        }
+        Relationships: []
+      }
       company_services: {
         Row: {
           company_id: string
@@ -335,6 +374,36 @@ export type Database = {
           payload?: Json
           processed_at?: string | null
           status?: string
+        }
+        Relationships: []
+      }
+      lives_monthly_summary: {
+        Row: {
+          created_at: string
+          id: string
+          mes_referencia: string
+          raw: Json | null
+          servicos_totais: Json | null
+          total_vidas: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          mes_referencia: string
+          raw?: Json | null
+          servicos_totais?: Json | null
+          total_vidas?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          mes_referencia?: string
+          raw?: Json | null
+          servicos_totais?: Json | null
+          total_vidas?: number
+          updated_at?: string
         }
         Relationships: []
       }
