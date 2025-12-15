@@ -374,7 +374,7 @@ export function MarginDashboard() {
               ))}
             </SelectContent>
           </Select>
-          <MarginConfig />
+          <MarginConfig onUpdate={loadInitialData} />
           <VidasOverrideManager onUpdate={loadInitialData} />
           <PartnersManager onUpdate={loadInitialData} />
         </div>

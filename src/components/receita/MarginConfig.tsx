@@ -27,7 +27,7 @@ interface AuthorizedUser {
   email: string;
 }
 
-export function MarginConfig() {
+export function MarginConfig({ onUpdate }: { onUpdate?: () => void }) {
   const [suppliers, setSuppliers] = useState<SupplierCost[]>([]);
   const [taxPercentage, setTaxPercentage] = useState<number>(0);
   const [authorizedUsers, setAuthorizedUsers] = useState<AuthorizedUser[]>([]);
@@ -84,6 +84,7 @@ export function MarginConfig() {
           .eq("id", supplier.id);
       }
       toast.success("Custos atualizados com sucesso!");
+      onUpdate?.();
     } catch (error) {
       console.error("Error saving suppliers:", error);
       toast.error("Erro ao salvar custos");
@@ -99,6 +100,7 @@ export function MarginConfig() {
         .update({ tax_percentage: taxPercentage })
         .neq("id", "00000000-0000-0000-0000-000000000000");
       toast.success("Imposto atualizado com sucesso!");
+      onUpdate?.();
     } catch (error) {
       console.error("Error saving tax:", error);
       toast.error("Erro ao salvar imposto");
