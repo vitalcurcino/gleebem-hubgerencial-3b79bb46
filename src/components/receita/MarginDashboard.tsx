@@ -175,11 +175,46 @@ export function MarginDashboard() {
     return suppliers.reduce((sum, s) => sum + s.cost_per_life, 0);
   }, [suppliers]);
 
+  // Helper function for fuzzy matching company names
+  const findMatchingVidas = (clientName: string, vidasMap: Map<string, number>): number => {
+    const normalizedClient = clientName.toLowerCase().trim();
+    
+    // Exact match first
+    if (vidasMap.has(normalizedClient)) {
+      return vidasMap.get(normalizedClient) || 0;
+    }
+    
+    // Try matching the first part (before ":" or "-")
+    const clientParts = normalizedClient.split(/[:\-]/);
+    const clientFirstPart = clientParts[0].trim();
+    
+    for (const [vidasName, vidas] of vidasMap.entries()) {
+      const vidasParts = vidasName.split(/[:\-]/);
+      const vidasFirstPart = vidasParts[0].trim();
+      
+      // Match first parts
+      if (clientFirstPart === vidasFirstPart) {
+        return vidas;
+      }
+      
+      // Check if one contains the other
+      if (normalizedClient.includes(vidasName) || vidasName.includes(normalizedClient)) {
+        return vidas;
+      }
+      
+      // Check if first part of client contains vidas name or vice versa
+      if (clientFirstPart.includes(vidasFirstPart) || vidasFirstPart.includes(clientFirstPart)) {
+        return vidas;
+      }
+    }
+    
+    return 0;
+  };
+
   const clientMargins: ClientMargin[] = useMemo(() => {
     return clientData.map((client) => {
       const clientName = client.cliente_nome || "";
-      const normalizedName = clientName.toLowerCase().trim();
-      const vidas = vidasData.get(normalizedName) || 0;
+      const vidas = findMatchingVidas(clientName, vidasData);
       const valorTotal = client.valor_pago || 0;
       
       const custoFornecedores = vidas * totalSupplierCostPerLife;
