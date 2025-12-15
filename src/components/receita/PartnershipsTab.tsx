@@ -235,26 +235,27 @@ export function PartnershipsTab() {
 
   const reportRef = useRef<HTMLDivElement>(null);
 
-  // Beautiful PDF styling
+  // Beautiful PDF styling - Dark Theme
   const getPDFStyles = () => `
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { 
       font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; 
-      color: #1a1a2e; 
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #e2e8f0; 
+      background: #0a0f1a;
       min-height: 100vh;
       padding: 40px;
     }
     .container {
-      background: white;
+      background: #111827;
       border-radius: 24px;
-      box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
+      box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
       overflow: hidden;
       max-width: 900px;
       margin: 0 auto;
+      border: 1px solid #1f2937;
     }
     .header {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      background: linear-gradient(135deg, #0f766e 0%, #115e59 100%);
       color: white;
       padding: 48px 40px;
       position: relative;
@@ -267,7 +268,7 @@ export function PartnershipsTab() {
       right: -20%;
       width: 300px;
       height: 300px;
-      background: rgba(255,255,255,0.1);
+      background: rgba(255,255,255,0.05);
       border-radius: 50%;
     }
     .header::after {
@@ -277,22 +278,23 @@ export function PartnershipsTab() {
       left: -10%;
       width: 200px;
       height: 200px;
-      background: rgba(255,255,255,0.05);
+      background: rgba(255,255,255,0.03);
       border-radius: 50%;
     }
-    .logo { font-size: 14px; font-weight: 600; letter-spacing: 2px; opacity: 0.9; margin-bottom: 16px; }
+    .logo { font-size: 14px; font-weight: 600; letter-spacing: 2px; opacity: 0.9; margin-bottom: 16px; color: #5eead4; }
     h1 { font-size: 32px; font-weight: 700; margin-bottom: 8px; position: relative; z-index: 1; }
     .partner-badge { 
       display: inline-block;
-      background: rgba(255,255,255,0.2);
+      background: rgba(94, 234, 212, 0.2);
       padding: 8px 20px;
       border-radius: 50px;
       font-size: 14px;
       margin-top: 12px;
-      backdrop-filter: blur(10px);
+      color: #5eead4;
+      border: 1px solid rgba(94, 234, 212, 0.3);
     }
     .subtitle { opacity: 0.9; font-size: 14px; position: relative; z-index: 1; }
-    .content { padding: 40px; }
+    .content { padding: 40px; background: #111827; }
     .metrics {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -300,27 +302,24 @@ export function PartnershipsTab() {
       margin-bottom: 40px;
     }
     .metric {
-      background: linear-gradient(135deg, #f8f9ff 0%, #f0f4ff 100%);
+      background: linear-gradient(135deg, #1f2937 0%, #111827 100%);
       border-radius: 16px;
       padding: 24px;
       text-align: center;
-      border: 1px solid #e8ecf4;
+      border: 1px solid #374151;
     }
     .metric-value { 
       font-size: 28px; 
       font-weight: 700; 
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
+      color: #5eead4;
     }
-    .metric-value.success { background: linear-gradient(135deg, #10b981 0%, #059669 100%); -webkit-background-clip: text; background-clip: text; }
-    .metric-value.warning { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); -webkit-background-clip: text; background-clip: text; }
-    .metric-label { font-size: 12px; color: #6b7280; margin-top: 8px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+    .metric-value.success { color: #22c55e; }
+    .metric-value.warning { color: #f59e0b; }
+    .metric-label { font-size: 12px; color: #9ca3af; margin-top: 8px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
     .section-title {
       font-size: 18px;
       font-weight: 600;
-      color: #1a1a2e;
+      color: #e2e8f0;
       margin-bottom: 20px;
       display: flex;
       align-items: center;
@@ -330,11 +329,11 @@ export function PartnershipsTab() {
       content: '';
       width: 4px;
       height: 24px;
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      background: linear-gradient(135deg, #0f766e 0%, #14b8a6 100%);
       border-radius: 2px;
     }
     table { width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 8px; }
-    thead tr { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+    thead tr { background: #1f2937; }
     th { 
       padding: 16px 20px; 
       text-align: left; 
@@ -342,20 +341,22 @@ export function PartnershipsTab() {
       font-size: 12px; 
       text-transform: uppercase;
       letter-spacing: 0.5px;
-      color: white;
+      color: #9ca3af;
+      border-bottom: 1px solid #374151;
     }
     th:first-child { border-radius: 12px 0 0 0; }
     th:last-child { border-radius: 0 12px 0 0; }
     td { 
       padding: 16px 20px; 
-      border-bottom: 1px solid #f0f4f8;
+      border-bottom: 1px solid #1f2937;
       font-size: 14px;
+      color: #e2e8f0;
     }
     tr:last-child td { border-bottom: none; }
     tr:last-child td:first-child { border-radius: 0 0 0 12px; }
     tr:last-child td:last-child { border-radius: 0 0 12px 0; }
-    tbody tr { transition: background 0.2s; }
-    tbody tr:nth-child(even) { background: #f8fafc; }
+    tbody tr { background: #111827; }
+    tbody tr:nth-child(even) { background: #0f172a; }
     .status { 
       display: inline-flex;
       align-items: center;
@@ -365,31 +366,31 @@ export function PartnershipsTab() {
       font-size: 12px;
       font-weight: 600;
     }
-    .status-paid { background: #d1fae5; color: #065f46; }
-    .status-unpaid { background: #fee2e2; color: #991b1b; }
-    .status-partial { background: #fef3c7; color: #92400e; }
-    .status-none { background: #f3f4f6; color: #6b7280; }
+    .status-paid { background: rgba(34, 197, 94, 0.2); color: #22c55e; border: 1px solid rgba(34, 197, 94, 0.3); }
+    .status-unpaid { background: rgba(239, 68, 68, 0.2); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.3); }
+    .status-partial { background: rgba(245, 158, 11, 0.2); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3); }
+    .status-none { background: rgba(107, 114, 128, 0.2); color: #9ca3af; border: 1px solid rgba(107, 114, 128, 0.3); }
     .text-right { text-align: right; }
     .text-center { text-align: center; }
     .currency { font-weight: 600; font-family: 'SF Mono', 'Roboto Mono', monospace; }
-    .currency.success { color: #059669; }
+    .currency.success { color: #22c55e; }
     .footer {
-      background: #f8fafc;
+      background: #0f172a;
       padding: 24px 40px;
       text-align: center;
       font-size: 12px;
       color: #6b7280;
-      border-top: 1px solid #e8ecf4;
+      border-top: 1px solid #1f2937;
     }
-    .footer strong { color: #667eea; }
+    .footer strong { color: #5eead4; }
     .total-row td { 
-      background: linear-gradient(135deg, #f0f4ff 0%, #e8ecf4 100%) !important;
+      background: #1f2937 !important;
       font-weight: 700;
-      border-top: 2px solid #667eea;
+      border-top: 2px solid #0f766e;
     }
     @media print { 
       body { 
-        background: white !important; 
+        background: #0a0f1a !important; 
         padding: 0 !important;
         print-color-adjust: exact; 
         -webkit-print-color-adjust: exact; 
@@ -457,7 +458,6 @@ export function PartnershipsTab() {
                     <th>Empresa</th>
                     <th class="text-center">Comissão</th>
                     <th class="text-center">Status</th>
-                    <th class="text-right">Faturamento</th>
                     <th class="text-right">Valor Comissão</th>
                   </tr>
                 </thead>
@@ -477,13 +477,11 @@ export function PartnershipsTab() {
                             item.paymentStatus.status === "partial" ? "◐ Parcial" : "— Sem dados"}
                         </span>
                       </td>
-                      <td class="text-right currency">${item.paymentStatus.total > 0 ? formatCurrency(item.paymentStatus.total) : "—"}</td>
                       <td class="text-right currency success">${item.commissionValue > 0 ? formatCurrency(item.commissionValue) : "—"}</td>
                     </tr>
                   `).join("")}
                   <tr class="total-row">
                     <td colspan="3"><strong>TOTAL</strong></td>
-                    <td class="text-right currency"><strong>${formatCurrency(totalRevenue)}</strong></td>
                     <td class="text-right currency success"><strong>${formatCurrency(totalCommission)}</strong></td>
                   </tr>
                 </tbody>
@@ -554,11 +552,10 @@ export function PartnershipsTab() {
               ${partners.filter(p => groupedByPartner[p.id]?.length > 0).map(partner => {
                 const partnerData = groupedByPartner[partner.id] || [];
                 const totalCommission = partnerData.reduce((sum, item) => sum + item.commissionValue, 0);
-                const totalRevenue = partnerData.reduce((sum, item) => sum + item.paymentStatus.total, 0);
                 const paidCount = partnerData.filter(item => item.paymentStatus.status === "paid").length;
                 
                 return `
-                  <div class="section-title">${partner.name} <span style="font-weight: 400; font-size: 14px; color: #6b7280;">(${paidCount}/${partnerData.length} pagos)</span></div>
+                  <div class="section-title">${partner.name} <span style="font-weight: 400; font-size: 14px; color: #9ca3af;">(${paidCount}/${partnerData.length} pagos)</span></div>
                   
                   <table style="margin-bottom: 32px;">
                     <thead>
@@ -566,7 +563,6 @@ export function PartnershipsTab() {
                         <th>Empresa</th>
                         <th class="text-center">Comissão</th>
                         <th class="text-center">Status</th>
-                        <th class="text-right">Faturamento</th>
                         <th class="text-right">Valor Comissão</th>
                       </tr>
                     </thead>
@@ -586,13 +582,11 @@ export function PartnershipsTab() {
                                 item.paymentStatus.status === "partial" ? "◐ Parcial" : "— Sem dados"}
                             </span>
                           </td>
-                          <td class="text-right currency">${item.paymentStatus.total > 0 ? formatCurrency(item.paymentStatus.total) : "—"}</td>
                           <td class="text-right currency success">${item.commissionValue > 0 ? formatCurrency(item.commissionValue) : "—"}</td>
                         </tr>
                       `).join("")}
                       <tr class="total-row">
                         <td colspan="3"><strong>Subtotal ${partner.name}</strong></td>
-                        <td class="text-right currency"><strong>${formatCurrency(totalRevenue)}</strong></td>
                         <td class="text-right currency success"><strong>${formatCurrency(totalCommission)}</strong></td>
                       </tr>
                     </tbody>
