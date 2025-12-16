@@ -574,7 +574,7 @@ export function MarginDashboard() {
                     <TableCell className="text-xs text-right hidden sm:table-cell">
                       {client.vidas}
                     </TableCell>
-                    <TableCell className="text-xs text-right hidden md:table-cell">
+                    <TableCell className="text-xs text-right hidden md:table-cell text-red-600">
                       {formatCurrency(client.custo_total)}
                     </TableCell>
                     <TableCell className={`text-xs text-right font-medium ${client.lucro >= 0 ? 'text-green-600' : 'text-red-600'}`}>
