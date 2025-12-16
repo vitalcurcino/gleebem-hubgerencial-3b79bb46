@@ -63,6 +63,11 @@ const formatCurrency = (value: number) =>
 const formatPercent = (value: number) =>
   `${value.toFixed(1)}%`;
 
+// Remove accents/diacritics for consistent matching
+const removeAccents = (str: string): string => {
+  return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+};
+
 interface VidasOverride {
   cliente_nome: string;
   vidas_ativas: number;
@@ -181,7 +186,7 @@ export function MarginDashboard() {
         setClientData(clientsRes.data);
       }
 
-      // Build map of subgrupo -> vidas
+      // Build map of subgrupo -> vidas (with accent normalization)
       if (vidasRes.data) {
         const vidasMap = new Map<string, number>();
         
@@ -190,7 +195,7 @@ export function MarginDashboard() {
           const subgrupos = row.subgrupos as Record<string, number> | null;
           if (subgrupos && typeof subgrupos === 'object') {
             for (const [subgrupoName, vidasCount] of Object.entries(subgrupos)) {
-              const normalizedSubgrupo = subgrupoName.toLowerCase().trim();
+              const normalizedSubgrupo = removeAccents(subgrupoName.toLowerCase().trim());
               if (normalizedSubgrupo && normalizedSubgrupo !== 'sem subgrupo') {
                 vidasMap.set(normalizedSubgrupo, (vidasMap.get(normalizedSubgrupo) || 0) + (vidasCount || 0));
               }
@@ -198,7 +203,7 @@ export function MarginDashboard() {
           }
           
           // Also map by empresa_grupo for companies without subgrupos
-          const groupName = (row.empresa_grupo || row.empresa || "").toLowerCase().trim();
+          const groupName = removeAccents((row.empresa_grupo || row.empresa || "").toLowerCase().trim());
           if (groupName && !vidasMap.has(groupName)) {
             vidasMap.set(groupName, row.vidas_ativas || 0);
           }
@@ -217,14 +222,15 @@ export function MarginDashboard() {
     return suppliers.reduce((sum, s) => sum + s.cost_per_life, 0);
   }, [suppliers]);
 
+
   // Extract subgrupo from client name (part after ":" or "RH:")
   const extractSubgrupo = (clientName: string): string => {
     // Pattern: "Company Name - RH: SUBGRUPO" or "Company Name: SUBGRUPO"
     const colonIndex = clientName.lastIndexOf(":");
     if (colonIndex !== -1) {
-      return clientName.substring(colonIndex + 1).trim().toLowerCase();
+      return removeAccents(clientName.substring(colonIndex + 1).trim().toLowerCase());
     }
-    return clientName.toLowerCase().trim();
+    return removeAccents(clientName.toLowerCase().trim());
   };
 
   // Helper function for matching company names by subgrupo
@@ -232,13 +238,13 @@ export function MarginDashboard() {
     // Extract subgrupo from client name (part after ":")
     const subgrupo = extractSubgrupo(clientName);
     
-    // Direct match with subgrupo
+    // Direct match with subgrupo (normalized)
     if (vidasMap.has(subgrupo)) {
       return vidasMap.get(subgrupo) || 0;
     }
     
     // Try normalized full name as fallback
-    const normalizedClient = clientName.toLowerCase().trim();
+    const normalizedClient = removeAccents(clientName.toLowerCase().trim());
     if (vidasMap.has(normalizedClient)) {
       return vidasMap.get(normalizedClient) || 0;
     }
