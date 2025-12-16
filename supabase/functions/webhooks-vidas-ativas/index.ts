@@ -12,6 +12,11 @@ function json(data: unknown, status = 200) {
   });
 }
 
+// Remove accents/diacritics from string for consistent matching
+function removeAccents(str: string): string {
+  return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
 // Normalize month reference to YYYY-MM format
 function normalizeMonthReference(mesRef: string): string {
   const months: Record<string, string> = {
@@ -27,7 +32,8 @@ function normalizeMonthReference(mesRef: string): string {
   }
 
   // Parse "novembro de 2025" format
-  const match = mesRef.toLowerCase().match(/(\w+)\s+de\s+(\d{4})/);
+  const normalizedMesRef = removeAccents(mesRef.toLowerCase());
+  const match = normalizedMesRef.match(/(\w+)\s+de\s+(\d{4})/);
   if (match) {
     const monthName = match[1];
     const year = match[2];
@@ -42,11 +48,16 @@ function normalizeMonthReference(mesRef: string): string {
 }
 
 // Normalize company grouping: Grupo / CNPJ / Subgrupo
+// Also normalizes accents for consistent matching
 function normalizeCompanyGrouping(empresaNome: string, subGrupo?: string): {
   empresa_grupo: string;
   cnpj_key: string;
   subgrupo: string | null;
+  empresa_normalized: string;
 } {
+  // Normalize accents from company name
+  const empresaNormalized = removeAccents(empresaNome);
+  
   // If EMPRESA contains ":"
   if (empresaNome.includes(':')) {
     const colonIndex = empresaNome.indexOf(':');
@@ -54,17 +65,20 @@ function normalizeCompanyGrouping(empresaNome: string, subGrupo?: string): {
     const afterColon = empresaNome.substring(colonIndex + 1).trim();
     
     return {
-      empresa_grupo: empresaGrupo,
-      cnpj_key: afterColon,
-      subgrupo: afterColon // Overrides SUB GRUPO for consistency
+      empresa_grupo: removeAccents(empresaGrupo),
+      cnpj_key: removeAccents(afterColon),
+      subgrupo: removeAccents(afterColon), // Overrides SUB GRUPO for consistency
+      empresa_normalized: empresaNormalized
     };
   }
   
   // If EMPRESA doesn't contain ":"
+  const normalizedSubGrupo = subGrupo ? removeAccents(subGrupo) : null;
   return {
-    empresa_grupo: empresaNome,
-    cnpj_key: subGrupo || empresaNome,
-    subgrupo: subGrupo || null
+    empresa_grupo: empresaNormalized,
+    cnpj_key: normalizedSubGrupo || empresaNormalized,
+    subgrupo: normalizedSubGrupo,
+    empresa_normalized: empresaNormalized
   };
 }
 
@@ -139,19 +153,30 @@ Deno.serve(async (req) => {
         const data = empresaData as any;
         const originalSubGrupo = data.subGrupo || data.sub_grupo || null;
         
-        // Apply normalization logic
-        const { empresa_grupo, cnpj_key, subgrupo } = normalizeCompanyGrouping(empresaNome, originalSubGrupo);
+        // Apply normalization logic (includes accent removal)
+        const { empresa_grupo, cnpj_key, subgrupo, empresa_normalized } = normalizeCompanyGrouping(empresaNome, originalSubGrupo);
+        
+        // Build subgrupos with normalized keys for matching
+        let normalizedSubgrupos: Record<string, any> = {};
+        if (data.subgrupos && typeof data.subgrupos === 'object') {
+          for (const [subKey, subVal] of Object.entries(data.subgrupos)) {
+            const normalizedKey = removeAccents(subKey);
+            normalizedSubgrupos[normalizedKey] = subVal;
+          }
+        } else if (subgrupo) {
+          normalizedSubgrupos[subgrupo] = data;
+        }
         
         companyRecords.push({
           mes_referencia: mesReferencia,
-          empresa: empresaNome, // Keep original name for reference
+          empresa: empresa_normalized, // Store normalized name for consistent matching
           empresa_grupo: empresa_grupo,
           cnpj_key: cnpj_key,
           vidas_ativas: data.totalVidasCobrar || data.vidas_ativas || 0,
           servicos: data.servicos || {},
-          subgrupos: subgrupo ? { [subgrupo]: data.subgrupos?.[subgrupo] || data } : (data.subgrupos || {}),
+          subgrupos: normalizedSubgrupos,
           cnpjs: data.cnpjs || {},
-          raw: data,
+          raw: { ...data, original_empresa: empresaNome }, // Keep original in raw
           updated_at: new Date().toISOString()
         });
       }
