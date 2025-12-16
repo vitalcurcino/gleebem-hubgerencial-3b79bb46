@@ -18,7 +18,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TrendingUp, TrendingDown, DollarSign, Percent, Search, Building2 } from "lucide-react";
+import { TrendingUp, TrendingDown, DollarSign, Percent, Search, Building2, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
 import { MarginConfig } from "./MarginConfig";
 import { VidasOverrideManager } from "./VidasOverrideManager";
 import { PartnersManager } from "./PartnersManager";
@@ -80,6 +80,8 @@ export function MarginDashboard() {
   const [partnerCommissions, setPartnerCommissions] = useState<Map<string, number>>(new Map());
   const [monthRevenue, setMonthRevenue] = useState<number>(0);
   const [clientSearch, setClientSearch] = useState("");
+  const [sortColumn, setSortColumn] = useState<string>("margem_percentual");
+  const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
   useEffect(() => {
     loadInitialData();
   }, []);
@@ -290,12 +292,76 @@ export function MarginDashboard() {
   }, [clientData, vidasData, vidasOverrides, partnerCommissions, totalSupplierCostPerLife, taxPercentage]);
 
   const filteredClients = useMemo(() => {
-    if (!clientSearch) return clientMargins;
-    const search = clientSearch.toLowerCase();
-    return clientMargins.filter((c) =>
-      c.cliente_nome.toLowerCase().includes(search)
-    );
-  }, [clientMargins, clientSearch]);
+    let result = clientMargins;
+    
+    if (clientSearch) {
+      const search = clientSearch.toLowerCase();
+      result = result.filter((c) =>
+        c.cliente_nome.toLowerCase().includes(search)
+      );
+    }
+    
+    // Apply sorting
+    result = [...result].sort((a, b) => {
+      let aVal: any, bVal: any;
+      
+      switch (sortColumn) {
+        case "cliente_nome":
+          aVal = a.cliente_nome.toLowerCase();
+          bVal = b.cliente_nome.toLowerCase();
+          break;
+        case "valor_total":
+          aVal = a.valor_total;
+          bVal = b.valor_total;
+          break;
+        case "vidas":
+          aVal = a.vidas;
+          bVal = b.vidas;
+          break;
+        case "custo_total":
+          aVal = a.custo_total;
+          bVal = b.custo_total;
+          break;
+        case "lucro":
+          aVal = a.lucro;
+          bVal = b.lucro;
+          break;
+        case "margem_percentual":
+        default:
+          aVal = a.margem_percentual;
+          bVal = b.margem_percentual;
+          break;
+      }
+      
+      if (typeof aVal === "string") {
+        return sortDirection === "asc" 
+          ? aVal.localeCompare(bVal) 
+          : bVal.localeCompare(aVal);
+      }
+      
+      return sortDirection === "asc" ? aVal - bVal : bVal - aVal;
+    });
+    
+    return result;
+  }, [clientMargins, clientSearch, sortColumn, sortDirection]);
+
+  const handleSort = (column: string) => {
+    if (sortColumn === column) {
+      setSortDirection(sortDirection === "asc" ? "desc" : "asc");
+    } else {
+      setSortColumn(column);
+      setSortDirection("desc");
+    }
+  };
+
+  const SortIcon = ({ column }: { column: string }) => {
+    if (sortColumn !== column) {
+      return <ArrowUpDown className="h-3 w-3 ml-1 opacity-50" />;
+    }
+    return sortDirection === "asc" 
+      ? <ArrowUp className="h-3 w-3 ml-1" /> 
+      : <ArrowDown className="h-3 w-3 ml-1" />;
+  };
 
   const generalStats = useMemo(() => {
     const totalReceita = clientMargins.reduce((sum, c) => sum + c.valor_total, 0);
@@ -554,12 +620,42 @@ export function MarginDashboard() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="text-xs">Cliente</TableHead>
-                  <TableHead className="text-xs text-right">Recebido</TableHead>
-                  <TableHead className="text-xs text-right hidden sm:table-cell">Vidas</TableHead>
-                  <TableHead className="text-xs text-right hidden md:table-cell">Custo</TableHead>
-                  <TableHead className="text-xs text-right">Lucro</TableHead>
-                  <TableHead className="text-xs text-right bg-primary/10 font-bold">Margem</TableHead>
+                  <TableHead 
+                    className="text-xs cursor-pointer hover:bg-muted/50 transition-colors"
+                    onClick={() => handleSort("cliente_nome")}
+                  >
+                    <span className="flex items-center">Cliente<SortIcon column="cliente_nome" /></span>
+                  </TableHead>
+                  <TableHead 
+                    className="text-xs text-right cursor-pointer hover:bg-muted/50 transition-colors"
+                    onClick={() => handleSort("valor_total")}
+                  >
+                    <span className="flex items-center justify-end">Recebido<SortIcon column="valor_total" /></span>
+                  </TableHead>
+                  <TableHead 
+                    className="text-xs text-right hidden sm:table-cell cursor-pointer hover:bg-muted/50 transition-colors"
+                    onClick={() => handleSort("vidas")}
+                  >
+                    <span className="flex items-center justify-end">Vidas<SortIcon column="vidas" /></span>
+                  </TableHead>
+                  <TableHead 
+                    className="text-xs text-right hidden md:table-cell cursor-pointer hover:bg-muted/50 transition-colors"
+                    onClick={() => handleSort("custo_total")}
+                  >
+                    <span className="flex items-center justify-end">Custo<SortIcon column="custo_total" /></span>
+                  </TableHead>
+                  <TableHead 
+                    className="text-xs text-right cursor-pointer hover:bg-muted/50 transition-colors"
+                    onClick={() => handleSort("lucro")}
+                  >
+                    <span className="flex items-center justify-end">Lucro<SortIcon column="lucro" /></span>
+                  </TableHead>
+                  <TableHead 
+                    className="text-xs text-right bg-primary/10 font-bold cursor-pointer hover:bg-primary/20 transition-colors"
+                    onClick={() => handleSort("margem_percentual")}
+                  >
+                    <span className="flex items-center justify-end">Margem<SortIcon column="margem_percentual" /></span>
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
