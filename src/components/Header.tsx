@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { BrandLogo } from "@/components/BrandLogo";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { LogOut, Menu, X } from "lucide-react";
+import { LogOut, Menu, X, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 
 export const Header = () => {
@@ -12,6 +12,7 @@ export const Header = () => {
   const location = useLocation();
   const [isAdmin, setIsAdmin] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   useEffect(() => {
     checkUserRole();
@@ -41,6 +42,16 @@ export const Header = () => {
       console.error("Erro ao fazer logout:", error);
       toast.error("Erro ao sair");
     }
+  };
+
+  const handleRefresh = () => {
+    setIsRefreshing(true);
+    // Dispatch a custom event that pages can listen to
+    window.dispatchEvent(new CustomEvent('app-refresh'));
+    // Also reload the page as fallback
+    setTimeout(() => {
+      window.location.reload();
+    }, 100);
   };
 
   const isActive = (path: string) => location.pathname === path;
@@ -79,6 +90,15 @@ export const Header = () => {
 
           {/* Desktop Actions */}
           <div className="hidden md:flex items-center gap-2">
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              onClick={handleRefresh}
+              disabled={isRefreshing}
+              title="Atualizar página"
+            >
+              <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+            </Button>
             <ThemeToggle />
             <Button variant="outline" onClick={handleLogout} className="gap-2">
               <LogOut className="w-4 h-4" />
@@ -86,10 +106,20 @@ export const Header = () => {
             </Button>
           </div>
 
-          {/* Mobile Menu Button */}
-          <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
-            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </Button>
+          {/* Mobile Actions */}
+          <div className="flex md:hidden items-center gap-1">
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              onClick={handleRefresh}
+              disabled={isRefreshing}
+            >
+              <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+            </Button>
+            <Button variant="ghost" size="icon" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </Button>
+          </div>
         </div>
 
         {/* Mobile Menu */}
