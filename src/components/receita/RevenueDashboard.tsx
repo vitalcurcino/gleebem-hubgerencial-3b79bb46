@@ -570,7 +570,7 @@ export function RevenueDashboard() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-2 md:p-6">
-                <ResponsiveContainer width="100%" height={250} className="md:!h-[350px]">
+                <ResponsiveContainer width="100%" height={200}>
                   <AreaChart data={timelineChartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                     <defs>
                       <linearGradient id="colorRecebido" x1="0" y1="0" x2="0" y2="1">
@@ -683,7 +683,7 @@ export function RevenueDashboard() {
               </CardHeader>
               <CardContent className="p-2 md:p-6">
                 {pieChartData.length > 0 ? (
-                  <ResponsiveContainer width="100%" height={220} className="md:!h-[300px]">
+                  <ResponsiveContainer width="100%" height={200}>
                     <PieChart>
                       <Pie
                         data={pieChartData}
@@ -749,7 +749,7 @@ export function RevenueDashboard() {
               </CardHeader>
               <CardContent className="p-2 md:p-6">
                 {barChartData.length > 0 ? (
-                  <ResponsiveContainer width="100%" height={280} className="md:!h-[300px]">
+                  <ResponsiveContainer width="100%" height={250}>
                     <BarChart data={barChartData} layout="vertical" margin={{ left: 0, right: 10 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                       <XAxis
