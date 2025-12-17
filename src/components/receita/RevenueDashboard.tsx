@@ -354,22 +354,22 @@ export function RevenueDashboard() {
   }
 
   return (
-    <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 md:space-y-6">
+    <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 md:space-y-6 w-full overflow-hidden">
       {/* Tab Navigation */}
-      <TabsList className={`grid w-full ${canViewMargin ? 'grid-cols-3' : 'grid-cols-1'} max-w-lg`}>
-        <TabsTrigger value="faturamento" className="gap-2">
+      <TabsList className={`grid w-full ${canViewMargin ? 'grid-cols-3' : 'grid-cols-1'}`}>
+        <TabsTrigger value="faturamento" className="gap-1 md:gap-2 text-xs md:text-sm px-2 md:px-4">
           <DollarSign className="h-4 w-4" />
-          <span className="hidden sm:inline">Faturamento</span>
+          <span>Fatur.</span>
         </TabsTrigger>
         {canViewMargin && (
           <>
-            <TabsTrigger value="margem" className="gap-2">
+            <TabsTrigger value="margem" className="gap-1 md:gap-2 text-xs md:text-sm px-2 md:px-4">
               <Percent className="h-4 w-4" />
-              <span className="hidden sm:inline">Margem</span>
+              <span>Margem</span>
             </TabsTrigger>
-            <TabsTrigger value="parcerias" className="gap-2">
+            <TabsTrigger value="parcerias" className="gap-1 md:gap-2 text-xs md:text-sm px-2 md:px-4">
               <Handshake className="h-4 w-4" />
-              <span className="hidden sm:inline">Parcerias</span>
+              <span>Parcerias</span>
             </TabsTrigger>
           </>
         )}
@@ -392,11 +392,11 @@ export function RevenueDashboard() {
       {/* Revenue Tab */}
       <TabsContent value="faturamento" className="mt-0 space-y-4 md:space-y-6">
       {/* Filters */}
-      <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 sm:gap-4">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-2">
           <label className="text-sm font-medium text-foreground">Mês:</label>
           <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-            <SelectTrigger className="w-full sm:w-48">
+            <SelectTrigger className="w-full">
               <SelectValue placeholder="Selecione o mês" />
             </SelectTrigger>
             <SelectContent>
@@ -409,9 +409,9 @@ export function RevenueDashboard() {
           </Select>
         </div>
 
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+        <div className="flex flex-col gap-2">
           <label className="text-sm font-medium text-foreground">Cliente:</label>
-          <div className="relative w-full sm:w-64">
+          <div className="relative w-full">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Buscar cliente..."
@@ -442,22 +442,20 @@ export function RevenueDashboard() {
       ) : (
         <>
           {/* Summary Cards */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
+          <div className="grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-4">
             <Card 
               className="border-border/50 bg-card/50 hover:border-primary/30 transition-all cursor-pointer"
               onClick={() => handleStatusClick(null)}
             >
-              <CardContent className="p-3 md:p-6">
-                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4">
-                  <div className="p-2 md:p-3 rounded-xl bg-primary/10">
-                    <DollarSign className="h-5 w-5 md:h-6 md:w-6 text-primary" />
+              <CardContent className="p-2 md:p-4">
+                <div className="flex flex-col gap-1">
+                  <div className="p-1.5 md:p-2 rounded-lg bg-primary/10 w-fit">
+                    <DollarSign className="h-4 w-4 md:h-5 md:w-5 text-primary" />
                   </div>
-                  <div className="min-w-0">
-                    <p className="text-xs md:text-sm text-muted-foreground">Total Geral</p>
-                    <p className="text-base md:text-xl font-bold text-foreground truncate">
-                      {formatCurrency(summary?.valor_total_geral || 0)}
-                    </p>
-                  </div>
+                  <p className="text-[10px] md:text-xs text-muted-foreground">Total Geral</p>
+                  <p className="text-sm md:text-lg font-bold text-foreground truncate">
+                    {formatCurrency(summary?.valor_total_geral || 0)}
+                  </p>
                 </div>
               </CardContent>
             </Card>
@@ -466,17 +464,15 @@ export function RevenueDashboard() {
               className={`border-border/50 bg-card/50 hover:border-success/30 transition-all cursor-pointer ${selectedStatus === "RECEBIDO" ? "ring-2 ring-success border-success" : ""}`}
               onClick={() => handleStatusClick("RECEBIDO")}
             >
-              <CardContent className="p-3 md:p-6">
-                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4">
-                  <div className="p-2 md:p-3 rounded-xl bg-success/10">
-                    <CheckCircle2 className="h-5 w-5 md:h-6 md:w-6 text-success" />
+              <CardContent className="p-2 md:p-4">
+                <div className="flex flex-col gap-1">
+                  <div className="p-1.5 md:p-2 rounded-lg bg-success/10 w-fit">
+                    <CheckCircle2 className="h-4 w-4 md:h-5 md:w-5 text-success" />
                   </div>
-                  <div className="min-w-0">
-                    <p className="text-xs md:text-sm text-muted-foreground">Recebido</p>
-                    <p className="text-base md:text-xl font-bold text-success truncate">
-                      {formatCurrency(summary?.valor_total_recebido || 0)}
-                    </p>
-                  </div>
+                  <p className="text-[10px] md:text-xs text-muted-foreground">Recebido</p>
+                  <p className="text-sm md:text-lg font-bold text-success truncate">
+                    {formatCurrency(summary?.valor_total_recebido || 0)}
+                  </p>
                 </div>
               </CardContent>
             </Card>
@@ -485,17 +481,15 @@ export function RevenueDashboard() {
               className={`border-border/50 bg-card/50 hover:border-blue-500/30 transition-all cursor-pointer ${selectedStatus === "EM_ABERTO" ? "ring-2 ring-blue-500 border-blue-500" : ""}`}
               onClick={() => handleStatusClick("EM_ABERTO")}
             >
-              <CardContent className="p-3 md:p-6">
-                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4">
-                  <div className="p-2 md:p-3 rounded-xl bg-blue-500/10">
-                    <Clock className="h-5 w-5 md:h-6 md:w-6 text-blue-500" />
+              <CardContent className="p-2 md:p-4">
+                <div className="flex flex-col gap-1">
+                  <div className="p-1.5 md:p-2 rounded-lg bg-blue-500/10 w-fit">
+                    <Clock className="h-4 w-4 md:h-5 md:w-5 text-blue-500" />
                   </div>
-                  <div className="min-w-0">
-                    <p className="text-xs md:text-sm text-muted-foreground">Em Aberto</p>
-                    <p className="text-base md:text-xl font-bold text-blue-500 truncate">
-                      {formatCurrency(summary?.valor_total_em_aberto || 0)}
-                    </p>
-                  </div>
+                  <p className="text-[10px] md:text-xs text-muted-foreground">Em Aberto</p>
+                  <p className="text-sm md:text-lg font-bold text-blue-500 truncate">
+                    {formatCurrency(summary?.valor_total_em_aberto || 0)}
+                  </p>
                 </div>
               </CardContent>
             </Card>
@@ -504,56 +498,50 @@ export function RevenueDashboard() {
               className={`border-border/50 bg-card/50 hover:border-destructive/30 transition-all cursor-pointer ${selectedStatus === "ATRASADO" ? "ring-2 ring-destructive border-destructive" : ""}`}
               onClick={() => handleStatusClick("ATRASADO")}
             >
-              <CardContent className="p-3 md:p-6">
-                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4">
-                  <div className="p-2 md:p-3 rounded-xl bg-destructive/10">
-                    <AlertTriangle className="h-5 w-5 md:h-6 md:w-6 text-destructive" />
+              <CardContent className="p-2 md:p-4">
+                <div className="flex flex-col gap-1">
+                  <div className="p-1.5 md:p-2 rounded-lg bg-destructive/10 w-fit">
+                    <AlertTriangle className="h-4 w-4 md:h-5 md:w-5 text-destructive" />
                   </div>
-                  <div className="min-w-0">
-                    <p className="text-xs md:text-sm text-muted-foreground">Vencido</p>
-                    <p className="text-base md:text-xl font-bold text-destructive truncate">
-                      {formatCurrency(summary?.valor_total_vencido || 0)}
-                    </p>
-                  </div>
+                  <p className="text-[10px] md:text-xs text-muted-foreground">Vencido</p>
+                  <p className="text-sm md:text-lg font-bold text-destructive truncate">
+                    {formatCurrency(summary?.valor_total_vencido || 0)}
+                  </p>
                 </div>
               </CardContent>
             </Card>
           </div>
 
           {/* Ticket Médio Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
+          <div className="grid grid-cols-2 gap-2 md:gap-4">
             <Card className="border-border/50 bg-card/50">
-              <CardContent className="p-4 md:p-6">
-                <div className="flex items-center gap-3 md:gap-4">
-                  <div className="p-2 md:p-3 rounded-xl bg-purple-500/10">
-                    <TrendingUp className="h-5 w-5 md:h-6 md:w-6 text-purple-500" />
+              <CardContent className="p-2 md:p-4">
+                <div className="flex flex-col gap-1">
+                  <div className="p-1.5 md:p-2 rounded-lg bg-purple-500/10 w-fit">
+                    <TrendingUp className="h-4 w-4 md:h-5 md:w-5 text-purple-500" />
                   </div>
-                  <div className="min-w-0">
-                    <p className="text-xs md:text-sm text-muted-foreground">Ticket Médio (com Banese)</p>
-                    <p className="text-lg md:text-xl font-bold text-purple-500 truncate">
-                      {formatCurrency(ticketMedioComBanese)}
-                    </p>
-                    <p className="text-xs text-muted-foreground">{clientData.length} clientes</p>
-                  </div>
+                  <p className="text-[10px] md:text-xs text-muted-foreground">Ticket Médio (c/ Banese)</p>
+                  <p className="text-sm md:text-lg font-bold text-purple-500 truncate">
+                    {formatCurrency(ticketMedioComBanese)}
+                  </p>
+                  <p className="text-[10px] text-muted-foreground">{clientData.length} clientes</p>
                 </div>
               </CardContent>
             </Card>
 
             <Card className="border-border/50 bg-card/50">
-              <CardContent className="p-4 md:p-6">
-                <div className="flex items-center gap-3 md:gap-4">
-                  <div className="p-2 md:p-3 rounded-xl bg-orange-500/10">
-                    <TrendingUp className="h-5 w-5 md:h-6 md:w-6 text-orange-500" />
+              <CardContent className="p-2 md:p-4">
+                <div className="flex flex-col gap-1">
+                  <div className="p-1.5 md:p-2 rounded-lg bg-orange-500/10 w-fit">
+                    <TrendingUp className="h-4 w-4 md:h-5 md:w-5 text-orange-500" />
                   </div>
-                  <div className="min-w-0">
-                    <p className="text-xs md:text-sm text-muted-foreground">Ticket Médio (sem Banese)</p>
-                    <p className="text-lg md:text-xl font-bold text-orange-500 truncate">
-                      {formatCurrency(ticketMedioSemBanese)}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {clientData.filter(c => !c.cliente_nome.toLowerCase().includes("banese")).length} clientes
-                    </p>
-                  </div>
+                  <p className="text-[10px] md:text-xs text-muted-foreground">Ticket Médio (s/ Banese)</p>
+                  <p className="text-sm md:text-lg font-bold text-orange-500 truncate">
+                    {formatCurrency(ticketMedioSemBanese)}
+                  </p>
+                  <p className="text-[10px] text-muted-foreground">
+                    {clientData.filter(c => !c.cliente_nome.toLowerCase().includes("banese")).length} clientes
+                  </p>
                 </div>
               </CardContent>
             </Card>
