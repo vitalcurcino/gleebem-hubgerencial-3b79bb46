@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { DashboardSidebar } from "@/components/DashboardSidebar";
 import { Header } from "@/components/Header";
 import { RevenueDashboard } from "@/components/receita/RevenueDashboard";
+import { MobileBottomNav } from "@/components/MobileBottomNav";
 import { DollarSign } from "lucide-react";
 
 export default function Receita() {
@@ -54,7 +55,7 @@ export default function Receita() {
       <DashboardSidebar />
       <div className="flex-1 bg-background">
         <Header />
-        <main className="p-3 md:p-6">
+        <main className="p-3 md:p-6 pb-24 md:pb-6">
           {/* Hero Section */}
           <div className="bg-gradient-to-r from-success/10 via-success/5 to-background rounded-xl md:rounded-2xl p-4 md:p-8 border border-border/50 mb-4 md:mb-6">
             <div className="flex items-center gap-3 md:gap-4">
@@ -74,6 +75,8 @@ export default function Receita() {
           <RevenueDashboard />
         </main>
       </div>
+      
+      <MobileBottomNav />
     </div>
   );
 }
