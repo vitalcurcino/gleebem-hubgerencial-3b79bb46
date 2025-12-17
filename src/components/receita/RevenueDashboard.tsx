@@ -58,7 +58,11 @@ const formatCurrency = (value: number) => {
   }).format(value);
 };
 
-export function RevenueDashboard() {
+interface RevenueDashboardProps {
+  onRefreshReady?: (refresh: () => Promise<void>) => void;
+}
+
+export function RevenueDashboard({ onRefreshReady }: RevenueDashboardProps = {}) {
   const [loading, setLoading] = useState(true);
   const [months, setMonths] = useState<string[]>([]);
   const [selectedMonth, setSelectedMonth] = useState<string>("");
@@ -88,6 +92,15 @@ export function RevenueDashboard() {
       loadMonthData(selectedMonth);
     }
   }, [selectedMonth]);
+
+  // Expose refresh function to parent
+  useEffect(() => {
+    if (onRefreshReady) {
+      onRefreshReady(async () => {
+        await loadMonths();
+      });
+    }
+  }, [onRefreshReady]);
 
   const checkMarginAccess = async () => {
     try {
