@@ -5,6 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Header } from "@/components/Header";
 import { TutorialVideos } from "@/components/TutorialVideos";
+import { DashboardSidebar } from "@/components/DashboardSidebar";
 import { FileText, Building2, Package, Shield, BarChart3, Target, DollarSign } from "lucide-react";
 import { toast } from "sonner";
 
@@ -94,10 +95,13 @@ const Dashboard = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
+    <div className="min-h-screen bg-background flex w-full">
+      <DashboardSidebar />
+      
+      <div className="flex-1 flex flex-col min-w-0">
+        <Header />
 
-      <main className="container mx-auto px-4 py-6 sm:py-8 max-w-7xl">
+        <main className="container mx-auto px-4 py-6 sm:py-8 max-w-7xl">
         {/* Hero Welcome Card */}
         <Card className="mb-8 overflow-hidden border-primary/20 shadow-glow" 
           style={{ background: 'var(--gradient-hero)' }}>
@@ -359,7 +363,8 @@ const Dashboard = () => {
             </div>
           </>
         )}
-      </main>
+        </main>
+      </div>
     </div>
   );
 };
