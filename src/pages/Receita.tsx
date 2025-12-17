@@ -1,16 +1,18 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { DashboardSidebar } from "@/components/DashboardSidebar";
 import { Header } from "@/components/Header";
 import { RevenueDashboard } from "@/components/receita/RevenueDashboard";
 import { MobileBottomNav } from "@/components/MobileBottomNav";
+import { PullToRefresh } from "@/components/PullToRefresh";
 import { DollarSign } from "lucide-react";
 
 export default function Receita() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
+  const refreshFnRef = useRef<(() => Promise<void>) | null>(null);
 
   useEffect(() => {
     const checkAuth = async () => {
@@ -40,6 +42,16 @@ export default function Receita() {
     checkAuth();
   }, [navigate]);
 
+  const handleRefreshReady = useCallback((refreshFn: () => Promise<void>) => {
+    refreshFnRef.current = refreshFn;
+  }, []);
+
+  const handleRefresh = useCallback(async () => {
+    if (refreshFnRef.current) {
+      await refreshFnRef.current();
+    }
+  }, []);
+
   if (loading) {
     return (
       <div className="flex h-screen items-center justify-center">
@@ -50,30 +62,45 @@ export default function Receita() {
 
   if (!isAdmin) return null;
 
+  const content = (
+    <main className="p-3 md:p-6 pb-24 md:pb-6 overflow-x-hidden">
+      {/* Hero Section */}
+      <div className="bg-gradient-to-r from-success/10 via-success/5 to-background rounded-xl md:rounded-2xl p-3 md:p-8 border border-border/50 mb-4 md:mb-6">
+        <div className="flex items-center gap-3">
+          <div className="p-2 md:p-3 rounded-xl bg-success/10 shrink-0">
+            <DollarSign className="h-5 w-5 md:h-8 md:w-8 text-success" />
+          </div>
+          <div className="min-w-0">
+            <h1 className="text-lg md:text-3xl font-bold text-foreground">Receita</h1>
+            <p className="text-xs md:text-base text-muted-foreground mt-0.5 md:mt-1 truncate">
+              Dashboard financeiro
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Revenue Dashboard */}
+      <RevenueDashboard onRefreshReady={handleRefreshReady} />
+    </main>
+  );
+
   return (
     <div className="flex min-h-screen bg-background w-full overflow-x-hidden">
       <DashboardSidebar />
       <div className="flex-1 bg-background min-w-0">
         <Header />
-        <main className="p-3 md:p-6 pb-24 md:pb-6 overflow-x-hidden">
-          {/* Hero Section */}
-          <div className="bg-gradient-to-r from-success/10 via-success/5 to-background rounded-xl md:rounded-2xl p-3 md:p-8 border border-border/50 mb-4 md:mb-6">
-            <div className="flex items-center gap-3">
-              <div className="p-2 md:p-3 rounded-xl bg-success/10 shrink-0">
-                <DollarSign className="h-5 w-5 md:h-8 md:w-8 text-success" />
-              </div>
-              <div className="min-w-0">
-                <h1 className="text-lg md:text-3xl font-bold text-foreground">Receita</h1>
-                <p className="text-xs md:text-base text-muted-foreground mt-0.5 md:mt-1 truncate">
-                  Dashboard financeiro
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Revenue Dashboard */}
-          <RevenueDashboard />
-        </main>
+        
+        {/* Mobile with pull-to-refresh */}
+        <div className="md:hidden">
+          <PullToRefresh onRefresh={handleRefresh} className="h-[calc(100vh-64px)]">
+            {content}
+          </PullToRefresh>
+        </div>
+        
+        {/* Desktop without pull-to-refresh */}
+        <div className="hidden md:block">
+          {content}
+        </div>
       </div>
       
       <MobileBottomNav />
