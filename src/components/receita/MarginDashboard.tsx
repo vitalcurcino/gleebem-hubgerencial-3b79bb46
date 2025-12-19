@@ -405,8 +405,9 @@ export function MarginDashboard() {
       if (overrideData) {
         vidas = overrideData.vidas_ativas;
         // Use manual servicos if defined, otherwise will use vidas for all
-        if (Object.keys(overrideData.servicos).length > 0) {
-          manualServicos = overrideData.servicos;
+        const servicosObj = overrideData.servicos || {};
+        if (Object.keys(servicosObj).length > 0) {
+          manualServicos = servicosObj;
         }
       } else {
         vidas = findMatchingVidas(clientName, vidasData);
