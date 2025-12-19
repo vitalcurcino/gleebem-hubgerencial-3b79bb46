@@ -114,6 +114,7 @@ export function MarginDashboard() {
   const [partnerCommissions, setPartnerCommissions] = useState<Map<string, number>>(new Map());
   const [partners, setPartners] = useState<Partner[]>([]);
   const [selectedPartner, setSelectedPartner] = useState<string>("all");
+  const [selectedSupplier, setSelectedSupplier] = useState<string>("all");
   const [monthRevenue, setMonthRevenue] = useState<number>(0);
   const [clientSearch, setClientSearch] = useState("");
   const [sortColumn, setSortColumn] = useState<string>("margem_percentual");
@@ -497,6 +498,13 @@ export function MarginDashboard() {
       }
     }
     
+    // Apply supplier filter - show clients that have this supplier in their breakdown
+    if (selectedSupplier !== "all") {
+      result = result.filter((c) => 
+        c.custo_fornecedores_breakdown.some(b => b.supplier_name === selectedSupplier)
+      );
+    }
+    
     if (clientSearch) {
       const search = clientSearch.toLowerCase();
       result = result.filter((c) =>
@@ -546,7 +554,7 @@ export function MarginDashboard() {
     });
     
     return result;
-  }, [clientMargins, clientSearch, sortColumn, sortDirection, selectedPartner, partners]);
+  }, [clientMargins, clientSearch, sortColumn, sortDirection, selectedPartner, partners, selectedSupplier]);
 
   const handleSort = (column: string) => {
     if (sortColumn === column) {
@@ -669,6 +677,22 @@ export function MarginDashboard() {
                 {partners.map((partner) => (
                   <SelectItem key={partner.id} value={partner.id}>
                     {partner.name} ({partner.clients.size})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+          
+          {suppliers.length > 0 && (
+            <Select value={selectedSupplier} onValueChange={setSelectedSupplier}>
+              <SelectTrigger className="w-32 sm:w-40">
+                <SelectValue placeholder="Serviço" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos serviços</SelectItem>
+                {suppliers.map((supplier) => (
+                  <SelectItem key={supplier.id} value={supplier.supplier_name}>
+                    {supplier.supplier_name}
                   </SelectItem>
                 ))}
               </SelectContent>
