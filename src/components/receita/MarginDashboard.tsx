@@ -281,17 +281,18 @@ export function MarginDashboard() {
   // Calculate supplier cost based on service-specific vidas with breakdown
   const calculateSupplierCostWithBreakdown = (
     companyServicos: CompanyServicos | undefined,
-    totalVidas: number
+    totalVidas: number,
+    hasManualOverride: boolean = false
   ): { total: number; breakdown: SupplierCostBreakdown[] } => {
     const breakdown: SupplierCostBreakdown[] = [];
     
-    if (!companyServicos) {
-      // Fallback: use total vidas for all suppliers if no servicos data
+    // If manual override, use totalVidas for all suppliers
+    if (hasManualOverride || !companyServicos) {
       let total = 0;
       for (const s of suppliers) {
         const cost = s.cost_per_life * totalVidas;
         total += cost;
-        if (totalVidas > 0) {
+        if (totalVidas > 0 && s.cost_per_life > 0) {
           breakdown.push({
             supplier_name: s.supplier_name,
             vidas: totalVidas,
@@ -318,7 +319,7 @@ export function MarginDashboard() {
       const cost = supplier.cost_per_life * vidasForSupplier;
       total += cost;
       
-      if (vidasForSupplier > 0) {
+      if (vidasForSupplier > 0 && supplier.cost_per_life > 0) {
         breakdown.push({
           supplier_name: supplier.supplier_name,
           vidas: vidasForSupplier,
@@ -395,8 +396,10 @@ export function MarginDashboard() {
       
       // Check for manual override first
       let vidas = 0;
+      let hasManualOverride = false;
       if (vidasOverrides.has(normalizedClientName)) {
         vidas = vidasOverrides.get(normalizedClientName) || 0;
+        hasManualOverride = true;
       } else {
         vidas = findMatchingVidas(clientName, vidasData);
       }
@@ -410,8 +413,9 @@ export function MarginDashboard() {
       const commissionPercentage = partnerCommissions.get(normalizedClientName) || 0;
       
       // Calculate supplier cost based on service-specific vidas with breakdown
+      // When there's a manual override, use the manual vidas for ALL suppliers
       const { total: custoFornecedores, breakdown: custoFornecedoresBreakdown } = 
-        calculateSupplierCostWithBreakdown(companyServicos, vidas);
+        calculateSupplierCostWithBreakdown(companyServicos, vidas, hasManualOverride);
       const custoImposto = valorTotal * (taxPercentage / 100);
       const custoComissao = valorTotal * (commissionPercentage / 100);
       const custoTotal = custoFornecedores + custoImposto + custoComissao;
