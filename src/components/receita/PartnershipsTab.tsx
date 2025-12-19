@@ -4,13 +4,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Users, Building2, Percent, CheckCircle2, XCircle, AlertTriangle, Search, FileDown } from "lucide-react";
+import { Users, Building2, Percent, CheckCircle2, XCircle, AlertTriangle, Search, FileDown, Clock, TrendingUp } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { PartnersManager } from "./PartnersManager";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from "recharts";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, Legend } from "recharts";
 
 interface Partner {
   id: string;
@@ -32,6 +32,7 @@ interface RevenueClient {
   valor_total: number;
   valor_pago: number;
   valor_nao_pago: number;
+  mes_referencia: string;
 }
 
 const formatCurrency = (value: number) => {
@@ -46,6 +47,7 @@ export function PartnershipsTab() {
   const [partners, setPartners] = useState<Partner[]>([]);
   const [commissions, setCommissions] = useState<Commission[]>([]);
   const [revenueData, setRevenueData] = useState<RevenueClient[]>([]);
+  const [allRevenueData, setAllRevenueData] = useState<RevenueClient[]>([]); // All months for pending calculation
   const [selectedMonth, setSelectedMonth] = useState<string>("");
   const [months, setMonths] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
@@ -80,13 +82,16 @@ export function PartnershipsTab() {
 
       setCommissions(commissionsData || []);
 
-      // Load months
-      const { data: monthsData } = await supabase
+      // Load all revenue data for pending calculations across months
+      const { data: allRevenueDataResult } = await supabase
         .from("revenue_by_client")
-        .select("mes_referencia")
+        .select("cliente_nome, valor_total, valor_pago, valor_nao_pago, mes_referencia")
         .order("mes_referencia", { ascending: false });
 
-      const uniqueMonths = [...new Set((monthsData || []).map(m => m.mes_referencia))];
+      setAllRevenueData(allRevenueDataResult || []);
+
+      // Load months
+      const uniqueMonths = [...new Set((allRevenueDataResult || []).map(m => m.mes_referencia))];
       setMonths(uniqueMonths);
       
       if (uniqueMonths.length > 0) {
@@ -103,10 +108,10 @@ export function PartnershipsTab() {
     try {
       const { data } = await supabase
         .from("revenue_by_client")
-        .select("cliente_nome, valor_total, valor_pago, valor_nao_pago")
+        .select("cliente_nome, valor_total, valor_pago, valor_nao_pago, mes_referencia")
         .eq("mes_referencia", month);
 
-      setRevenueData(data || []);
+      setRevenueData((data || []) as RevenueClient[]);
     } catch (error) {
       console.error("Error loading revenue data:", error);
     }
@@ -140,6 +145,48 @@ export function PartnershipsTab() {
     return { status: "no_data", paid, pending, total };
   };
 
+  // Calculate pending commissions from previous months (companies that paid late)
+  const getPendingFromPreviousMonths = useMemo(() => {
+    if (!selectedMonth || months.length === 0) return new Map<string, number>();
+    
+    const currentMonthIndex = months.indexOf(selectedMonth);
+    const previousMonths = months.slice(currentMonthIndex + 1); // older months
+    
+    const pendingByClient = new Map<string, number>();
+    
+    commissions.forEach(commission => {
+      let totalPendingCommission = 0;
+      
+      previousMonths.forEach(month => {
+        const clientRevenue = allRevenueData.find(
+          r => r.cliente_nome.toLowerCase() === commission.cliente_nome.toLowerCase() && r.mes_referencia === month
+        );
+        
+        if (clientRevenue && clientRevenue.valor_nao_pago > 0) {
+          // Check if this was paid in a later month (current or between)
+          const laterMonths = months.slice(0, currentMonthIndex + 1);
+          const wasLaterPaid = laterMonths.some(laterMonth => {
+            const laterRevenue = allRevenueData.find(
+              r => r.cliente_nome.toLowerCase() === commission.cliente_nome.toLowerCase() && r.mes_referencia === laterMonth
+            );
+            return laterRevenue && laterRevenue.valor_pago > 0;
+          });
+          
+          // If there's still pending value from previous months and it wasn't fully paid later
+          if (!wasLaterPaid) {
+            totalPendingCommission += (clientRevenue.valor_nao_pago * commission.commission_percentage) / 100;
+          }
+        }
+      });
+      
+      if (totalPendingCommission > 0) {
+        pendingByClient.set(commission.cliente_nome, totalPendingCommission);
+      }
+    });
+    
+    return pendingByClient;
+  }, [selectedMonth, months, commissions, allRevenueData]);
+
   // Create enriched data combining partners, commissions, and payment status
   const enrichedData = useMemo(() => {
     const data: Array<{
@@ -148,7 +195,9 @@ export function PartnershipsTab() {
       commission_percentage: number;
       commission_notes: string | null;
       paymentStatus: ReturnType<typeof getPaymentStatus>;
-      commissionValue: number;
+      commissionValuePaid: number; // Commission from paid invoices
+      commissionValuePending: number; // Commission from pending invoices
+      pendingFromPreviousMonths: number; // Accumulated pending from previous months
     }> = [];
 
     commissions.forEach(commission => {
@@ -156,7 +205,9 @@ export function PartnershipsTab() {
       if (!partner) return;
 
       const paymentStatus = getPaymentStatus(commission.cliente_nome);
-      const commissionValue = (paymentStatus.paid * commission.commission_percentage) / 100;
+      const commissionValuePaid = (paymentStatus.paid * commission.commission_percentage) / 100;
+      const commissionValuePending = (paymentStatus.pending * commission.commission_percentage) / 100;
+      const pendingFromPreviousMonths = getPendingFromPreviousMonths.get(commission.cliente_nome) || 0;
 
       data.push({
         partner,
@@ -164,12 +215,14 @@ export function PartnershipsTab() {
         commission_percentage: commission.commission_percentage,
         commission_notes: commission.notes,
         paymentStatus,
-        commissionValue,
+        commissionValuePaid,
+        commissionValuePending,
+        pendingFromPreviousMonths,
       });
     });
 
     return data;
-  }, [partners, commissions, revenueData]);
+  }, [partners, commissions, revenueData, getPendingFromPreviousMonths]);
 
   // Filter data based on search and partner filter
   const filteredData = useMemo(() => {
@@ -188,13 +241,23 @@ export function PartnershipsTab() {
   const summaryStats = useMemo(() => {
     const totalPartners = partners.length;
     const totalClients = new Set(commissions.map(c => c.cliente_nome)).size;
-    const totalCommissionValue = filteredData.reduce((sum, item) => sum + item.commissionValue, 0);
+    const totalCommissionPaid = filteredData.reduce((sum, item) => sum + item.commissionValuePaid, 0);
+    const totalCommissionPending = filteredData.reduce((sum, item) => sum + item.commissionValuePending, 0);
+    const totalPendingFromPrevious = filteredData.reduce((sum, item) => sum + item.pendingFromPreviousMonths, 0);
     const paidClients = filteredData.filter(item => item.paymentStatus.status === "paid").length;
     const unpaidClients = filteredData.filter(item => 
       item.paymentStatus.status === "unpaid" || item.paymentStatus.status === "partial"
     ).length;
 
-    return { totalPartners, totalClients, totalCommissionValue, paidClients, unpaidClients };
+    return { 
+      totalPartners, 
+      totalClients, 
+      totalCommissionPaid, 
+      totalCommissionPending,
+      totalPendingFromPrevious,
+      paidClients, 
+      unpaidClients 
+    };
   }, [partners, commissions, filteredData]);
 
   // Group by partner for accordion view
@@ -218,19 +281,21 @@ export function PartnershipsTab() {
     return partners
       .map((partner, index) => {
         const partnerData = groupedByPartner[partner.id] || [];
-        const totalCommission = partnerData.reduce((sum, item) => sum + item.commissionValue, 0);
+        const paidCommission = partnerData.reduce((sum, item) => sum + item.commissionValuePaid, 0);
+        const pendingCommission = partnerData.reduce((sum, item) => sum + item.commissionValuePending, 0);
         const clientCount = partnerData.length;
         
         return {
           name: partner.name.length > 15 ? partner.name.substring(0, 15) + "..." : partner.name,
           fullName: partner.name,
-          comissao: totalCommission,
+          pago: paidCommission,
+          pendente: pendingCommission,
           empresas: clientCount,
           color: COLORS[index % COLORS.length],
         };
       })
-      .filter(p => p.comissao > 0)
-      .sort((a, b) => b.comissao - a.comissao);
+      .filter(p => p.pago > 0 || p.pendente > 0)
+      .sort((a, b) => (b.pago + b.pendente) - (a.pago + a.pendente));
   }, [partners, groupedByPartner]);
 
   const reportRef = useRef<HTMLDivElement>(null);
@@ -404,7 +469,8 @@ export function PartnershipsTab() {
     if (!partner) return;
 
     const partnerData = groupedByPartner[partnerId] || [];
-    const totalCommission = partnerData.reduce((sum, item) => sum + item.commissionValue, 0);
+    const totalCommissionPaid = partnerData.reduce((sum, item) => sum + item.commissionValuePaid, 0);
+    const totalCommissionPending = partnerData.reduce((sum, item) => sum + item.commissionValuePending, 0);
     const totalRevenue = partnerData.reduce((sum, item) => sum + item.paymentStatus.total, 0);
     const paidCount = partnerData.filter(item => item.paymentStatus.status === "paid").length;
     const unpaidCount = partnerData.filter(item => item.paymentStatus.status === "unpaid" || item.paymentStatus.status === "partial").length;
@@ -441,14 +507,17 @@ export function PartnershipsTab() {
                   <div class="metric-label">Pagamentos OK</div>
                 </div>
                 <div class="metric">
-                  <div class="metric-value warning">${unpaidCount}</div>
-                  <div class="metric-label">Pendentes</div>
-                </div>
-                <div class="metric">
-                  <div class="metric-value">${formatCurrency(totalCommission)}</div>
-                  <div class="metric-label">Comissão Total</div>
-                </div>
-              </div>
+509:                   <div class="metric-value warning">${unpaidCount}</div>
+510:                   <div class="metric-label">Pendentes</div>
+511:                 </div>
+512:                 <div class="metric">
+513:                   <div class="metric-value">${formatCurrency(totalCommissionPaid)}</div>
+514:                   <div class="metric-label">Comissão Paga</div>
+515:                 </div>
+516:                 <div class="metric">
+517:                   <div class="metric-value warning">${formatCurrency(totalCommissionPending)}</div>
+518:                   <div class="metric-label">Comissão Pendente</div>
+519:                 </div>
 
               <div class="section-title">Detalhamento por Empresa</div>
               
@@ -458,7 +527,8 @@ export function PartnershipsTab() {
                     <th>Empresa</th>
                     <th class="text-center">Comissão</th>
                     <th class="text-center">Status</th>
-                    <th class="text-right">Valor Comissão</th>
+                    <th class="text-right">Comissão Paga</th>
+                    <th class="text-right">Comissão Pendente</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -477,12 +547,14 @@ export function PartnershipsTab() {
                             item.paymentStatus.status === "partial" ? "◐ Parcial" : "— Sem dados"}
                         </span>
                       </td>
-                      <td class="text-right currency success">${item.commissionValue > 0 ? formatCurrency(item.commissionValue) : "—"}</td>
+                      <td class="text-right currency success">${item.commissionValuePaid > 0 ? formatCurrency(item.commissionValuePaid) : "—"}</td>
+                      <td class="text-right currency warning">${item.commissionValuePending > 0 ? formatCurrency(item.commissionValuePending) : "—"}</td>
                     </tr>
                   `).join("")}
                   <tr class="total-row">
-                    <td colspan="3"><strong>TOTAL</strong></td>
-                    <td class="text-right currency success"><strong>${formatCurrency(totalCommission)}</strong></td>
+                    <td colspan="3"><strong>TOTAL PAGO</strong></td>
+                    <td class="text-right currency success"><strong>${formatCurrency(totalCommissionPaid)}</strong></td>
+                    <td class="text-right currency warning"><strong>${formatCurrency(totalCommissionPending)}</strong></td>
                   </tr>
                 </tbody>
               </table>
@@ -544,14 +616,19 @@ export function PartnershipsTab() {
                   <div class="metric-label">Pagos</div>
                 </div>
                 <div class="metric">
-                  <div class="metric-value">${formatCurrency(summaryStats.totalCommissionValue)}</div>
-                  <div class="metric-label">Comissão Total</div>
+                  <div class="metric-value">${formatCurrency(summaryStats.totalCommissionPaid)}</div>
+                  <div class="metric-label">Comissão Paga</div>
+                </div>
+                <div class="metric">
+                  <div class="metric-value warning">${formatCurrency(summaryStats.totalCommissionPending)}</div>
+                  <div class="metric-label">Comissão Pendente</div>
                 </div>
               </div>
 
               ${partners.filter(p => groupedByPartner[p.id]?.length > 0).map(partner => {
                 const partnerData = groupedByPartner[partner.id] || [];
-                const totalCommission = partnerData.reduce((sum, item) => sum + item.commissionValue, 0);
+                const totalCommissionPaidPartner = partnerData.reduce((sum, item) => sum + item.commissionValuePaid, 0);
+                const totalCommissionPendingPartner = partnerData.reduce((sum, item) => sum + item.commissionValuePending, 0);
                 const paidCount = partnerData.filter(item => item.paymentStatus.status === "paid").length;
                 
                 return `
@@ -563,7 +640,7 @@ export function PartnershipsTab() {
                         <th>Empresa</th>
                         <th class="text-center">Comissão</th>
                         <th class="text-center">Status</th>
-                        <th class="text-right">Valor Comissão</th>
+                        <th class="text-right">Comissão Paga</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -582,12 +659,12 @@ export function PartnershipsTab() {
                                 item.paymentStatus.status === "partial" ? "◐ Parcial" : "— Sem dados"}
                             </span>
                           </td>
-                          <td class="text-right currency success">${item.commissionValue > 0 ? formatCurrency(item.commissionValue) : "—"}</td>
+                          <td class="text-right currency success">${item.commissionValuePaid > 0 ? formatCurrency(item.commissionValuePaid) : "—"}</td>
                         </tr>
                       `).join("")}
                       <tr class="total-row">
                         <td colspan="3"><strong>Subtotal ${partner.name}</strong></td>
-                        <td class="text-right currency success"><strong>${formatCurrency(totalCommission)}</strong></td>
+                        <td class="text-right currency success"><strong>${formatCurrency(totalCommissionPaidPartner)}</strong></td>
                       </tr>
                     </tbody>
                   </table>
@@ -688,8 +765,23 @@ export function PartnershipsTab() {
                 <Percent className="h-5 w-5 text-amber-500" />
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">Comissão Total</p>
-                <p className="text-lg font-bold text-foreground truncate">{formatCurrency(summaryStats.totalCommissionValue)}</p>
+                <p className="text-xs text-muted-foreground">Comissão Paga</p>
+                <p className="text-lg font-bold text-success truncate">{formatCurrency(summaryStats.totalCommissionPaid)}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Card Comissão Pendente */}
+        <Card className="border-border/50 bg-card/50">
+          <CardContent className="p-3 md:p-6">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-xl bg-amber-500/10">
+                <Clock className="h-5 w-5 text-amber-500" />
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Comissão Pendente</p>
+                <p className="text-lg font-bold text-amber-500 truncate">{formatCurrency(summaryStats.totalCommissionPending)}</p>
               </div>
             </div>
           </CardContent>
@@ -721,7 +813,10 @@ export function PartnershipsTab() {
                     axisLine={{ stroke: "hsl(var(--border))" }}
                   />
                   <Tooltip
-                    formatter={(value: number) => [formatCurrency(value), "Comissão"]}
+                    formatter={(value: number, name: string) => [
+                      formatCurrency(value), 
+                      name === "pago" ? "Comissão Paga" : "Comissão Pendente"
+                    ]}
                     labelFormatter={(label, payload) => payload?.[0]?.payload?.fullName || label}
                     contentStyle={{
                       backgroundColor: "hsl(var(--card))",
@@ -730,11 +825,12 @@ export function PartnershipsTab() {
                       color: "hsl(var(--foreground))",
                     }}
                   />
-                  <Bar dataKey="comissao" radius={[0, 4, 4, 0]}>
-                    {chartData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Bar>
+                  <Legend 
+                    formatter={(value) => value === "pago" ? "Pago" : "Pendente"}
+                    wrapperStyle={{ fontSize: "12px" }}
+                  />
+                  <Bar dataKey="pago" stackId="a" fill="#22c55e" radius={[0, 0, 0, 0]} name="pago" />
+                  <Bar dataKey="pendente" stackId="a" fill="#f59e0b" radius={[0, 4, 4, 0]} name="pendente" />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -793,7 +889,8 @@ export function PartnershipsTab() {
         <Accordion type="multiple" className="space-y-3">
           {partners.filter(p => groupedByPartner[p.id]?.length > 0).map(partner => {
             const partnerData = groupedByPartner[partner.id] || [];
-            const totalCommission = partnerData.reduce((sum, item) => sum + item.commissionValue, 0);
+            const totalCommissionPaid = partnerData.reduce((sum, item) => sum + item.commissionValuePaid, 0);
+            const totalCommissionPending = partnerData.reduce((sum, item) => sum + item.commissionValuePending, 0);
             const paidCount = partnerData.filter(item => item.paymentStatus.status === "paid").length;
 
             return (
@@ -809,11 +906,16 @@ export function PartnershipsTab() {
                         <p className="text-xs text-muted-foreground">{partnerData.length} empresa(s)</p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-4 text-sm">
+                    <div className="flex items-center gap-2 md:gap-4 text-sm">
                       <Badge variant="outline" className="bg-success/10 text-success border-success/30">
                         {paidCount}/{partnerData.length} pagos
                       </Badge>
-                      <span className="font-semibold text-foreground">{formatCurrency(totalCommission)}</span>
+                      <div className="flex flex-col items-end">
+                        <span className="font-semibold text-success">{formatCurrency(totalCommissionPaid)}</span>
+                        {totalCommissionPending > 0 && (
+                          <span className="text-xs text-amber-500">+{formatCurrency(totalCommissionPending)} pendente</span>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </AccordionTrigger>
@@ -823,10 +925,10 @@ export function PartnershipsTab() {
                       <TableHeader>
                         <TableRow>
                           <TableHead>Empresa</TableHead>
-                          <TableHead className="text-center">Comissão</TableHead>
-                          <TableHead className="text-center">Status Pgto</TableHead>
+                          <TableHead className="text-center">%</TableHead>
+                          <TableHead className="text-center">Status</TableHead>
                           <TableHead className="text-right">Faturamento</TableHead>
-                          <TableHead className="text-right">Valor Comissão</TableHead>
+                          <TableHead className="text-right">Comissão</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -864,8 +966,17 @@ export function PartnershipsTab() {
                             <TableCell className="text-right">
                               {item.paymentStatus.total > 0 ? formatCurrency(item.paymentStatus.total) : "-"}
                             </TableCell>
-                            <TableCell className="text-right font-semibold text-success">
-                              {item.commissionValue > 0 ? formatCurrency(item.commissionValue) : "-"}
+                            <TableCell className="text-right">
+                              <div className="flex flex-col items-end">
+                                <span className="font-semibold text-success">
+                                  {item.commissionValuePaid > 0 ? formatCurrency(item.commissionValuePaid) : "-"}
+                                </span>
+                                {item.commissionValuePending > 0 && (
+                                  <span className="text-xs text-amber-500">
+                                    +{formatCurrency(item.commissionValuePending)} pendente
+                                  </span>
+                                )}
+                              </div>
                             </TableCell>
                           </TableRow>
                         ))}
