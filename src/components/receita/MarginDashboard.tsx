@@ -38,6 +38,12 @@ interface SupplierCost {
   supplier_name: string;
   cost_per_life: number;
   is_active: boolean;
+  service_key: string | null; // Maps to servicos JSON key, null = use total vidas
+}
+
+interface CompanyServicos {
+  vidas_ativas: number;
+  servicos: Record<string, number>;
 }
 
 interface ClientMargin {
@@ -81,6 +87,7 @@ export function MarginDashboard() {
   const [taxPercentage, setTaxPercentage] = useState<number>(0);
   const [clientData, setClientData] = useState<any[]>([]);
   const [vidasData, setVidasData] = useState<Map<string, number>>(new Map());
+  const [servicosData, setServicosData] = useState<Map<string, CompanyServicos>>(new Map());
   const [vidasOverrides, setVidasOverrides] = useState<Map<string, number>>(new Map());
   const [partnerCommissions, setPartnerCommissions] = useState<Map<string, number>>(new Map());
   const [monthRevenue, setMonthRevenue] = useState<number>(0);
@@ -171,10 +178,10 @@ export function MarginDashboard() {
           .select("*")
           .eq("mes_referencia", month)
           .order("valor_total", { ascending: false }),
-        // Fetch vidas from company_lives_monthly for the PREVIOUS month
+        // Fetch vidas and servicos from company_lives_monthly for the PREVIOUS month
         supabase
           .from("company_lives_monthly")
-          .select("empresa, empresa_grupo, cnpj_key, vidas_ativas, subgrupos")
+          .select("empresa, empresa_grupo, cnpj_key, vidas_ativas, subgrupos, servicos")
           .eq("mes_referencia", vidasMonth),
       ]);
 
@@ -186,41 +193,110 @@ export function MarginDashboard() {
         setClientData(clientsRes.data);
       }
 
-      // Build map of subgrupo -> vidas (with accent normalization)
+      // Build maps for vidas and servicos (with accent normalization)
       if (vidasRes.data) {
         const vidasMap = new Map<string, number>();
+        const servicosMap = new Map<string, CompanyServicos>();
         
         for (const row of vidasRes.data) {
-          // Map each subgrupo name to its vidas count
+          const servicos = (row.servicos as Record<string, number>) || {};
+          
+          // Map each subgrupo name to its vidas count and servicos
           const subgrupos = row.subgrupos as Record<string, number> | null;
           if (subgrupos && typeof subgrupos === 'object') {
             for (const [subgrupoName, vidasCount] of Object.entries(subgrupos)) {
               const normalizedSubgrupo = removeAccents(subgrupoName.toLowerCase().trim());
               if (normalizedSubgrupo && normalizedSubgrupo !== 'sem subgrupo') {
                 vidasMap.set(normalizedSubgrupo, (vidasMap.get(normalizedSubgrupo) || 0) + (vidasCount || 0));
+                // For subgrupos, we use the parent company's servicos proportionally
+                const existing = servicosMap.get(normalizedSubgrupo);
+                if (existing) {
+                  existing.vidas_ativas += vidasCount || 0;
+                  // Add proportional servicos
+                  for (const [key, val] of Object.entries(servicos)) {
+                    existing.servicos[key] = (existing.servicos[key] || 0) + (val || 0);
+                  }
+                } else {
+                  servicosMap.set(normalizedSubgrupo, {
+                    vidas_ativas: vidasCount || 0,
+                    servicos: { ...servicos },
+                  });
+                }
               }
             }
           }
           
           // Also map by empresa_grupo for companies without subgrupos
           const groupName = removeAccents((row.empresa_grupo || row.empresa || "").toLowerCase().trim());
-          if (groupName && !vidasMap.has(groupName)) {
-            vidasMap.set(groupName, row.vidas_ativas || 0);
+          if (groupName) {
+            if (!vidasMap.has(groupName)) {
+              vidasMap.set(groupName, row.vidas_ativas || 0);
+            }
+            if (!servicosMap.has(groupName)) {
+              servicosMap.set(groupName, {
+                vidas_ativas: row.vidas_ativas || 0,
+                servicos: servicos,
+              });
+            }
           }
         }
         
         setVidasData(vidasMap);
+        setServicosData(servicosMap);
       } else {
         setVidasData(new Map());
+        setServicosData(new Map());
       }
     } catch (error) {
       console.error("Error loading month data:", error);
     }
   };
 
-  const totalSupplierCostPerLife = useMemo(() => {
-    return suppliers.reduce((sum, s) => sum + s.cost_per_life, 0);
-  }, [suppliers]);
+  // Calculate supplier cost based on service-specific vidas
+  const calculateSupplierCost = (
+    companyServicos: CompanyServicos | undefined,
+    totalVidas: number
+  ): number => {
+    if (!companyServicos) {
+      // Fallback: use total vidas for all suppliers if no servicos data
+      return suppliers.reduce((sum, s) => sum + s.cost_per_life * totalVidas, 0);
+    }
+    
+    return suppliers.reduce((sum, supplier) => {
+      let vidasForSupplier: number;
+      
+      if (supplier.service_key === null) {
+        // No service_key means use total vidas (e.g., Doc24 telemedicina)
+        vidasForSupplier = companyServicos.vidas_ativas || totalVidas;
+      } else {
+        // Use specific service vidas
+        vidasForSupplier = companyServicos.servicos[supplier.service_key] || 0;
+      }
+      
+      return sum + supplier.cost_per_life * vidasForSupplier;
+    }, 0);
+  };
+
+  // Helper to find company servicos by client name
+  const findMatchingServicos = (clientName: string): CompanyServicos | undefined => {
+    const subgrupo = extractSubgrupo(clientName);
+    
+    if (servicosData.has(subgrupo)) {
+      return servicosData.get(subgrupo);
+    }
+    
+    const normalizedClient = removeAccents(clientName.toLowerCase().trim());
+    if (servicosData.has(normalizedClient)) {
+      return servicosData.get(normalizedClient);
+    }
+    
+    const firstPart = normalizedClient.split(/[:\-]/)[0].trim();
+    if (servicosData.has(firstPart)) {
+      return servicosData.get(firstPart);
+    }
+    
+    return undefined;
+  };
 
 
   // Extract subgrupo from client name (part after ":" or "RH:")
@@ -271,12 +347,16 @@ export function MarginDashboard() {
         vidas = findMatchingVidas(clientName, vidasData);
       }
       
+      // Get company servicos for supplier cost calculation
+      const companyServicos = findMatchingServicos(clientName);
+      
       const valorTotal = client.valor_pago || 0;
       
       // Get partner commission percentage for this client
       const commissionPercentage = partnerCommissions.get(normalizedClientName) || 0;
       
-      const custoFornecedores = vidas * totalSupplierCostPerLife;
+      // Calculate supplier cost based on service-specific vidas
+      const custoFornecedores = calculateSupplierCost(companyServicos, vidas);
       const custoImposto = valorTotal * (taxPercentage / 100);
       const custoComissao = valorTotal * (commissionPercentage / 100);
       const custoTotal = custoFornecedores + custoImposto + custoComissao;
@@ -295,7 +375,7 @@ export function MarginDashboard() {
         margem_percentual: margemPercentual,
       };
     });
-  }, [clientData, vidasData, vidasOverrides, partnerCommissions, totalSupplierCostPerLife, taxPercentage]);
+  }, [clientData, vidasData, servicosData, vidasOverrides, partnerCommissions, suppliers, taxPercentage]);
 
   const filteredClients = useMemo(() => {
     let result = clientMargins;

@@ -502,6 +502,7 @@ export type Database = {
           created_at: string
           id: string
           is_active: boolean
+          service_key: string | null
           supplier_name: string
           updated_at: string
         }
@@ -510,6 +511,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_active?: boolean
+          service_key?: string | null
           supplier_name: string
           updated_at?: string
         }
@@ -518,6 +520,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_active?: boolean
+          service_key?: string | null
           supplier_name?: string
           updated_at?: string
         }
