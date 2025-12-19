@@ -214,26 +214,35 @@ export function MarginDashboard() {
         
         for (const row of vidasRes.data) {
           const servicos = (row.servicos as Record<string, number>) || {};
+          const totalVidasEmpresa = row.vidas_ativas || 0;
           
-          // Map each subgrupo name to its vidas count and servicos
+          // Map each subgrupo name to its vidas count and servicos (proportionally distributed)
           const subgrupos = row.subgrupos as Record<string, number> | null;
           if (subgrupos && typeof subgrupos === 'object') {
             for (const [subgrupoName, vidasCount] of Object.entries(subgrupos)) {
               const normalizedSubgrupo = removeAccents(subgrupoName.toLowerCase().trim());
               if (normalizedSubgrupo && normalizedSubgrupo !== 'sem subgrupo') {
-                vidasMap.set(normalizedSubgrupo, (vidasMap.get(normalizedSubgrupo) || 0) + (vidasCount || 0));
-                // For subgrupos, we use the parent company's servicos proportionally
+                const subgrupoVidas = vidasCount || 0;
+                vidasMap.set(normalizedSubgrupo, (vidasMap.get(normalizedSubgrupo) || 0) + subgrupoVidas);
+                
+                // Calculate proportional servicos for this subgroup
+                const proportion = totalVidasEmpresa > 0 ? subgrupoVidas / totalVidasEmpresa : 0;
+                const proportionalServicos: Record<string, number> = {};
+                for (const [key, val] of Object.entries(servicos)) {
+                  proportionalServicos[key] = Math.round((val || 0) * proportion);
+                }
+                
                 const existing = servicosMap.get(normalizedSubgrupo);
                 if (existing) {
-                  existing.vidas_ativas += vidasCount || 0;
+                  existing.vidas_ativas += subgrupoVidas;
                   // Add proportional servicos
-                  for (const [key, val] of Object.entries(servicos)) {
-                    existing.servicos[key] = (existing.servicos[key] || 0) + (val || 0);
+                  for (const [key, val] of Object.entries(proportionalServicos)) {
+                    existing.servicos[key] = (existing.servicos[key] || 0) + val;
                   }
                 } else {
                   servicosMap.set(normalizedSubgrupo, {
-                    vidas_ativas: vidasCount || 0,
-                    servicos: { ...servicos },
+                    vidas_ativas: subgrupoVidas,
+                    servicos: proportionalServicos,
                   });
                 }
               }
