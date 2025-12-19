@@ -269,8 +269,14 @@ export function VidasOverrideManager({ onUpdate }: { onUpdate?: () => void }) {
                 ) : (
                   overrides.map((override) => {
                     const isExpanded = expandedRows.has(override.id);
-                    const servicosConfigured = Object.keys(editedServicos[override.id] || {}).length;
-                    const servicosWithVidas = Object.values(editedServicos[override.id] || {}).filter(v => v > 0).length;
+                    const currentServicos = editedServicos[override.id] || {};
+                    const servicosConfigured = Object.keys(currentServicos).length;
+                    
+                    // Build summary of services with lives
+                    const servicosSummary = serviceKeys
+                      .filter(({ key }) => currentServicos[key] > 0)
+                      .map(({ key, name }) => `${name.split(' ')[0]}: ${currentServicos[key]}`)
+                      .join(', ');
                     
                     return (
                       <Collapsible key={override.id} asChild open={isExpanded}>
@@ -309,15 +315,16 @@ export function VidasOverrideManager({ onUpdate }: { onUpdate?: () => void }) {
                                 className="w-20 text-center"
                               />
                             </TableCell>
-                            <TableCell className="text-center">
-                              <span className={`inline-flex items-center gap-1 text-xs px-2 py-1 rounded-full ${
-                                servicosConfigured > 0 
-                                  ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' 
-                                  : 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400'
-                              }`}>
-                                <Package className="h-3 w-3" />
-                                {servicosConfigured > 0 ? `${servicosWithVidas}/${servicosConfigured}` : 'Todos'}
-                              </span>
+                            <TableCell>
+                              {servicosConfigured > 0 ? (
+                                <span className="text-xs text-muted-foreground" title={servicosSummary || 'Nenhum serviço com vidas'}>
+                                  {servicosSummary || <span className="italic">Zerado</span>}
+                                </span>
+                              ) : (
+                                <span className="text-xs text-yellow-600 dark:text-yellow-400">
+                                  Usa total ({editedValues[override.id] ?? 0})
+                                </span>
+                              )}
                             </TableCell>
                             <TableCell>
                               <div className="flex gap-1 justify-center">
