@@ -119,10 +119,12 @@ export function VidasOverrideManager({ onUpdate }: { onUpdate?: () => void }) {
     const newVidas = editedValues[id];
     const newServicos = editedServicos[id] || {};
     
-    // Clean up empty/zero services
+    // Keep all services that were explicitly set (including zeros)
+    // This allows users to specify that a company doesn't have certain services
     const cleanServicos: Record<string, number> = {};
     Object.entries(newServicos).forEach(([key, val]) => {
-      if (val > 0) {
+      // Save any value that was explicitly set (including 0)
+      if (val !== undefined && val !== null) {
         cleanServicos[key] = val;
       }
     });
@@ -267,7 +269,8 @@ export function VidasOverrideManager({ onUpdate }: { onUpdate?: () => void }) {
                 ) : (
                   overrides.map((override) => {
                     const isExpanded = expandedRows.has(override.id);
-                    const servicosCount = Object.values(editedServicos[override.id] || {}).filter(v => v > 0).length;
+                    const servicosConfigured = Object.keys(editedServicos[override.id] || {}).length;
+                    const servicosWithVidas = Object.values(editedServicos[override.id] || {}).filter(v => v > 0).length;
                     
                     return (
                       <Collapsible key={override.id} asChild open={isExpanded}>
@@ -308,12 +311,12 @@ export function VidasOverrideManager({ onUpdate }: { onUpdate?: () => void }) {
                             </TableCell>
                             <TableCell className="text-center">
                               <span className={`inline-flex items-center gap-1 text-xs px-2 py-1 rounded-full ${
-                                servicosCount > 0 
+                                servicosConfigured > 0 
                                   ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' 
                                   : 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400'
                               }`}>
                                 <Package className="h-3 w-3" />
-                                {servicosCount > 0 ? `${servicosCount} serv.` : 'Todos'}
+                                {servicosConfigured > 0 ? `${servicosWithVidas}/${servicosConfigured}` : 'Todos'}
                               </span>
                             </TableCell>
                             <TableCell>
