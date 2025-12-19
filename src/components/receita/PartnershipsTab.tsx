@@ -704,7 +704,12 @@ export function PartnershipsTab() {
     <div className="space-y-4 md:space-y-6" ref={reportRef}>
       {/* Header with Manager Button */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <h2 className="text-lg font-semibold text-foreground">Gestão de Parcerias</h2>
+        <div>
+          <h2 className="text-lg font-semibold text-foreground">Gestão de Parcerias</h2>
+          <p className="text-xs text-muted-foreground mt-1">
+            Comissões pendentes serão pagas quando a empresa efetuar o pagamento
+          </p>
+        </div>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={handleExportPDF} className="gap-2">
             <FileDown className="h-4 w-4" />
@@ -713,6 +718,24 @@ export function PartnershipsTab() {
           <PartnersManager onUpdate={loadData} />
         </div>
       </div>
+
+      {/* Alert about pending commissions */}
+      {summaryStats.totalCommissionPending > 0 && (
+        <div className="bg-amber-500/10 border border-amber-500/30 rounded-lg p-3 md:p-4">
+          <div className="flex items-start gap-3">
+            <Clock className="h-5 w-5 text-amber-500 mt-0.5 shrink-0" />
+            <div>
+              <p className="text-sm font-medium text-foreground">
+                {formatCurrency(summaryStats.totalCommissionPending)} em comissões pendentes
+              </p>
+              <p className="text-xs text-muted-foreground mt-1">
+                Essas comissões serão incluídas no pagamento do parceiro quando as empresas efetuarem o pagamento. 
+                Verifique no próximo mês se houve regularização.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Summary Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
@@ -946,9 +969,9 @@ export function PartnershipsTab() {
                                 </Badge>
                               )}
                               {item.paymentStatus.status === "unpaid" && (
-                                <Badge className="bg-destructive/10 text-destructive border-destructive/30">
-                                  <XCircle className="h-3 w-3 mr-1" />
-                                  Não Pago
+                                <Badge className="bg-amber-500/10 text-amber-500 border-amber-500/30" title="A comissão será paga quando a empresa efetuar o pagamento">
+                                  <Clock className="h-3 w-3 mr-1" />
+                                  Aguardando
                                 </Badge>
                               )}
                               {item.paymentStatus.status === "partial" && (
