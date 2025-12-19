@@ -30,6 +30,8 @@ interface AuthorizedUser {
 export function MarginConfig({ onUpdate }: { onUpdate?: () => void }) {
   const [suppliers, setSuppliers] = useState<SupplierCost[]>([]);
   const [taxPercentage, setTaxPercentage] = useState<number>(0);
+  const [taxInput, setTaxInput] = useState<string>("0");
+  const [supplierInputs, setSupplierInputs] = useState<Record<string, string>>({});
   const [authorizedUsers, setAuthorizedUsers] = useState<AuthorizedUser[]>([]);
   const [newSupplier, setNewSupplier] = useState("");
   const [newEmail, setNewEmail] = useState("");
@@ -49,14 +51,39 @@ export function MarginConfig({ onUpdate }: { onUpdate?: () => void }) {
         supabase.from("margin_authorized_users").select("*").order("email"),
       ]);
 
-      if (suppliersRes.data) setSuppliers(suppliersRes.data);
-      if (taxRes.data) setTaxPercentage(taxRes.data.tax_percentage);
+      if (suppliersRes.data) {
+        setSuppliers(suppliersRes.data);
+        // Initialize supplier inputs with string values
+        const inputs: Record<string, string> = {};
+        suppliersRes.data.forEach((s) => {
+          inputs[s.id] = s.cost_per_life.toString().replace('.', ',');
+        });
+        setSupplierInputs(inputs);
+      }
+      if (taxRes.data) {
+        setTaxPercentage(taxRes.data.tax_percentage);
+        setTaxInput(taxRes.data.tax_percentage.toString().replace('.', ','));
+      }
       if (usersRes.data) setAuthorizedUsers(usersRes.data);
     } catch (error) {
       console.error("Error loading margin config:", error);
       toast.error("Erro ao carregar configurações");
     }
     setLoading(false);
+  };
+
+  const updateSupplierInput = (id: string, value: string) => {
+    // Allow empty string, numbers, comma and dot for decimal
+    const sanitized = value.replace(/[^0-9,.\-]/g, '');
+    setSupplierInputs((prev) => ({ ...prev, [id]: sanitized }));
+  };
+
+  const parseInputToNumber = (input: string): number => {
+    if (!input || input.trim() === '') return 0;
+    // Replace comma with dot for parsing
+    const normalized = input.replace(',', '.');
+    const parsed = parseFloat(normalized);
+    return isNaN(parsed) ? 0 : parsed;
   };
 
   const updateSupplierCost = (id: string, cost: number) => {
@@ -74,11 +101,14 @@ export function MarginConfig({ onUpdate }: { onUpdate?: () => void }) {
   const saveSuppliers = async () => {
     setSaving(true);
     try {
+      // Convert all inputs to numbers before saving
       for (const supplier of suppliers) {
+        const inputValue = supplierInputs[supplier.id] || '0';
+        const cost = parseInputToNumber(inputValue);
         await supabase
           .from("margin_supplier_costs")
           .update({
-            cost_per_life: supplier.cost_per_life,
+            cost_per_life: cost,
             is_active: supplier.is_active,
           })
           .eq("id", supplier.id);
@@ -95,10 +125,12 @@ export function MarginConfig({ onUpdate }: { onUpdate?: () => void }) {
   const saveTax = async () => {
     setSaving(true);
     try {
+      const taxValue = parseInputToNumber(taxInput);
       await supabase
         .from("margin_tax_config")
-        .update({ tax_percentage: taxPercentage })
+        .update({ tax_percentage: taxValue })
         .neq("id", "00000000-0000-0000-0000-000000000000");
+      setTaxPercentage(taxValue);
       toast.success("Imposto atualizado com sucesso!");
       onUpdate?.();
     } catch (error) {
@@ -120,6 +152,7 @@ export function MarginConfig({ onUpdate }: { onUpdate?: () => void }) {
       if (error) throw error;
       if (data) {
         setSuppliers((prev) => [...prev, data]);
+        setSupplierInputs((prev) => ({ ...prev, [data.id]: '0' }));
         setNewSupplier("");
         toast.success("Fornecedor adicionado!");
       }
@@ -137,6 +170,10 @@ export function MarginConfig({ onUpdate }: { onUpdate?: () => void }) {
     try {
       await supabase.from("margin_supplier_costs").delete().eq("id", id);
       setSuppliers((prev) => prev.filter((s) => s.id !== id));
+      setSupplierInputs((prev) => {
+        const { [id]: removed, ...rest } = prev;
+        return rest;
+      });
       toast.success("Fornecedor removido!");
     } catch (error) {
       console.error("Error removing supplier:", error);
@@ -216,12 +253,11 @@ export function MarginConfig({ onUpdate }: { onUpdate?: () => void }) {
             <CardContent>
               <div className="flex items-center gap-3">
                 <Input
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  max="100"
-                  value={taxPercentage}
-                  onChange={(e) => setTaxPercentage(parseFloat(e.target.value) || 0)}
+                  type="text"
+                  inputMode="decimal"
+                  value={taxInput}
+                  onChange={(e) => setTaxInput(e.target.value.replace(/[^0-9,.\-]/g, ''))}
+                  placeholder="0"
                   className="w-24"
                 />
                 <span className="text-muted-foreground">%</span>
@@ -256,16 +292,11 @@ export function MarginConfig({ onUpdate }: { onUpdate?: () => void }) {
                   <div className="flex items-center gap-2">
                     <span className="text-muted-foreground text-sm">R$</span>
                     <Input
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      value={supplier.cost_per_life}
-                      onChange={(e) =>
-                        updateSupplierCost(
-                          supplier.id,
-                          parseFloat(e.target.value) || 0
-                        )
-                      }
+                      type="text"
+                      inputMode="decimal"
+                      value={supplierInputs[supplier.id] || '0'}
+                      onChange={(e) => updateSupplierInput(supplier.id, e.target.value)}
+                      placeholder="0"
                       className="w-24 h-8"
                     />
                   </div>
