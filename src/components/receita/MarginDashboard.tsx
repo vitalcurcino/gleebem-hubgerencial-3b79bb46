@@ -18,7 +18,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TrendingUp, TrendingDown, DollarSign, Percent, Search, Building2, ArrowUpDown, ArrowUp, ArrowDown, Info } from "lucide-react";
+import { TrendingUp, TrendingDown, DollarSign, Percent, Search, Building2, ArrowUpDown, ArrowUp, ArrowDown, Info, Maximize2, Minimize2 } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import {
   Tooltip as UITooltip,
   TooltipContent,
@@ -108,6 +110,7 @@ export function MarginDashboard() {
   const [clientSearch, setClientSearch] = useState("");
   const [sortColumn, setSortColumn] = useState<string>("margem_percentual");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
+  const [showFullNames, setShowFullNames] = useState(false);
   useEffect(() => {
     loadInitialData();
   }, []);
@@ -738,15 +741,28 @@ export function MarginDashboard() {
         )}
       </div>
 
-      {/* Client Search */}
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <Input
-          placeholder="Buscar cliente..."
-          value={clientSearch}
-          onChange={(e) => setClientSearch(e.target.value)}
-          className="pl-9"
-        />
+      {/* Client Search and Options */}
+      <div className="flex flex-col sm:flex-row gap-3">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Buscar cliente..."
+            value={clientSearch}
+            onChange={(e) => setClientSearch(e.target.value)}
+            className="pl-9"
+          />
+        </div>
+        <div className="flex items-center gap-2 px-3 py-2 bg-muted/50 rounded-md">
+          <Switch
+            id="show-full-names"
+            checked={showFullNames}
+            onCheckedChange={setShowFullNames}
+          />
+          <Label htmlFor="show-full-names" className="text-xs cursor-pointer flex items-center gap-1.5">
+            {showFullNames ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+            Nome completo
+          </Label>
+        </div>
       </div>
 
       {/* Client Table */}
@@ -800,8 +816,21 @@ export function MarginDashboard() {
               <TableBody>
                 {filteredClients.slice(0, 50).map((client, idx) => (
                   <TableRow key={idx}>
-                    <TableCell className="text-xs font-medium max-w-[120px] truncate">
-                      {client.cliente_nome}
+                    <TableCell className={`text-xs font-medium ${showFullNames ? 'whitespace-normal break-words' : 'max-w-[120px] truncate'}`}>
+                      <TooltipProvider>
+                        <UITooltip delayDuration={100}>
+                          <TooltipTrigger asChild>
+                            <span className={showFullNames ? '' : 'cursor-help'}>
+                              {client.cliente_nome}
+                            </span>
+                          </TooltipTrigger>
+                          {!showFullNames && (
+                            <TooltipContent side="right">
+                              <p className="max-w-[300px]">{client.cliente_nome}</p>
+                            </TooltipContent>
+                          )}
+                        </UITooltip>
+                      </TooltipProvider>
                     </TableCell>
                     <TableCell className="text-xs text-right">
                       {formatCurrency(client.valor_total)}
