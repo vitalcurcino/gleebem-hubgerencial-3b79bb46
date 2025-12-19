@@ -95,6 +95,12 @@ interface VidasOverrideData {
   servicos: Record<string, number>;
 }
 
+interface Partner {
+  id: string;
+  name: string;
+  clients: Set<string>;
+}
+
 export function MarginDashboard() {
   const [loading, setLoading] = useState(true);
   const [months, setMonths] = useState<string[]>([]);
@@ -106,6 +112,8 @@ export function MarginDashboard() {
   const [servicosData, setServicosData] = useState<Map<string, CompanyServicos>>(new Map());
   const [vidasOverrides, setVidasOverrides] = useState<Map<string, VidasOverrideData>>(new Map());
   const [partnerCommissions, setPartnerCommissions] = useState<Map<string, number>>(new Map());
+  const [partners, setPartners] = useState<Partner[]>([]);
+  const [selectedPartner, setSelectedPartner] = useState<string>("all");
   const [monthRevenue, setMonthRevenue] = useState<number>(0);
   const [clientSearch, setClientSearch] = useState("");
   const [sortColumn, setSortColumn] = useState<string>("margem_percentual");
@@ -124,7 +132,7 @@ export function MarginDashboard() {
   const loadInitialData = async () => {
     setLoading(true);
     try {
-      const [monthsRes, suppliersRes, taxRes, overridesRes, commissionsRes] = await Promise.all([
+      const [monthsRes, suppliersRes, taxRes, overridesRes, commissionsRes, partnersRes] = await Promise.all([
         supabase
           .from("revenue_monthly_summary")
           .select("mes_referencia")
@@ -132,7 +140,8 @@ export function MarginDashboard() {
         supabase.from("margin_supplier_costs").select("*").eq("is_active", true),
         supabase.from("margin_tax_config").select("*").maybeSingle(),
         supabase.from("margin_vidas_overrides").select("cliente_nome, vidas_ativas, servicos"),
-        supabase.from("margin_partner_commissions").select("cliente_nome, commission_percentage"),
+        supabase.from("margin_partner_commissions").select("cliente_nome, commission_percentage, partner_id"),
+        supabase.from("margin_partners").select("id, name").eq("is_active", true).order("name"),
       ]);
 
       if (monthsRes.data) {
@@ -158,15 +167,33 @@ export function MarginDashboard() {
         setVidasOverrides(overridesMap);
       }
       
-      // Build commissions map (sum all partner commissions per client)
-      if (commissionsRes.data) {
+      // Build commissions map and partners list
+      if (commissionsRes.data && partnersRes.data) {
         const commissionsMap = new Map<string, number>();
+        const partnerClientsMap = new Map<string, Set<string>>();
+        
         for (const comm of commissionsRes.data) {
           const key = comm.cliente_nome.toLowerCase().trim();
           const existing = commissionsMap.get(key) || 0;
           commissionsMap.set(key, existing + (comm.commission_percentage || 0));
+          
+          // Track which clients belong to each partner
+          if (comm.partner_id) {
+            if (!partnerClientsMap.has(comm.partner_id)) {
+              partnerClientsMap.set(comm.partner_id, new Set());
+            }
+            partnerClientsMap.get(comm.partner_id)!.add(key);
+          }
         }
         setPartnerCommissions(commissionsMap);
+        
+        // Build partners list with their clients
+        const partnersList: Partner[] = partnersRes.data.map((p: { id: string; name: string }) => ({
+          id: p.id,
+          name: p.name,
+          clients: partnerClientsMap.get(p.id) || new Set(),
+        }));
+        setPartners(partnersList);
       }
     } catch (error) {
       console.error("Error loading initial data:", error);
@@ -460,6 +487,16 @@ export function MarginDashboard() {
   const filteredClients = useMemo(() => {
     let result = clientMargins;
     
+    // Apply partner filter
+    if (selectedPartner !== "all") {
+      const partner = partners.find(p => p.id === selectedPartner);
+      if (partner) {
+        result = result.filter((c) => 
+          partner.clients.has(c.cliente_nome.toLowerCase().trim())
+        );
+      }
+    }
+    
     if (clientSearch) {
       const search = clientSearch.toLowerCase();
       result = result.filter((c) =>
@@ -509,7 +546,7 @@ export function MarginDashboard() {
     });
     
     return result;
-  }, [clientMargins, clientSearch, sortColumn, sortDirection]);
+  }, [clientMargins, clientSearch, sortColumn, sortDirection, selectedPartner, partners]);
 
   const handleSort = (column: string) => {
     if (sortColumn === column) {
@@ -608,9 +645,9 @@ export function MarginDashboard() {
         <div className="flex items-center gap-3">
           <h2 className="text-lg md:text-xl font-semibold">Margem e Lucratividade</h2>
         </div>
-        <div className="flex items-center gap-2 w-full sm:w-auto">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-            <SelectTrigger className="w-full sm:w-40">
+            <SelectTrigger className="w-32 sm:w-40">
               <SelectValue placeholder="Mês" />
             </SelectTrigger>
             <SelectContent>
@@ -621,6 +658,23 @@ export function MarginDashboard() {
               ))}
             </SelectContent>
           </Select>
+          
+          {partners.length > 0 && (
+            <Select value={selectedPartner} onValueChange={setSelectedPartner}>
+              <SelectTrigger className="w-32 sm:w-40">
+                <SelectValue placeholder="Parceiro" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos parceiros</SelectItem>
+                {partners.map((partner) => (
+                  <SelectItem key={partner.id} value={partner.id}>
+                    {partner.name} ({partner.clients.size})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+          
           <MarginConfig onUpdate={loadInitialData} />
           <VidasOverrideManager onUpdate={loadInitialData} />
           <PartnersManager onUpdate={loadInitialData} />
