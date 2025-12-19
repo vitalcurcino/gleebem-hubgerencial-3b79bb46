@@ -18,7 +18,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TrendingUp, TrendingDown, DollarSign, Percent, Search, Building2, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
+import { TrendingUp, TrendingDown, DollarSign, Percent, Search, Building2, ArrowUpDown, ArrowUp, ArrowDown, Info } from "lucide-react";
+import {
+  Tooltip as UITooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { MarginConfig } from "./MarginConfig";
 import { VidasOverrideManager } from "./VidasOverrideManager";
 import { PartnersManager } from "./PartnersManager";
@@ -46,11 +52,19 @@ interface CompanyServicos {
   servicos: Record<string, number>;
 }
 
+interface SupplierCostBreakdown {
+  supplier_name: string;
+  vidas: number;
+  cost_per_life: number;
+  total: number;
+}
+
 interface ClientMargin {
   cliente_nome: string;
   valor_total: number;
   vidas: number;
   custo_fornecedores: number;
+  custo_fornecedores_breakdown: SupplierCostBreakdown[];
   custo_imposto: number;
   custo_comissao: number;
   custo_total: number;
@@ -252,17 +266,33 @@ export function MarginDashboard() {
     }
   };
 
-  // Calculate supplier cost based on service-specific vidas
-  const calculateSupplierCost = (
+  // Calculate supplier cost based on service-specific vidas with breakdown
+  const calculateSupplierCostWithBreakdown = (
     companyServicos: CompanyServicos | undefined,
     totalVidas: number
-  ): number => {
+  ): { total: number; breakdown: SupplierCostBreakdown[] } => {
+    const breakdown: SupplierCostBreakdown[] = [];
+    
     if (!companyServicos) {
       // Fallback: use total vidas for all suppliers if no servicos data
-      return suppliers.reduce((sum, s) => sum + s.cost_per_life * totalVidas, 0);
+      let total = 0;
+      for (const s of suppliers) {
+        const cost = s.cost_per_life * totalVidas;
+        total += cost;
+        if (totalVidas > 0) {
+          breakdown.push({
+            supplier_name: s.supplier_name,
+            vidas: totalVidas,
+            cost_per_life: s.cost_per_life,
+            total: cost,
+          });
+        }
+      }
+      return { total, breakdown };
     }
     
-    return suppliers.reduce((sum, supplier) => {
+    let total = 0;
+    for (const supplier of suppliers) {
       let vidasForSupplier: number;
       
       if (supplier.service_key === null) {
@@ -273,8 +303,20 @@ export function MarginDashboard() {
         vidasForSupplier = companyServicos.servicos[supplier.service_key] || 0;
       }
       
-      return sum + supplier.cost_per_life * vidasForSupplier;
-    }, 0);
+      const cost = supplier.cost_per_life * vidasForSupplier;
+      total += cost;
+      
+      if (vidasForSupplier > 0) {
+        breakdown.push({
+          supplier_name: supplier.supplier_name,
+          vidas: vidasForSupplier,
+          cost_per_life: supplier.cost_per_life,
+          total: cost,
+        });
+      }
+    }
+    
+    return { total, breakdown };
   };
 
   // Helper to find company servicos by client name
@@ -355,8 +397,9 @@ export function MarginDashboard() {
       // Get partner commission percentage for this client
       const commissionPercentage = partnerCommissions.get(normalizedClientName) || 0;
       
-      // Calculate supplier cost based on service-specific vidas
-      const custoFornecedores = calculateSupplierCost(companyServicos, vidas);
+      // Calculate supplier cost based on service-specific vidas with breakdown
+      const { total: custoFornecedores, breakdown: custoFornecedoresBreakdown } = 
+        calculateSupplierCostWithBreakdown(companyServicos, vidas);
       const custoImposto = valorTotal * (taxPercentage / 100);
       const custoComissao = valorTotal * (commissionPercentage / 100);
       const custoTotal = custoFornecedores + custoImposto + custoComissao;
@@ -368,6 +411,7 @@ export function MarginDashboard() {
         valor_total: valorTotal,
         vidas,
         custo_fornecedores: custoFornecedores,
+        custo_fornecedores_breakdown: custoFornecedoresBreakdown,
         custo_imposto: custoImposto,
         custo_comissao: custoComissao,
         custo_total: custoTotal,
@@ -757,7 +801,58 @@ export function MarginDashboard() {
                       {client.vidas}
                     </TableCell>
                     <TableCell className="text-xs text-right hidden md:table-cell text-red-600">
-                      {formatCurrency(client.custo_total)}
+                      <TooltipProvider>
+                        <UITooltip delayDuration={100}>
+                          <TooltipTrigger asChild>
+                            <span className="cursor-help inline-flex items-center gap-1">
+                              {formatCurrency(client.custo_total)}
+                              {client.custo_fornecedores_breakdown.length > 0 && (
+                                <Info className="h-3 w-3 text-muted-foreground" />
+                              )}
+                            </span>
+                          </TooltipTrigger>
+                          <TooltipContent side="left" className="max-w-xs">
+                            <div className="space-y-2 text-xs">
+                              <p className="font-semibold border-b pb-1">Breakdown de Custos</p>
+                              {client.custo_fornecedores_breakdown.length > 0 ? (
+                                <div className="space-y-1">
+                                  <p className="font-medium text-muted-foreground">Fornecedores:</p>
+                                  {client.custo_fornecedores_breakdown.map((item, i) => (
+                                    <div key={i} className="flex justify-between gap-3">
+                                      <span>{item.supplier_name}:</span>
+                                      <span className="tabular-nums">
+                                        {item.vidas} × {formatCurrency(item.cost_per_life)} = {formatCurrency(item.total)}
+                                      </span>
+                                    </div>
+                                  ))}
+                                  <div className="flex justify-between gap-3 font-medium border-t pt-1 mt-1">
+                                    <span>Subtotal Forn:</span>
+                                    <span>{formatCurrency(client.custo_fornecedores)}</span>
+                                  </div>
+                                </div>
+                              ) : (
+                                <p className="text-muted-foreground">Sem dados de vidas</p>
+                              )}
+                              <div className="space-y-1 border-t pt-1">
+                                <div className="flex justify-between gap-3">
+                                  <span>Impostos ({taxPercentage}%):</span>
+                                  <span className="tabular-nums">{formatCurrency(client.custo_imposto)}</span>
+                                </div>
+                                {client.custo_comissao > 0 && (
+                                  <div className="flex justify-between gap-3">
+                                    <span>Comissões:</span>
+                                    <span className="tabular-nums">{formatCurrency(client.custo_comissao)}</span>
+                                  </div>
+                                )}
+                                <div className="flex justify-between gap-3 font-bold border-t pt-1 mt-1">
+                                  <span>Total:</span>
+                                  <span>{formatCurrency(client.custo_total)}</span>
+                                </div>
+                              </div>
+                            </div>
+                          </TooltipContent>
+                        </UITooltip>
+                      </TooltipProvider>
                     </TableCell>
                     <TableCell className={`text-xs text-right font-medium ${client.lucro >= 0 ? 'text-green-600' : 'text-red-600'}`}>
                       {formatCurrency(client.lucro)}
