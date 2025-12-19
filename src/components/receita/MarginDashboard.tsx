@@ -90,9 +90,9 @@ const removeAccents = (str: string): string => {
   return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 };
 
-interface VidasOverride {
-  cliente_nome: string;
+interface VidasOverrideData {
   vidas_ativas: number;
+  servicos: Record<string, number>;
 }
 
 export function MarginDashboard() {
@@ -104,7 +104,7 @@ export function MarginDashboard() {
   const [clientData, setClientData] = useState<any[]>([]);
   const [vidasData, setVidasData] = useState<Map<string, number>>(new Map());
   const [servicosData, setServicosData] = useState<Map<string, CompanyServicos>>(new Map());
-  const [vidasOverrides, setVidasOverrides] = useState<Map<string, number>>(new Map());
+  const [vidasOverrides, setVidasOverrides] = useState<Map<string, VidasOverrideData>>(new Map());
   const [partnerCommissions, setPartnerCommissions] = useState<Map<string, number>>(new Map());
   const [monthRevenue, setMonthRevenue] = useState<number>(0);
   const [clientSearch, setClientSearch] = useState("");
@@ -131,7 +131,7 @@ export function MarginDashboard() {
           .order("mes_referencia", { ascending: false }),
         supabase.from("margin_supplier_costs").select("*").eq("is_active", true),
         supabase.from("margin_tax_config").select("*").maybeSingle(),
-        supabase.from("margin_vidas_overrides").select("cliente_nome, vidas_ativas"),
+        supabase.from("margin_vidas_overrides").select("cliente_nome, vidas_ativas, servicos"),
         supabase.from("margin_partner_commissions").select("cliente_nome, commission_percentage"),
       ]);
 
@@ -146,11 +146,14 @@ export function MarginDashboard() {
       if (suppliersRes.data) setSuppliers(suppliersRes.data);
       if (taxRes.data) setTaxPercentage(taxRes.data.tax_percentage);
       
-      // Build overrides map
+      // Build overrides map with servicos
       if (overridesRes.data) {
-        const overridesMap = new Map<string, number>();
+        const overridesMap = new Map<string, VidasOverrideData>();
         for (const override of overridesRes.data) {
-          overridesMap.set(override.cliente_nome.toLowerCase().trim(), override.vidas_ativas);
+          overridesMap.set(override.cliente_nome.toLowerCase().trim(), {
+            vidas_ativas: override.vidas_ativas,
+            servicos: (override.servicos as Record<string, number>) || {},
+          });
         }
         setVidasOverrides(overridesMap);
       }
@@ -396,16 +399,31 @@ export function MarginDashboard() {
       
       // Check for manual override first
       let vidas = 0;
-      let hasManualOverride = false;
-      if (vidasOverrides.has(normalizedClientName)) {
-        vidas = vidasOverrides.get(normalizedClientName) || 0;
-        hasManualOverride = true;
+      let manualServicos: Record<string, number> | undefined;
+      const overrideData = vidasOverrides.get(normalizedClientName);
+      
+      if (overrideData) {
+        vidas = overrideData.vidas_ativas;
+        // Use manual servicos if defined, otherwise will use vidas for all
+        if (Object.keys(overrideData.servicos).length > 0) {
+          manualServicos = overrideData.servicos;
+        }
       } else {
         vidas = findMatchingVidas(clientName, vidasData);
       }
       
       // Get company servicos for supplier cost calculation
-      const companyServicos = findMatchingServicos(clientName);
+      // If manual servicos are defined, create a CompanyServicos object from them
+      let companyServicos: CompanyServicos | undefined;
+      if (manualServicos) {
+        companyServicos = {
+          vidas_ativas: vidas,
+          servicos: manualServicos,
+        };
+      } else if (!overrideData) {
+        // Only use automatic servicos if there's no manual override
+        companyServicos = findMatchingServicos(clientName);
+      }
       
       const valorTotal = client.valor_pago || 0;
       
@@ -413,9 +431,10 @@ export function MarginDashboard() {
       const commissionPercentage = partnerCommissions.get(normalizedClientName) || 0;
       
       // Calculate supplier cost based on service-specific vidas with breakdown
-      // When there's a manual override, use the manual vidas for ALL suppliers
+      // When there's a manual override without specific services, use the manual vidas for ALL suppliers
+      const hasManualOverrideWithoutServices = overrideData && !manualServicos;
       const { total: custoFornecedores, breakdown: custoFornecedoresBreakdown } = 
-        calculateSupplierCostWithBreakdown(companyServicos, vidas, hasManualOverride);
+        calculateSupplierCostWithBreakdown(companyServicos, vidas, hasManualOverrideWithoutServices);
       const custoImposto = valorTotal * (taxPercentage / 100);
       const custoComissao = valorTotal * (commissionPercentage / 100);
       const custoTotal = custoFornecedores + custoImposto + custoComissao;

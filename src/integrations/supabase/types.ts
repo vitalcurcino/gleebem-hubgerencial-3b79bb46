@@ -550,6 +550,7 @@ export type Database = {
           created_at: string
           id: string
           notes: string | null
+          servicos: Json | null
           updated_at: string
           vidas_ativas: number
         }
@@ -558,6 +559,7 @@ export type Database = {
           created_at?: string
           id?: string
           notes?: string | null
+          servicos?: Json | null
           updated_at?: string
           vidas_ativas?: number
         }
@@ -566,6 +568,7 @@ export type Database = {
           created_at?: string
           id?: string
           notes?: string | null
+          servicos?: Json | null
           updated_at?: string
           vidas_ativas?: number
         }
