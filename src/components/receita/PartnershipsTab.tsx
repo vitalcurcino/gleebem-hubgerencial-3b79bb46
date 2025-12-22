@@ -35,6 +35,15 @@ interface RevenueClient {
   mes_referencia: string;
 }
 
+interface RevenueEntry {
+  id_evento: string;
+  cliente_nome: string;
+  valor_pago: number;
+  mes_referencia: string;
+  mes_pagamento: string | null;
+  data_pagamento: string | null;
+}
+
 const formatCurrency = (value: number) => {
   return new Intl.NumberFormat("pt-BR", {
     style: "currency",
@@ -48,6 +57,7 @@ export function PartnershipsTab() {
   const [commissions, setCommissions] = useState<Commission[]>([]);
   const [revenueData, setRevenueData] = useState<RevenueClient[]>([]);
   const [allRevenueData, setAllRevenueData] = useState<RevenueClient[]>([]); // All months for pending calculation
+  const [revenueEntries, setRevenueEntries] = useState<RevenueEntry[]>([]); // Faturas com data_pagamento
   const [selectedMonth, setSelectedMonth] = useState<string>("");
   const [months, setMonths] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
@@ -60,6 +70,7 @@ export function PartnershipsTab() {
   useEffect(() => {
     if (selectedMonth) {
       loadRevenueData(selectedMonth);
+      loadRevenueEntries(selectedMonth);
     }
   }, [selectedMonth]);
 
@@ -114,6 +125,21 @@ export function PartnershipsTab() {
       setRevenueData((data || []) as RevenueClient[]);
     } catch (error) {
       console.error("Error loading revenue data:", error);
+    }
+  };
+
+  // NOVO: Carregar faturas pagas no mês selecionado (para detectar "Recebido Anterior")
+  const loadRevenueEntries = async (month: string) => {
+    try {
+      const { data } = await supabase
+        .from("revenue_entries")
+        .select("id_evento, cliente_nome, valor_pago, mes_referencia, mes_pagamento, data_pagamento")
+        .eq("mes_pagamento", month)
+        .gt("valor_pago", 0);
+
+      setRevenueEntries((data || []) as RevenueEntry[]);
+    } catch (error) {
+      console.error("Error loading revenue entries:", error);
     }
   };
 
@@ -186,6 +212,49 @@ export function PartnershipsTab() {
     return pendingByClient;
   }, [selectedMonth, months, commissions, allRevenueData]);
 
+  // NOVO: Calcular "Recebido Anterior" - faturas de meses anteriores pagas no mês selecionado
+  const getReceivedFromPreviousMonths = useMemo(() => {
+    if (!selectedMonth || revenueEntries.length === 0) {
+      return new Map<string, { total: number; details: Array<{ month: string; amount: number }> }>();
+    }
+    
+    const receivedByClient = new Map<string, { total: number; details: Array<{ month: string; amount: number }> }>();
+    
+    commissions.forEach(commission => {
+      const details: Array<{ month: string; amount: number }> = [];
+      let totalReceivedCommission = 0;
+      
+      // Encontrar faturas pagas no mês selecionado (mes_pagamento = selectedMonth)
+      // que são de meses anteriores (mes_referencia < selectedMonth)
+      const clientEntries = revenueEntries.filter(
+        entry => 
+          entry.cliente_nome.toLowerCase() === commission.cliente_nome.toLowerCase() &&
+          entry.mes_pagamento === selectedMonth &&
+          entry.mes_referencia !== selectedMonth && // De mês diferente
+          entry.mes_referencia < selectedMonth // De mês anterior
+      );
+      
+      // Agrupar por mês de referência
+      const byMonth = new Map<string, number>();
+      clientEntries.forEach(entry => {
+        const current = byMonth.get(entry.mes_referencia) || 0;
+        byMonth.set(entry.mes_referencia, current + entry.valor_pago);
+      });
+      
+      byMonth.forEach((amount, month) => {
+        const commissionAmount = (amount * commission.commission_percentage) / 100;
+        totalReceivedCommission += commissionAmount;
+        details.push({ month, amount: commissionAmount });
+      });
+      
+      if (totalReceivedCommission > 0) {
+        receivedByClient.set(commission.cliente_nome, { total: totalReceivedCommission, details });
+      }
+    });
+    
+    return receivedByClient;
+  }, [selectedMonth, commissions, revenueEntries]);
+
   // Create enriched data combining partners, commissions, and payment status
   const enrichedData = useMemo(() => {
     const data: Array<{
@@ -194,10 +263,12 @@ export function PartnershipsTab() {
       commission_percentage: number;
       commission_notes: string | null;
       paymentStatus: ReturnType<typeof getPaymentStatus>;
-      commissionValuePaid: number; // Commission from paid invoices
+      commissionValuePaid: number; // Commission from paid invoices (current month)
       commissionValuePending: number; // Commission from pending invoices
-      pendingFromPreviousMonths: number; // Accumulated pending from previous months
+      pendingFromPreviousMonths: number; // Accumulated pending from previous months (still unpaid)
       pendingDetails: Array<{ month: string; amount: number }>; // Details of which months are pending
+      receivedFromPreviousMonths: number; // NOVO: Faturas de meses anteriores pagas neste mês
+      receivedDetails: Array<{ month: string; amount: number }>; // NOVO: Detalhes de quais meses foram pagos
     }> = [];
 
     commissions.forEach(commission => {
@@ -210,6 +281,11 @@ export function PartnershipsTab() {
       const pendingData = getPendingFromPreviousMonths.get(commission.cliente_nome);
       const pendingFromPreviousMonths = pendingData?.total || 0;
       const pendingDetails = pendingData?.details || [];
+      
+      // NOVO: Recebido de meses anteriores
+      const receivedData = getReceivedFromPreviousMonths.get(commission.cliente_nome);
+      const receivedFromPreviousMonths = receivedData?.total || 0;
+      const receivedDetails = receivedData?.details || [];
 
       data.push({
         partner,
@@ -221,11 +297,13 @@ export function PartnershipsTab() {
         commissionValuePending,
         pendingFromPreviousMonths,
         pendingDetails,
+        receivedFromPreviousMonths,
+        receivedDetails,
       });
     });
 
     return data;
-  }, [partners, commissions, revenueData, getPendingFromPreviousMonths]);
+  }, [partners, commissions, revenueData, getPendingFromPreviousMonths, getReceivedFromPreviousMonths]);
 
   // Filter data based on search and partner filter
   const filteredData = useMemo(() => {
@@ -247,6 +325,7 @@ export function PartnershipsTab() {
     const totalCommissionPaid = filteredData.reduce((sum, item) => sum + item.commissionValuePaid, 0);
     const totalCommissionPending = filteredData.reduce((sum, item) => sum + item.commissionValuePending, 0);
     const totalPendingFromPrevious = filteredData.reduce((sum, item) => sum + item.pendingFromPreviousMonths, 0);
+    const totalReceivedFromPrevious = filteredData.reduce((sum, item) => sum + item.receivedFromPreviousMonths, 0);
     const paidClients = filteredData.filter(item => item.paymentStatus.status === "paid").length;
     const unpaidClients = filteredData.filter(item => 
       item.paymentStatus.status === "unpaid" || item.paymentStatus.status === "partial"
@@ -258,6 +337,7 @@ export function PartnershipsTab() {
       totalCommissionPaid, 
       totalCommissionPending,
       totalPendingFromPrevious,
+      totalReceivedFromPrevious,
       paidClients, 
       unpaidClients 
     };
@@ -287,20 +367,22 @@ export function PartnershipsTab() {
         const paidCommission = partnerData.reduce((sum, item) => sum + item.commissionValuePaid, 0);
         const pendingCommission = partnerData.reduce((sum, item) => sum + item.commissionValuePending, 0);
         const pendingFromPrevious = partnerData.reduce((sum, item) => sum + item.pendingFromPreviousMonths, 0);
+        const receivedFromPrevious = partnerData.reduce((sum, item) => sum + item.receivedFromPreviousMonths, 0);
         const clientCount = partnerData.length;
         
         return {
           name: partner.name.length > 15 ? partner.name.substring(0, 15) + "..." : partner.name,
           fullName: partner.name,
           pago: paidCommission,
+          recebidoAnterior: receivedFromPrevious,
           pendente: pendingCommission,
           acumulado: pendingFromPrevious,
           empresas: clientCount,
           color: COLORS[index % COLORS.length],
         };
       })
-      .filter(p => p.pago > 0 || p.pendente > 0 || p.acumulado > 0)
-      .sort((a, b) => (b.pago + b.pendente + b.acumulado) - (a.pago + a.pendente + a.acumulado));
+      .filter(p => p.pago > 0 || p.pendente > 0 || p.acumulado > 0 || p.recebidoAnterior > 0)
+      .sort((a, b) => (b.pago + b.recebidoAnterior + b.pendente + b.acumulado) - (a.pago + a.recebidoAnterior + a.pendente + a.acumulado));
   }, [partners, groupedByPartner]);
 
   const reportRef = useRef<HTMLDivElement>(null);
@@ -756,7 +838,7 @@ export function PartnershipsTab() {
       )}
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 md:gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3 md:gap-4">
         <Card className="border-border/50 bg-card/50">
           <CardContent className="p-3 md:p-6">
             <div className="flex items-center gap-3">
@@ -806,8 +888,23 @@ export function PartnershipsTab() {
                 <Percent className="h-5 w-5 text-amber-500" />
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">Comissão Paga</p>
+                <p className="text-xs text-muted-foreground">Comissão Mês</p>
                 <p className="text-lg font-bold text-success truncate">{formatCurrency(summaryStats.totalCommissionPaid)}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* NOVO: Card Recebido Anterior */}
+        <Card className="border-border/50 bg-card/50 border-l-2 border-l-cyan-500">
+          <CardContent className="p-3 md:p-6">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-xl bg-cyan-500/10">
+                <TrendingUp className="h-5 w-5 text-cyan-500" />
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Recebido Anterior</p>
+                <p className="text-lg font-bold text-cyan-500 truncate">{formatCurrency(summaryStats.totalReceivedFromPrevious)}</p>
               </div>
             </div>
           </CardContent>
@@ -833,7 +930,7 @@ export function PartnershipsTab() {
           <CardContent className="p-3 md:p-6">
             <div className="flex items-center gap-3">
               <div className="p-2 rounded-xl bg-destructive/10">
-                <TrendingUp className="h-5 w-5 text-destructive" />
+                <AlertTriangle className="h-5 w-5 text-destructive" />
               </div>
               <div>
                 <p className="text-xs text-muted-foreground">Acumulado (anterior)</p>
@@ -871,7 +968,8 @@ export function PartnershipsTab() {
                   <Tooltip
                     formatter={(value: number, name: string) => {
                       const labels: Record<string, string> = {
-                        pago: "Comissão Paga",
+                        pago: "Comissão Mês",
+                        recebidoAnterior: "Recebido Anterior",
                         pendente: "Pendente (mês atual)",
                         acumulado: "Acumulado (meses anteriores)"
                       };
@@ -888,7 +986,8 @@ export function PartnershipsTab() {
                   <Legend 
                     formatter={(value) => {
                       const labels: Record<string, string> = {
-                        pago: "Pago",
+                        pago: "Mês Atual",
+                        recebidoAnterior: "Recebido Ant.",
                         pendente: "Pendente",
                         acumulado: "Acumulado"
                       };
@@ -897,6 +996,7 @@ export function PartnershipsTab() {
                     wrapperStyle={{ fontSize: "12px" }}
                   />
                   <Bar dataKey="pago" stackId="a" fill="#22c55e" radius={[0, 0, 0, 0]} name="pago" />
+                  <Bar dataKey="recebidoAnterior" stackId="a" fill="#06b6d4" radius={[0, 0, 0, 0]} name="recebidoAnterior" />
                   <Bar dataKey="pendente" stackId="a" fill="#f59e0b" radius={[0, 0, 0, 0]} name="pendente" />
                   <Bar dataKey="acumulado" stackId="a" fill="#ef4444" radius={[0, 4, 4, 0]} name="acumulado" />
                 </BarChart>
@@ -959,6 +1059,7 @@ export function PartnershipsTab() {
             const partnerData = groupedByPartner[partner.id] || [];
             const totalCommissionPaid = partnerData.reduce((sum, item) => sum + item.commissionValuePaid, 0);
             const totalCommissionPending = partnerData.reduce((sum, item) => sum + item.commissionValuePending, 0);
+            const totalReceivedFromPrev = partnerData.reduce((sum, item) => sum + item.receivedFromPreviousMonths, 0);
             const paidCount = partnerData.filter(item => item.paymentStatus.status === "paid").length;
 
             return (
@@ -979,7 +1080,7 @@ export function PartnershipsTab() {
                         {paidCount}/{partnerData.length} pagos
                       </Badge>
                       <div className="flex flex-col items-end">
-                        <span className="font-semibold text-success">{formatCurrency(totalCommissionPaid)}</span>
+                        <span className="font-semibold text-success">{formatCurrency(totalCommissionPaid + totalReceivedFromPrev)}</span>
                         {totalCommissionPending > 0 && (
                           <span className="text-xs text-amber-500">+{formatCurrency(totalCommissionPending)} pendente</span>
                         )}
@@ -996,7 +1097,8 @@ export function PartnershipsTab() {
                           <TableHead className="text-center">%</TableHead>
                           <TableHead className="text-center">Status</TableHead>
                           <TableHead className="text-right">Faturamento</TableHead>
-                          <TableHead className="text-right">Comissão</TableHead>
+                          <TableHead className="text-right">Comissão Mês</TableHead>
+                          <TableHead className="text-right text-cyan-500">Receb. Anterior</TableHead>
                           <TableHead className="text-right">Acumulado</TableHead>
                         </TableRow>
                       </TableHeader>
@@ -1047,6 +1149,29 @@ export function PartnershipsTab() {
                                 )}
                               </div>
                             </TableCell>
+                            {/* NOVA COLUNA: Recebido Anterior */}
+                            <TableCell className="text-right">
+                              {item.receivedFromPreviousMonths > 0 ? (
+                                <div className="flex flex-col items-end gap-0.5">
+                                  <span className="font-semibold text-cyan-500">
+                                    {formatCurrency(item.receivedFromPreviousMonths)}
+                                  </span>
+                                  <div className="flex flex-wrap justify-end gap-1">
+                                    {item.receivedDetails.map((detail, i) => (
+                                      <span 
+                                        key={i} 
+                                        className="text-[10px] bg-cyan-500/10 text-cyan-500 px-1.5 py-0.5 rounded"
+                                        title={`Pago ref. ${formatMonthLabel(detail.month)}: ${formatCurrency(detail.amount)}`}
+                                      >
+                                        {formatMonthShort(detail.month)}
+                                      </span>
+                                    ))}
+                                  </div>
+                                </div>
+                              ) : (
+                                <span className="text-muted-foreground">-</span>
+                              )}
+                            </TableCell>
                             <TableCell className="text-right">
                               {item.pendingFromPreviousMonths > 0 ? (
                                 <div className="flex flex-col items-end gap-0.5">
@@ -1060,7 +1185,7 @@ export function PartnershipsTab() {
                                         className="text-[10px] bg-destructive/10 text-destructive px-1.5 py-0.5 rounded"
                                         title={`Pendente de ${formatMonthLabel(detail.month)}: ${formatCurrency(detail.amount)}`}
                                       >
-                                        {formatMonthShort(detail.month)}: {formatCurrency(detail.amount)}
+                                        {formatMonthShort(detail.month)}
                                       </span>
                                     ))}
                                   </div>
