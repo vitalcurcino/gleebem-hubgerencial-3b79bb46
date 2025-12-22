@@ -33,15 +33,8 @@ interface RevenueClient {
   valor_pago: number;
   valor_nao_pago: number;
   mes_referencia: string;
-}
-
-interface RevenueEntry {
-  id_evento: string;
-  cliente_nome: string;
-  valor_pago: number;
-  mes_referencia: string;
-  mes_pagamento: string | null;
-  data_pagamento: string | null;
+  data_pagamento?: string | null;
+  mes_pagamento?: string | null;
 }
 
 const formatCurrency = (value: number) => {
@@ -57,7 +50,7 @@ export function PartnershipsTab() {
   const [commissions, setCommissions] = useState<Commission[]>([]);
   const [revenueData, setRevenueData] = useState<RevenueClient[]>([]);
   const [allRevenueData, setAllRevenueData] = useState<RevenueClient[]>([]); // All months for pending calculation
-  const [revenueEntries, setRevenueEntries] = useState<RevenueEntry[]>([]); // Faturas com data_pagamento
+  const [revenueByClientWithPayment, setRevenueByClientWithPayment] = useState<RevenueClient[]>([]); // Clientes pagos no mês selecionado
   const [selectedMonth, setSelectedMonth] = useState<string>("");
   const [months, setMonths] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
@@ -70,7 +63,7 @@ export function PartnershipsTab() {
   useEffect(() => {
     if (selectedMonth) {
       loadRevenueData(selectedMonth);
-      loadRevenueEntries(selectedMonth);
+      loadRevenueByClientWithPayment(selectedMonth);
     }
   }, [selectedMonth]);
 
@@ -93,10 +86,10 @@ export function PartnershipsTab() {
 
       setCommissions(commissionsData || []);
 
-      // Load all revenue data for pending calculations across months
+      // Load all revenue data for pending calculations across months (including new columns)
       const { data: allRevenueDataResult } = await supabase
         .from("revenue_by_client")
-        .select("cliente_nome, valor_total, valor_pago, valor_nao_pago, mes_referencia")
+        .select("cliente_nome, valor_total, valor_pago, valor_nao_pago, mes_referencia, data_pagamento, mes_pagamento")
         .order("mes_referencia", { ascending: false });
 
       setAllRevenueData(allRevenueDataResult || []);
@@ -119,7 +112,7 @@ export function PartnershipsTab() {
     try {
       const { data } = await supabase
         .from("revenue_by_client")
-        .select("cliente_nome, valor_total, valor_pago, valor_nao_pago, mes_referencia")
+        .select("cliente_nome, valor_total, valor_pago, valor_nao_pago, mes_referencia, data_pagamento, mes_pagamento")
         .eq("mes_referencia", month);
 
       setRevenueData((data || []) as RevenueClient[]);
@@ -128,18 +121,18 @@ export function PartnershipsTab() {
     }
   };
 
-  // NOVO: Carregar faturas pagas no mês selecionado (para detectar "Recebido Anterior")
-  const loadRevenueEntries = async (month: string) => {
+  // NOVO: Carregar dados de clientes pagos no mês selecionado (para detectar "Recebido Anterior")
+  const loadRevenueByClientWithPayment = async (month: string) => {
     try {
       const { data } = await supabase
-        .from("revenue_entries")
-        .select("id_evento, cliente_nome, valor_pago, mes_referencia, mes_pagamento, data_pagamento")
+        .from("revenue_by_client")
+        .select("cliente_nome, valor_total, valor_pago, valor_nao_pago, mes_referencia, data_pagamento, mes_pagamento")
         .eq("mes_pagamento", month)
         .gt("valor_pago", 0);
 
-      setRevenueEntries((data || []) as RevenueEntry[]);
+      setRevenueByClientWithPayment((data || []) as RevenueClient[]);
     } catch (error) {
-      console.error("Error loading revenue entries:", error);
+      console.error("Error loading revenue by client with payment:", error);
     }
   };
 
@@ -212,9 +205,9 @@ export function PartnershipsTab() {
     return pendingByClient;
   }, [selectedMonth, months, commissions, allRevenueData]);
 
-  // NOVO: Calcular "Recebido Anterior" - faturas de meses anteriores pagas no mês selecionado
+  // NOVO: Calcular "Recebido Anterior" - dados de meses anteriores pagos no mês selecionado
   const getReceivedFromPreviousMonths = useMemo(() => {
-    if (!selectedMonth || revenueEntries.length === 0) {
+    if (!selectedMonth || revenueByClientWithPayment.length === 0) {
       return new Map<string, { total: number; details: Array<{ month: string; amount: number }> }>();
     }
     
@@ -224,27 +217,20 @@ export function PartnershipsTab() {
       const details: Array<{ month: string; amount: number }> = [];
       let totalReceivedCommission = 0;
       
-      // Encontrar faturas pagas no mês selecionado (mes_pagamento = selectedMonth)
+      // Encontrar clientes pagos no mês selecionado (mes_pagamento = selectedMonth)
       // que são de meses anteriores (mes_referencia < selectedMonth)
-      const clientEntries = revenueEntries.filter(
-        entry => 
-          entry.cliente_nome.toLowerCase() === commission.cliente_nome.toLowerCase() &&
-          entry.mes_pagamento === selectedMonth &&
-          entry.mes_referencia !== selectedMonth && // De mês diferente
-          entry.mes_referencia < selectedMonth // De mês anterior
+      const clientRecords = revenueByClientWithPayment.filter(
+        record => 
+          record.cliente_nome.toLowerCase() === commission.cliente_nome.toLowerCase() &&
+          record.mes_pagamento === selectedMonth &&
+          record.mes_referencia !== selectedMonth && // De mês diferente
+          record.mes_referencia < selectedMonth // De mês anterior
       );
       
-      // Agrupar por mês de referência
-      const byMonth = new Map<string, number>();
-      clientEntries.forEach(entry => {
-        const current = byMonth.get(entry.mes_referencia) || 0;
-        byMonth.set(entry.mes_referencia, current + entry.valor_pago);
-      });
-      
-      byMonth.forEach((amount, month) => {
-        const commissionAmount = (amount * commission.commission_percentage) / 100;
+      clientRecords.forEach(record => {
+        const commissionAmount = (record.valor_pago * commission.commission_percentage) / 100;
         totalReceivedCommission += commissionAmount;
-        details.push({ month, amount: commissionAmount });
+        details.push({ month: record.mes_referencia, amount: commissionAmount });
       });
       
       if (totalReceivedCommission > 0) {
@@ -253,7 +239,7 @@ export function PartnershipsTab() {
     });
     
     return receivedByClient;
-  }, [selectedMonth, commissions, revenueEntries]);
+  }, [selectedMonth, commissions, revenueByClientWithPayment]);
 
   // Create enriched data combining partners, commissions, and payment status
   const enrichedData = useMemo(() => {

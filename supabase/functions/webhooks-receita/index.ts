@@ -27,7 +27,10 @@ interface RevenuePayload {
     valor_total?: number;
     valor_pago?: number;
     valor_nao_pago?: number;
+    valor_atrasado?: number;
+    valor_em_aberto?: number;
     quantidade?: number;
+    data_pagamento?: string; // Data do último pagamento
   }>;
   faturas?: Array<{
     id_evento: string;
@@ -159,14 +162,23 @@ Deno.serve(async (req) => {
 
       // 4. Inserir dados por cliente
       if (por_cliente && por_cliente.length > 0) {
-        const clientRecords = por_cliente.map((c) => ({
-          mes_referencia,
-          cliente_nome: c.cliente_nome || "SEM CLIENTE",
-          valor_total: c.valor_total || 0,
-          valor_pago: c.valor_pago || 0,
-          valor_nao_pago: c.valor_nao_pago || 0,
-          quantidade: c.quantidade || 0,
-        }));
+        const clientRecords = por_cliente.map((c) => {
+          const dataPagamento = c.data_pagamento || null;
+          const mesPagamento = calcularMesPagamento(dataPagamento);
+          
+          return {
+            mes_referencia,
+            cliente_nome: c.cliente_nome || "SEM CLIENTE",
+            valor_total: c.valor_total || 0,
+            valor_pago: c.valor_pago || 0,
+            valor_nao_pago: c.valor_nao_pago || 0,
+            valor_atrasado: c.valor_atrasado || 0,
+            valor_em_aberto: c.valor_em_aberto || 0,
+            quantidade: c.quantidade || 0,
+            data_pagamento: dataPagamento,
+            mes_pagamento: mesPagamento,
+          };
+        });
 
         const { error: clientError } = await supabase
           .from("revenue_by_client")

@@ -613,7 +613,9 @@ export type Database = {
         Row: {
           cliente_nome: string
           created_at: string
+          data_pagamento: string | null
           id: string
+          mes_pagamento: string | null
           mes_referencia: string
           quantidade: number | null
           valor_atrasado: number | null
@@ -625,7 +627,9 @@ export type Database = {
         Insert: {
           cliente_nome: string
           created_at?: string
+          data_pagamento?: string | null
           id?: string
+          mes_pagamento?: string | null
           mes_referencia: string
           quantidade?: number | null
           valor_atrasado?: number | null
@@ -637,7 +641,9 @@ export type Database = {
         Update: {
           cliente_nome?: string
           created_at?: string
+          data_pagamento?: string | null
           id?: string
+          mes_pagamento?: string | null
           mes_referencia?: string
           quantidade?: number | null
           valor_atrasado?: number | null
