@@ -126,6 +126,12 @@ export function PartnershipsTab() {
     return `${monthNames[parseInt(m) - 1]} ${year}`;
   };
 
+  const formatMonthShort = (month: string) => {
+    const [year, m] = month.split("-");
+    const monthNames = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+    return `${monthNames[parseInt(m) - 1]}/${year.slice(2)}`;
+  };
+
   // Get payment status for a client
   const getPaymentStatus = (clientName: string) => {
     const client = revenueData.find(r => 
@@ -978,6 +984,7 @@ export function PartnershipsTab() {
                           <TableHead className="text-center">Status</TableHead>
                           <TableHead className="text-right">Faturamento</TableHead>
                           <TableHead className="text-right">Comissão</TableHead>
+                          <TableHead className="text-right">Acumulado</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -1026,6 +1033,28 @@ export function PartnershipsTab() {
                                   </span>
                                 )}
                               </div>
+                            </TableCell>
+                            <TableCell className="text-right">
+                              {item.pendingFromPreviousMonths > 0 ? (
+                                <div className="flex flex-col items-end gap-0.5">
+                                  <span className="font-semibold text-destructive">
+                                    {formatCurrency(item.pendingFromPreviousMonths)}
+                                  </span>
+                                  <div className="flex flex-wrap justify-end gap-1">
+                                    {item.pendingDetails.map((detail, i) => (
+                                      <span 
+                                        key={i} 
+                                        className="text-[10px] bg-destructive/10 text-destructive px-1.5 py-0.5 rounded"
+                                        title={`Pendente de ${formatMonthLabel(detail.month)}: ${formatCurrency(detail.amount)}`}
+                                      >
+                                        {formatMonthShort(detail.month)}: {formatCurrency(detail.amount)}
+                                      </span>
+                                    ))}
+                                  </div>
+                                </div>
+                              ) : (
+                                <span className="text-muted-foreground">-</span>
+                              )}
                             </TableCell>
                           </TableRow>
                         ))}
