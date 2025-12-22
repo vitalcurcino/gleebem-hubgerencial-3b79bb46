@@ -375,27 +375,31 @@ export function PartnershipsTab() {
 
   // Beautiful PDF styling - Dark Theme
   const getPDFStyles = () => `
+    @page { 
+      size: landscape; 
+      margin: 15mm;
+    }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { 
       font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; 
       color: #e2e8f0; 
       background: #0a0f1a;
       min-height: 100vh;
-      padding: 40px;
+      padding: 20px;
     }
     .container {
       background: #111827;
       border-radius: 24px;
       box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
       overflow: hidden;
-      max-width: 900px;
+      max-width: 100%;
       margin: 0 auto;
       border: 1px solid #1f2937;
     }
     .header {
       background: linear-gradient(135deg, #0f766e 0%, #115e59 100%);
       color: white;
-      padding: 48px 40px;
+      padding: 32px 40px;
       position: relative;
       overflow: hidden;
     }
@@ -419,46 +423,48 @@ export function PartnershipsTab() {
       background: rgba(255,255,255,0.03);
       border-radius: 50%;
     }
-    .logo { font-size: 14px; font-weight: 600; letter-spacing: 2px; opacity: 0.9; margin-bottom: 16px; color: #5eead4; }
-    h1 { font-size: 32px; font-weight: 700; margin-bottom: 8px; position: relative; z-index: 1; }
+    .logo { font-size: 12px; font-weight: 600; letter-spacing: 2px; opacity: 0.9; margin-bottom: 12px; color: #5eead4; }
+    h1 { font-size: 28px; font-weight: 700; margin-bottom: 6px; position: relative; z-index: 1; }
     .partner-badge { 
       display: inline-block;
       background: rgba(94, 234, 212, 0.2);
-      padding: 8px 20px;
+      padding: 6px 16px;
       border-radius: 50px;
-      font-size: 14px;
-      margin-top: 12px;
+      font-size: 12px;
+      margin-top: 10px;
       color: #5eead4;
       border: 1px solid rgba(94, 234, 212, 0.3);
     }
-    .subtitle { opacity: 0.9; font-size: 14px; position: relative; z-index: 1; }
-    .content { padding: 40px; background: #111827; }
+    .subtitle { opacity: 0.9; font-size: 13px; position: relative; z-index: 1; }
+    .content { padding: 30px 40px; background: #111827; }
     .metrics {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 20px;
-      margin-bottom: 40px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 30px;
     }
     .metric {
       background: linear-gradient(135deg, #1f2937 0%, #111827 100%);
-      border-radius: 16px;
-      padding: 24px;
+      border-radius: 12px;
+      padding: 16px 20px;
       text-align: center;
       border: 1px solid #374151;
+      flex: 1;
+      min-width: 100px;
     }
     .metric-value { 
-      font-size: 28px; 
+      font-size: 20px; 
       font-weight: 700; 
       color: #5eead4;
     }
     .metric-value.success { color: #22c55e; }
     .metric-value.warning { color: #f59e0b; }
-    .metric-label { font-size: 12px; color: #9ca3af; margin-top: 8px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+    .metric-label { font-size: 10px; color: #9ca3af; margin-top: 6px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
     .section-title {
-      font-size: 18px;
+      font-size: 16px;
       font-weight: 600;
       color: #e2e8f0;
-      margin-bottom: 20px;
+      margin-bottom: 16px;
       display: flex;
       align-items: center;
       gap: 10px;
@@ -466,29 +472,36 @@ export function PartnershipsTab() {
     .section-title::before {
       content: '';
       width: 4px;
-      height: 24px;
+      height: 20px;
       background: linear-gradient(135deg, #0f766e 0%, #14b8a6 100%);
       border-radius: 2px;
     }
-    table { width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 8px; }
+    table { width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 8px; table-layout: fixed; }
     thead tr { background: #1f2937; }
     th { 
-      padding: 16px 20px; 
+      padding: 12px 8px; 
       text-align: left; 
       font-weight: 600; 
-      font-size: 12px; 
+      font-size: 10px; 
       text-transform: uppercase;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.3px;
       color: #9ca3af;
       border-bottom: 1px solid #374151;
     }
-    th:first-child { border-radius: 12px 0 0 0; }
-    th:last-child { border-radius: 0 12px 0 0; }
+    th:first-child { border-radius: 12px 0 0 0; width: 22%; }
+    th:nth-child(2) { width: 8%; }
+    th:nth-child(3) { width: 12%; }
+    th:nth-child(4) { width: 15%; }
+    th:nth-child(5) { width: 15%; }
+    th:nth-child(6) { width: 13%; }
+    th:last-child { border-radius: 0 12px 0 0; width: 15%; }
     td { 
-      padding: 16px 20px; 
+      padding: 10px 8px; 
       border-bottom: 1px solid #1f2937;
-      font-size: 14px;
+      font-size: 12px;
       color: #e2e8f0;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
     }
     tr:last-child td { border-bottom: none; }
     tr:last-child td:first-child { border-radius: 0 0 0 12px; }
@@ -498,10 +511,10 @@ export function PartnershipsTab() {
     .status { 
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 6px 14px;
+      gap: 4px;
+      padding: 4px 10px;
       border-radius: 50px;
-      font-size: 12px;
+      font-size: 10px;
       font-weight: 600;
     }
     .status-paid { background: rgba(34, 197, 94, 0.2); color: #22c55e; border: 1px solid rgba(34, 197, 94, 0.3); }
@@ -510,13 +523,13 @@ export function PartnershipsTab() {
     .status-none { background: rgba(107, 114, 128, 0.2); color: #9ca3af; border: 1px solid rgba(107, 114, 128, 0.3); }
     .text-right { text-align: right; }
     .text-center { text-align: center; }
-    .currency { font-weight: 600; font-family: 'SF Mono', 'Roboto Mono', monospace; }
+    .currency { font-weight: 600; font-family: 'SF Mono', 'Roboto Mono', monospace; font-size: 11px; }
     .currency.success { color: #22c55e; }
     .footer {
       background: #0f172a;
-      padding: 24px 40px;
+      padding: 20px 40px;
       text-align: center;
-      font-size: 12px;
+      font-size: 11px;
       color: #6b7280;
       border-top: 1px solid #1f2937;
     }
