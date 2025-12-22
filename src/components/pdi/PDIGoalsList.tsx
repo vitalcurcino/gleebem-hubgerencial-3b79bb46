@@ -13,6 +13,7 @@ import { PDIEditGoalDialog } from "./PDIEditGoalDialog";
 interface Goal {
   id: string;
   employee_email: string;
+  employee_id: string | null;
   title: string;
   description: string | null;
   category: string | null;
@@ -27,21 +28,42 @@ interface Goal {
   updated_at: string;
 }
 
+interface Employee {
+  id: string;
+  user_id: string;
+  email: string;
+  name: string | null;
+  role: string | null;
+  department: string | null;
+}
+
 interface PDIGoalsListProps {
   goals: Goal[];
+  employees: Employee[];
   loading: boolean;
   onRefresh: () => void;
   isManager: boolean;
   userId: string;
 }
 
-export function PDIGoalsList({ goals, loading, onRefresh, isManager, userId }: PDIGoalsListProps) {
+export function PDIGoalsList({ goals, employees, loading, onRefresh, isManager, userId }: PDIGoalsListProps) {
   const { toast } = useToast();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editValue, setEditValue] = useState<number>(0);
   const [saving, setSaving] = useState(false);
   const [historyGoalId, setHistoryGoalId] = useState<string | null>(null);
   const [editGoal, setEditGoal] = useState<Goal | null>(null);
+
+  // Map employee_id to employee for display
+  const getEmployeeDisplay = (goal: Goal) => {
+    if (goal.employee_id) {
+      const emp = employees.find(e => e.id === goal.employee_id);
+      if (emp) {
+        return { name: emp.name || emp.email, role: emp.role };
+      }
+    }
+    return { name: goal.employee_email, role: null };
+  };
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -140,23 +162,24 @@ export function PDIGoalsList({ goals, loading, onRefresh, isManager, userId }: P
     );
   }
 
-  // Group goals by employee
+  // Group goals by employee_id or email
   const groupedByEmployee = goals.reduce((acc, goal) => {
-    if (!acc[goal.employee_email]) {
-      acc[goal.employee_email] = [];
+    const key = goal.employee_id || goal.employee_email;
+    if (!acc[key]) {
+      acc[key] = { goals: [], display: getEmployeeDisplay(goal) };
     }
-    acc[goal.employee_email].push(goal);
+    acc[key].goals.push(goal);
     return acc;
-  }, {} as Record<string, Goal[]>);
+  }, {} as Record<string, { goals: Goal[], display: { name: string, role: string | null } }>);
 
   return (
     <div className="space-y-6">
       {isManager ? (
         // Manager view: grouped by employee
-        Object.entries(groupedByEmployee).map(([email, employeeGoals]) => (
-          <div key={email} className="space-y-3">
+        Object.entries(groupedByEmployee).map(([key, { goals: employeeGoals, display }]) => (
+          <div key={key} className="space-y-3">
             <h4 className="font-medium text-sm text-muted-foreground uppercase tracking-wide">
-              {email}
+              {display.name} {display.role && <span className="text-xs font-normal">({display.role})</span>}
             </h4>
             <div className="grid gap-3">
               {employeeGoals.map((goal) => (

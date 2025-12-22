@@ -592,6 +592,50 @@ export type Database = {
         }
         Relationships: []
       }
+      pdi_employees: {
+        Row: {
+          created_at: string
+          department: string | null
+          email: string
+          id: string
+          is_active: boolean
+          name: string | null
+          role: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          department?: string | null
+          email: string
+          id?: string
+          is_active?: boolean
+          name?: string | null
+          role?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          department?: string | null
+          email?: string
+          id?: string
+          is_active?: boolean
+          name?: string | null
+          role?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pdi_employees_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pdi_goal_history: {
         Row: {
           created_at: string
@@ -638,6 +682,7 @@ export type Database = {
           current_value: number
           description: string | null
           employee_email: string
+          employee_id: string | null
           id: string
           manager_notes: string | null
           period_reference: string
@@ -655,6 +700,7 @@ export type Database = {
           current_value?: number
           description?: string | null
           employee_email: string
+          employee_id?: string | null
           id?: string
           manager_notes?: string | null
           period_reference: string
@@ -672,6 +718,7 @@ export type Database = {
           current_value?: number
           description?: string | null
           employee_email?: string
+          employee_id?: string | null
           id?: string
           manager_notes?: string | null
           period_reference?: string
@@ -682,7 +729,15 @@ export type Database = {
           updated_at?: string
           weight?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "pdi_goals_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "pdi_employees"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
