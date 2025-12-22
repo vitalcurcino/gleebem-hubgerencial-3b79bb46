@@ -545,6 +545,8 @@ export function PartnershipsTab() {
     const totalCommissionPaid = partnerData.reduce((sum, item) => sum + item.commissionValuePaid, 0);
     const totalCommissionPending = partnerData.reduce((sum, item) => sum + item.commissionValuePending, 0);
     const totalAccumulated = partnerData.reduce((sum, item) => sum + item.pendingFromPreviousMonths, 0);
+    const totalReceivedPrevious = partnerData.reduce((sum, item) => sum + item.receivedFromPreviousMonths, 0);
+    const totalCommissionGeral = totalCommissionPaid + totalReceivedPrevious; // Soma total incluindo recebido anterior
     const paidCount = partnerData.filter(item => item.paymentStatus.status === "paid").length;
     const unpaidCount = partnerData.filter(item => item.paymentStatus.status === "unpaid" || item.paymentStatus.status === "partial").length;
 
@@ -585,7 +587,17 @@ export function PartnershipsTab() {
                 </div>
                 <div class="metric">
                   <div class="metric-value">${formatCurrency(totalCommissionPaid)}</div>
-                  <div class="metric-label">Comissão Paga</div>
+                  <div class="metric-label">Comissão Mês</div>
+                </div>
+                ${totalReceivedPrevious > 0 ? `
+                <div class="metric">
+                  <div class="metric-value" style="color: #06b6d4;">${formatCurrency(totalReceivedPrevious)}</div>
+                  <div class="metric-label">Receb. Anterior</div>
+                </div>
+                ` : ''}
+                <div class="metric">
+                  <div class="metric-value success">${formatCurrency(totalCommissionGeral)}</div>
+                  <div class="metric-label">TOTAL COMISSÃO</div>
                 </div>
               </div>
 
@@ -597,8 +609,9 @@ export function PartnershipsTab() {
                     <th>Empresa</th>
                     <th class="text-center">%</th>
                     <th class="text-center">Status</th>
-                    <th class="text-right">Comissão Paga</th>
-                    <th class="text-right">Pendente (mês)</th>
+                    <th class="text-right">Comissão Mês</th>
+                    <th class="text-right">Receb. Anterior</th>
+                    <th class="text-right">Pendente</th>
                     <th class="text-right">Acumulado</th>
                   </tr>
                 </thead>
@@ -619,6 +632,12 @@ export function PartnershipsTab() {
                         </span>
                       </td>
                       <td class="text-right currency success">${item.commissionValuePaid > 0 ? formatCurrency(item.commissionValuePaid) : "—"}</td>
+                      <td class="text-right">
+                        ${item.receivedFromPreviousMonths > 0 ? `
+                          <span class="currency" style="color: #06b6d4;">${formatCurrency(item.receivedFromPreviousMonths)}</span>
+                          <br><span style="font-size: 10px; color: #9ca3af;">${item.receivedDetails.map(d => formatMonthShort(d.month)).join(', ')}</span>
+                        ` : "—"}
+                      </td>
                       <td class="text-right currency" style="color: #f59e0b;">${item.commissionValuePending > 0 ? formatCurrency(item.commissionValuePending) : "—"}</td>
                       <td class="text-right">
                         ${item.pendingFromPreviousMonths > 0 ? `
@@ -631,8 +650,13 @@ export function PartnershipsTab() {
                   <tr class="total-row">
                     <td colspan="3"><strong>TOTAL</strong></td>
                     <td class="text-right currency success"><strong>${formatCurrency(totalCommissionPaid)}</strong></td>
+                    <td class="text-right currency" style="color: #06b6d4;"><strong>${formatCurrency(totalReceivedPrevious)}</strong></td>
                     <td class="text-right currency" style="color: #f59e0b;"><strong>${formatCurrency(totalCommissionPending)}</strong></td>
                     <td class="text-right currency" style="color: #ef4444;"><strong>${formatCurrency(totalAccumulated)}</strong></td>
+                  </tr>
+                  <tr class="total-row" style="background: linear-gradient(135deg, #22c55e20, #22c55e10);">
+                    <td colspan="4"><strong>💰 COMISSÃO TOTAL A PAGAR</strong></td>
+                    <td colspan="3" class="text-right currency success" style="font-size: 18px;"><strong>${formatCurrency(totalCommissionGeral)}</strong></td>
                   </tr>
                 </tbody>
               </table>
@@ -695,7 +719,17 @@ export function PartnershipsTab() {
                 </div>
                 <div class="metric">
                   <div class="metric-value">${formatCurrency(summaryStats.totalCommissionPaid)}</div>
-                  <div class="metric-label">Comissão Paga</div>
+                  <div class="metric-label">Comissão Mês</div>
+                </div>
+                ${summaryStats.totalReceivedFromPrevious > 0 ? `
+                <div class="metric">
+                  <div class="metric-value" style="color: #06b6d4;">${formatCurrency(summaryStats.totalReceivedFromPrevious)}</div>
+                  <div class="metric-label">Receb. Anterior</div>
+                </div>
+                ` : ''}
+                <div class="metric">
+                  <div class="metric-value success">${formatCurrency(summaryStats.totalCommissionPaid + summaryStats.totalReceivedFromPrevious)}</div>
+                  <div class="metric-label">TOTAL COMISSÃO</div>
                 </div>
               </div>
 
@@ -704,10 +738,12 @@ export function PartnershipsTab() {
                 const totalCommissionPaidPartner = partnerData.reduce((sum, item) => sum + item.commissionValuePaid, 0);
                 const totalCommissionPendingPartner = partnerData.reduce((sum, item) => sum + item.commissionValuePending, 0);
                 const totalAccumulatedPartner = partnerData.reduce((sum, item) => sum + item.pendingFromPreviousMonths, 0);
+                const totalReceivedPreviousPartner = partnerData.reduce((sum, item) => sum + item.receivedFromPreviousMonths, 0);
+                const totalGeralPartner = totalCommissionPaidPartner + totalReceivedPreviousPartner;
                 const paidCount = partnerData.filter(item => item.paymentStatus.status === "paid").length;
                 
                 return `
-                  <div class="section-title">${partner.name} <span style="font-weight: 400; font-size: 14px; color: #9ca3af;">(${paidCount}/${partnerData.length} pagos)</span></div>
+                  <div class="section-title">${partner.name} <span style="font-weight: 400; font-size: 14px; color: #9ca3af;">(${paidCount}/${partnerData.length} pagos) • Total: ${formatCurrency(totalGeralPartner)}</span></div>
                   
                   <table style="margin-bottom: 32px;">
                     <thead>
@@ -715,7 +751,8 @@ export function PartnershipsTab() {
                         <th>Empresa</th>
                         <th class="text-center">%</th>
                         <th class="text-center">Status</th>
-                        <th class="text-right">Paga</th>
+                        <th class="text-right">Mês</th>
+                        <th class="text-right">Receb. Ant.</th>
                         <th class="text-right">Pendente</th>
                         <th class="text-right">Acumulado</th>
                       </tr>
@@ -737,11 +774,15 @@ export function PartnershipsTab() {
                             </span>
                           </td>
                           <td class="text-right currency success">${item.commissionValuePaid > 0 ? formatCurrency(item.commissionValuePaid) : "—"}</td>
+                          <td class="text-right">
+                            ${item.receivedFromPreviousMonths > 0 ? `
+                              <span class="currency" style="color: #06b6d4;">${formatCurrency(item.receivedFromPreviousMonths)}</span>
+                            ` : "—"}
+                          </td>
                           <td class="text-right currency" style="color: #f59e0b;">${item.commissionValuePending > 0 ? formatCurrency(item.commissionValuePending) : "—"}</td>
                           <td class="text-right">
                             ${item.pendingFromPreviousMonths > 0 ? `
                               <span class="currency" style="color: #ef4444;">${formatCurrency(item.pendingFromPreviousMonths)}</span>
-                              <br><span style="font-size: 9px; color: #9ca3af;">${item.pendingDetails.map(d => formatMonthShort(d.month)).join(', ')}</span>
                             ` : "—"}
                           </td>
                         </tr>
@@ -749,8 +790,13 @@ export function PartnershipsTab() {
                       <tr class="total-row">
                         <td colspan="3"><strong>Subtotal ${partner.name}</strong></td>
                         <td class="text-right currency success"><strong>${formatCurrency(totalCommissionPaidPartner)}</strong></td>
+                        <td class="text-right currency" style="color: #06b6d4;"><strong>${formatCurrency(totalReceivedPreviousPartner)}</strong></td>
                         <td class="text-right currency" style="color: #f59e0b;"><strong>${formatCurrency(totalCommissionPendingPartner)}</strong></td>
                         <td class="text-right currency" style="color: #ef4444;"><strong>${formatCurrency(totalAccumulatedPartner)}</strong></td>
+                      </tr>
+                      <tr class="total-row" style="background: linear-gradient(135deg, #22c55e20, #22c55e10);">
+                        <td colspan="4"><strong>💰 COMISSÃO ${partner.name}</strong></td>
+                        <td colspan="3" class="text-right currency success" style="font-size: 16px;"><strong>${formatCurrency(totalGeralPartner)}</strong></td>
                       </tr>
                     </tbody>
                   </table>
