@@ -689,6 +689,7 @@ export type Database = {
           created_at: string
           data_alteracao: string | null
           data_criacao: string | null
+          data_pagamento: string | null
           data_vencimento: string | null
           descricao: string | null
           dia_vencimento: number | null
@@ -697,6 +698,7 @@ export type Database = {
           eh_recebido: boolean | null
           id: string
           id_evento: string
+          mes_pagamento: string | null
           mes_referencia: string | null
           mes_vencimento: number | null
           status: string | null
@@ -713,6 +715,7 @@ export type Database = {
           created_at?: string
           data_alteracao?: string | null
           data_criacao?: string | null
+          data_pagamento?: string | null
           data_vencimento?: string | null
           descricao?: string | null
           dia_vencimento?: number | null
@@ -721,6 +724,7 @@ export type Database = {
           eh_recebido?: boolean | null
           id?: string
           id_evento: string
+          mes_pagamento?: string | null
           mes_referencia?: string | null
           mes_vencimento?: number | null
           status?: string | null
@@ -737,6 +741,7 @@ export type Database = {
           created_at?: string
           data_alteracao?: string | null
           data_criacao?: string | null
+          data_pagamento?: string | null
           data_vencimento?: string | null
           descricao?: string | null
           dia_vencimento?: number | null
@@ -745,6 +750,7 @@ export type Database = {
           eh_recebido?: boolean | null
           id?: string
           id_evento?: string
+          mes_pagamento?: string | null
           mes_referencia?: string | null
           mes_vencimento?: number | null
           status?: string | null

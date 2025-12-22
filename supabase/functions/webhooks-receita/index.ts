@@ -7,6 +7,65 @@ const corsHeaders = {
 
 const WEBHOOK_SECRET = Deno.env.get("RECEITA_WEBHOOK_SECRET");
 
+interface RevenuePayload {
+  mes_referencia: string;
+  totais?: {
+    valor_total_em_aberto?: number;
+    valor_total_recebido?: number;
+    valor_total_vencido?: number;
+    valor_total_geral?: number;
+  };
+  por_status?: Array<{
+    status: string;
+    valor_total?: number;
+    valor_pago?: number;
+    valor_nao_pago?: number;
+    quantidade?: number;
+  }>;
+  por_cliente?: Array<{
+    cliente_nome: string;
+    valor_total?: number;
+    valor_pago?: number;
+    valor_nao_pago?: number;
+    quantidade?: number;
+  }>;
+  faturas?: Array<{
+    id_evento: string;
+    descricao?: string;
+    cliente_id?: string;
+    cliente_nome?: string;
+    data_vencimento?: string;
+    mes_referencia?: string;
+    data_criacao?: string;
+    data_alteracao?: string;
+    data_pagamento?: string; // NOVO: data de quando foi pago
+    status?: string;
+    status_traduzido?: string;
+    valor_total?: number;
+    valor_pago?: number;
+    valor_nao_pago?: number;
+    eh_recebido?: boolean;
+    eh_pendente?: boolean;
+    eh_atrasado?: boolean;
+  }>;
+}
+
+// Função para calcular mes_pagamento a partir de data_pagamento
+function calcularMesPagamento(dataPagamento: string | null | undefined): string | null {
+  if (!dataPagamento) return null;
+  
+  try {
+    const date = new Date(dataPagamento);
+    if (isNaN(date.getTime())) return null;
+    
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    return `${year}-${month}`;
+  } catch {
+    return null;
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -50,7 +109,7 @@ Deno.serve(async (req) => {
     }
 
     for (const item of items) {
-      const { mes_referencia, totais, por_status, por_cliente } = item;
+      const { mes_referencia, totais, por_status, por_cliente, faturas } = item;
 
       if (!mes_referencia) {
         console.warn("Item sem mes_referencia, pulando:", item);
@@ -115,6 +174,53 @@ Deno.serve(async (req) => {
 
         if (clientError) {
           console.error("Erro ao inserir dados por cliente:", clientError);
+        }
+      }
+
+      // 5. Processar faturas individuais (NOVO: com data_pagamento)
+      if (faturas && faturas.length > 0) {
+        console.log(`Processando ${faturas.length} faturas individuais...`);
+        
+        for (const fatura of faturas) {
+          if (!fatura.id_evento) {
+            console.warn("Fatura sem id_evento, pulando");
+            continue;
+          }
+
+          const dataPagamento = fatura.data_pagamento || null;
+          const mesPagamento = calcularMesPagamento(dataPagamento);
+
+          const faturaData = {
+            id_evento: fatura.id_evento,
+            descricao: fatura.descricao || null,
+            cliente_id: fatura.cliente_id || null,
+            cliente_nome: fatura.cliente_nome || "SEM CLIENTE",
+            data_vencimento: fatura.data_vencimento ? new Date(fatura.data_vencimento).toISOString().split('T')[0] : null,
+            ano_vencimento: fatura.data_vencimento ? new Date(fatura.data_vencimento).getFullYear() : null,
+            mes_vencimento: fatura.data_vencimento ? new Date(fatura.data_vencimento).getMonth() + 1 : null,
+            dia_vencimento: fatura.data_vencimento ? new Date(fatura.data_vencimento).getDate() : null,
+            mes_referencia: fatura.mes_referencia || mes_referencia,
+            data_criacao: fatura.data_criacao || null,
+            data_alteracao: fatura.data_alteracao || null,
+            data_pagamento: dataPagamento,
+            mes_pagamento: mesPagamento,
+            status: fatura.status || null,
+            status_traduzido: fatura.status_traduzido || null,
+            valor_total: fatura.valor_total || 0,
+            valor_pago: fatura.valor_pago || 0,
+            valor_nao_pago: fatura.valor_nao_pago || 0,
+            eh_recebido: fatura.eh_recebido || false,
+            eh_pendente: fatura.eh_pendente || false,
+            eh_atrasado: fatura.eh_atrasado || false,
+          };
+
+          const { error: faturaError } = await supabase
+            .from("revenue_entries")
+            .upsert(faturaData, { onConflict: "id_evento" });
+
+          if (faturaError) {
+            console.error(`Erro ao inserir fatura ${fatura.id_evento}:`, faturaError);
+          }
         }
       }
 
