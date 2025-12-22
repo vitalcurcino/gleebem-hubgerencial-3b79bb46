@@ -1,0 +1,312 @@
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Loader2, Trash2 } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+
+interface Goal {
+  id: string;
+  employee_email: string;
+  title: string;
+  description: string | null;
+  category: string | null;
+  period_type: string;
+  period_reference: string;
+  target_value: number;
+  current_value: number;
+  weight: number;
+  status: string;
+  manager_notes: string | null;
+}
+
+interface PDIEditGoalDialogProps {
+  goal: Goal | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSuccess: () => void;
+}
+
+export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEditGoalDialogProps) {
+  const { toast } = useToast();
+  const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [showDeleteAlert, setShowDeleteAlert] = useState(false);
+  const [form, setForm] = useState({
+    title: "",
+    description: "",
+    category: "",
+    target_value: 100,
+    current_value: 0,
+    weight: 1,
+    status: "em_andamento",
+    manager_notes: "",
+  });
+
+  useEffect(() => {
+    if (goal) {
+      setForm({
+        title: goal.title,
+        description: goal.description || "",
+        category: goal.category || "",
+        target_value: goal.target_value,
+        current_value: goal.current_value,
+        weight: goal.weight,
+        status: goal.status,
+        manager_notes: goal.manager_notes || "",
+      });
+    }
+  }, [goal]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!goal) return;
+
+    setSaving(true);
+    try {
+      const { error } = await supabase
+        .from("pdi_goals")
+        .update({
+          title: form.title,
+          description: form.description || null,
+          category: form.category || null,
+          target_value: form.target_value,
+          current_value: form.current_value,
+          weight: form.weight,
+          status: form.status,
+          manager_notes: form.manager_notes || null,
+        })
+        .eq("id", goal.id);
+
+      if (error) throw error;
+
+      toast({
+        title: "Sucesso",
+        description: "Meta atualizada com sucesso",
+      });
+
+      onOpenChange(false);
+      onSuccess();
+    } catch (error) {
+      console.error("Error updating goal:", error);
+      toast({
+        title: "Erro",
+        description: "Erro ao atualizar meta",
+        variant: "destructive",
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!goal) return;
+
+    setDeleting(true);
+    try {
+      const { error } = await supabase
+        .from("pdi_goals")
+        .delete()
+        .eq("id", goal.id);
+
+      if (error) throw error;
+
+      toast({
+        title: "Sucesso",
+        description: "Meta excluída com sucesso",
+      });
+
+      setShowDeleteAlert(false);
+      onOpenChange(false);
+      onSuccess();
+    } catch (error) {
+      console.error("Error deleting goal:", error);
+      toast({
+        title: "Erro",
+        description: "Erro ao excluir meta",
+        variant: "destructive",
+      });
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  if (!goal) return null;
+
+  return (
+    <>
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Editar Meta</DialogTitle>
+          </DialogHeader>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="text-sm text-muted-foreground mb-4">
+              <span className="font-medium">Colaborador:</span> {goal.employee_email}
+              <br />
+              <span className="font-medium">Período:</span> {goal.period_reference} ({goal.period_type})
+            </div>
+
+            <div>
+              <Label htmlFor="title">Título da Meta *</Label>
+              <Input
+                id="title"
+                value={form.title}
+                onChange={(e) => setForm({ ...form, title: e.target.value })}
+                required
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="description">Descrição</Label>
+              <Textarea
+                id="description"
+                value={form.description}
+                onChange={(e) => setForm({ ...form, description: e.target.value })}
+                rows={3}
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="category">Categoria</Label>
+                <Input
+                  id="category"
+                  value={form.category}
+                  onChange={(e) => setForm({ ...form, category: e.target.value })}
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="status">Status</Label>
+                <Select 
+                  value={form.status} 
+                  onValueChange={(v) => setForm({ ...form, status: v })}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="em_andamento">Em Andamento</SelectItem>
+                    <SelectItem value="concluida">Concluída</SelectItem>
+                    <SelectItem value="nao_atingida">Não Atingida</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-4">
+              <div>
+                <Label htmlFor="current_value">Valor Atual</Label>
+                <Input
+                  id="current_value"
+                  type="number"
+                  min={0}
+                  value={form.current_value}
+                  onChange={(e) => setForm({ ...form, current_value: parseFloat(e.target.value) || 0 })}
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="target_value">Valor Alvo</Label>
+                <Input
+                  id="target_value"
+                  type="number"
+                  min={1}
+                  value={form.target_value}
+                  onChange={(e) => setForm({ ...form, target_value: parseFloat(e.target.value) || 100 })}
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="weight">Peso</Label>
+                <Input
+                  id="weight"
+                  type="number"
+                  min={1}
+                  max={10}
+                  value={form.weight}
+                  onChange={(e) => setForm({ ...form, weight: parseFloat(e.target.value) || 1 })}
+                />
+              </div>
+            </div>
+
+            <div>
+              <Label htmlFor="manager_notes">Observações do Gestor</Label>
+              <Textarea
+                id="manager_notes"
+                value={form.manager_notes}
+                onChange={(e) => setForm({ ...form, manager_notes: e.target.value })}
+                rows={2}
+              />
+            </div>
+
+            <div className="flex justify-between pt-4">
+              <Button 
+                type="button" 
+                variant="destructive"
+                onClick={() => setShowDeleteAlert(true)}
+              >
+                <Trash2 className="h-4 w-4 mr-2" />
+                Excluir
+              </Button>
+
+              <div className="flex gap-2">
+                <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+                  Cancelar
+                </Button>
+                <Button type="submit" disabled={saving}>
+                  {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                  Salvar
+                </Button>
+              </div>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={showDeleteAlert} onOpenChange={setShowDeleteAlert}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir Meta?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Esta ação não pode ser desfeita. A meta e todo o histórico serão excluídos permanentemente.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={handleDelete}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={deleting}
+            >
+              {deleting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+}

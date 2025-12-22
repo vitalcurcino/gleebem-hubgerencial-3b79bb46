@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Home, Users, List, BarChart3, Filter, Settings, Briefcase, DollarSign, ChevronLeft, ChevronRight, Menu, X } from "lucide-react";
+import { Home, Users, List, BarChart3, Filter, Settings, Briefcase, DollarSign, ChevronLeft, ChevronRight, Menu, X, Target } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
 import { BrandLogo } from "./BrandLogo";
 import { Button } from "./ui/button";
@@ -20,6 +20,7 @@ const menuItems = [
   },
   { title: "CIC", icon: Briefcase, path: "/cic" },
   { title: "Receita", icon: DollarSign, path: "/receita", adminOnly: true },
+  { title: "PDI", icon: Target, path: "/pdi" },
   { title: "Gestão", icon: Settings, path: "/admin" },
 ];
 
