@@ -283,6 +283,7 @@ export function PartnershipsTab() {
         const partnerData = groupedByPartner[partner.id] || [];
         const paidCommission = partnerData.reduce((sum, item) => sum + item.commissionValuePaid, 0);
         const pendingCommission = partnerData.reduce((sum, item) => sum + item.commissionValuePending, 0);
+        const pendingFromPrevious = partnerData.reduce((sum, item) => sum + item.pendingFromPreviousMonths, 0);
         const clientCount = partnerData.length;
         
         return {
@@ -290,12 +291,13 @@ export function PartnershipsTab() {
           fullName: partner.name,
           pago: paidCommission,
           pendente: pendingCommission,
+          acumulado: pendingFromPrevious,
           empresas: clientCount,
           color: COLORS[index % COLORS.length],
         };
       })
-      .filter(p => p.pago > 0 || p.pendente > 0)
-      .sort((a, b) => (b.pago + b.pendente) - (a.pago + a.pendente));
+      .filter(p => p.pago > 0 || p.pendente > 0 || p.acumulado > 0)
+      .sort((a, b) => (b.pago + b.pendente + b.acumulado) - (a.pago + a.pendente + a.acumulado));
   }, [partners, groupedByPartner]);
 
   const reportRef = useRef<HTMLDivElement>(null);
@@ -738,7 +740,7 @@ export function PartnershipsTab() {
       )}
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 md:gap-4">
         <Card className="border-border/50 bg-card/50">
           <CardContent className="p-3 md:p-6">
             <div className="flex items-center gap-3">
@@ -795,7 +797,7 @@ export function PartnershipsTab() {
           </CardContent>
         </Card>
 
-        {/* Card Comissão Pendente */}
+        {/* Card Comissão Pendente Mês Atual */}
         <Card className="border-border/50 bg-card/50">
           <CardContent className="p-3 md:p-6">
             <div className="flex items-center gap-3">
@@ -803,8 +805,23 @@ export function PartnershipsTab() {
                 <Clock className="h-5 w-5 text-amber-500" />
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">Comissão Pendente</p>
+                <p className="text-xs text-muted-foreground">Pendente (mês)</p>
                 <p className="text-lg font-bold text-amber-500 truncate">{formatCurrency(summaryStats.totalCommissionPending)}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Card Comissão Acumulada de Meses Anteriores */}
+        <Card className="border-border/50 bg-card/50">
+          <CardContent className="p-3 md:p-6">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-xl bg-destructive/10">
+                <TrendingUp className="h-5 w-5 text-destructive" />
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Acumulado (anterior)</p>
+                <p className="text-lg font-bold text-destructive truncate">{formatCurrency(summaryStats.totalPendingFromPrevious)}</p>
               </div>
             </div>
           </CardContent>
@@ -836,10 +853,14 @@ export function PartnershipsTab() {
                     axisLine={{ stroke: "hsl(var(--border))" }}
                   />
                   <Tooltip
-                    formatter={(value: number, name: string) => [
-                      formatCurrency(value), 
-                      name === "pago" ? "Comissão Paga" : "Comissão Pendente"
-                    ]}
+                    formatter={(value: number, name: string) => {
+                      const labels: Record<string, string> = {
+                        pago: "Comissão Paga",
+                        pendente: "Pendente (mês atual)",
+                        acumulado: "Acumulado (meses anteriores)"
+                      };
+                      return [formatCurrency(value), labels[name] || name];
+                    }}
                     labelFormatter={(label, payload) => payload?.[0]?.payload?.fullName || label}
                     contentStyle={{
                       backgroundColor: "hsl(var(--card))",
@@ -849,11 +870,19 @@ export function PartnershipsTab() {
                     }}
                   />
                   <Legend 
-                    formatter={(value) => value === "pago" ? "Pago" : "Pendente"}
+                    formatter={(value) => {
+                      const labels: Record<string, string> = {
+                        pago: "Pago",
+                        pendente: "Pendente",
+                        acumulado: "Acumulado"
+                      };
+                      return labels[value] || value;
+                    }}
                     wrapperStyle={{ fontSize: "12px" }}
                   />
                   <Bar dataKey="pago" stackId="a" fill="#22c55e" radius={[0, 0, 0, 0]} name="pago" />
-                  <Bar dataKey="pendente" stackId="a" fill="#f59e0b" radius={[0, 4, 4, 0]} name="pendente" />
+                  <Bar dataKey="pendente" stackId="a" fill="#f59e0b" radius={[0, 0, 0, 0]} name="pendente" />
+                  <Bar dataKey="acumulado" stackId="a" fill="#ef4444" radius={[0, 4, 4, 0]} name="acumulado" />
                 </BarChart>
               </ResponsiveContainer>
             </div>
