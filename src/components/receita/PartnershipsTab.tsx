@@ -145,16 +145,18 @@ export function PartnershipsTab() {
     return { status: "no_data", paid, pending, total };
   };
 
-  // Calculate pending commissions from previous months (companies that paid late)
+  // Calculate pending commissions from previous months that are STILL unpaid
+  // A pending amount from a previous month is considered "accumulated" if it hasn't been settled
   const getPendingFromPreviousMonths = useMemo(() => {
-    if (!selectedMonth || months.length === 0) return new Map<string, number>();
+    if (!selectedMonth || months.length === 0) return new Map<string, { total: number; details: Array<{ month: string; amount: number }> }>();
     
     const currentMonthIndex = months.indexOf(selectedMonth);
-    const previousMonths = months.slice(currentMonthIndex + 1); // older months
+    const previousMonths = months.slice(currentMonthIndex + 1); // older months (descending order, so +1 means older)
     
-    const pendingByClient = new Map<string, number>();
+    const pendingByClient = new Map<string, { total: number; details: Array<{ month: string; amount: number }> }>();
     
     commissions.forEach(commission => {
+      const details: Array<{ month: string; amount: number }> = [];
       let totalPendingCommission = 0;
       
       previousMonths.forEach(month => {
@@ -162,25 +164,16 @@ export function PartnershipsTab() {
           r => r.cliente_nome.toLowerCase() === commission.cliente_nome.toLowerCase() && r.mes_referencia === month
         );
         
+        // If this month has unpaid value, it's a pending commission that hasn't been settled
         if (clientRevenue && clientRevenue.valor_nao_pago > 0) {
-          // Check if this was paid in a later month (current or between)
-          const laterMonths = months.slice(0, currentMonthIndex + 1);
-          const wasLaterPaid = laterMonths.some(laterMonth => {
-            const laterRevenue = allRevenueData.find(
-              r => r.cliente_nome.toLowerCase() === commission.cliente_nome.toLowerCase() && r.mes_referencia === laterMonth
-            );
-            return laterRevenue && laterRevenue.valor_pago > 0;
-          });
-          
-          // If there's still pending value from previous months and it wasn't fully paid later
-          if (!wasLaterPaid) {
-            totalPendingCommission += (clientRevenue.valor_nao_pago * commission.commission_percentage) / 100;
-          }
+          const pendingCommission = (clientRevenue.valor_nao_pago * commission.commission_percentage) / 100;
+          totalPendingCommission += pendingCommission;
+          details.push({ month, amount: pendingCommission });
         }
       });
       
       if (totalPendingCommission > 0) {
-        pendingByClient.set(commission.cliente_nome, totalPendingCommission);
+        pendingByClient.set(commission.cliente_nome, { total: totalPendingCommission, details });
       }
     });
     
@@ -198,6 +191,7 @@ export function PartnershipsTab() {
       commissionValuePaid: number; // Commission from paid invoices
       commissionValuePending: number; // Commission from pending invoices
       pendingFromPreviousMonths: number; // Accumulated pending from previous months
+      pendingDetails: Array<{ month: string; amount: number }>; // Details of which months are pending
     }> = [];
 
     commissions.forEach(commission => {
@@ -207,7 +201,9 @@ export function PartnershipsTab() {
       const paymentStatus = getPaymentStatus(commission.cliente_nome);
       const commissionValuePaid = (paymentStatus.paid * commission.commission_percentage) / 100;
       const commissionValuePending = (paymentStatus.pending * commission.commission_percentage) / 100;
-      const pendingFromPreviousMonths = getPendingFromPreviousMonths.get(commission.cliente_nome) || 0;
+      const pendingData = getPendingFromPreviousMonths.get(commission.cliente_nome);
+      const pendingFromPreviousMonths = pendingData?.total || 0;
+      const pendingDetails = pendingData?.details || [];
 
       data.push({
         partner,
@@ -218,6 +214,7 @@ export function PartnershipsTab() {
         commissionValuePaid,
         commissionValuePending,
         pendingFromPreviousMonths,
+        pendingDetails,
       });
     });
 
