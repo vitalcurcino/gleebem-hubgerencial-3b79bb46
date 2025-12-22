@@ -5,6 +5,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PDIGoalsList } from "./PDIGoalsList";
 import { PDICreateGoalDialog } from "./PDICreateGoalDialog";
 import { PDIManagersManager } from "./PDIManagersManager";
+import { PDIEmployeesManager } from "./PDIEmployeesManager";
 import { Button } from "@/components/ui/button";
 import { Plus, Users, Target, BarChart3 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,6 +20,7 @@ interface PDIManagerDashboardProps {
 interface Goal {
   id: string;
   employee_email: string;
+  employee_id: string | null;
   title: string;
   description: string | null;
   category: string | null;
@@ -33,32 +35,45 @@ interface Goal {
   updated_at: string;
 }
 
+interface Employee {
+  id: string;
+  user_id: string;
+  email: string;
+  name: string | null;
+  role: string | null;
+  department: string | null;
+}
+
 export function PDIManagerDashboard({ isAdmin, userId, userEmail }: PDIManagerDashboardProps) {
   const { toast } = useToast();
   const [goals, setGoals] = useState<Goal[]>([]);
+  const [employees, setEmployees] = useState<Employee[]>([]);
   const [loading, setLoading] = useState(true);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [selectedPeriodType, setSelectedPeriodType] = useState<string>("all");
   const [selectedPeriod, setSelectedPeriod] = useState<string>("all");
 
   useEffect(() => {
-    loadGoals();
+    loadData();
   }, []);
 
-  const loadGoals = async () => {
+  const loadData = async () => {
     try {
-      const { data, error } = await supabase
-        .from("pdi_goals")
-        .select("*")
-        .order("created_at", { ascending: false });
+      const [goalsRes, employeesRes] = await Promise.all([
+        supabase.from("pdi_goals").select("*").order("created_at", { ascending: false }),
+        supabase.from("pdi_employees").select("*").eq("is_active", true).order("name"),
+      ]);
 
-      if (error) throw error;
-      setGoals(data || []);
+      if (goalsRes.error) throw goalsRes.error;
+      if (employeesRes.error) throw employeesRes.error;
+
+      setGoals(goalsRes.data || []);
+      setEmployees(employeesRes.data || []);
     } catch (error) {
-      console.error("Error loading goals:", error);
+      console.error("Error loading data:", error);
       toast({
         title: "Erro",
-        description: "Erro ao carregar metas",
+        description: "Erro ao carregar dados",
         variant: "destructive",
       });
     } finally {
@@ -141,6 +156,7 @@ export function PDIManagerDashboard({ isAdmin, userId, userEmail }: PDIManagerDa
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
           <TabsList>
             <TabsTrigger value="goals">Metas</TabsTrigger>
+            <TabsTrigger value="employees">Colaboradores</TabsTrigger>
             {isAdmin && <TabsTrigger value="managers">Gestores</TabsTrigger>}
           </TabsList>
 
@@ -178,11 +194,16 @@ export function PDIManagerDashboard({ isAdmin, userId, userEmail }: PDIManagerDa
         <TabsContent value="goals">
           <PDIGoalsList 
             goals={filteredGoals} 
+            employees={employees}
             loading={loading} 
-            onRefresh={loadGoals}
+            onRefresh={loadData}
             isManager={true}
             userId={userId}
           />
+        </TabsContent>
+
+        <TabsContent value="employees">
+          <PDIEmployeesManager />
         </TabsContent>
 
         {isAdmin && (
@@ -195,8 +216,9 @@ export function PDIManagerDashboard({ isAdmin, userId, userEmail }: PDIManagerDa
       <PDICreateGoalDialog 
         open={createDialogOpen}
         onOpenChange={setCreateDialogOpen}
-        onSuccess={loadGoals}
+        onSuccess={loadData}
         userId={userId}
+        employees={employees}
       />
     </div>
   );

@@ -14,18 +14,28 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Loader2 } from "lucide-react";
 
+interface Employee {
+  id: string;
+  user_id: string;
+  email: string;
+  name: string | null;
+  role: string | null;
+  department: string | null;
+}
+
 interface PDICreateGoalDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSuccess: () => void;
   userId: string;
+  employees: Employee[];
 }
 
-export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId }: PDICreateGoalDialogProps) {
+export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, employees }: PDICreateGoalDialogProps) {
   const { toast } = useToast();
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
-    employee_email: "",
+    employee_id: "",
     title: "",
     description: "",
     category: "",
@@ -39,7 +49,7 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId }: P
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!form.employee_email || !form.title || !form.period_reference) {
+    if (!form.employee_id || !form.title || !form.period_reference) {
       toast({
         title: "Erro",
         description: "Preencha os campos obrigatórios",
@@ -48,12 +58,16 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId }: P
       return;
     }
 
+    const selectedEmployee = employees.find(e => e.id === form.employee_id);
+    if (!selectedEmployee) return;
+
     setSaving(true);
     try {
       const { error } = await supabase
         .from("pdi_goals")
         .insert({
-          employee_email: form.employee_email.toLowerCase(),
+          employee_id: form.employee_id,
+          employee_email: selectedEmployee.email.toLowerCase(),
           title: form.title,
           description: form.description || null,
           category: form.category || null,
@@ -75,7 +89,7 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId }: P
       });
 
       setForm({
-        employee_email: "",
+        employee_id: "",
         title: "",
         description: "",
         category: "",
@@ -137,15 +151,28 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId }: P
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <Label htmlFor="employee_email">E-mail do Colaborador *</Label>
-            <Input
-              id="employee_email"
-              type="email"
-              value={form.employee_email}
-              onChange={(e) => setForm({ ...form, employee_email: e.target.value })}
-              placeholder="colaborador@empresa.com"
-              required
-            />
+            <Label htmlFor="employee_id">Colaborador *</Label>
+            {employees.length === 0 ? (
+              <p className="text-sm text-muted-foreground py-2">
+                Nenhum colaborador cadastrado. Vá em "Colaboradores" para adicionar.
+              </p>
+            ) : (
+              <Select 
+                value={form.employee_id} 
+                onValueChange={(v) => setForm({ ...form, employee_id: v })}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Selecione um colaborador" />
+                </SelectTrigger>
+                <SelectContent>
+                  {employees.map((emp) => (
+                    <SelectItem key={emp.id} value={emp.id}>
+                      {emp.name || emp.email} {emp.role && `- ${emp.role}`}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
           </div>
 
           <div>

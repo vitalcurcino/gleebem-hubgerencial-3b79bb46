@@ -14,6 +14,7 @@ interface PDIEmployeeViewProps {
 interface Goal {
   id: string;
   employee_email: string;
+  employee_id: string | null;
   title: string;
   description: string | null;
   category: string | null;
@@ -124,6 +125,7 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
         <h3 className="text-lg font-semibold mb-4">Suas Metas</h3>
         <PDIGoalsList 
           goals={goals} 
+          employees={[]}
           loading={loading} 
           onRefresh={loadGoals}
           isManager={false}
