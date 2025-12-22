@@ -574,6 +574,116 @@ export type Database = {
         }
         Relationships: []
       }
+      pdi_authorized_managers: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          id?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+        }
+        Relationships: []
+      }
+      pdi_goal_history: {
+        Row: {
+          created_at: string
+          goal_id: string
+          id: string
+          new_value: number | null
+          notes: string | null
+          previous_value: number | null
+          updated_by: string
+        }
+        Insert: {
+          created_at?: string
+          goal_id: string
+          id?: string
+          new_value?: number | null
+          notes?: string | null
+          previous_value?: number | null
+          updated_by: string
+        }
+        Update: {
+          created_at?: string
+          goal_id?: string
+          id?: string
+          new_value?: number | null
+          notes?: string | null
+          previous_value?: number | null
+          updated_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pdi_goal_history_goal_id_fkey"
+            columns: ["goal_id"]
+            isOneToOne: false
+            referencedRelation: "pdi_goals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pdi_goals: {
+        Row: {
+          category: string | null
+          created_at: string
+          created_by: string
+          current_value: number
+          description: string | null
+          employee_email: string
+          id: string
+          manager_notes: string | null
+          period_reference: string
+          period_type: string
+          status: string
+          target_value: number
+          title: string
+          updated_at: string
+          weight: number
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string
+          created_by: string
+          current_value?: number
+          description?: string | null
+          employee_email: string
+          id?: string
+          manager_notes?: string | null
+          period_reference: string
+          period_type?: string
+          status?: string
+          target_value?: number
+          title: string
+          updated_at?: string
+          weight?: number
+        }
+        Update: {
+          category?: string | null
+          created_at?: string
+          created_by?: string
+          current_value?: number
+          description?: string | null
+          employee_email?: string
+          id?: string
+          manager_notes?: string | null
+          period_reference?: string
+          period_type?: string
+          status?: string
+          target_value?: number
+          title?: string
+          updated_at?: string
+          weight?: number
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           company_id: string | null
