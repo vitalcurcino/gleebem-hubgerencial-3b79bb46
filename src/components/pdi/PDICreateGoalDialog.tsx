@@ -40,16 +40,31 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
     description: "",
     category: "",
     period_type: "mensal",
-    period_reference: "",
+    period_year: new Date().getFullYear().toString(),
+    period_month: "",
+    period_quarter: "",
+    value_type: "number",
     target_value: 100,
     weight: 1,
     manager_notes: "",
   });
 
+  // Build period_reference from year + month/quarter
+  const buildPeriodReference = () => {
+    if (form.period_type === "mensal" && form.period_month) {
+      return `${form.period_year}-${form.period_month}`;
+    } else if (form.period_type === "trimestral" && form.period_quarter) {
+      return `${form.period_year}-Q${form.period_quarter}`;
+    }
+    return "";
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!form.employee_id || !form.title || !form.period_reference) {
+    const periodReference = buildPeriodReference();
+    
+    if (!form.employee_id || !form.title || !periodReference) {
       toast({
         title: "Erro",
         description: "Preencha os campos obrigatórios",
@@ -72,7 +87,8 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
           description: form.description || null,
           category: form.category || null,
           period_type: form.period_type,
-          period_reference: form.period_reference,
+          period_reference: periodReference,
+          value_type: form.value_type,
           target_value: form.target_value,
           weight: form.weight,
           manager_notes: form.manager_notes || null,
@@ -94,7 +110,10 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
         description: "",
         category: "",
         period_type: "mensal",
-        period_reference: "",
+        period_year: new Date().getFullYear().toString(),
+        period_month: "",
+        period_quarter: "",
+        value_type: "number",
         target_value: 100,
         weight: 1,
         manager_notes: "",
@@ -114,33 +133,38 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
     }
   };
 
-  // Generate period options
-  const generatePeriodOptions = () => {
-    const options: string[] = [];
-    const now = new Date();
-    const year = now.getFullYear();
+  // Year options
+  const currentYear = new Date().getFullYear();
+  const yearOptions = [currentYear - 1, currentYear, currentYear + 1, currentYear + 2];
 
-    if (form.period_type === "mensal") {
-      // Current year months
-      for (let m = 1; m <= 12; m++) {
-        options.push(`${year}-${m.toString().padStart(2, "0")}`);
-      }
-      // Next year months
-      for (let m = 1; m <= 12; m++) {
-        options.push(`${year + 1}-${m.toString().padStart(2, "0")}`);
-      }
-    } else {
-      // Quarters
-      for (let q = 1; q <= 4; q++) {
-        options.push(`${year}-Q${q}`);
-      }
-      for (let q = 1; q <= 4; q++) {
-        options.push(`${year + 1}-Q${q}`);
-      }
-    }
+  // Month names in Portuguese
+  const monthNames = [
+    { value: "01", label: "Janeiro" },
+    { value: "02", label: "Fevereiro" },
+    { value: "03", label: "Março" },
+    { value: "04", label: "Abril" },
+    { value: "05", label: "Maio" },
+    { value: "06", label: "Junho" },
+    { value: "07", label: "Julho" },
+    { value: "08", label: "Agosto" },
+    { value: "09", label: "Setembro" },
+    { value: "10", label: "Outubro" },
+    { value: "11", label: "Novembro" },
+    { value: "12", label: "Dezembro" },
+  ];
 
-    return options;
-  };
+  const quarterOptions = [
+    { value: "1", label: "1º Trimestre (Jan-Mar)" },
+    { value: "2", label: "2º Trimestre (Abr-Jun)" },
+    { value: "3", label: "3º Trimestre (Jul-Set)" },
+    { value: "4", label: "4º Trimestre (Out-Dez)" },
+  ];
+
+  const valueTypeOptions = [
+    { value: "number", label: "Número", icon: "#", example: "Ex: 10 vendas" },
+    { value: "currency", label: "Moeda (R$)", icon: "R$", example: "Ex: R$ 50.000" },
+    { value: "percentage", label: "Percentual (%)", icon: "%", example: "Ex: 95% satisfação" },
+  ];
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -221,54 +245,135 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <Label htmlFor="period_type">Tipo de Período *</Label>
-              <Select 
-                value={form.period_type} 
-                onValueChange={(v) => setForm({ ...form, period_type: v, period_reference: "" })}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="mensal">Mensal</SelectItem>
-                  <SelectItem value="trimestral">Trimestral</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+          {/* Period Section */}
+          <div className="space-y-3 p-4 bg-muted/30 rounded-lg">
+            <Label className="text-sm font-medium">Período *</Label>
+            <div className="grid grid-cols-3 gap-3">
+              <div>
+                <Label className="text-xs text-muted-foreground">Tipo</Label>
+                <Select 
+                  value={form.period_type} 
+                  onValueChange={(v) => setForm({ ...form, period_type: v, period_month: "", period_quarter: "" })}
+                >
+                  <SelectTrigger className="mt-1">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="mensal">Mensal</SelectItem>
+                    <SelectItem value="trimestral">Trimestral</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
 
-            <div>
-              <Label htmlFor="period_reference">Período *</Label>
-              <Select 
-                value={form.period_reference} 
-                onValueChange={(v) => setForm({ ...form, period_reference: v })}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Selecione" />
-                </SelectTrigger>
-                <SelectContent>
-                  {generatePeriodOptions().map((period) => (
-                    <SelectItem key={period} value={period}>
-                      {period}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <div>
+                <Label className="text-xs text-muted-foreground">Ano</Label>
+                <Select 
+                  value={form.period_year} 
+                  onValueChange={(v) => setForm({ ...form, period_year: v })}
+                >
+                  <SelectTrigger className="mt-1">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {yearOptions.map((year) => (
+                      <SelectItem key={year} value={year.toString()}>
+                        {year}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <Label className="text-xs text-muted-foreground">
+                  {form.period_type === "mensal" ? "Mês" : "Trimestre"}
+                </Label>
+                {form.period_type === "mensal" ? (
+                  <Select 
+                    value={form.period_month} 
+                    onValueChange={(v) => setForm({ ...form, period_month: v })}
+                  >
+                    <SelectTrigger className="mt-1">
+                      <SelectValue placeholder="Selecione" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {monthNames.map((month) => (
+                        <SelectItem key={month.value} value={month.value}>
+                          {month.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <Select 
+                    value={form.period_quarter} 
+                    onValueChange={(v) => setForm({ ...form, period_quarter: v })}
+                  >
+                    <SelectTrigger className="mt-1">
+                      <SelectValue placeholder="Selecione" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {quarterOptions.map((q) => (
+                        <SelectItem key={q.value} value={q.value}>
+                          {q.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              </div>
             </div>
           </div>
 
-          <div>
-            <Label htmlFor="target_value">Valor Alvo *</Label>
-            <Input
-              id="target_value"
-              type="number"
-              min={1}
-              value={form.target_value}
-              onChange={(e) => setForm({ ...form, target_value: parseFloat(e.target.value) || 100 })}
-            />
-            <p className="text-xs text-muted-foreground mt-1">
-              O valor que o colaborador deve atingir para concluir a meta
+          {/* Value Section */}
+          <div className="space-y-3 p-4 bg-muted/30 rounded-lg">
+            <Label className="text-sm font-medium">Valor da Meta *</Label>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label className="text-xs text-muted-foreground">Tipo de Valor</Label>
+                <Select 
+                  value={form.value_type} 
+                  onValueChange={(v) => setForm({ ...form, value_type: v })}
+                >
+                  <SelectTrigger className="mt-1">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {valueTypeOptions.map((opt) => (
+                      <SelectItem key={opt.value} value={opt.value}>
+                        <span className="flex items-center gap-2">
+                          <span className="font-mono text-xs bg-muted px-1.5 py-0.5 rounded">{opt.icon}</span>
+                          {opt.label}
+                        </span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <Label className="text-xs text-muted-foreground">Valor Alvo</Label>
+                <div className="relative mt-1">
+                  {form.value_type === "currency" && (
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">R$</span>
+                  )}
+                  <Input
+                    id="target_value"
+                    type="number"
+                    min={0}
+                    step={form.value_type === "currency" ? "0.01" : "1"}
+                    value={form.target_value}
+                    onChange={(e) => setForm({ ...form, target_value: parseFloat(e.target.value) || 0 })}
+                    className={form.value_type === "currency" ? "pl-9" : form.value_type === "percentage" ? "pr-8" : ""}
+                  />
+                  {form.value_type === "percentage" && (
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">%</span>
+                  )}
+                </div>
+              </div>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {valueTypeOptions.find(o => o.value === form.value_type)?.example}
             </p>
           </div>
 

@@ -691,6 +691,7 @@ export type Database = {
           target_value: number
           title: string
           updated_at: string
+          value_type: string
           weight: number
         }
         Insert: {
@@ -709,6 +710,7 @@ export type Database = {
           target_value?: number
           title: string
           updated_at?: string
+          value_type?: string
           weight?: number
         }
         Update: {
@@ -727,6 +729,7 @@ export type Database = {
           target_value?: number
           title?: string
           updated_at?: string
+          value_type?: string
           weight?: number
         }
         Relationships: [
