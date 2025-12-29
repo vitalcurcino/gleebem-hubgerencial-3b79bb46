@@ -44,6 +44,7 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
     period_month: "",
     period_quarter: "",
     value_type: "number",
+    direction: "higher_is_better",
     target_value: 100,
     weight: 1,
     manager_notes: "",
@@ -89,6 +90,7 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
           period_type: form.period_type,
           period_reference: periodReference,
           value_type: form.value_type,
+          direction: form.direction,
           target_value: form.target_value,
           weight: form.weight,
           manager_notes: form.manager_notes || null,
@@ -114,6 +116,7 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
         period_month: "",
         period_quarter: "",
         value_type: "number",
+        direction: "higher_is_better",
         target_value: 100,
         weight: 1,
         manager_notes: "",
@@ -164,6 +167,11 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
     { value: "number", label: "Número", icon: "#", example: "Ex: 10 vendas" },
     { value: "currency", label: "Moeda (R$)", icon: "R$", example: "Ex: R$ 50.000" },
     { value: "percentage", label: "Percentual (%)", icon: "%", example: "Ex: 95% satisfação" },
+  ];
+
+  const directionOptions = [
+    { value: "higher_is_better", label: "Quanto mais, melhor", description: "Ex: Vendas, Receita, Clientes" },
+    { value: "lower_is_better", label: "Quanto menos, melhor", description: "Ex: Churn, Reclamações, Custos" },
   ];
 
   return (
@@ -374,6 +382,31 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
             </div>
             <p className="text-xs text-muted-foreground">
               {valueTypeOptions.find(o => o.value === form.value_type)?.example}
+            </p>
+          </div>
+
+          {/* Direction Section */}
+          <div className="space-y-3 p-4 bg-muted/30 rounded-lg">
+            <Label className="text-sm font-medium">Direção da Meta</Label>
+            <Select 
+              value={form.direction} 
+              onValueChange={(v) => setForm({ ...form, direction: v })}
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {directionOptions.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    <span className="flex flex-col">
+                      <span>{opt.label}</span>
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">
+              {directionOptions.find(o => o.value === form.direction)?.description}
             </p>
           </div>
 

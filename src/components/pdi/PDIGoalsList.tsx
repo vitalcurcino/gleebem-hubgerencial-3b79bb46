@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
-import { Loader2, Edit, Save, X, History, MessageSquare } from "lucide-react";
+import { Loader2, Edit, Save, X, History, MessageSquare, TrendingUp, TrendingDown } from "lucide-react";
 import { PDIGoalHistoryDialog } from "./PDIGoalHistoryDialog";
 import { PDIEditGoalDialog } from "./PDIEditGoalDialog";
 
@@ -20,6 +20,7 @@ interface Goal {
   period_type: string;
   period_reference: string;
   value_type?: string;
+  direction?: string;
   target_value: number;
   current_value: number;
   weight: number;
@@ -292,9 +293,32 @@ function GoalCard({
   getStatusBadge,
   getPeriodLabel,
 }: GoalCardProps) {
-  const progress = goal.target_value > 0 
-    ? Math.min((goal.current_value / goal.target_value) * 100, 100) 
-    : 0;
+  // Calculate progress based on direction
+  const isLowerBetter = goal.direction === "lower_is_better";
+  
+  let progress: number;
+  if (isLowerBetter) {
+    // For "lower is better", progress is how much we've reduced from target
+    // If target is 10% churn and current is 5%, progress is 100% (we beat the target)
+    // If target is 10% churn and current is 15%, progress is 0% (we're worse than target)
+    if (goal.target_value === 0) {
+      progress = goal.current_value === 0 ? 100 : 0;
+    } else {
+      // Progress = how well we're doing vs target (lower current = better)
+      progress = Math.max(0, Math.min(100, ((goal.target_value - goal.current_value) / goal.target_value + 1) * 50));
+      // Simpler approach: if current <= target, we're at 100%, otherwise proportional
+      if (goal.current_value <= goal.target_value) {
+        progress = 100;
+      } else {
+        progress = Math.max(0, (goal.target_value / goal.current_value) * 100);
+      }
+    }
+  } else {
+    // For "higher is better", progress is current / target
+    progress = goal.target_value > 0 
+      ? Math.min((goal.current_value / goal.target_value) * 100, 100) 
+      : 0;
+  }
 
   const isEditing = editingId === goal.id;
 
@@ -343,7 +367,19 @@ function GoalCard({
       <CardContent className="space-y-3">
         <div className="flex items-center justify-between text-sm text-muted-foreground">
           <span>{getPeriodLabel(goal.period_type, goal.period_reference)}</span>
-          <span>Peso: {goal.weight}</span>
+          <div className="flex items-center gap-3">
+            <span className="flex items-center gap-1">
+              {isLowerBetter ? (
+                <TrendingDown className="h-3 w-3 text-orange-500" />
+              ) : (
+                <TrendingUp className="h-3 w-3 text-green-500" />
+              )}
+              <span className="text-xs">
+                {isLowerBetter ? "Menos é melhor" : "Mais é melhor"}
+              </span>
+            </span>
+            <span>Peso: {goal.weight}</span>
+          </div>
         </div>
 
         <div className="space-y-2">
