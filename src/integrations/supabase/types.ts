@@ -431,6 +431,39 @@ export type Database = {
         }
         Relationships: []
       }
+      margin_monthly_snapshots: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          mes_referencia: string
+          notes: string | null
+          supplier_costs: Json
+          tax_percentage: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          mes_referencia: string
+          notes?: string | null
+          supplier_costs?: Json
+          tax_percentage?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          mes_referencia?: string
+          notes?: string | null
+          supplier_costs?: Json
+          tax_percentage?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       margin_partner_commissions: {
         Row: {
           cliente_nome: string
