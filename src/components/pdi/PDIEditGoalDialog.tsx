@@ -33,6 +33,7 @@ interface Goal {
   period_type: string;
   period_reference: string;
   value_type?: string;
+  direction?: string;
   target_value: number;
   current_value: number;
   weight: number;
@@ -57,6 +58,7 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
     description: "",
     category: "",
     value_type: "number",
+    direction: "higher_is_better",
     target_value: 100,
     current_value: 0,
     weight: 1,
@@ -71,6 +73,7 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
         description: goal.description || "",
         category: goal.category || "",
         value_type: goal.value_type || "number",
+        direction: goal.direction || "higher_is_better",
         target_value: goal.target_value,
         current_value: goal.current_value,
         weight: goal.weight,
@@ -94,6 +97,7 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
           description: form.description || null,
           category: form.category || null,
           value_type: form.value_type,
+          direction: form.direction,
           target_value: form.target_value,
           current_value: form.current_value,
           weight: form.weight,
@@ -238,6 +242,24 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
                 </Select>
               </div>
 
+              <div>
+                <Label htmlFor="direction">Direção</Label>
+                <Select 
+                  value={form.direction} 
+                  onValueChange={(v) => setForm({ ...form, direction: v })}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="higher_is_better">Quanto mais, melhor</SelectItem>
+                    <SelectItem value="lower_is_better">Quanto menos, melhor</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label htmlFor="weight">Peso</Label>
                 <Input

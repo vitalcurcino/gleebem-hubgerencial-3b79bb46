@@ -714,6 +714,7 @@ export type Database = {
           created_by: string
           current_value: number
           description: string | null
+          direction: string
           employee_email: string
           employee_id: string | null
           id: string
@@ -733,6 +734,7 @@ export type Database = {
           created_by: string
           current_value?: number
           description?: string | null
+          direction?: string
           employee_email: string
           employee_id?: string | null
           id?: string
@@ -752,6 +754,7 @@ export type Database = {
           created_by?: string
           current_value?: number
           description?: string | null
+          direction?: string
           employee_email?: string
           employee_id?: string | null
           id?: string
