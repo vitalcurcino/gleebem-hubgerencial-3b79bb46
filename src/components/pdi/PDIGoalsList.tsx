@@ -19,6 +19,7 @@ interface Goal {
   category: string | null;
   period_type: string;
   period_reference: string;
+  value_type?: string;
   target_value: number;
   current_value: number;
   weight: number;
@@ -27,6 +28,18 @@ interface Goal {
   created_at: string;
   updated_at: string;
 }
+
+// Helper function to format values based on type
+const formatValue = (value: number, valueType?: string) => {
+  switch (valueType) {
+    case "currency":
+      return value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    case "percentage":
+      return `${value}%`;
+    default:
+      return value.toLocaleString("pt-BR");
+  }
+};
 
 interface Employee {
   id: string;
@@ -338,14 +351,21 @@ function GoalCard({
           <div className="flex items-center justify-between">
             {isEditing ? (
               <div className="flex items-center gap-2 flex-1">
+                {goal.value_type === "currency" && (
+                  <span className="text-sm text-muted-foreground">R$</span>
+                )}
                 <Input 
                   type="number"
                   value={editValue}
                   onChange={(e) => onEditValueChange(parseFloat(e.target.value) || 0)}
                   className="w-24 h-8"
                   min={0}
+                  step={goal.value_type === "currency" ? "0.01" : "1"}
                 />
-                <span className="text-sm text-muted-foreground">/ {goal.target_value}</span>
+                {goal.value_type === "percentage" && (
+                  <span className="text-sm text-muted-foreground">%</span>
+                )}
+                <span className="text-sm text-muted-foreground">/ {formatValue(goal.target_value, goal.value_type)}</span>
                 <div className="flex items-center gap-1 ml-auto">
                   <Button 
                     size="sm" 
@@ -367,8 +387,8 @@ function GoalCard({
             ) : (
               <>
                 <span className="text-sm">
-                  <span className="font-semibold">{goal.current_value}</span>
-                  <span className="text-muted-foreground"> / {goal.target_value}</span>
+                  <span className="font-semibold">{formatValue(goal.current_value, goal.value_type)}</span>
+                  <span className="text-muted-foreground"> / {formatValue(goal.target_value, goal.value_type)}</span>
                 </span>
                 <Button 
                   size="sm" 

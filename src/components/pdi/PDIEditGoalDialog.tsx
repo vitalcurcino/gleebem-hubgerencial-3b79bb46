@@ -32,6 +32,7 @@ interface Goal {
   category: string | null;
   period_type: string;
   period_reference: string;
+  value_type?: string;
   target_value: number;
   current_value: number;
   weight: number;
@@ -55,6 +56,7 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
     title: "",
     description: "",
     category: "",
+    value_type: "number",
     target_value: 100,
     current_value: 0,
     weight: 1,
@@ -68,6 +70,7 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
         title: goal.title,
         description: goal.description || "",
         category: goal.category || "",
+        value_type: goal.value_type || "number",
         target_value: goal.target_value,
         current_value: goal.current_value,
         weight: goal.weight,
@@ -90,6 +93,7 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
           title: form.title,
           description: form.description || null,
           category: form.category || null,
+          value_type: form.value_type,
           target_value: form.target_value,
           current_value: form.current_value,
           weight: form.weight,
@@ -216,27 +220,22 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="current_value">Valor Atual</Label>
-                <Input
-                  id="current_value"
-                  type="number"
-                  min={0}
-                  value={form.current_value}
-                  onChange={(e) => setForm({ ...form, current_value: parseFloat(e.target.value) || 0 })}
-                />
-              </div>
-
-              <div>
-                <Label htmlFor="target_value">Valor Alvo</Label>
-                <Input
-                  id="target_value"
-                  type="number"
-                  min={1}
-                  value={form.target_value}
-                  onChange={(e) => setForm({ ...form, target_value: parseFloat(e.target.value) || 100 })}
-                />
+                <Label htmlFor="value_type">Tipo de Valor</Label>
+                <Select 
+                  value={form.value_type} 
+                  onValueChange={(v) => setForm({ ...form, value_type: v })}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="number">Número</SelectItem>
+                    <SelectItem value="currency">Moeda (R$)</SelectItem>
+                    <SelectItem value="percentage">Percentual (%)</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
 
               <div>
@@ -249,6 +248,50 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
                   value={form.weight}
                   onChange={(e) => setForm({ ...form, weight: parseFloat(e.target.value) || 1 })}
                 />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="current_value">Valor Atual</Label>
+                <div className="relative">
+                  {form.value_type === "currency" && (
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">R$</span>
+                  )}
+                  <Input
+                    id="current_value"
+                    type="number"
+                    min={0}
+                    step={form.value_type === "currency" ? "0.01" : "1"}
+                    value={form.current_value}
+                    onChange={(e) => setForm({ ...form, current_value: parseFloat(e.target.value) || 0 })}
+                    className={form.value_type === "currency" ? "pl-9" : form.value_type === "percentage" ? "pr-8" : ""}
+                  />
+                  {form.value_type === "percentage" && (
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">%</span>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <Label htmlFor="target_value">Valor Alvo</Label>
+                <div className="relative">
+                  {form.value_type === "currency" && (
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">R$</span>
+                  )}
+                  <Input
+                    id="target_value"
+                    type="number"
+                    min={1}
+                    step={form.value_type === "currency" ? "0.01" : "1"}
+                    value={form.target_value}
+                    onChange={(e) => setForm({ ...form, target_value: parseFloat(e.target.value) || 100 })}
+                    className={form.value_type === "currency" ? "pl-9" : form.value_type === "percentage" ? "pr-8" : ""}
+                  />
+                  {form.value_type === "percentage" && (
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">%</span>
+                  )}
+                </div>
               </div>
             </div>
 
