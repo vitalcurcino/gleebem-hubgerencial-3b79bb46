@@ -191,9 +191,14 @@ export function PDIGoalsList({ goals, employees, loading, onRefresh, isManager, 
         // Manager view: grouped by employee
         Object.entries(groupedByEmployee).map(([key, { goals: employeeGoals, display }]) => (
           <div key={key} className="space-y-3">
-            <h4 className="font-medium text-sm text-muted-foreground uppercase tracking-wide">
-              {display.name} {display.role && <span className="text-xs font-normal">({display.role})</span>}
-            </h4>
+            <div className="inline-flex items-center gap-2 bg-primary/10 px-4 py-2 rounded-lg border border-primary/20">
+              <span className="font-semibold text-sm text-primary uppercase tracking-wide">
+                {display.name}
+              </span>
+              {display.role && (
+                <span className="text-xs font-normal text-primary/70">({display.role})</span>
+              )}
+            </div>
             <div className="grid gap-3">
               {employeeGoals.map((goal) => (
                 <GoalCard 
