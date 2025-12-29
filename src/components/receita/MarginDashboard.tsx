@@ -3,6 +3,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import {
   Select,
   SelectContent,
@@ -18,7 +20,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TrendingUp, TrendingDown, DollarSign, Percent, Search, Building2, ArrowUpDown, ArrowUp, ArrowDown, Info, Maximize2, Minimize2 } from "lucide-react";
+import { TrendingUp, TrendingDown, DollarSign, Percent, Search, Building2, ArrowUpDown, ArrowUp, ArrowDown, Info, Maximize2, Minimize2, Save, CheckCircle2, AlertCircle, Trash2 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import {
@@ -27,9 +29,21 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { MarginConfig } from "./MarginConfig";
 import { VidasOverrideManager } from "./VidasOverrideManager";
 import { PartnersManager } from "./PartnersManager";
+import { useToast } from "@/hooks/use-toast";
 import {
   BarChart,
   Bar,
@@ -40,6 +54,12 @@ import {
   ResponsiveContainer,
   Cell,
 } from "recharts";
+
+interface SnapshotSupplierCost {
+  supplier_name: string;
+  cost_per_life: number;
+  service_key: string | null;
+}
 
 interface SupplierCost {
   id: string;
@@ -120,6 +140,14 @@ export function MarginDashboard() {
   const [sortColumn, setSortColumn] = useState<string>("margem_percentual");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
   const [showFullNames, setShowFullNames] = useState(false);
+  
+  // Snapshot states
+  const [hasSnapshot, setHasSnapshot] = useState(false);
+  const [snapshotData, setSnapshotData] = useState<{ tax_percentage: number; supplier_costs: SnapshotSupplierCost[] } | null>(null);
+  const [isSavingSnapshot, setIsSavingSnapshot] = useState(false);
+  
+  const { toast } = useToast();
+  
   useEffect(() => {
     loadInitialData();
   }, []);
@@ -127,8 +155,150 @@ export function MarginDashboard() {
   useEffect(() => {
     if (selectedMonth) {
       loadMonthData(selectedMonth);
+      loadSnapshot(selectedMonth);
     }
-  }, [selectedMonth, suppliers, taxPercentage]);
+  }, [selectedMonth]);
+  
+  // Recalculate when suppliers/tax change but only if not using a snapshot
+  useEffect(() => {
+    if (selectedMonth && !hasSnapshot) {
+      loadMonthData(selectedMonth);
+    }
+  }, [suppliers, taxPercentage]);
+  
+  // Load snapshot for selected month
+  const loadSnapshot = async (month: string) => {
+    try {
+      const { data, error } = await supabase
+        .from("margin_monthly_snapshots")
+        .select("tax_percentage, supplier_costs")
+        .eq("mes_referencia", month)
+        .maybeSingle();
+      
+      if (error) throw error;
+      
+      if (data) {
+        setHasSnapshot(true);
+        const supplierCosts = (data.supplier_costs as unknown as SnapshotSupplierCost[]) || [];
+        setSnapshotData({
+          tax_percentage: data.tax_percentage,
+          supplier_costs: supplierCosts,
+        });
+        // Override the current tax and suppliers with snapshot data
+        setTaxPercentage(data.tax_percentage);
+        // Convert snapshot supplier costs to the SupplierCost format
+        const snapshotSuppliers: SupplierCost[] = supplierCosts.map((sc, idx) => ({
+          id: `snapshot-${idx}`,
+          supplier_name: sc.supplier_name,
+          cost_per_life: sc.cost_per_life,
+          is_active: true,
+          service_key: sc.service_key,
+        }));
+        setSuppliers(snapshotSuppliers);
+      } else {
+        setHasSnapshot(false);
+        setSnapshotData(null);
+        // Reload global config when no snapshot exists
+        await loadGlobalConfig();
+      }
+    } catch (error) {
+      console.error("Error loading snapshot:", error);
+      setHasSnapshot(false);
+      setSnapshotData(null);
+    }
+  };
+  
+  // Load global (current) config
+  const loadGlobalConfig = async () => {
+    const [suppliersRes, taxRes] = await Promise.all([
+      supabase.from("margin_supplier_costs").select("*").eq("is_active", true),
+      supabase.from("margin_tax_config").select("*").maybeSingle(),
+    ]);
+    
+    if (suppliersRes.data) setSuppliers(suppliersRes.data);
+    if (taxRes.data) setTaxPercentage(taxRes.data.tax_percentage);
+  };
+  
+  // Save snapshot for current month
+  const saveMonthlySnapshot = async () => {
+    if (!selectedMonth) return;
+    
+    setIsSavingSnapshot(true);
+    try {
+      // Get current user
+      const { data: { user } } = await supabase.auth.getUser();
+      
+      // Convert current suppliers to snapshot format
+      const supplierCostsJson = suppliers.map(s => ({
+        supplier_name: s.supplier_name,
+        cost_per_life: s.cost_per_life,
+        service_key: s.service_key,
+      }));
+      
+      const { error } = await supabase
+        .from("margin_monthly_snapshots")
+        .upsert({
+          mes_referencia: selectedMonth,
+          tax_percentage: taxPercentage,
+          supplier_costs: supplierCostsJson,
+          created_by: user?.id,
+          updated_at: new Date().toISOString(),
+        }, { onConflict: "mes_referencia" });
+      
+      if (error) throw error;
+      
+      setHasSnapshot(true);
+      setSnapshotData({
+        tax_percentage: taxPercentage,
+        supplier_costs: supplierCostsJson,
+      });
+      
+      toast({
+        title: "Configuração salva",
+        description: `Snapshot de ${formatMonthLabel(selectedMonth)} gravado com sucesso.`,
+      });
+    } catch (error) {
+      console.error("Error saving snapshot:", error);
+      toast({
+        title: "Erro ao salvar",
+        description: "Não foi possível salvar a configuração do mês.",
+        variant: "destructive",
+      });
+    }
+    setIsSavingSnapshot(false);
+  };
+  
+  // Delete snapshot for current month
+  const deleteMonthlySnapshot = async () => {
+    if (!selectedMonth) return;
+    
+    try {
+      const { error } = await supabase
+        .from("margin_monthly_snapshots")
+        .delete()
+        .eq("mes_referencia", selectedMonth);
+      
+      if (error) throw error;
+      
+      setHasSnapshot(false);
+      setSnapshotData(null);
+      
+      // Reload global config
+      await loadGlobalConfig();
+      
+      toast({
+        title: "Snapshot removido",
+        description: `${formatMonthLabel(selectedMonth)} agora usa a configuração global.`,
+      });
+    } catch (error) {
+      console.error("Error deleting snapshot:", error);
+      toast({
+        title: "Erro ao remover",
+        description: "Não foi possível remover o snapshot.",
+        variant: "destructive",
+      });
+    }
+  };
 
   const loadInitialData = async () => {
     setLoading(true);
@@ -652,6 +822,18 @@ export function MarginDashboard() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
         <div className="flex items-center gap-3">
           <h2 className="text-lg md:text-xl font-semibold">Margem e Lucratividade</h2>
+          {/* Snapshot Status Badge */}
+          {hasSnapshot ? (
+            <Badge variant="default" className="bg-green-600 hover:bg-green-700 gap-1">
+              <CheckCircle2 className="h-3 w-3" />
+              Config. Salva
+            </Badge>
+          ) : (
+            <Badge variant="secondary" className="gap-1">
+              <AlertCircle className="h-3 w-3" />
+              Config. Atual
+            </Badge>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <Select value={selectedMonth} onValueChange={setSelectedMonth}>
@@ -666,6 +848,55 @@ export function MarginDashboard() {
               ))}
             </SelectContent>
           </Select>
+          
+          {/* Snapshot Actions */}
+          <TooltipProvider>
+            <UITooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  size="sm"
+                  variant={hasSnapshot ? "outline" : "default"}
+                  onClick={saveMonthlySnapshot}
+                  disabled={isSavingSnapshot}
+                  className="gap-1"
+                >
+                  <Save className="h-4 w-4" />
+                  <span className="hidden sm:inline">
+                    {hasSnapshot ? "Atualizar" : "Salvar"}
+                  </span>
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>{hasSnapshot ? "Atualizar configuração salva deste mês" : "Salvar configuração atual para este mês"}</p>
+              </TooltipContent>
+            </UITooltip>
+          </TooltipProvider>
+          
+          {hasSnapshot && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button size="sm" variant="outline" className="gap-1 text-destructive hover:text-destructive">
+                  <Trash2 className="h-4 w-4" />
+                  <span className="hidden sm:inline">Remover</span>
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Remover configuração salva?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    O mês {formatMonthLabel(selectedMonth)} passará a usar a configuração global atual.
+                    Esta ação não pode ser desfeita.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                  <AlertDialogAction onClick={deleteMonthlySnapshot}>
+                    Remover
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
           
           {partners.length > 0 && (
             <Select value={selectedPartner} onValueChange={setSelectedPartner}>
@@ -704,6 +935,17 @@ export function MarginDashboard() {
           <PartnersManager onUpdate={loadInitialData} />
         </div>
       </div>
+      
+      {/* Snapshot Info Alert */}
+      {hasSnapshot && (
+        <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-green-500/10 border border-green-500/20 text-sm text-green-700 dark:text-green-400">
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
+          <span>
+            Este mês usa configuração salva: <strong>{taxPercentage}% imposto</strong> e <strong>{suppliers.length} fornecedores</strong>.
+            Alterações na configuração global não afetarão este mês.
+          </span>
+        </div>
+      )}
 
       {/* Summary Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
