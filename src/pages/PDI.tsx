@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Header } from "@/components/Header";
 import { DashboardSidebar } from "@/components/DashboardSidebar";
+import { MobileBottomNav } from "@/components/MobileBottomNav";
 import { PDIManagerDashboard } from "@/components/pdi/PDIManagerDashboard";
 import { PDIEmployeeView } from "@/components/pdi/PDIEmployeeView";
 import { Loader2 } from "lucide-react";
@@ -80,7 +81,7 @@ export default function PDI() {
       <DashboardSidebar />
       <div className="flex-1 flex flex-col min-w-0">
         <Header />
-        <main className="flex-1 p-4 md:p-6 overflow-auto">
+        <main className="flex-1 p-4 md:p-6 overflow-auto pb-20 md:pb-6">
           <div className="max-w-7xl mx-auto">
             <h1 className="text-2xl md:text-3xl font-bold mb-6">
               PDI - Plano de Desenvolvimento Individual
@@ -101,6 +102,7 @@ export default function PDI() {
           </div>
         </main>
       </div>
+      <MobileBottomNav />
     </div>
   );
 }
