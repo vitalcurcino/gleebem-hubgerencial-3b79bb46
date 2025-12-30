@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
-import { Loader2, Edit, Save, X, History, MessageSquare, TrendingUp, TrendingDown, Flag } from "lucide-react";
+import { Loader2, Edit, Save, X, History, MessageSquare, TrendingUp, TrendingDown, Flag, DollarSign } from "lucide-react";
 import { PDIGoalHistoryDialog } from "./PDIGoalHistoryDialog";
 import { PDIEditGoalDialog } from "./PDIEditGoalDialog";
 
@@ -26,6 +26,7 @@ interface Goal {
   weight: number;
   status: string;
   manager_notes: string | null;
+  bonus_value?: number;
   created_at: string;
   updated_at: string;
 }
@@ -98,6 +99,16 @@ export function PDIGoalsList({ goals, employees, loading, onRefresh, isManager, 
     } else {
       return { color: "text-red-500", bg: "bg-red-500/10", label: "Vermelha", tooltip: "Atenção (<70%)" };
     }
+  };
+
+  // Calculate bonus percentage based on achievement tiers
+  const getBonusPercentage = (progress: number) => {
+    if (progress >= 150) return { pct: 150, label: "150%", color: "text-emerald-600" };
+    if (progress >= 120) return { pct: 120, label: "120%", color: "text-emerald-500" };
+    if (progress >= 100) return { pct: 100, label: "100%", color: "text-green-500" };
+    if (progress >= 86) return { pct: 80, label: "80%", color: "text-yellow-500" };
+    if (progress >= 71) return { pct: 50, label: "50%", color: "text-orange-500" };
+    return { pct: 0, label: "0%", color: "text-red-500" };
   };
 
   const getPeriodLabel = (type: string, reference: string) => {
@@ -228,6 +239,7 @@ export function PDIGoalsList({ goals, employees, loading, onRefresh, isManager, 
                   getStatusBadge={getStatusBadge}
                   getPeriodLabel={getPeriodLabel}
                   getProgressFlag={getProgressFlag}
+                  getBonusPercentage={getBonusPercentage}
                 />
               ))}
             </div>
@@ -253,6 +265,7 @@ export function PDIGoalsList({ goals, employees, loading, onRefresh, isManager, 
               getStatusBadge={getStatusBadge}
               getPeriodLabel={getPeriodLabel}
               getProgressFlag={getProgressFlag}
+              getBonusPercentage={getBonusPercentage}
             />
           ))}
         </div>
@@ -289,6 +302,7 @@ interface GoalCardProps {
   getStatusBadge: (status: string) => JSX.Element;
   getPeriodLabel: (type: string, reference: string) => string;
   getProgressFlag: (progress: number) => { color: string; bg: string; label: string; tooltip: string };
+  getBonusPercentage: (progress: number) => { pct: number; label: string; color: string };
 }
 
 function GoalCard({
@@ -306,36 +320,36 @@ function GoalCard({
   getStatusBadge,
   getPeriodLabel,
   getProgressFlag,
+  getBonusPercentage,
 }: GoalCardProps) {
-  // Calculate progress based on direction
+  // Calculate progress based on direction (allowing over 100% for bonus tiers)
   const isLowerBetter = goal.direction === "lower_is_better";
   
   let progress: number;
   if (isLowerBetter) {
     // For "lower is better", progress is how much we've reduced from target
-    // If target is 10% churn and current is 5%, progress is 100% (we beat the target)
-    // If target is 10% churn and current is 15%, progress is 0% (we're worse than target)
     if (goal.target_value === 0) {
       progress = goal.current_value === 0 ? 100 : 0;
     } else {
-      // Progress = how well we're doing vs target (lower current = better)
-      progress = Math.max(0, Math.min(100, ((goal.target_value - goal.current_value) / goal.target_value + 1) * 50));
-      // Simpler approach: if current <= target, we're at 100%, otherwise proportional
       if (goal.current_value <= goal.target_value) {
-        progress = 100;
+        // We met or exceeded the target - calculate how much we overperformed
+        progress = 100 + ((goal.target_value - goal.current_value) / goal.target_value) * 100;
       } else {
         progress = Math.max(0, (goal.target_value / goal.current_value) * 100);
       }
     }
   } else {
-    // For "higher is better", progress is current / target
+    // For "higher is better", progress is current / target (can exceed 100%)
     progress = goal.target_value > 0 
-      ? Math.min((goal.current_value / goal.target_value) * 100, 100) 
+      ? (goal.current_value / goal.target_value) * 100
       : 0;
   }
 
   const isEditing = editingId === goal.id;
-  const progressFlag = getProgressFlag(progress);
+  const progressFlag = getProgressFlag(Math.min(progress, 100)); // Flag still caps at 100%
+  const bonusInfo = getBonusPercentage(progress);
+  const hasBonus = (goal.bonus_value ?? 0) > 0;
+  const calculatedBonus = hasBonus ? ((goal.bonus_value ?? 0) * bonusInfo.pct) / 100 : 0;
 
   return (
     <Card className="hover:shadow-md transition-shadow">
@@ -411,7 +425,7 @@ function GoalCard({
             <span className="font-medium">Progresso</span>
             <span>{progress.toFixed(0)}%</span>
           </div>
-          <Progress value={progress} className="h-2" />
+          <Progress value={Math.min(progress, 100)} className="h-2" />
           
           <div className="flex items-center justify-between">
             {isEditing ? (
@@ -466,6 +480,31 @@ function GoalCard({
             )}
           </div>
         </div>
+
+        {/* Bonus Section */}
+        {hasBonus && (
+          <div className="p-3 bg-gradient-to-r from-amber-500/10 to-yellow-500/10 rounded-lg border border-amber-500/20">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <DollarSign className="h-4 w-4 text-amber-600" />
+                <span className="text-sm font-medium">Bonificação</span>
+              </div>
+              <div className="text-right">
+                <div className="flex items-center gap-2">
+                  <span className={`text-xs font-medium px-2 py-0.5 rounded-full bg-background ${bonusInfo.color}`}>
+                    {bonusInfo.label} do valor
+                  </span>
+                  <span className="text-sm font-bold text-amber-600">
+                    {calculatedBonus.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                  </span>
+                </div>
+                <span className="text-xs text-muted-foreground">
+                  de {(goal.bonus_value ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
 
         {goal.manager_notes && (
           <div className="pt-2 border-t">
