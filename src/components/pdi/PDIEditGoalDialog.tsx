@@ -39,6 +39,7 @@ interface Goal {
   weight: number;
   status: string;
   manager_notes: string | null;
+  bonus_value?: number;
 }
 
 interface PDIEditGoalDialogProps {
@@ -63,6 +64,7 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
     current_value: 0,
     weight: 1,
     status: "em_andamento",
+    bonus_value: 0,
     manager_notes: "",
   });
 
@@ -78,6 +80,7 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
         current_value: goal.current_value,
         weight: goal.weight,
         status: goal.status,
+        bonus_value: goal.bonus_value || 0,
         manager_notes: goal.manager_notes || "",
       });
     }
@@ -102,6 +105,7 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
           current_value: form.current_value,
           weight: form.weight,
           status: form.status,
+          bonus_value: form.bonus_value,
           manager_notes: form.manager_notes || null,
         })
         .eq("id", goal.id);
@@ -313,6 +317,37 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
                   {form.value_type === "percentage" && (
                     <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">%</span>
                   )}
+                </div>
+              </div>
+            </div>
+
+            {/* Bonus Section */}
+            <div className="space-y-3 p-4 bg-gradient-to-r from-amber-500/5 to-yellow-500/5 rounded-lg border border-amber-500/20">
+              <Label className="text-sm font-medium flex items-center gap-2">
+                <span>💰</span> Bonificação
+              </Label>
+              <div>
+                <Label className="text-xs text-muted-foreground">Valor Máximo da Bonificação (R$)</Label>
+                <div className="relative mt-1">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">R$</span>
+                  <Input
+                    id="bonus_value"
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    value={form.bonus_value}
+                    onChange={(e) => setForm({ ...form, bonus_value: parseFloat(e.target.value) || 0 })}
+                    className="pl-9"
+                    placeholder="0,00"
+                  />
+                </div>
+                <div className="grid grid-cols-3 gap-1 text-xs mt-2">
+                  <span className="text-red-500">0-70%: 0%</span>
+                  <span className="text-orange-500">71-85%: 50%</span>
+                  <span className="text-yellow-500">86-99%: 80%</span>
+                  <span className="text-green-500">100-119%: 100%</span>
+                  <span className="text-emerald-500">120-149%: 120%</span>
+                  <span className="text-emerald-600">≥150%: 150%</span>
                 </div>
               </div>
             </div>

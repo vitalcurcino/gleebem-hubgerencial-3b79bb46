@@ -709,6 +709,7 @@ export type Database = {
       }
       pdi_goals: {
         Row: {
+          bonus_value: number | null
           category: string | null
           created_at: string
           created_by: string
@@ -729,6 +730,7 @@ export type Database = {
           weight: number
         }
         Insert: {
+          bonus_value?: number | null
           category?: string | null
           created_at?: string
           created_by: string
@@ -749,6 +751,7 @@ export type Database = {
           weight?: number
         }
         Update: {
+          bonus_value?: number | null
           category?: string | null
           created_at?: string
           created_by?: string
