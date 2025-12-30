@@ -1262,6 +1262,46 @@ export type Database = {
         }
         Relationships: []
       }
+      rfms_enriched: {
+        Row: {
+          csat_medio: number | null
+          customer_id: string | null
+          dias_calculado: number | null
+          empresa: string | null
+          f: number | null
+          freq30d: number | null
+          frequency: number | null
+          generated_at: string | null
+          id: string | null
+          inadimplente: boolean | null
+          m_enriquecido: number | null
+          m_original: number | null
+          monetary: number | null
+          motivo: string | null
+          pagamento_status_mes: string | null
+          perdendo_vidas: boolean | null
+          r_corrigido: number | null
+          r_original: number | null
+          raw: Json | null
+          recency_days: number | null
+          recomendacao: string | null
+          rfm_enriquecido: string | null
+          segment: string | null
+          sinistralidade: number | null
+          sinistralidade30: number | null
+          source: string | null
+          status: string | null
+          taxa_pagamento: number | null
+          tempo_medio_espera_s: number | null
+          total_atrasado: number | null
+          valor_total_mes: number | null
+          variacao_vidas: number | null
+          vidas_anterior: number | null
+          vidas_atual: number | null
+          vidas_webhook: number | null
+        }
+        Relationships: []
+      }
       rfv_matrix_cell_details_v1: {
         Row: {
           customer_id: string | null
