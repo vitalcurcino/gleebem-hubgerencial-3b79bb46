@@ -416,7 +416,7 @@ function GoalCard({
                 {isLowerBetter ? "Menos é melhor" : "Mais é melhor"}
               </span>
             </span>
-            <span>Peso: {goal.weight}</span>
+            <span>Peso: {goal.weight}%</span>
           </div>
         </div>
 
