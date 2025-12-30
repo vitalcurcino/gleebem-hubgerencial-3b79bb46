@@ -9,7 +9,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { toast } from "sonner";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
-import { Users, DollarSign, TrendingUp, Layers, Target, Info as InfoIcon, ChevronDown, Trash2 } from "lucide-react";
+import { Users, DollarSign, TrendingUp, Layers, Target, Info as InfoIcon, ChevronDown, Trash2, AlertTriangle, TrendingDown } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -20,44 +20,59 @@ import { RFVEducationSection } from "@/components/rfv/RFVEducationSection";
 import { RFVGlossary } from "@/components/rfv/RFVGlossary";
 import { segmentGlossary } from "@/data/segmentGlossary";
 
+// Interface atualizada para RFMS Enriquecido (usando view rfms_enriched)
 interface RFMSAnalysis {
   id: string;
   source: string | null;
   generated_at: string | null;
   customer_id: string | null;
-  recency_days: number | null;
-  frequency: number | null;
-  monetary: number | null;
-  sinistralidade: number | null;
-  segment: string | null;
-  score_total: number | null;
-  prioridade: string | null;
-  recomendacao: string | null;
-  raw: any;
   empresa: string | null;
+  segment: string | null;
   status: string | null;
   motivo: string | null;
-  prioridade_int: number | null;
-  r: number | null;
+  recomendacao: string | null;
+  
+  // R - Recência (original e corrigido)
+  r_original: number | null;
+  recency_days: number | null;
+  dias_calculado: number | null;
+  r_corrigido: number | null;
+  
+  // F - Frequência
   f: number | null;
-  m: number | null;
-  rfm: string | null;
-  recency_dias: number | null;
+  frequency: number | null;
   freq30d: number | null;
+  
+  // M - Monetário (original e enriquecido)
+  m_original: number | null;
+  monetary: number | null;
+  valor_total_mes: number | null;
+  m_enriquecido: number | null;
+  
+  // Dados de adimplência
+  taxa_pagamento: number | null;
+  total_atrasado: number | null;
+  inadimplente: boolean | null;
+  
+  // Dados de vidas
+  vidas_atual: number | null;
+  vidas_anterior: number | null;
+  variacao_vidas: number | null;
+  perdendo_vidas: boolean | null;
+  
+  // S - Sinistralidade
+  sinistralidade: number | null;
   sinistralidade30: number | null;
+  
+  // Score RFM recalculado
+  rfm_enriquecido: string | null;
+  
+  // Outros campos
   csat_medio: number | null;
   tempo_medio_espera_s: number | null;
-  especialidade_principal: string | null;
-  vidas_ativas: number | null;
-  mes_referencia: string | null;
+  vidas_webhook: number | null;
   pagamento_status_mes: string | null;
-  valor_total_mes: number | null;
-  valor_pago_mes: number | null;
-  valor_em_aberto_mes: number | null;
-  faturas_mes: number | null;
-  faturas_pagas_mes: number | null;
-  pagante: boolean | null;
-  needs_ids: boolean | null;
+  raw: any;
 }
 
 interface SegmentData {
@@ -139,10 +154,10 @@ export const RFMSAnalysis = () => {
   const loadAnalyses = async () => {
     try {
       setLoading(true);
+      // Usa a view rfms_enriched que cruza dados de adimplência e vidas
       const { data, error } = await supabase
-        .from("rfms_analyses")
+        .from("rfms_enriched" as any)
         .select("*")
-        .neq("pagamento_status_mes", "SEM_COBRANCA")
         .order("generated_at", { ascending: false });
 
       if (error) throw error;
@@ -397,7 +412,7 @@ export const RFMSAnalysis = () => {
     ];
 
     filteredAnalyses.forEach((a) => {
-      const monetary = a.monetary || 0;
+      const monetary = a.m_enriquecido || 0;
       const bin = bins.find(b => b.value === monetary);
       if (bin) {
         bin.count++;
@@ -783,9 +798,22 @@ export const RFMSAnalysis = () => {
                       <TableCell className="font-mono text-xs">{row.customer_id || "-"}</TableCell>
                       <TableCell>{row.empresa || "-"}</TableCell>
                       <TableCell>
-                        <Badge variant="outline">
-                          R{row.r || 0} F{row.f || 0} M{row.m || 0}
-                        </Badge>
+                        <div className="flex items-center gap-1">
+                          <Badge variant="outline">
+                            R{row.r_corrigido || 0} F{row.f || 0} M{row.m_enriquecido || 0}
+                          </Badge>
+                          {/* Indicadores de penalidade */}
+                          {row.inadimplente && (
+                            <span title="Inadimplente (-1 M)" className="text-amber-500">
+                              <AlertTriangle className="h-3 w-3" />
+                            </span>
+                          )}
+                          {row.perdendo_vidas && (
+                            <span title="Perdendo vidas (-1 M)" className="text-red-500">
+                              <TrendingDown className="h-3 w-3" />
+                            </span>
+                          )}
+                        </div>
                       </TableCell>
                       <TableCell>
                         {row.segment && (
@@ -796,9 +824,13 @@ export const RFMSAnalysis = () => {
                       </TableCell>
                       <TableCell>{row.valor_total_mes != null ? formatCurrency(row.valor_total_mes) : "-"}</TableCell>
                       <TableCell>
-                        <Badge variant={row.pagante ? "default" : "secondary"}>
-                          {row.pagante ? "Pagante" : "Não Pagante"}
-                        </Badge>
+                        <div className="flex items-center gap-1">
+                          {row.inadimplente ? (
+                            <Badge variant="destructive" className="text-xs">Inadimplente</Badge>
+                          ) : (
+                            <Badge variant="default" className="text-xs">Em dia</Badge>
+                          )}
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))
@@ -848,13 +880,21 @@ export const RFMSAnalysis = () => {
                 </div>
 
                 <div>
-                  <Label className="font-semibold">RFM:</Label>
-                  <p className="text-sm text-muted-foreground">{selectedRow.rfm || "-"}</p>
+                  <Label className="font-semibold">RFM Enriquecido:</Label>
+                  <p className="text-sm text-muted-foreground">{selectedRow.rfm_enriquecido || "-"}</p>
                 </div>
 
                 <div>
-                  <Label className="font-semibold">Score R:</Label>
-                  <p className="text-sm text-muted-foreground">{selectedRow.r ?? "-"}</p>
+                  <Label className="font-semibold">Score R (Corrigido):</Label>
+                  <div className="flex items-center gap-2">
+                    <p className="text-sm text-muted-foreground">{selectedRow.r_corrigido ?? "-"}</p>
+                    {selectedRow.r_original !== selectedRow.r_corrigido && (
+                      <span className="text-xs text-amber-600">(era {selectedRow.r_original ?? 0})</span>
+                    )}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {selectedRow.dias_calculado != null ? `${selectedRow.dias_calculado} dias desde último evento` : ""}
+                  </p>
                 </div>
 
                 <div>
@@ -863,13 +903,53 @@ export const RFMSAnalysis = () => {
                 </div>
 
                 <div>
-                  <Label className="font-semibold">Score M:</Label>
-                  <p className="text-sm text-muted-foreground">{selectedRow.m ?? "-"}</p>
+                  <Label className="font-semibold">Score M (Enriquecido):</Label>
+                  <div className="flex items-center gap-2">
+                    <p className="text-sm text-muted-foreground">{selectedRow.m_enriquecido ?? "-"}</p>
+                    {selectedRow.m_original !== selectedRow.m_enriquecido && (
+                      <span className="text-xs text-amber-600">(era {selectedRow.m_original ?? 0})</span>
+                    )}
+                  </div>
+                  <div className="text-xs space-y-0.5 mt-1">
+                    {selectedRow.inadimplente && (
+                      <p className="text-amber-600 flex items-center gap-1">
+                        <AlertTriangle className="h-3 w-3" /> Inadimplente (-1)
+                      </p>
+                    )}
+                    {selectedRow.perdendo_vidas && (
+                      <p className="text-red-600 flex items-center gap-1">
+                        <TrendingDown className="h-3 w-3" /> Perdendo vidas (-1)
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="col-span-2 p-3 rounded-lg bg-muted/50 border">
+                  <Label className="font-semibold">Dados de Adimplência:</Label>
+                  <div className="grid grid-cols-2 gap-2 mt-2 text-sm">
+                    <p>Taxa de Pagamento: <span className={selectedRow.inadimplente ? "text-red-600 font-medium" : "text-green-600 font-medium"}>
+                      {selectedRow.taxa_pagamento != null ? `${selectedRow.taxa_pagamento.toFixed(1)}%` : "-"}
+                    </span></p>
+                    <p>Total Atrasado: <span className={selectedRow.total_atrasado && selectedRow.total_atrasado > 0 ? "text-red-600 font-medium" : ""}>
+                      {selectedRow.total_atrasado != null ? formatCurrency(selectedRow.total_atrasado) : "-"}
+                    </span></p>
+                  </div>
+                </div>
+
+                <div className="col-span-2 p-3 rounded-lg bg-muted/50 border">
+                  <Label className="font-semibold">Variação de Vidas:</Label>
+                  <div className="grid grid-cols-3 gap-2 mt-2 text-sm">
+                    <p>Atual: <span className="font-medium">{selectedRow.vidas_atual ?? "-"}</span></p>
+                    <p>Anterior: <span className="font-medium">{selectedRow.vidas_anterior ?? "-"}</span></p>
+                    <p>Variação: <span className={selectedRow.variacao_vidas && selectedRow.variacao_vidas < 0 ? "text-red-600 font-medium" : "text-green-600 font-medium"}>
+                      {selectedRow.variacao_vidas != null ? `${selectedRow.variacao_vidas > 0 ? '+' : ''}${selectedRow.variacao_vidas.toFixed(1)}%` : "-"}
+                    </span></p>
+                  </div>
                 </div>
 
                 <div>
-                  <Label className="font-semibold">Vidas Ativas:</Label>
-                  <p className="text-sm text-muted-foreground">{selectedRow.vidas_ativas ?? "-"}</p>
+                  <Label className="font-semibold">Vidas (Webhook):</Label>
+                  <p className="text-sm text-muted-foreground">{selectedRow.vidas_webhook ?? "-"}</p>
                 </div>
 
                 <div>
@@ -890,20 +970,6 @@ export const RFMSAnalysis = () => {
                   <Label className="font-semibold">Valor Total Mês:</Label>
                   <p className="text-sm text-muted-foreground">
                     {selectedRow.valor_total_mes != null ? formatCurrency(selectedRow.valor_total_mes) : "-"}
-                  </p>
-                </div>
-
-                <div>
-                  <Label className="font-semibold">Valor Pago:</Label>
-                  <p className="text-sm text-muted-foreground">
-                    {selectedRow.valor_pago_mes != null ? formatCurrency(selectedRow.valor_pago_mes) : "-"}
-                  </p>
-                </div>
-
-                <div>
-                  <Label className="font-semibold">Em Aberto:</Label>
-                  <p className="text-sm text-muted-foreground">
-                    {selectedRow.valor_em_aberto_mes != null ? formatCurrency(selectedRow.valor_em_aberto_mes) : "-"}
                   </p>
                 </div>
 
