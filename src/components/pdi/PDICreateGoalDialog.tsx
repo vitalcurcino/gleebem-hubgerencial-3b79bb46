@@ -39,6 +39,7 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
     title: "",
     description: "",
     category: "",
+    goal_type: "individual",
     period_type: "mensal",
     period_year: new Date().getFullYear().toString(),
     period_month: "",
@@ -46,7 +47,7 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
     value_type: "number",
     direction: "higher_is_better",
     target_value: 100,
-    weight: 1,
+    weight: 100,
     bonus_value: 0,
     manager_notes: "",
   });
@@ -88,12 +89,13 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
           title: form.title,
           description: form.description || null,
           category: form.category || null,
+          goal_type: form.goal_type,
           period_type: form.period_type,
           period_reference: periodReference,
           value_type: form.value_type,
           direction: form.direction,
           target_value: form.target_value,
-          weight: form.weight,
+          weight: form.goal_type === "weighted" ? form.weight : 100,
           bonus_value: form.bonus_value,
           manager_notes: form.manager_notes || null,
           created_by: userId,
@@ -113,6 +115,7 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
         title: "",
         description: "",
         category: "",
+        goal_type: "individual",
         period_type: "mensal",
         period_year: new Date().getFullYear().toString(),
         period_month: "",
@@ -120,7 +123,7 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
         value_type: "number",
         direction: "higher_is_better",
         target_value: 100,
-        weight: 1,
+        weight: 100,
         bonus_value: 0,
         manager_notes: "",
       });
@@ -232,6 +235,33 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
             />
           </div>
 
+          {/* Goal Type Section */}
+          <div className="space-y-3 p-4 bg-muted/30 rounded-lg">
+            <Label className="text-sm font-medium">Tipo de Meta *</Label>
+            <Select 
+              value={form.goal_type} 
+              onValueChange={(v) => setForm({ ...form, goal_type: v, weight: v === "individual" ? 100 : form.weight })}
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="individual">
+                  <span className="flex flex-col items-start">
+                    <span className="font-medium">Individual</span>
+                    <span className="text-xs text-muted-foreground">Valor absoluto, independente</span>
+                  </span>
+                </SelectItem>
+                <SelectItem value="weighted">
+                  <span className="flex flex-col items-start">
+                    <span className="font-medium">Por Peso</span>
+                    <span className="text-xs text-muted-foreground">Soma dos pesos = 100%</span>
+                  </span>
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label htmlFor="category">Categoria</Label>
@@ -243,21 +273,23 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
               />
             </div>
 
-            <div>
-              <Label htmlFor="weight">Peso (%)</Label>
-              <div className="relative">
-                <Input
-                  id="weight"
-                  type="number"
-                  min={1}
-                  max={100}
-                  value={form.weight}
-                  onChange={(e) => setForm({ ...form, weight: parseFloat(e.target.value) || 1 })}
-                  className="pr-8"
-                />
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">%</span>
+            {form.goal_type === "weighted" && (
+              <div>
+                <Label htmlFor="weight">Peso (%)</Label>
+                <div className="relative">
+                  <Input
+                    id="weight"
+                    type="number"
+                    min={1}
+                    max={100}
+                    value={form.weight}
+                    onChange={(e) => setForm({ ...form, weight: parseFloat(e.target.value) || 1 })}
+                    className="pr-8"
+                  />
+                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">%</span>
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
           {/* Period Section */}
