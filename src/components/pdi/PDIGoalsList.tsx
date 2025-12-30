@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
-import { Loader2, Edit, Save, X, History, MessageSquare, TrendingUp, TrendingDown } from "lucide-react";
+import { Loader2, Edit, Save, X, History, MessageSquare, TrendingUp, TrendingDown, Flag } from "lucide-react";
 import { PDIGoalHistoryDialog } from "./PDIGoalHistoryDialog";
 import { PDIEditGoalDialog } from "./PDIEditGoalDialog";
 
@@ -87,6 +87,16 @@ export function PDIGoalsList({ goals, employees, loading, onRefresh, isManager, 
         return <Badge className="bg-red-500/10 text-red-600 border-red-500/20">Não Atingida</Badge>;
       default:
         return <Badge className="bg-blue-500/10 text-blue-600 border-blue-500/20">Em Andamento</Badge>;
+    }
+  };
+
+  const getProgressFlag = (progress: number) => {
+    if (progress >= 100) {
+      return { color: "text-green-500", bg: "bg-green-500/10", label: "Verde", tooltip: "Meta atingida (≥100%)" };
+    } else if (progress >= 70) {
+      return { color: "text-yellow-500", bg: "bg-yellow-500/10", label: "Amarela", tooltip: "Em progresso (≥70%)" };
+    } else {
+      return { color: "text-red-500", bg: "bg-red-500/10", label: "Vermelha", tooltip: "Atenção (<70%)" };
     }
   };
 
@@ -217,6 +227,7 @@ export function PDIGoalsList({ goals, employees, loading, onRefresh, isManager, 
                   onEditGoal={setEditGoal}
                   getStatusBadge={getStatusBadge}
                   getPeriodLabel={getPeriodLabel}
+                  getProgressFlag={getProgressFlag}
                 />
               ))}
             </div>
@@ -241,6 +252,7 @@ export function PDIGoalsList({ goals, employees, loading, onRefresh, isManager, 
               onEditGoal={setEditGoal}
               getStatusBadge={getStatusBadge}
               getPeriodLabel={getPeriodLabel}
+              getProgressFlag={getProgressFlag}
             />
           ))}
         </div>
@@ -276,6 +288,7 @@ interface GoalCardProps {
   onEditGoal: (goal: Goal) => void;
   getStatusBadge: (status: string) => JSX.Element;
   getPeriodLabel: (type: string, reference: string) => string;
+  getProgressFlag: (progress: number) => { color: string; bg: string; label: string; tooltip: string };
 }
 
 function GoalCard({
@@ -292,6 +305,7 @@ function GoalCard({
   onEditGoal,
   getStatusBadge,
   getPeriodLabel,
+  getProgressFlag,
 }: GoalCardProps) {
   // Calculate progress based on direction
   const isLowerBetter = goal.direction === "lower_is_better";
@@ -321,6 +335,7 @@ function GoalCard({
   }
 
   const isEditing = editingId === goal.id;
+  const progressFlag = getProgressFlag(progress);
 
   return (
     <Card className="hover:shadow-md transition-shadow">
@@ -330,6 +345,15 @@ function GoalCard({
             <div className="flex items-center gap-2 flex-wrap">
               <CardTitle className="text-base">{goal.title}</CardTitle>
               {getStatusBadge(goal.status)}
+              <div 
+                className={`flex items-center gap-1 px-2 py-0.5 rounded-full ${progressFlag.bg}`}
+                title={progressFlag.tooltip}
+              >
+                <Flag className={`h-3 w-3 ${progressFlag.color}`} />
+                <span className={`text-xs font-medium ${progressFlag.color}`}>
+                  {progressFlag.label}
+                </span>
+              </div>
               {goal.category && (
                 <Badge variant="outline" className="text-xs">
                   {goal.category}
