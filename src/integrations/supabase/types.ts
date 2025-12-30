@@ -718,6 +718,7 @@ export type Database = {
           direction: string
           employee_email: string
           employee_id: string | null
+          goal_type: string
           id: string
           manager_notes: string | null
           period_reference: string
@@ -739,6 +740,7 @@ export type Database = {
           direction?: string
           employee_email: string
           employee_id?: string | null
+          goal_type?: string
           id?: string
           manager_notes?: string | null
           period_reference: string
@@ -760,6 +762,7 @@ export type Database = {
           direction?: string
           employee_email?: string
           employee_id?: string | null
+          goal_type?: string
           id?: string
           manager_notes?: string | null
           period_reference?: string

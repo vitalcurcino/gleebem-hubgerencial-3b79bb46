@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
-import { Loader2, Edit, Save, X, History, MessageSquare, TrendingUp, TrendingDown, Flag, DollarSign } from "lucide-react";
+import { Loader2, Edit, Save, X, History, MessageSquare, TrendingUp, TrendingDown, Flag, DollarSign, Users, User } from "lucide-react";
 import { PDIGoalHistoryDialog } from "./PDIGoalHistoryDialog";
 import { PDIEditGoalDialog } from "./PDIEditGoalDialog";
 
@@ -17,6 +17,7 @@ interface Goal {
   title: string;
   description: string | null;
   category: string | null;
+  goal_type?: string;
   period_type: string;
   period_reference: string;
   value_type?: string;
@@ -359,6 +360,18 @@ function GoalCard({
             <div className="flex items-center gap-2 flex-wrap">
               <CardTitle className="text-base">{goal.title}</CardTitle>
               {getStatusBadge(goal.status)}
+              {/* Goal Type Badge */}
+              {goal.goal_type === "weighted" ? (
+                <Badge variant="secondary" className="text-xs flex items-center gap-1">
+                  <Users className="h-3 w-3" />
+                  Peso {goal.weight}%
+                </Badge>
+              ) : (
+                <Badge variant="outline" className="text-xs flex items-center gap-1 bg-primary/5">
+                  <User className="h-3 w-3" />
+                  Individual
+                </Badge>
+              )}
               <div 
                 className={`flex items-center gap-1 px-2 py-0.5 rounded-full ${progressFlag.bg}`}
                 title={progressFlag.tooltip}
@@ -405,19 +418,16 @@ function GoalCard({
       <CardContent className="space-y-3">
         <div className="flex items-center justify-between text-sm text-muted-foreground">
           <span>{getPeriodLabel(goal.period_type, goal.period_reference)}</span>
-          <div className="flex items-center gap-3">
-            <span className="flex items-center gap-1">
-              {isLowerBetter ? (
-                <TrendingDown className="h-3 w-3 text-orange-500" />
-              ) : (
-                <TrendingUp className="h-3 w-3 text-green-500" />
-              )}
-              <span className="text-xs">
-                {isLowerBetter ? "Menos é melhor" : "Mais é melhor"}
-              </span>
+          <span className="flex items-center gap-1">
+            {isLowerBetter ? (
+              <TrendingDown className="h-3 w-3 text-orange-500" />
+            ) : (
+              <TrendingUp className="h-3 w-3 text-green-500" />
+            )}
+            <span className="text-xs">
+              {isLowerBetter ? "Menos é melhor" : "Mais é melhor"}
             </span>
-            <span>Peso: {goal.weight}%</span>
-          </div>
+          </span>
         </div>
 
         <div className="space-y-2">
