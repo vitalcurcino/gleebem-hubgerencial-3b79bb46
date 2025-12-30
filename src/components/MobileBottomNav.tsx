@@ -1,4 +1,4 @@
-import { Home, Users, Briefcase, DollarSign, Settings } from "lucide-react";
+import { Home, Users, Briefcase, DollarSign, Settings, Target } from "lucide-react";
 import { NavLink } from "react-router-dom";
 import { cn } from "@/lib/utils";
 
@@ -6,8 +6,8 @@ const navItems = [
   { title: "Home", icon: Home, path: "/" },
   { title: "CISC", icon: Users, path: "/cisc" },
   { title: "CIC", icon: Briefcase, path: "/cic" },
+  { title: "PDI", icon: Target, path: "/pdi" },
   { title: "Receita", icon: DollarSign, path: "/receita" },
-  { title: "Admin", icon: Settings, path: "/admin" },
 ];
 
 export function MobileBottomNav() {
