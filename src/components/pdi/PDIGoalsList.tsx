@@ -379,11 +379,16 @@ function GoalCard({
   const bonusInfo = getBonusPercentage(progress);
   const hasBonus = (goal.bonus_value ?? 0) > 0;
   const isQuarterly = goal.period_type === "trimestral";
-  // For quarterly goals, bonus is full value (100%), not tiered
+  const isWeighted = goal.goal_type === "weighted";
+  
+  // For weighted goals, bonus is calculated based on weighted average (shown in summary)
+  // For individual/quarterly goals, bonus is calculated per goal
   const calculatedBonus = hasBonus 
     ? isQuarterly 
       ? (goal.bonus_value ?? 0) 
-      : ((goal.bonus_value ?? 0) * bonusInfo.pct) / 100 
+      : goal.bonus_type === "cheio"
+        ? (progress >= 100 ? (goal.bonus_value ?? 0) : 0)
+        : ((goal.bonus_value ?? 0) * bonusInfo.pct) / 100 
     : 0;
 
   return (
@@ -603,6 +608,24 @@ function GoalCard({
                           {(goal.bonus_value ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
                         </span>
                         <p className="text-xs text-muted-foreground">Valor cheio (trimestral)</p>
+                      </>
+                    ) : isWeighted ? (
+                      <>
+                        <span className={`text-sm font-bold ${bonusColors.value}`}>
+                          {(goal.bonus_value ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                        </span>
+                        <p className="text-xs text-muted-foreground">
+                          Peso {goal.weight}% • Média ponderada
+                        </p>
+                      </>
+                    ) : goal.bonus_type === "cheio" ? (
+                      <>
+                        <span className={`text-sm font-bold ${bonusColors.value}`}>
+                          {calculatedBonus.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                        </span>
+                        <p className="text-xs text-muted-foreground">
+                          {progress >= 100 ? "100% (meta atingida)" : "0% (não atingiu)"}
+                        </p>
                       </>
                     ) : (
                       <>

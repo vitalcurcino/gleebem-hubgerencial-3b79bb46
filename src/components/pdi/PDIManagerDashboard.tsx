@@ -26,6 +26,7 @@ interface Goal {
   title: string;
   description: string | null;
   category: string | null;
+  goal_type?: string;
   period_type: string;
   period_reference: string;
   target_value: number;
@@ -181,9 +182,42 @@ export function PDIManagerDashboard({ isAdmin, userId, userEmail }: PDIManagerDa
     let totalCurrentBonus = 0;
     let goalsWithBonus = 0;
     
+    // Group goals by period and type for weighted calculation
+    const goalsByPeriod: Record<string, Goal[]> = {};
     employeeGoals.forEach(goal => {
-      const bonusValue = goal.bonus_value ?? 0;
-      if (bonusValue > 0) {
+      const key = goal.period_reference;
+      if (!goalsByPeriod[key]) goalsByPeriod[key] = [];
+      goalsByPeriod[key].push(goal);
+    });
+
+    // Process each period
+    Object.values(goalsByPeriod).forEach(periodGoals => {
+      const weightedGoals = periodGoals.filter(g => g.goal_type === "weighted" && (g.bonus_value ?? 0) > 0);
+      const individualGoals = periodGoals.filter(g => g.goal_type !== "weighted" && (g.bonus_value ?? 0) > 0);
+
+      // For weighted goals: calculate weighted average progress, apply bonus once per period
+      if (weightedGoals.length > 0) {
+        const totalWeight = weightedGoals.reduce((acc, g) => acc + g.weight, 0);
+        const weightedProgress = weightedGoals.reduce((acc, g) => {
+          const progress = calculateProgress(g);
+          return acc + (progress * (g.weight / totalWeight));
+        }, 0);
+        
+        // Sum all bonus values for weighted goals in this period
+        const periodBonusTotal = weightedGoals.reduce((acc, g) => acc + (g.bonus_value ?? 0), 0);
+        totalPotentialBonus += periodBonusTotal;
+        goalsWithBonus += weightedGoals.length;
+        
+        // Use the bonus_type from the first weighted goal (they should be consistent)
+        const bonusType = weightedGoals[0].bonus_type;
+        const isQuarterly = weightedGoals[0].period_type === "trimestral";
+        const bonusPct = getBonusPercentage(weightedProgress, isQuarterly, bonusType);
+        totalCurrentBonus += (periodBonusTotal * bonusPct) / 100;
+      }
+
+      // For individual goals: calculate bonus per goal as before
+      individualGoals.forEach(goal => {
+        const bonusValue = goal.bonus_value ?? 0;
         goalsWithBonus++;
         totalPotentialBonus += bonusValue;
         
@@ -191,7 +225,7 @@ export function PDIManagerDashboard({ isAdmin, userId, userEmail }: PDIManagerDa
         const isQuarterly = goal.period_type === "trimestral";
         const bonusPct = getBonusPercentage(progress, isQuarterly, goal.bonus_type);
         totalCurrentBonus += (bonusValue * bonusPct) / 100;
-      }
+      });
     });
 
     const avgProgress = employeeGoals.length > 0
