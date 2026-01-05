@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
-import { Loader2, Edit, Save, X, History, MessageSquare, TrendingUp, TrendingDown, Flag, DollarSign, Users, User } from "lucide-react";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Loader2, Edit, Save, X, History, MessageSquare, TrendingUp, TrendingDown, Flag, DollarSign, Users, User, ChevronDown, ChevronUp, Info } from "lucide-react";
 import { PDIGoalHistoryDialog } from "./PDIGoalHistoryDialog";
 import { PDIEditGoalDialog } from "./PDIEditGoalDialog";
 
@@ -104,6 +105,7 @@ export function PDIGoalsList({ goals, employees, loading, onRefresh, isManager, 
 
   // Calculate bonus percentage based on achievement tiers
   const getBonusPercentage = (progress: number) => {
+    if (progress >= 200) return { pct: 200, label: "200%", color: "text-emerald-600" };
     if (progress >= 150) return { pct: 150, label: "150%", color: "text-emerald-600" };
     if (progress >= 120) return { pct: 120, label: "120%", color: "text-emerald-500" };
     if (progress >= 100) return { pct: 100, label: "100%", color: "text-green-500" };
@@ -111,6 +113,17 @@ export function PDIGoalsList({ goals, employees, loading, onRefresh, isManager, 
     if (progress >= 71) return { pct: 50, label: "50%", color: "text-orange-500" };
     return { pct: 0, label: "0%", color: "text-red-500" };
   };
+
+  // Bonus tiers for the collapsible table
+  const bonusTiers = [
+    { range: "0% - 70%", bonus: "0%", highlight: false },
+    { range: "71% - 85%", bonus: "50%", highlight: false },
+    { range: "86% - 99%", bonus: "80%", highlight: false },
+    { range: "100% - 119%", bonus: "100%", highlight: false },
+    { range: "120% - 149%", bonus: "120%", highlight: false },
+    { range: "150% - 199%", bonus: "150%", highlight: false },
+    { range: "≥200%", bonus: "200%", highlight: false },
+  ];
 
   const getPeriodLabel = (type: string, reference: string) => {
     if (type === "trimestral") {
@@ -306,6 +319,17 @@ interface GoalCardProps {
   getBonusPercentage: (progress: number) => { pct: number; label: string; color: string };
 }
 
+// Bonus tiers for the collapsible table
+const bonusTiers = [
+  { min: 0, max: 70, range: "0% - 70%", bonus: "0%", bonusPct: 0 },
+  { min: 71, max: 85, range: "71% - 85%", bonus: "50%", bonusPct: 50 },
+  { min: 86, max: 99, range: "86% - 99%", bonus: "80%", bonusPct: 80 },
+  { min: 100, max: 119, range: "100% - 119%", bonus: "100%", bonusPct: 100 },
+  { min: 120, max: 149, range: "120% - 149%", bonus: "120%", bonusPct: 120 },
+  { min: 150, max: 199, range: "150% - 199%", bonus: "150%", bonusPct: 150 },
+  { min: 200, max: Infinity, range: "≥200%", bonus: "200%", bonusPct: 200 },
+];
+
 function GoalCard({
   goal,
   editingId,
@@ -323,6 +347,7 @@ function GoalCard({
   getProgressFlag,
   getBonusPercentage,
 }: GoalCardProps) {
+  const [bonusTiersOpen, setBonusTiersOpen] = useState(false);
   // Calculate progress based on direction (allowing over 100% for bonus tiers)
   const isLowerBetter = goal.direction === "lower_is_better";
   
@@ -521,27 +546,87 @@ function GoalCard({
           
           const bonusColors = getBonusSectionColors();
           
+          // Get current tier for highlighting
+          const currentTierIndex = bonusTiers.findIndex(
+            tier => progress >= tier.min && progress < tier.max + 1
+          );
+          
           return (
-            <div className={`p-3 ${bonusColors.bg} rounded-lg border ${bonusColors.border}`}>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <DollarSign className={`h-4 w-4 ${bonusColors.icon}`} />
-                  <span className="text-sm font-medium">Bonificação</span>
-                </div>
-                <div className="text-right">
+            <div className={`${bonusColors.bg} rounded-lg border ${bonusColors.border} overflow-hidden`}>
+              <div className="p-3">
+                <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className={`text-xs font-medium px-2 py-0.5 rounded-full bg-background ${bonusInfo.color}`}>
-                      {bonusInfo.label} do valor
-                    </span>
-                    <span className={`text-sm font-bold ${bonusColors.value}`}>
-                      {calculatedBonus.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                    <DollarSign className={`h-4 w-4 ${bonusColors.icon}`} />
+                    <span className="text-sm font-medium">Bonificação</span>
+                  </div>
+                  <div className="text-right">
+                    <div className="flex items-center gap-2">
+                      <span className={`text-xs font-medium px-2 py-0.5 rounded-full bg-background ${bonusInfo.color}`}>
+                        {bonusInfo.label} do valor
+                      </span>
+                      <span className={`text-sm font-bold ${bonusColors.value}`}>
+                        {calculatedBonus.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                      </span>
+                    </div>
+                    <span className="text-xs text-muted-foreground">
+                      de {(goal.bonus_value ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
                     </span>
                   </div>
-                  <span className="text-xs text-muted-foreground">
-                    de {(goal.bonus_value ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                  </span>
                 </div>
               </div>
+              
+              {/* Expandable Bonus Tiers */}
+              <Collapsible open={bonusTiersOpen} onOpenChange={setBonusTiersOpen}>
+                <CollapsibleTrigger asChild>
+                  <button className="w-full flex items-center justify-center gap-2 py-2 text-xs text-muted-foreground hover:bg-background/50 transition-colors border-t border-dashed border-current/20">
+                    <Info className="h-3 w-3" />
+                    <span>Ver tabela de bonificação</span>
+                    {bonusTiersOpen ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+                  </button>
+                </CollapsibleTrigger>
+                <CollapsibleContent>
+                  <div className="px-3 pb-3">
+                    <div className="bg-background/60 rounded-md overflow-hidden">
+                      <table className="w-full text-xs">
+                        <thead>
+                          <tr className="border-b border-border/50">
+                            <th className="text-left py-2 px-3 font-medium text-muted-foreground">Atingimento</th>
+                            <th className="text-right py-2 px-3 font-medium text-muted-foreground">Bonificação</th>
+                            <th className="text-right py-2 px-3 font-medium text-muted-foreground">Valor</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {bonusTiers.map((tier, index) => {
+                            const isCurrentTier = index === currentTierIndex;
+                            const tierValue = ((goal.bonus_value ?? 0) * tier.bonusPct) / 100;
+                            return (
+                              <tr 
+                                key={tier.range}
+                                className={`border-b border-border/30 last:border-0 transition-colors ${
+                                  isCurrentTier 
+                                    ? 'bg-primary/10 font-semibold' 
+                                    : 'hover:bg-muted/30'
+                                }`}
+                              >
+                                <td className={`py-2 px-3 ${isCurrentTier ? 'text-primary' : ''}`}>
+                                  {isCurrentTier && <span className="mr-1">→</span>}
+                                  {tier.range}
+                                </td>
+                                <td className={`text-right py-2 px-3 ${isCurrentTier ? 'text-primary' : ''}`}>
+                                  {tier.bonus}
+                                </td>
+                                <td className={`text-right py-2 px-3 ${isCurrentTier ? 'text-primary font-bold' : 'text-muted-foreground'}`}>
+                                  {tierValue.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </CollapsibleContent>
+              </Collapsible>
             </div>
           );
         })()}
