@@ -375,7 +375,13 @@ function GoalCard({
   const progressFlag = getProgressFlag(Math.min(progress, 100)); // Flag still caps at 100%
   const bonusInfo = getBonusPercentage(progress);
   const hasBonus = (goal.bonus_value ?? 0) > 0;
-  const calculatedBonus = hasBonus ? ((goal.bonus_value ?? 0) * bonusInfo.pct) / 100 : 0;
+  const isQuarterly = goal.period_type === "trimestral";
+  // For quarterly goals, bonus is full value (100%), not tiered
+  const calculatedBonus = hasBonus 
+    ? isQuarterly 
+      ? (goal.bonus_value ?? 0) 
+      : ((goal.bonus_value ?? 0) * bonusInfo.pct) / 100 
+    : 0;
 
   return (
     <Card className="hover:shadow-md transition-shadow">
@@ -560,41 +566,53 @@ function GoalCard({
                     <span className="text-sm font-medium">Bonificação</span>
                   </div>
                   <div className="text-right">
-                    <div className="flex items-center gap-2">
-                      <span className={`text-xs font-medium px-2 py-0.5 rounded-full bg-background ${bonusInfo.color}`}>
-                        {bonusInfo.label} do valor
-                      </span>
-                      <span className={`text-sm font-bold ${bonusColors.value}`}>
-                        {calculatedBonus.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                      </span>
-                    </div>
-                    <span className="text-xs text-muted-foreground">
-                      de {(goal.bonus_value ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                    </span>
+                    {isQuarterly ? (
+                      <>
+                        <span className={`text-sm font-bold ${bonusColors.value}`}>
+                          {(goal.bonus_value ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                        </span>
+                        <p className="text-xs text-muted-foreground">Valor cheio (trimestral)</p>
+                      </>
+                    ) : (
+                      <>
+                        <div className="flex items-center gap-2">
+                          <span className={`text-xs font-medium px-2 py-0.5 rounded-full bg-background ${bonusInfo.color}`}>
+                            {bonusInfo.label} do valor
+                          </span>
+                          <span className={`text-sm font-bold ${bonusColors.value}`}>
+                            {calculatedBonus.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                          </span>
+                        </div>
+                        <span className="text-xs text-muted-foreground">
+                          de {(goal.bonus_value ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                        </span>
+                      </>
+                    )}
                   </div>
                 </div>
               </div>
               
-              {/* Expandable Bonus Tiers */}
-              <Collapsible open={bonusTiersOpen} onOpenChange={setBonusTiersOpen}>
-                <CollapsibleTrigger asChild>
-                  <button className="w-full flex items-center justify-center gap-2 py-2 text-xs text-muted-foreground hover:bg-background/50 transition-colors border-t border-dashed border-current/20">
-                    <Info className="h-3 w-3" />
-                    <span>Ver tabela de bonificação</span>
-                    {bonusTiersOpen ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
-                  </button>
-                </CollapsibleTrigger>
-                <CollapsibleContent>
-                  <div className="px-3 pb-3">
-                    <div className="bg-background/60 rounded-md overflow-hidden">
-                      <table className="w-full text-xs">
-                        <thead>
-                          <tr className="border-b border-border/50">
-                            <th className="text-left py-2 px-3 font-medium text-muted-foreground">Atingimento</th>
-                            <th className="text-right py-2 px-3 font-medium text-muted-foreground">Bonificação</th>
-                            <th className="text-right py-2 px-3 font-medium text-muted-foreground">Valor</th>
-                          </tr>
-                        </thead>
+              {/* Expandable Bonus Tiers - only for non-quarterly goals */}
+              {!isQuarterly && (
+                <Collapsible open={bonusTiersOpen} onOpenChange={setBonusTiersOpen}>
+                  <CollapsibleTrigger asChild>
+                    <button className="w-full flex items-center justify-center gap-2 py-2 text-xs text-muted-foreground hover:bg-background/50 transition-colors border-t border-dashed border-current/20">
+                      <Info className="h-3 w-3" />
+                      <span>Ver tabela de bonificação</span>
+                      {bonusTiersOpen ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+                    </button>
+                  </CollapsibleTrigger>
+                  <CollapsibleContent>
+                    <div className="px-3 pb-3">
+                      <div className="bg-background/60 rounded-md overflow-hidden">
+                        <table className="w-full text-xs">
+                          <thead>
+                            <tr className="border-b border-border/50">
+                              <th className="text-left py-2 px-3 font-medium text-muted-foreground">Atingimento</th>
+                              <th className="text-right py-2 px-3 font-medium text-muted-foreground">Bonificação</th>
+                              <th className="text-right py-2 px-3 font-medium text-muted-foreground">Valor</th>
+                            </tr>
+                          </thead>
                         <tbody>
                           {bonusTiers.map((tier, index) => {
                             const isCurrentTier = index === currentTierIndex;
@@ -627,6 +645,7 @@ function GoalCard({
                   </div>
                 </CollapsibleContent>
               </Collapsible>
+              )}
             </div>
           );
         })()}
