@@ -111,7 +111,7 @@ export function PDIManagerDashboard({ isAdmin, userId, userEmail }: PDIManagerDa
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold">{uniqueEmployees}</p>
+            <p className="text-2xl font-bold">{employees.length}</p>
           </CardContent>
         </Card>
 
