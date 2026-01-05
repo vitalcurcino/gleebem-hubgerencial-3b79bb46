@@ -709,8 +709,10 @@ export type Database = {
       }
       pdi_goals: {
         Row: {
+          bonus_type: string
           bonus_value: number | null
           category: string | null
+          counts_for_flag: boolean
           created_at: string
           created_by: string
           current_value: number
@@ -718,6 +720,7 @@ export type Database = {
           direction: string
           employee_email: string
           employee_id: string | null
+          goal_order: number | null
           goal_type: string
           id: string
           manager_notes: string | null
@@ -731,8 +734,10 @@ export type Database = {
           weight: number
         }
         Insert: {
+          bonus_type?: string
           bonus_value?: number | null
           category?: string | null
+          counts_for_flag?: boolean
           created_at?: string
           created_by: string
           current_value?: number
@@ -740,6 +745,7 @@ export type Database = {
           direction?: string
           employee_email: string
           employee_id?: string | null
+          goal_order?: number | null
           goal_type?: string
           id?: string
           manager_notes?: string | null
@@ -753,8 +759,10 @@ export type Database = {
           weight?: number
         }
         Update: {
+          bonus_type?: string
           bonus_value?: number | null
           category?: string | null
+          counts_for_flag?: boolean
           created_at?: string
           created_by?: string
           current_value?: number
@@ -762,6 +770,7 @@ export type Database = {
           direction?: string
           employee_email?: string
           employee_id?: string | null
+          goal_order?: number | null
           goal_type?: string
           id?: string
           manager_notes?: string | null

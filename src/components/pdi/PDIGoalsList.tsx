@@ -29,6 +29,9 @@ interface Goal {
   status: string;
   manager_notes: string | null;
   bonus_value?: number;
+  bonus_type?: string;
+  goal_order?: number;
+  counts_for_flag?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -424,6 +427,22 @@ function GoalCard({
                   {progressFlag.label}
                 </span>
               </div>
+              {goal.counts_for_flag && (
+                <Badge className="text-xs flex items-center gap-1 bg-indigo-500/10 text-indigo-600 border-indigo-500/20">
+                  <Flag className="h-3 w-3" />
+                  Primária
+                </Badge>
+              )}
+              {goal.goal_order && goal.goal_order > 1 && (
+                <Badge variant="outline" className="text-xs">
+                  Meta {goal.goal_order}
+                </Badge>
+              )}
+              {goal.bonus_type === "cheio" && (
+                <Badge className="text-xs bg-amber-500/10 text-amber-600 border-amber-500/20">
+                  Valor Cheio
+                </Badge>
+              )}
               {goal.category && (
                 <Badge variant="outline" className="text-xs">
                   {goal.category}

@@ -49,6 +49,9 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
     target_value: 100,
     weight: 100,
     bonus_value: 0,
+    bonus_type: "tabela" as "tabela" | "cheio",
+    goal_order: 1,
+    counts_for_flag: false,
     manager_notes: "",
   });
   
@@ -106,6 +109,9 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
           target_value: form.target_value,
           weight: form.goal_type === "weighted" ? form.weight : 100,
           bonus_value: employeeBonuses[emp.id] ?? form.bonus_value,
+          bonus_type: form.bonus_type,
+          goal_order: form.goal_order,
+          counts_for_flag: form.counts_for_flag,
           manager_notes: form.manager_notes || null,
           created_by: userId,
           current_value: 0,
@@ -139,6 +145,9 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
             target_value: form.target_value,
             weight: form.goal_type === "weighted" ? form.weight : 100,
             bonus_value: form.bonus_value,
+            bonus_type: form.bonus_type,
+            goal_order: form.goal_order,
+            counts_for_flag: form.counts_for_flag,
             manager_notes: form.manager_notes || null,
             created_by: userId,
             current_value: 0,
@@ -168,6 +177,9 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
         target_value: 100,
         weight: 100,
         bonus_value: 0,
+        bonus_type: "tabela",
+        goal_order: 1,
+        counts_for_flag: false,
         manager_notes: "",
       });
       setEmployeeBonuses({});
@@ -514,6 +526,33 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
             <Label className="text-sm font-medium flex items-center gap-2">
               <span>💰</span> Bonificação
             </Label>
+
+            {/* Bonus Type */}
+            <div>
+              <Label className="text-xs text-muted-foreground">Tipo de Bonificação</Label>
+              <Select 
+                value={form.bonus_type} 
+                onValueChange={(v: "tabela" | "cheio") => setForm({ ...form, bonus_type: v })}
+              >
+                <SelectTrigger className="mt-1">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="tabela">
+                    <span className="flex flex-col items-start">
+                      <span className="font-medium">Tabela de Bonificação</span>
+                      <span className="text-xs text-muted-foreground">Paga conforme % de atingimento</span>
+                    </span>
+                  </SelectItem>
+                  <SelectItem value="cheio">
+                    <span className="flex flex-col items-start">
+                      <span className="font-medium">Valor Cheio</span>
+                      <span className="text-xs text-muted-foreground">Paga 100% se atingir a meta</span>
+                    </span>
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
             
             {form.employee_id === "__all__" ? (
               // Individual bonus per employee
@@ -572,16 +611,58 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
               </div>
             )}
             
-            <p className="text-xs text-muted-foreground mt-2">
-              O valor será pago proporcionalmente ao % de atingimento:
-            </p>
-            <div className="grid grid-cols-3 gap-1 text-xs mt-1">
-              <span className="text-red-500">0-70%: 0%</span>
-              <span className="text-orange-500">71-85%: 50%</span>
-              <span className="text-yellow-500">86-99%: 80%</span>
-              <span className="text-green-500">100-119%: 100%</span>
-              <span className="text-emerald-500">120-149%: 120%</span>
-              <span className="text-emerald-600">≥150%: 150%</span>
+            {form.bonus_type === "tabela" && (
+              <>
+                <p className="text-xs text-muted-foreground mt-2">
+                  O valor será pago proporcionalmente ao % de atingimento:
+                </p>
+                <div className="grid grid-cols-3 gap-1 text-xs mt-1">
+                  <span className="text-red-500">0-70%: 0%</span>
+                  <span className="text-orange-500">71-85%: 50%</span>
+                  <span className="text-yellow-500">86-99%: 80%</span>
+                  <span className="text-green-500">100-119%: 100%</span>
+                  <span className="text-emerald-500">120-149%: 120%</span>
+                  <span className="text-emerald-600">≥150%: 150%</span>
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* Goal Order and Flag Section */}
+          <div className="space-y-3 p-4 bg-muted/30 rounded-lg">
+            <Label className="text-sm font-medium flex items-center gap-2">
+              <span>🏷️</span> Ordenação e Flag
+            </Label>
+            
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label className="text-xs text-muted-foreground">Ordem da Meta</Label>
+                <Input
+                  type="number"
+                  min={1}
+                  value={form.goal_order}
+                  onChange={(e) => setForm({ ...form, goal_order: parseInt(e.target.value) || 1 })}
+                  className="mt-1"
+                />
+                <p className="text-xs text-muted-foreground mt-1">
+                  Define a prioridade (1 = principal)
+                </p>
+              </div>
+
+              <div className="flex flex-col justify-center">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={form.counts_for_flag}
+                    onChange={(e) => setForm({ ...form, counts_for_flag: e.target.checked })}
+                    className="h-4 w-4 rounded border-input"
+                  />
+                  <span className="text-sm font-medium">Conta para Flag</span>
+                </label>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Se marcada, afeta a flag do colaborador
+                </p>
+              </div>
             </div>
           </div>
 
