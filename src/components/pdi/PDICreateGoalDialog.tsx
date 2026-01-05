@@ -76,16 +76,13 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
       return;
     }
 
-    const selectedEmployee = employees.find(e => e.id === form.employee_id);
-    if (!selectedEmployee) return;
-
     setSaving(true);
     try {
-      const { error } = await supabase
-        .from("pdi_goals")
-        .insert({
-          employee_id: form.employee_id,
-          employee_email: selectedEmployee.email.toLowerCase(),
+      // If "all employees" is selected, create a goal for each one
+      if (form.employee_id === "__all__") {
+        const goalsToInsert = employees.map(emp => ({
+          employee_id: emp.id,
+          employee_email: emp.email.toLowerCase(),
           title: form.title,
           description: form.description || null,
           category: form.category || null,
@@ -101,14 +98,48 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
           created_by: userId,
           current_value: 0,
           status: "em_andamento",
+        }));
+
+        const { error } = await supabase.from("pdi_goals").insert(goalsToInsert);
+        if (error) throw error;
+
+        toast({
+          title: "Sucesso",
+          description: `Meta criada para ${employees.length} colaboradores`,
         });
+      } else {
+        const selectedEmployee = employees.find(e => e.id === form.employee_id);
+        if (!selectedEmployee) return;
 
-      if (error) throw error;
+        const { error } = await supabase
+          .from("pdi_goals")
+          .insert({
+            employee_id: form.employee_id,
+            employee_email: selectedEmployee.email.toLowerCase(),
+            title: form.title,
+            description: form.description || null,
+            category: form.category || null,
+            goal_type: form.goal_type,
+            period_type: form.period_type,
+            period_reference: periodReference,
+            value_type: form.value_type,
+            direction: form.direction,
+            target_value: form.target_value,
+            weight: form.goal_type === "weighted" ? form.weight : 100,
+            bonus_value: form.bonus_value,
+            manager_notes: form.manager_notes || null,
+            created_by: userId,
+            current_value: 0,
+            status: "em_andamento",
+          });
 
-      toast({
-        title: "Sucesso",
-        description: "Meta criada com sucesso",
-      });
+        if (error) throw error;
+
+        toast({
+          title: "Sucesso",
+          description: "Meta criada com sucesso",
+        });
+      }
 
       setForm({
         employee_id: "",
@@ -203,6 +234,12 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
                   <SelectValue placeholder="Selecione um colaborador" />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value="__all__">
+                    <span className="flex items-center gap-2 font-medium text-primary">
+                      👥 Todos os colaboradores
+                    </span>
+                  </SelectItem>
+                  <div className="h-px bg-border my-1" />
                   {employees.map((emp) => (
                     <SelectItem key={emp.id} value={emp.id}>
                       {emp.name || emp.email} {emp.role && `- ${emp.role}`}
@@ -210,6 +247,11 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
                   ))}
                 </SelectContent>
               </Select>
+            )}
+            {form.employee_id === "__all__" && (
+              <p className="text-xs text-muted-foreground mt-1">
+                A meta será criada para todos os {employees.length} colaboradores ativos.
+              </p>
             )}
           </div>
 
