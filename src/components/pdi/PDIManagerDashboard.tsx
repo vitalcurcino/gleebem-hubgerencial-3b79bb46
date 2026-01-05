@@ -7,7 +7,7 @@ import { PDICreateGoalDialog } from "./PDICreateGoalDialog";
 import { PDIManagersManager } from "./PDIManagersManager";
 import { PDIEmployeesManager } from "./PDIEmployeesManager";
 import { Button } from "@/components/ui/button";
-import { Plus, Users, Target, BarChart3, DollarSign, ChevronDown, ChevronUp } from "lucide-react";
+import { Plus, Users, Target, BarChart3, DollarSign, ChevronDown, ChevronUp, Flag } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -34,6 +34,9 @@ interface Goal {
   status: string;
   manager_notes: string | null;
   bonus_value?: number;
+  bonus_type?: string;
+  goal_order?: number;
+  counts_for_flag?: boolean;
   direction?: string;
   created_at: string;
   updated_at: string;
@@ -49,7 +52,11 @@ interface Employee {
 }
 
 // Bonus tiers calculation
-const getBonusPercentage = (progress: number, isQuarterly: boolean) => {
+const getBonusPercentage = (progress: number, isQuarterly: boolean, bonusType?: string) => {
+  // If bonus_type is "cheio", return 100% if goal is met, 0% otherwise
+  if (bonusType === "cheio") {
+    return progress >= 100 ? 100 : 0;
+  }
   if (isQuarterly) return 100; // Quarterly always 100%
   if (progress >= 200) return 200;
   if (progress >= 150) return 150;
@@ -58,6 +65,35 @@ const getBonusPercentage = (progress: number, isQuarterly: boolean) => {
   if (progress >= 86) return 80;
   if (progress >= 71) return 50;
   return 0;
+};
+
+// Calculate employee flag status based on weighted average of primary goals
+const calculateEmployeeFlag = (employeeGoals: Goal[]) => {
+  const flagGoals = employeeGoals.filter(g => g.counts_for_flag);
+  
+  if (flagGoals.length === 0) {
+    return { status: "none" as const, progress: 0 };
+  }
+  
+  if (flagGoals.length === 1) {
+    const progress = calculateProgress(flagGoals[0]);
+    return { 
+      status: progress >= 100 ? "green" as const : "red" as const, 
+      progress 
+    };
+  }
+  
+  // Multiple flag goals: weighted average based on weight field
+  const totalWeight = flagGoals.reduce((acc, g) => acc + g.weight, 0);
+  const weightedProgress = flagGoals.reduce((acc, g) => {
+    const progress = calculateProgress(g);
+    return acc + (progress * (g.weight / totalWeight));
+  }, 0);
+  
+  return { 
+    status: weightedProgress >= 100 ? "green" as const : "red" as const, 
+    progress: weightedProgress 
+  };
 };
 
 // Calculate goal progress
@@ -153,7 +189,7 @@ export function PDIManagerDashboard({ isAdmin, userId, userEmail }: PDIManagerDa
         
         const progress = calculateProgress(goal);
         const isQuarterly = goal.period_type === "trimestral";
-        const bonusPct = getBonusPercentage(progress, isQuarterly);
+        const bonusPct = getBonusPercentage(progress, isQuarterly, goal.bonus_type);
         totalCurrentBonus += (bonusValue * bonusPct) / 100;
       }
     });
@@ -161,6 +197,9 @@ export function PDIManagerDashboard({ isAdmin, userId, userEmail }: PDIManagerDa
     const avgProgress = employeeGoals.length > 0
       ? employeeGoals.reduce((acc, g) => acc + calculateProgress(g), 0) / employeeGoals.length
       : 0;
+
+    // Calculate flag status
+    const flagInfo = calculateEmployeeFlag(employeeGoals);
 
     return {
       employee,
@@ -170,6 +209,8 @@ export function PDIManagerDashboard({ isAdmin, userId, userEmail }: PDIManagerDa
       totalCurrentBonus,
       avgProgress,
       achievementRate: totalPotentialBonus > 0 ? (totalCurrentBonus / totalPotentialBonus) * 100 : 0,
+      flagStatus: flagInfo.status,
+      flagProgress: flagInfo.progress,
     };
   }).filter(s => s.goalsCount > 0).sort((a, b) => b.totalCurrentBonus - a.totalCurrentBonus);
 
@@ -262,7 +303,7 @@ export function PDIManagerDashboard({ isAdmin, userId, userEmail }: PDIManagerDa
             <CollapsibleContent>
               <CardContent className="pt-0">
                 <div className="space-y-3">
-                  {bonusSummaryByEmployee.map(({ employee, goalsCount, goalsWithBonus, totalPotentialBonus, totalCurrentBonus, avgProgress, achievementRate }) => (
+                  {bonusSummaryByEmployee.map(({ employee, goalsCount, goalsWithBonus, totalPotentialBonus, totalCurrentBonus, avgProgress, achievementRate, flagStatus, flagProgress }) => (
                     <div 
                       key={employee.id} 
                       className="p-4 bg-muted/30 rounded-lg border hover:bg-muted/50 transition-colors"
@@ -270,6 +311,18 @@ export function PDIManagerDashboard({ isAdmin, userId, userEmail }: PDIManagerDa
                       <div className="flex items-start justify-between gap-4">
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2">
+                            {flagStatus !== "none" && (
+                              <div 
+                                className={`flex items-center gap-1 px-2 py-0.5 rounded-full ${
+                                  flagStatus === "green" ? "bg-green-500/10" : "bg-red-500/10"
+                                }`}
+                                title={`Flag: ${flagProgress.toFixed(0)}% das metas primárias`}
+                              >
+                                <Flag className={`h-3 w-3 ${
+                                  flagStatus === "green" ? "text-green-500" : "text-red-500"
+                                }`} />
+                              </div>
+                            )}
                             <p className="font-semibold truncate">{employee.name || employee.email}</p>
                             {employee.role && (
                               <span className="text-xs text-muted-foreground">({employee.role})</span>
@@ -277,6 +330,11 @@ export function PDIManagerDashboard({ isAdmin, userId, userEmail }: PDIManagerDa
                           </div>
                           <p className="text-xs text-muted-foreground mt-1">
                             {goalsCount} meta{goalsCount !== 1 ? 's' : ''} • {goalsWithBonus} com bonificação
+                            {flagStatus !== "none" && (
+                              <span className={`ml-2 ${flagStatus === "green" ? "text-green-600" : "text-red-600"}`}>
+                                • Flag: {flagProgress.toFixed(0)}%
+                              </span>
+                            )}
                           </p>
                           <div className="flex items-center gap-2 mt-2">
                             <Progress value={Math.min(avgProgress, 100)} className="h-2 flex-1" />

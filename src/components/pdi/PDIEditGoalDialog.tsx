@@ -41,6 +41,9 @@ interface Goal {
   status: string;
   manager_notes: string | null;
   bonus_value?: number;
+  bonus_type?: string;
+  goal_order?: number;
+  counts_for_flag?: boolean;
 }
 
 interface PDIEditGoalDialogProps {
@@ -67,6 +70,9 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
     weight: 100,
     status: "em_andamento",
     bonus_value: 0,
+    bonus_type: "tabela" as "tabela" | "cheio",
+    goal_order: 1,
+    counts_for_flag: false,
     manager_notes: "",
   });
 
@@ -84,6 +90,9 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
         weight: goal.weight,
         status: goal.status,
         bonus_value: goal.bonus_value || 0,
+        bonus_type: (goal.bonus_type as "tabela" | "cheio") || "tabela",
+        goal_order: goal.goal_order || 1,
+        counts_for_flag: goal.counts_for_flag || false,
         manager_notes: goal.manager_notes || "",
       });
     }
@@ -110,6 +119,9 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
           weight: form.goal_type === "weighted" ? form.weight : 100,
           status: form.status,
           bonus_value: form.bonus_value,
+          bonus_type: form.bonus_type,
+          goal_order: form.goal_order,
+          counts_for_flag: form.counts_for_flag,
           manager_notes: form.manager_notes || null,
         })
         .eq("id", goal.id);
@@ -351,6 +363,24 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
               <Label className="text-sm font-medium flex items-center gap-2">
                 <span>💰</span> Bonificação
               </Label>
+
+              {/* Bonus Type */}
+              <div>
+                <Label className="text-xs text-muted-foreground">Tipo de Bonificação</Label>
+                <Select 
+                  value={form.bonus_type} 
+                  onValueChange={(v: "tabela" | "cheio") => setForm({ ...form, bonus_type: v })}
+                >
+                  <SelectTrigger className="mt-1">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="tabela">Tabela de Bonificação</SelectItem>
+                    <SelectItem value="cheio">Valor Cheio (100% se atingir)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
               <div>
                 <Label className="text-xs text-muted-foreground">Valor Máximo da Bonificação (R$)</Label>
                 <div className="relative mt-1">
@@ -366,13 +396,47 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
                     placeholder="0,00"
                   />
                 </div>
-                <div className="grid grid-cols-3 gap-1 text-xs mt-2">
-                  <span className="text-red-500">0-70%: 0%</span>
-                  <span className="text-orange-500">71-85%: 50%</span>
-                  <span className="text-yellow-500">86-99%: 80%</span>
-                  <span className="text-green-500">100-119%: 100%</span>
-                  <span className="text-emerald-500">120-149%: 120%</span>
-                  <span className="text-emerald-600">≥150%: 150%</span>
+                {form.bonus_type === "tabela" && (
+                  <div className="grid grid-cols-3 gap-1 text-xs mt-2">
+                    <span className="text-red-500">0-70%: 0%</span>
+                    <span className="text-orange-500">71-85%: 50%</span>
+                    <span className="text-yellow-500">86-99%: 80%</span>
+                    <span className="text-green-500">100-119%: 100%</span>
+                    <span className="text-emerald-500">120-149%: 120%</span>
+                    <span className="text-emerald-600">≥150%: 150%</span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Goal Order and Flag Section */}
+            <div className="space-y-3 p-4 bg-muted/30 rounded-lg">
+              <Label className="text-sm font-medium flex items-center gap-2">
+                <span>🏷️</span> Ordenação e Flag
+              </Label>
+              
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label className="text-xs text-muted-foreground">Ordem da Meta</Label>
+                  <Input
+                    type="number"
+                    min={1}
+                    value={form.goal_order}
+                    onChange={(e) => setForm({ ...form, goal_order: parseInt(e.target.value) || 1 })}
+                    className="mt-1"
+                  />
+                </div>
+
+                <div className="flex flex-col justify-center">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={form.counts_for_flag}
+                      onChange={(e) => setForm({ ...form, counts_for_flag: e.target.checked })}
+                      className="h-4 w-4 rounded border-input"
+                    />
+                    <span className="text-sm font-medium">Conta para Flag</span>
+                  </label>
                 </div>
               </div>
             </div>
