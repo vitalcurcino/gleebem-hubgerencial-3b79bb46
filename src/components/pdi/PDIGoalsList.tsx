@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { Loader2, Edit, Save, X, History, MessageSquare, TrendingUp, TrendingDown, Flag, DollarSign, Users, User, ChevronDown, ChevronUp, Info } from "lucide-react";
+import { Loader2, Edit, Save, X, History, MessageSquare, TrendingUp, TrendingDown, Flag, DollarSign, Users, User, ChevronDown, ChevronUp, Info, Calendar, CalendarDays } from "lucide-react";
 import { PDIGoalHistoryDialog } from "./PDIGoalHistoryDialog";
 import { PDIEditGoalDialog } from "./PDIEditGoalDialog";
 
@@ -392,6 +392,18 @@ function GoalCard({
               <CardTitle className="text-base">{goal.title}</CardTitle>
               {getStatusBadge(goal.status)}
               {/* Goal Type Badge */}
+              {/* Period Type Badge */}
+              {isQuarterly ? (
+                <Badge className="text-xs flex items-center gap-1 bg-purple-500/10 text-purple-600 border-purple-500/20 hover:bg-purple-500/20">
+                  <CalendarDays className="h-3 w-3" />
+                  Trimestral
+                </Badge>
+              ) : (
+                <Badge className="text-xs flex items-center gap-1 bg-blue-500/10 text-blue-600 border-blue-500/20 hover:bg-blue-500/20">
+                  <Calendar className="h-3 w-3" />
+                  Mensal
+                </Badge>
+              )}
               {goal.goal_type === "weighted" ? (
                 <Badge variant="secondary" className="text-xs flex items-center gap-1">
                   <Users className="h-3 w-3" />
