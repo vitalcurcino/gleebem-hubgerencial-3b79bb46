@@ -51,6 +51,18 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
     bonus_value: 0,
     manager_notes: "",
   });
+  
+  // Individual bonus values per employee when creating for all
+  const [employeeBonuses, setEmployeeBonuses] = useState<Record<string, number>>({});
+  
+  // Initialize employee bonuses when employees change or when selecting "all"
+  const initializeEmployeeBonuses = (defaultValue: number) => {
+    const bonuses: Record<string, number> = {};
+    employees.forEach(emp => {
+      bonuses[emp.id] = defaultValue;
+    });
+    setEmployeeBonuses(bonuses);
+  };
 
   // Build period_reference from year + month/quarter
   const buildPeriodReference = () => {
@@ -93,7 +105,7 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
           direction: form.direction,
           target_value: form.target_value,
           weight: form.goal_type === "weighted" ? form.weight : 100,
-          bonus_value: form.bonus_value,
+          bonus_value: employeeBonuses[emp.id] ?? form.bonus_value,
           manager_notes: form.manager_notes || null,
           created_by: userId,
           current_value: 0,
@@ -158,6 +170,7 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
         bonus_value: 0,
         manager_notes: "",
       });
+      setEmployeeBonuses({});
 
       onOpenChange(false);
       onSuccess();
@@ -228,7 +241,12 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
             ) : (
               <Select 
                 value={form.employee_id} 
-                onValueChange={(v) => setForm({ ...form, employee_id: v })}
+                onValueChange={(v) => {
+                  setForm({ ...form, employee_id: v });
+                  if (v === "__all__") {
+                    initializeEmployeeBonuses(0);
+                  }
+                }}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Selecione um colaborador" />
@@ -496,32 +514,74 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
             <Label className="text-sm font-medium flex items-center gap-2">
               <span>💰</span> Bonificação
             </Label>
-            <div>
-              <Label className="text-xs text-muted-foreground">Valor Máximo da Bonificação (R$)</Label>
-              <div className="relative mt-1">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">R$</span>
-                <Input
-                  id="bonus_value"
-                  type="number"
-                  min={0}
-                  step="0.01"
-                  value={form.bonus_value}
-                  onChange={(e) => setForm({ ...form, bonus_value: parseFloat(e.target.value) || 0 })}
-                  className="pl-9"
-                  placeholder="0,00"
-                />
+            
+            {form.employee_id === "__all__" ? (
+              // Individual bonus per employee
+              <div className="space-y-3">
+                <p className="text-xs text-muted-foreground">
+                  Defina o valor máximo de bonificação para cada colaborador:
+                </p>
+                <div className="max-h-48 overflow-y-auto space-y-2 pr-2">
+                  {employees.map((emp) => (
+                    <div key={emp.id} className="flex items-center justify-between gap-3 py-2 px-3 bg-background/50 rounded-md">
+                      <span className="text-sm font-medium truncate flex-1">
+                        {emp.name || emp.email}
+                      </span>
+                      <div className="relative shrink-0">
+                        <span className="absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground text-xs">R$</span>
+                        <Input
+                          type="number"
+                          min={0}
+                          step="0.01"
+                          value={employeeBonuses[emp.id] ?? 0}
+                          onChange={(e) => setEmployeeBonuses(prev => ({
+                            ...prev,
+                            [emp.id]: parseFloat(e.target.value) || 0
+                          }))}
+                          className="w-28 h-8 pl-7 text-sm"
+                          placeholder="0,00"
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="flex items-center justify-between pt-2 border-t">
+                  <span className="text-xs text-muted-foreground">Total de bonificações:</span>
+                  <span className="text-sm font-semibold text-amber-600">
+                    {Object.values(employeeBonuses).reduce((sum, v) => sum + v, 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                  </span>
+                </div>
               </div>
-              <p className="text-xs text-muted-foreground mt-2">
-                O valor será pago proporcionalmente ao % de atingimento:
-              </p>
-              <div className="grid grid-cols-3 gap-1 text-xs mt-1">
-                <span className="text-red-500">0-70%: 0%</span>
-                <span className="text-orange-500">71-85%: 50%</span>
-                <span className="text-yellow-500">86-99%: 80%</span>
-                <span className="text-green-500">100-119%: 100%</span>
-                <span className="text-emerald-500">120-149%: 120%</span>
-                <span className="text-emerald-600">≥150%: 150%</span>
+            ) : (
+              // Single bonus value
+              <div>
+                <Label className="text-xs text-muted-foreground">Valor Máximo da Bonificação (R$)</Label>
+                <div className="relative mt-1">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">R$</span>
+                  <Input
+                    id="bonus_value"
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    value={form.bonus_value}
+                    onChange={(e) => setForm({ ...form, bonus_value: parseFloat(e.target.value) || 0 })}
+                    className="pl-9"
+                    placeholder="0,00"
+                  />
+                </div>
               </div>
+            )}
+            
+            <p className="text-xs text-muted-foreground mt-2">
+              O valor será pago proporcionalmente ao % de atingimento:
+            </p>
+            <div className="grid grid-cols-3 gap-1 text-xs mt-1">
+              <span className="text-red-500">0-70%: 0%</span>
+              <span className="text-orange-500">71-85%: 50%</span>
+              <span className="text-yellow-500">86-99%: 80%</span>
+              <span className="text-green-500">100-119%: 100%</span>
+              <span className="text-emerald-500">120-149%: 120%</span>
+              <span className="text-emerald-600">≥150%: 150%</span>
             </div>
           </div>
 
