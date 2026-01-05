@@ -7,9 +7,11 @@ import { PDICreateGoalDialog } from "./PDICreateGoalDialog";
 import { PDIManagersManager } from "./PDIManagersManager";
 import { PDIEmployeesManager } from "./PDIEmployeesManager";
 import { Button } from "@/components/ui/button";
-import { Plus, Users, Target, BarChart3 } from "lucide-react";
+import { Plus, Users, Target, BarChart3, DollarSign, ChevronDown, ChevronUp } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Progress } from "@/components/ui/progress";
 
 interface PDIManagerDashboardProps {
   isAdmin: boolean;
@@ -31,6 +33,8 @@ interface Goal {
   weight: number;
   status: string;
   manager_notes: string | null;
+  bonus_value?: number;
+  direction?: string;
   created_at: string;
   updated_at: string;
 }
@@ -44,6 +48,37 @@ interface Employee {
   department: string | null;
 }
 
+// Bonus tiers calculation
+const getBonusPercentage = (progress: number, isQuarterly: boolean) => {
+  if (isQuarterly) return 100; // Quarterly always 100%
+  if (progress >= 200) return 200;
+  if (progress >= 150) return 150;
+  if (progress >= 120) return 120;
+  if (progress >= 100) return 100;
+  if (progress >= 86) return 80;
+  if (progress >= 71) return 50;
+  return 0;
+};
+
+// Calculate goal progress
+const calculateProgress = (goal: Goal) => {
+  const isLowerBetter = goal.direction === "lower_is_better";
+  
+  if (isLowerBetter) {
+    if (goal.target_value === 0) {
+      return goal.current_value === 0 ? 100 : 0;
+    }
+    if (goal.current_value <= goal.target_value) {
+      return 100 + ((goal.target_value - goal.current_value) / goal.target_value) * 100;
+    }
+    return Math.max(0, (goal.target_value / goal.current_value) * 100);
+  }
+  
+  return goal.target_value > 0 
+    ? (goal.current_value / goal.target_value) * 100
+    : 0;
+};
+
 export function PDIManagerDashboard({ isAdmin, userId, userEmail }: PDIManagerDashboardProps) {
   const { toast } = useToast();
   const [goals, setGoals] = useState<Goal[]>([]);
@@ -52,6 +87,8 @@ export function PDIManagerDashboard({ isAdmin, userId, userEmail }: PDIManagerDa
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [selectedPeriodType, setSelectedPeriodType] = useState<string>("all");
   const [selectedPeriod, setSelectedPeriod] = useState<string>("all");
+  const [selectedEmployee, setSelectedEmployee] = useState<string>("all");
+  const [bonusSummaryOpen, setBonusSummaryOpen] = useState(true);
 
   useEffect(() => {
     loadData();
@@ -88,6 +125,7 @@ export function PDIManagerDashboard({ isAdmin, userId, userEmail }: PDIManagerDa
   const filteredGoals = goals.filter(goal => {
     if (selectedPeriodType !== "all" && goal.period_type !== selectedPeriodType) return false;
     if (selectedPeriod !== "all" && goal.period_reference !== selectedPeriod) return false;
+    if (selectedEmployee !== "all" && goal.employee_id !== selectedEmployee) return false;
     return true;
   });
 
@@ -98,6 +136,46 @@ export function PDIManagerDashboard({ isAdmin, userId, userEmail }: PDIManagerDa
   const averageProgress = filteredGoals.length > 0
     ? filteredGoals.reduce((acc, g) => acc + (g.target_value > 0 ? (g.current_value / g.target_value) * 100 : 0), 0) / filteredGoals.length
     : 0;
+
+  // Calculate bonus summary per employee
+  const bonusSummaryByEmployee = employees.map(employee => {
+    const employeeGoals = filteredGoals.filter(g => g.employee_id === employee.id);
+    
+    let totalPotentialBonus = 0;
+    let totalCurrentBonus = 0;
+    let goalsWithBonus = 0;
+    
+    employeeGoals.forEach(goal => {
+      const bonusValue = goal.bonus_value ?? 0;
+      if (bonusValue > 0) {
+        goalsWithBonus++;
+        totalPotentialBonus += bonusValue;
+        
+        const progress = calculateProgress(goal);
+        const isQuarterly = goal.period_type === "trimestral";
+        const bonusPct = getBonusPercentage(progress, isQuarterly);
+        totalCurrentBonus += (bonusValue * bonusPct) / 100;
+      }
+    });
+
+    const avgProgress = employeeGoals.length > 0
+      ? employeeGoals.reduce((acc, g) => acc + calculateProgress(g), 0) / employeeGoals.length
+      : 0;
+
+    return {
+      employee,
+      goalsCount: employeeGoals.length,
+      goalsWithBonus,
+      totalPotentialBonus,
+      totalCurrentBonus,
+      avgProgress,
+      achievementRate: totalPotentialBonus > 0 ? (totalCurrentBonus / totalPotentialBonus) * 100 : 0,
+    };
+  }).filter(s => s.goalsCount > 0).sort((a, b) => b.totalCurrentBonus - a.totalCurrentBonus);
+
+  // Totals
+  const totalPotentialBonus = bonusSummaryByEmployee.reduce((acc, s) => acc + s.totalPotentialBonus, 0);
+  const totalCurrentBonus = bonusSummaryByEmployee.reduce((acc, s) => acc + s.totalCurrentBonus, 0);
 
   return (
     <div className="space-y-6">
@@ -152,6 +230,83 @@ export function PDIManagerDashboard({ isAdmin, userId, userEmail }: PDIManagerDa
         </Card>
       </div>
 
+      {/* Bonus Summary Section */}
+      {bonusSummaryByEmployee.length > 0 && (
+        <Collapsible open={bonusSummaryOpen} onOpenChange={setBonusSummaryOpen}>
+          <Card>
+            <CollapsibleTrigger asChild>
+              <CardHeader className="cursor-pointer hover:bg-muted/50 transition-colors">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <DollarSign className="h-5 w-5 text-green-600" />
+                    Resumo de Bonificações por Colaborador
+                  </CardTitle>
+                  <div className="flex items-center gap-4">
+                    <div className="text-right">
+                      <p className="text-sm text-muted-foreground">Total Atual</p>
+                      <p className="text-lg font-bold text-green-600">
+                        {totalCurrentBonus.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-sm text-muted-foreground">Potencial</p>
+                      <p className="text-lg font-bold">
+                        {totalPotentialBonus.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                      </p>
+                    </div>
+                    {bonusSummaryOpen ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}
+                  </div>
+                </div>
+              </CardHeader>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <CardContent className="pt-0">
+                <div className="space-y-3">
+                  {bonusSummaryByEmployee.map(({ employee, goalsCount, goalsWithBonus, totalPotentialBonus, totalCurrentBonus, avgProgress, achievementRate }) => (
+                    <div 
+                      key={employee.id} 
+                      className="p-4 bg-muted/30 rounded-lg border hover:bg-muted/50 transition-colors"
+                    >
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2">
+                            <p className="font-semibold truncate">{employee.name || employee.email}</p>
+                            {employee.role && (
+                              <span className="text-xs text-muted-foreground">({employee.role})</span>
+                            )}
+                          </div>
+                          <p className="text-xs text-muted-foreground mt-1">
+                            {goalsCount} meta{goalsCount !== 1 ? 's' : ''} • {goalsWithBonus} com bonificação
+                          </p>
+                          <div className="flex items-center gap-2 mt-2">
+                            <Progress value={Math.min(avgProgress, 100)} className="h-2 flex-1" />
+                            <span className="text-xs font-medium w-12 text-right">{avgProgress.toFixed(0)}%</span>
+                          </div>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <p className="text-lg font-bold text-green-600">
+                            {totalCurrentBonus.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            de {totalPotentialBonus.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                          </p>
+                          <p className={`text-xs font-medium mt-1 ${
+                            achievementRate >= 100 ? 'text-green-600' : 
+                            achievementRate >= 70 ? 'text-yellow-600' : 'text-red-600'
+                          }`}>
+                            {achievementRate.toFixed(0)}% do potencial
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </CollapsibleContent>
+          </Card>
+        </Collapsible>
+      )}
+
       <Tabs defaultValue="goals" className="w-full">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
           <TabsList>
@@ -160,7 +315,21 @@ export function PDIManagerDashboard({ isAdmin, userId, userEmail }: PDIManagerDa
             {isAdmin && <TabsTrigger value="managers">Gestores</TabsTrigger>}
           </TabsList>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            <Select value={selectedEmployee} onValueChange={setSelectedEmployee}>
+              <SelectTrigger className="w-44">
+                <SelectValue placeholder="Colaborador" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos os colaboradores</SelectItem>
+                {employees.map(emp => (
+                  <SelectItem key={emp.id} value={emp.id}>
+                    {emp.name || emp.email}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
             <Select value={selectedPeriodType} onValueChange={setSelectedPeriodType}>
               <SelectTrigger className="w-32">
                 <SelectValue placeholder="Tipo" />
