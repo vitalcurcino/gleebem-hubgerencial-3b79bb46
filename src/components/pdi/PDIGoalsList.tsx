@@ -243,6 +243,7 @@ export function PDIGoalsList({ goals, employees, loading, onRefresh, isManager, 
                 <GoalCard 
                   key={goal.id}
                   goal={goal}
+                  allGoals={employeeGoals}
                   editingId={editingId}
                   editValue={editValue}
                   saving={saving}
@@ -269,6 +270,7 @@ export function PDIGoalsList({ goals, employees, loading, onRefresh, isManager, 
             <GoalCard 
               key={goal.id}
               goal={goal}
+              allGoals={goals}
               editingId={editingId}
               editValue={editValue}
               saving={saving}
@@ -306,6 +308,7 @@ export function PDIGoalsList({ goals, employees, loading, onRefresh, isManager, 
 
 interface GoalCardProps {
   goal: Goal;
+  allGoals: Goal[];
   editingId: string | null;
   editValue: number;
   saving: boolean;
@@ -333,8 +336,30 @@ const bonusTiers = [
   { min: 200, max: Infinity, range: "≥200%", bonus: "200%", bonusPct: 200 },
 ];
 
+// Helper to calculate progress for a goal
+function calculateGoalProgress(goal: Goal): number {
+  const isLowerBetter = goal.direction === "lower_is_better";
+  
+  if (isLowerBetter) {
+    if (goal.target_value === 0) {
+      return goal.current_value === 0 ? 100 : 0;
+    } else {
+      if (goal.current_value <= goal.target_value) {
+        return 100 + ((goal.target_value - goal.current_value) / goal.target_value) * 100;
+      } else {
+        return Math.max(0, (goal.target_value / goal.current_value) * 100);
+      }
+    }
+  } else {
+    return goal.target_value > 0 
+      ? (goal.current_value / goal.target_value) * 100
+      : 0;
+  }
+}
+
 function GoalCard({
   goal,
+  allGoals,
   editingId,
   editValue,
   saving,
@@ -351,39 +376,39 @@ function GoalCard({
   getBonusPercentage,
 }: GoalCardProps) {
   const [bonusTiersOpen, setBonusTiersOpen] = useState(false);
-  // Calculate progress based on direction (allowing over 100% for bonus tiers)
-  const isLowerBetter = goal.direction === "lower_is_better";
   
-  let progress: number;
-  if (isLowerBetter) {
-    // For "lower is better", progress is how much we've reduced from target
-    if (goal.target_value === 0) {
-      progress = goal.current_value === 0 ? 100 : 0;
-    } else {
-      if (goal.current_value <= goal.target_value) {
-        // We met or exceeded the target - calculate how much we overperformed
-        progress = 100 + ((goal.target_value - goal.current_value) / goal.target_value) * 100;
-      } else {
-        progress = Math.max(0, (goal.target_value / goal.current_value) * 100);
-      }
-    }
-  } else {
-    // For "higher is better", progress is current / target (can exceed 100%)
-    progress = goal.target_value > 0 
-      ? (goal.current_value / goal.target_value) * 100
-      : 0;
+  const progress = calculateGoalProgress(goal);
+  const isWeighted = goal.goal_type === "weighted";
+  const isQuarterly = goal.period_type === "trimestral";
+  const hasBonus = (goal.bonus_value ?? 0) > 0;
+
+  // For weighted goals: find all weighted goals in same period and calculate shared bonus
+  const weightedGoalsInPeriod = allGoals.filter(
+    g => g.goal_type === "weighted" && g.period_reference === goal.period_reference
+  );
+  const isFirstWeightedInPeriod = isWeighted && weightedGoalsInPeriod.length > 0 && weightedGoalsInPeriod[0].id === goal.id;
+  
+  // Calculate weighted average and shared bonus for weighted goals
+  let weightedBonusInfo = { totalBonus: 0, weightedProgress: 0, calculatedBonus: 0, bonusPct: 0 };
+  if (isWeighted && weightedGoalsInPeriod.length > 0) {
+    const totalWeight = weightedGoalsInPeriod.reduce((acc, g) => acc + g.weight, 0);
+    const weightedProgress = weightedGoalsInPeriod.reduce((acc, g) => {
+      const gProgress = calculateGoalProgress(g);
+      return acc + (gProgress * (g.weight / (totalWeight || 1)));
+    }, 0);
+    const totalBonus = weightedGoalsInPeriod.reduce((acc, g) => acc + (g.bonus_value ?? 0), 0);
+    const bonusPctInfo = getBonusPercentage(weightedProgress);
+    const calculatedBonus = (totalBonus * bonusPctInfo.pct) / 100;
+    
+    weightedBonusInfo = { totalBonus, weightedProgress, calculatedBonus, bonusPct: bonusPctInfo.pct };
   }
 
   const isEditing = editingId === goal.id;
   const progressFlag = getProgressFlag(Math.min(progress, 100)); // Flag still caps at 100%
   const bonusInfo = getBonusPercentage(progress);
-  const hasBonus = (goal.bonus_value ?? 0) > 0;
-  const isQuarterly = goal.period_type === "trimestral";
-  const isWeighted = goal.goal_type === "weighted";
   
-  // For weighted goals, bonus is calculated based on weighted average (shown in summary)
-  // For individual/quarterly goals, bonus is calculated per goal
-  const calculatedBonus = hasBonus 
+  // For individual/quarterly goals, calculate bonus per goal
+  const calculatedBonus = hasBonus && !isWeighted
     ? isQuarterly 
       ? (goal.bonus_value ?? 0) 
       : goal.bonus_type === "cheio"
@@ -486,13 +511,13 @@ function GoalCard({
         <div className="flex items-center justify-between text-sm text-muted-foreground">
           <span>{getPeriodLabel(goal.period_type, goal.period_reference)}</span>
           <span className="flex items-center gap-1">
-            {isLowerBetter ? (
+            {goal.direction === "lower_is_better" ? (
               <TrendingDown className="h-3 w-3 text-orange-500" />
             ) : (
               <TrendingUp className="h-3 w-3 text-green-500" />
             )}
             <span className="text-xs">
-              {isLowerBetter ? "Menos é melhor" : "Mais é melhor"}
+              {goal.direction === "lower_is_better" ? "Menos é melhor" : "Mais é melhor"}
             </span>
           </span>
         </div>
@@ -559,17 +584,20 @@ function GoalCard({
         </div>
 
         {/* Bonus Section */}
-        {hasBonus && (() => {
+        {(hasBonus || (isWeighted && weightedBonusInfo.totalBonus > 0)) && (() => {
+          // For weighted goals, use the weighted progress for color determination
+          const progressForColor = isWeighted ? weightedBonusInfo.weightedProgress : progress;
+          
           // Determine bonus section colors based on progress
           const getBonusSectionColors = () => {
-            if (progress >= 100) {
+            if (progressForColor >= 100) {
               return {
                 bg: "bg-gradient-to-r from-green-500/10 to-emerald-500/10",
                 border: "border-green-500/20",
                 icon: "text-green-600",
                 value: "text-green-600"
               };
-            } else if (progress >= 70) {
+            } else if (progressForColor >= 70) {
               return {
                 bg: "bg-gradient-to-r from-yellow-500/10 to-amber-500/10",
                 border: "border-yellow-500/20",
@@ -588,9 +616,10 @@ function GoalCard({
           
           const bonusColors = getBonusSectionColors();
           
-          // Get current tier for highlighting
+          // Get current tier for highlighting (use weighted progress for weighted goals)
+          const tierProgress = isWeighted ? weightedBonusInfo.weightedProgress : progress;
           const currentTierIndex = bonusTiers.findIndex(
-            tier => progress >= tier.min && progress < tier.max + 1
+            tier => tierProgress >= tier.min && tierProgress < tier.max + 1
           );
           
           return (
@@ -610,14 +639,35 @@ function GoalCard({
                         <p className="text-xs text-muted-foreground">Valor cheio (trimestral)</p>
                       </>
                     ) : isWeighted ? (
-                      <>
-                        <span className={`text-sm font-bold ${bonusColors.value}`}>
-                          {(goal.bonus_value ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                        </span>
-                        <p className="text-xs text-muted-foreground">
-                          Peso {goal.weight}% • Média ponderada
-                        </p>
-                      </>
+                      isFirstWeightedInPeriod ? (
+                        // First weighted goal shows the consolidated bonus info
+                        <>
+                          <div className="flex items-center gap-2 justify-end">
+                            <span className={`text-xs font-medium px-2 py-0.5 rounded-full bg-background ${getBonusPercentage(weightedBonusInfo.weightedProgress).color}`}>
+                              {weightedBonusInfo.bonusPct}% do valor
+                            </span>
+                            <span className={`text-sm font-bold ${bonusColors.value}`}>
+                              {weightedBonusInfo.calculatedBonus.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                            </span>
+                          </div>
+                          <p className="text-xs text-muted-foreground mt-1">
+                            Bônus compartilhado ({weightedGoalsInPeriod.length} metas) • Média: {weightedBonusInfo.weightedProgress.toFixed(0)}%
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            Total: {weightedBonusInfo.totalBonus.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                          </p>
+                        </>
+                      ) : (
+                        // Other weighted goals show they're part of shared bonus
+                        <>
+                          <span className="text-sm text-muted-foreground italic">
+                            Bônus compartilhado
+                          </span>
+                          <p className="text-xs text-muted-foreground">
+                            Peso {goal.weight}% • Ver primeira meta
+                          </p>
+                        </>
+                      )
                     ) : goal.bonus_type === "cheio" ? (
                       <>
                         <span className={`text-sm font-bold ${bonusColors.value}`}>
@@ -670,7 +720,9 @@ function GoalCard({
                         <tbody>
                           {bonusTiers.map((tier, index) => {
                             const isCurrentTier = index === currentTierIndex;
-                            const tierValue = ((goal.bonus_value ?? 0) * tier.bonusPct) / 100;
+                            // For weighted goals, use total bonus; for individual, use goal bonus
+                            const bonusBase = isWeighted ? weightedBonusInfo.totalBonus : (goal.bonus_value ?? 0);
+                            const tierValue = (bonusBase * tier.bonusPct) / 100;
                             return (
                               <tr 
                                 key={tier.range}
