@@ -492,29 +492,59 @@ function GoalCard({
         </div>
 
         {/* Bonus Section */}
-        {hasBonus && (
-          <div className="p-3 bg-gradient-to-r from-amber-500/10 to-yellow-500/10 rounded-lg border border-amber-500/20">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <DollarSign className="h-4 w-4 text-amber-600" />
-                <span className="text-sm font-medium">Bonificação</span>
-              </div>
-              <div className="text-right">
+        {hasBonus && (() => {
+          // Determine bonus section colors based on progress
+          const getBonusSectionColors = () => {
+            if (progress >= 100) {
+              return {
+                bg: "bg-gradient-to-r from-green-500/10 to-emerald-500/10",
+                border: "border-green-500/20",
+                icon: "text-green-600",
+                value: "text-green-600"
+              };
+            } else if (progress >= 70) {
+              return {
+                bg: "bg-gradient-to-r from-yellow-500/10 to-amber-500/10",
+                border: "border-yellow-500/20",
+                icon: "text-yellow-600",
+                value: "text-yellow-600"
+              };
+            } else {
+              return {
+                bg: "bg-gradient-to-r from-red-500/10 to-orange-500/10",
+                border: "border-red-500/20",
+                icon: "text-red-600",
+                value: "text-red-600"
+              };
+            }
+          };
+          
+          const bonusColors = getBonusSectionColors();
+          
+          return (
+            <div className={`p-3 ${bonusColors.bg} rounded-lg border ${bonusColors.border}`}>
+              <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className={`text-xs font-medium px-2 py-0.5 rounded-full bg-background ${bonusInfo.color}`}>
-                    {bonusInfo.label} do valor
-                  </span>
-                  <span className="text-sm font-bold text-amber-600">
-                    {calculatedBonus.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                  <DollarSign className={`h-4 w-4 ${bonusColors.icon}`} />
+                  <span className="text-sm font-medium">Bonificação</span>
+                </div>
+                <div className="text-right">
+                  <div className="flex items-center gap-2">
+                    <span className={`text-xs font-medium px-2 py-0.5 rounded-full bg-background ${bonusInfo.color}`}>
+                      {bonusInfo.label} do valor
+                    </span>
+                    <span className={`text-sm font-bold ${bonusColors.value}`}>
+                      {calculatedBonus.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                    </span>
+                  </div>
+                  <span className="text-xs text-muted-foreground">
+                    de {(goal.bonus_value ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
                   </span>
                 </div>
-                <span className="text-xs text-muted-foreground">
-                  de {(goal.bonus_value ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                </span>
               </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         {goal.manager_notes && (
           <div className="pt-2 border-t">
