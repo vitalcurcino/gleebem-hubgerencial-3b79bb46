@@ -638,6 +638,16 @@ function GoalCard({
                         </span>
                         <p className="text-xs text-muted-foreground">Valor cheio (trimestral)</p>
                       </>
+                    ) : goal.bonus_type === "cheio" ? (
+                      // Valor cheio has priority - ignores weighted logic
+                      <>
+                        <span className={`text-sm font-bold ${bonusColors.value}`}>
+                          {(progress >= 100 ? (goal.bonus_value ?? 0) : 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                        </span>
+                        <p className="text-xs text-muted-foreground">
+                          {progress >= 100 ? "100% (meta atingida)" : "0% (não atingiu)"}
+                        </p>
+                      </>
                     ) : isWeighted ? (
                       isFirstWeightedInPeriod ? (
                         // First weighted goal shows the consolidated bonus info
@@ -668,15 +678,6 @@ function GoalCard({
                           </p>
                         </>
                       )
-                    ) : goal.bonus_type === "cheio" ? (
-                      <>
-                        <span className={`text-sm font-bold ${bonusColors.value}`}>
-                          {calculatedBonus.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                        </span>
-                        <p className="text-xs text-muted-foreground">
-                          {progress >= 100 ? "100% (meta atingida)" : "0% (não atingiu)"}
-                        </p>
-                      </>
                     ) : (
                       <>
                         <div className="flex items-center gap-2">
