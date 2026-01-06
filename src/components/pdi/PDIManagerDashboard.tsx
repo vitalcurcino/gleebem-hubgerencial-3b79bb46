@@ -58,7 +58,10 @@ const getBonusPercentage = (progress: number, isQuarterly: boolean, bonusType?: 
   if (bonusType === "cheio") {
     return progress >= 100 ? 100 : 0;
   }
-  if (isQuarterly) return 100; // Quarterly always 100%
+  // Quarterly goals: 100% bonus only if goal is achieved, 0% otherwise
+  if (isQuarterly) {
+    return progress >= 100 ? 100 : 0;
+  }
   if (progress >= 200) return 200;
   if (progress >= 150) return 150;
   if (progress >= 120) return 120;
