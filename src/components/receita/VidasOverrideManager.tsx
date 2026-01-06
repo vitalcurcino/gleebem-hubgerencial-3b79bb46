@@ -305,11 +305,11 @@ export function VidasOverrideManager({ onUpdate }: { onUpdate?: () => void }) {
                               <Input
                                 type="number"
                                 min={0}
-                                value={editedValues[override.id] ?? 0}
+                                value={editedValues[override.id] === 0 ? "" : (editedValues[override.id] ?? "")}
                                 onChange={(e) =>
                                   setEditedValues({
                                     ...editedValues,
-                                    [override.id]: parseInt(e.target.value) || 0,
+                                    [override.id]: e.target.value === "" ? 0 : parseInt(e.target.value),
                                   })
                                 }
                                 className="w-20 text-center"
@@ -363,12 +363,12 @@ export function VidasOverrideManager({ onUpdate }: { onUpdate?: () => void }) {
                                         <Input
                                           type="number"
                                           min={0}
-                                          value={editedServicos[override.id]?.[key] || 0}
+                                          value={(editedServicos[override.id]?.[key] ?? 0) === 0 ? "" : (editedServicos[override.id]?.[key] ?? "")}
                                           onChange={(e) =>
                                             updateServico(
                                               override.id,
                                               key,
-                                              parseInt(e.target.value) || 0
+                                              e.target.value === "" ? 0 : parseInt(e.target.value)
                                             )
                                           }
                                           className="w-20 h-8 text-center text-sm"

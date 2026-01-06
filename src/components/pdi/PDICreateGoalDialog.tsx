@@ -481,8 +481,8 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
                     type="number"
                     min={0}
                     step={form.value_type === "currency" ? "0.01" : "1"}
-                    value={form.target_value}
-                    onChange={(e) => setForm({ ...form, target_value: parseFloat(e.target.value) || 0 })}
+                    value={form.target_value === 0 ? "" : form.target_value}
+                    onChange={(e) => setForm({ ...form, target_value: e.target.value === "" ? 0 : parseFloat(e.target.value) })}
                     className={form.value_type === "currency" ? "pl-9" : form.value_type === "percentage" ? "pr-8" : ""}
                   />
                   {form.value_type === "percentage" && (
@@ -572,10 +572,10 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
                           type="number"
                           min={0}
                           step="0.01"
-                          value={employeeBonuses[emp.id] ?? 0}
+                          value={employeeBonuses[emp.id] === 0 ? "" : (employeeBonuses[emp.id] ?? "")}
                           onChange={(e) => setEmployeeBonuses(prev => ({
                             ...prev,
-                            [emp.id]: parseFloat(e.target.value) || 0
+                            [emp.id]: e.target.value === "" ? 0 : parseFloat(e.target.value)
                           }))}
                           className="w-28 h-8 pl-7 text-sm"
                           placeholder="0,00"
@@ -602,8 +602,8 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
                     type="number"
                     min={0}
                     step="0.01"
-                    value={form.bonus_value}
-                    onChange={(e) => setForm({ ...form, bonus_value: parseFloat(e.target.value) || 0 })}
+                    value={form.bonus_value === 0 ? "" : form.bonus_value}
+                    onChange={(e) => setForm({ ...form, bonus_value: e.target.value === "" ? 0 : parseFloat(e.target.value) })}
                     className="pl-9"
                     placeholder="0,00"
                   />
@@ -640,8 +640,8 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
                 <Input
                   type="number"
                   min={1}
-                  value={form.goal_order}
-                  onChange={(e) => setForm({ ...form, goal_order: parseInt(e.target.value) || 1 })}
+                  value={form.goal_order === 0 ? "" : form.goal_order}
+                  onChange={(e) => setForm({ ...form, goal_order: e.target.value === "" ? 1 : parseInt(e.target.value) })}
                   className="mt-1"
                 />
                 <p className="text-xs text-muted-foreground mt-1">
