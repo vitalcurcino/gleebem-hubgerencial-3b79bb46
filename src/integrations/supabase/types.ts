@@ -1380,6 +1380,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_colaborador: { Args: { _user_id: string }; Returns: boolean }
       is_pdi_goal_owner: {
         Args: { _employee_email: string; _user_id: string }
         Returns: boolean
