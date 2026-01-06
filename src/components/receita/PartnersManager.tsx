@@ -514,11 +514,11 @@ export function PartnersManager({ onUpdate }: { onUpdate?: () => void }) {
                                     min={0}
                                     max={100}
                                     step={0.1}
-                                    value={editedCommissions[comm.id] ?? 0}
+                                    value={editedCommissions[comm.id] === 0 ? "" : (editedCommissions[comm.id] ?? "")}
                                     onChange={(e) =>
                                       setEditedCommissions({
                                         ...editedCommissions,
-                                        [comm.id]: parseFloat(e.target.value) || 0,
+                                        [comm.id]: e.target.value === "" ? 0 : parseFloat(e.target.value),
                                       })
                                     }
                                     className="h-7 w-20 text-center text-sm"

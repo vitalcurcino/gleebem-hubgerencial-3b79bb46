@@ -305,8 +305,8 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
                     type="number"
                     min={1}
                     max={100}
-                    value={form.weight}
-                    onChange={(e) => setForm({ ...form, weight: parseFloat(e.target.value) || 1 })}
+                    value={form.weight === 0 ? "" : form.weight}
+                    onChange={(e) => setForm({ ...form, weight: e.target.value === "" ? 1 : parseFloat(e.target.value) })}
                     className="pr-8"
                   />
                   <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">%</span>
@@ -326,8 +326,8 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
                     type="number"
                     min={0}
                     step={form.value_type === "currency" ? "0.01" : "1"}
-                    value={form.current_value}
-                    onChange={(e) => setForm({ ...form, current_value: parseFloat(e.target.value) || 0 })}
+                    value={form.current_value === 0 ? "" : form.current_value}
+                    onChange={(e) => setForm({ ...form, current_value: e.target.value === "" ? 0 : parseFloat(e.target.value) })}
                     className={form.value_type === "currency" ? "pl-9" : form.value_type === "percentage" ? "pr-8" : ""}
                   />
                   {form.value_type === "percentage" && (
@@ -347,8 +347,8 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
                     type="number"
                     min={1}
                     step={form.value_type === "currency" ? "0.01" : "1"}
-                    value={form.target_value}
-                    onChange={(e) => setForm({ ...form, target_value: parseFloat(e.target.value) || 100 })}
+                    value={form.target_value === 0 ? "" : form.target_value}
+                    onChange={(e) => setForm({ ...form, target_value: e.target.value === "" ? 0 : parseFloat(e.target.value) })}
                     className={form.value_type === "currency" ? "pl-9" : form.value_type === "percentage" ? "pr-8" : ""}
                   />
                   {form.value_type === "percentage" && (
@@ -390,8 +390,8 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
                     type="number"
                     min={0}
                     step="0.01"
-                    value={form.bonus_value}
-                    onChange={(e) => setForm({ ...form, bonus_value: parseFloat(e.target.value) || 0 })}
+                    value={form.bonus_value === 0 ? "" : form.bonus_value}
+                    onChange={(e) => setForm({ ...form, bonus_value: e.target.value === "" ? 0 : parseFloat(e.target.value) })}
                     className="pl-9"
                     placeholder="0,00"
                   />
@@ -421,8 +421,8 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
                   <Input
                     type="number"
                     min={1}
-                    value={form.goal_order}
-                    onChange={(e) => setForm({ ...form, goal_order: parseInt(e.target.value) || 1 })}
+                    value={form.goal_order === 0 ? "" : form.goal_order}
+                    onChange={(e) => setForm({ ...form, goal_order: e.target.value === "" ? 1 : parseInt(e.target.value) })}
                     className="mt-1"
                   />
                 </div>

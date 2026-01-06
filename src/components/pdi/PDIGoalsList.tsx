@@ -537,8 +537,8 @@ function GoalCard({
                 )}
                 <Input 
                   type="number"
-                  value={editValue}
-                  onChange={(e) => onEditValueChange(parseFloat(e.target.value) || 0)}
+                  value={editValue === 0 ? "" : editValue}
+                  onChange={(e) => onEditValueChange(e.target.value === "" ? 0 : parseFloat(e.target.value))}
                   className="w-24 h-8"
                   min={0}
                   step={goal.value_type === "currency" ? "0.01" : "1"}
