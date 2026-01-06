@@ -44,11 +44,11 @@ export default function CISC() {
       const {
         data: roles
       } = await supabase.from("user_roles").select("role").eq("user_id", session.user.id);
-      const hasAdminRole = roles?.some(r => r.role === "admin");
-      if (!hasAdminRole) {
+      const hasAccess = roles?.some(r => r.role === "admin" || r.role === "colaborador");
+      if (!hasAccess) {
         toast({
           title: "Acesso negado",
-          description: "Apenas administradores podem acessar o CISC.",
+          description: "Você não tem permissão para acessar o CISC.",
           variant: "destructive"
         });
         navigate("/");

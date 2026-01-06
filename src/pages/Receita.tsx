@@ -23,14 +23,13 @@ export default function Receita() {
         return;
       }
 
-      const { data: roleData } = await supabase
+      const { data: roles } = await supabase
         .from("user_roles")
         .select("role")
-        .eq("user_id", session.user.id)
-        .eq("role", "admin")
-        .maybeSingle();
+        .eq("user_id", session.user.id);
 
-      if (!roleData) {
+      const hasAccess = roles?.some(r => r.role === "admin" || r.role === "colaborador");
+      if (!hasAccess) {
         navigate("/dashboard");
         return;
       }
