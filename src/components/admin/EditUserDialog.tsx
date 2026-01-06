@@ -14,7 +14,7 @@ const userSchema = z.object({
   name: z.string().min(1, 'Nome é obrigatório'),
   email: z.string().email('Email inválido'),
   password: z.string().optional(),
-  role: z.enum(['admin', 'user']),
+  role: z.enum(['admin', 'user', 'colaborador']),
   companyId: z.string().min(1, 'Selecione uma empresa'),
 });
 
@@ -148,6 +148,7 @@ export function EditUserDialog({ user, companies, open, onOpenChange, onUserUpda
                       </FormControl>
                       <SelectContent>
                         <SelectItem value="user">Usuário</SelectItem>
+                        <SelectItem value="colaborador">Colaborador</SelectItem>
                         <SelectItem value="admin">Admin</SelectItem>
                       </SelectContent>
                     </Select>
