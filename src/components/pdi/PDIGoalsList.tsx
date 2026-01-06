@@ -214,8 +214,14 @@ export function PDIGoalsList({ goals, employees, loading, onRefresh, isManager, 
     );
   }
 
-  // Sort goals by goal_order first
+  // Sort goals: monthly first, then quarterly, then by goal_order
   const sortedGoals = [...goals].sort((a, b) => {
+    // First: period_type (mensal before trimestral)
+    const periodOrder = (p: string) => p === "trimestral" ? 1 : 0;
+    const periodDiff = periodOrder(a.period_type) - periodOrder(b.period_type);
+    if (periodDiff !== 0) return periodDiff;
+    
+    // Then: goal_order
     const orderA = a.goal_order ?? 999;
     const orderB = b.goal_order ?? 999;
     return orderA - orderB;
