@@ -188,8 +188,8 @@ export function EditVideoDialog({ video, onVideoUpdated }: EditVideoDialogProps)
               <Input
                 id="edit-order"
                 type="number"
-                value={displayOrder}
-                onChange={(e) => setDisplayOrder(parseInt(e.target.value) || 0)}
+                value={displayOrder === 0 ? "" : displayOrder}
+                onChange={(e) => setDisplayOrder(e.target.value === "" ? 0 : parseInt(e.target.value))}
                 min={0}
               />
             </div>

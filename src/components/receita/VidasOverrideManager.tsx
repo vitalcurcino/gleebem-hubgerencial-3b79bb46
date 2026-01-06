@@ -228,8 +228,8 @@ export function VidasOverrideManager({ onUpdate }: { onUpdate?: () => void }) {
               <Input
                 type="number"
                 min={0}
-                value={newClientVidas}
-                onChange={(e) => setNewClientVidas(parseInt(e.target.value) || 0)}
+                value={newClientVidas === 0 ? "" : newClientVidas}
+                onChange={(e) => setNewClientVidas(e.target.value === "" ? 0 : parseInt(e.target.value))}
                 className="mt-1"
               />
             </div>
