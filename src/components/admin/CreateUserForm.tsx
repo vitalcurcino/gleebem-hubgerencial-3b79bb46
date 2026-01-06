@@ -17,7 +17,7 @@ const userSchema = z.object({
   name: z.string().min(1, 'Nome é obrigatório'),
   email: z.string().email('Email inválido'),
   password: z.string().min(6, 'Senha deve ter no mínimo 6 caracteres'),
-  role: z.enum(['admin', 'user']),
+  role: z.enum(['admin', 'user', 'colaborador']),
   companyId: z.string().min(1, 'Selecione uma empresa'),
 });
 
@@ -155,6 +155,7 @@ export function CreateUserForm({ companies, onUserCreated, onCompanyCreated }: C
                       </FormControl>
                       <SelectContent>
                         <SelectItem value="user">Usuário</SelectItem>
+                        <SelectItem value="colaborador">Colaborador</SelectItem>
                         <SelectItem value="admin">Admin</SelectItem>
                       </SelectContent>
                     </Select>
