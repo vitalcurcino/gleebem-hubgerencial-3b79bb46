@@ -428,13 +428,13 @@ export function PartnersManager({ onUpdate }: { onUpdate?: () => void }) {
                             max={100}
                             step={0.1}
                             placeholder="%"
-                            value={selectionData.percentage || ""}
+                            value={selectionData.percentage === 0 ? "" : (selectionData.percentage || "")}
                             onChange={(e) =>
                               setCurrentSelection({
                                 ...currentSelection,
                                 [partner.id]: {
                                   ...selectionData,
-                                  percentage: parseFloat(e.target.value) || 0,
+                                  percentage: e.target.value === "" ? 0 : parseFloat(e.target.value),
                                 },
                               })
                             }

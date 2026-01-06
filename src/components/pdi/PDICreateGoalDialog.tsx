@@ -354,8 +354,8 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
                     type="number"
                     min={1}
                     max={100}
-                    value={form.weight}
-                    onChange={(e) => setForm({ ...form, weight: parseFloat(e.target.value) || 1 })}
+                    value={form.weight === 0 ? "" : form.weight}
+                    onChange={(e) => setForm({ ...form, weight: e.target.value === "" ? 1 : parseFloat(e.target.value) })}
                     className="pr-8"
                   />
                   <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">%</span>

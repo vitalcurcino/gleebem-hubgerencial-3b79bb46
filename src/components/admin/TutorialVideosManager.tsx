@@ -412,8 +412,8 @@ export function TutorialVideosManager() {
               <Input
                 id="displayOrder"
                 type="number"
-                value={displayOrder}
-                onChange={(e) => setDisplayOrder(parseInt(e.target.value) || 0)}
+                value={displayOrder === 0 ? "" : displayOrder}
+                onChange={(e) => setDisplayOrder(e.target.value === "" ? 0 : parseInt(e.target.value))}
                 placeholder="0"
               />
             </div>
