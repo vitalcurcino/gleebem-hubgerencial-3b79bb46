@@ -44,12 +44,12 @@ export default function CISCEmpresas() {
         .select("role")
         .eq("user_id", session.user.id);
 
-      const hasAdminRole = roles?.some((r) => r.role === "admin");
+      const hasAccess = roles?.some((r) => r.role === "admin" || r.role === "colaborador");
 
-      if (!hasAdminRole) {
+      if (!hasAccess) {
         toast({
           title: "Acesso negado",
-          description: "Apenas administradores podem acessar o CISC.",
+          description: "Você não tem permissão para acessar o CISC.",
           variant: "destructive",
         });
         navigate("/");
