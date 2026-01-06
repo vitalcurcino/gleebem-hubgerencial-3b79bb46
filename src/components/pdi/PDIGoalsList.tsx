@@ -584,7 +584,13 @@ function GoalCard({
               <>
                 <span className="text-sm">
                   <span className="font-semibold">{formatValue(goal.current_value, goal.value_type)}</span>
-                  <span className="text-muted-foreground"> / {formatValue(goal.target_value, goal.value_type)}</span>
+                  <span className="text-muted-foreground"> / </span>
+                  <span className={isQuarterly 
+                    ? "px-2 py-0.5 rounded bg-purple-500/15 text-purple-600 font-medium" 
+                    : "text-muted-foreground"
+                  }>
+                    {formatValue(goal.target_value, goal.value_type)}
+                  </span>
                 </span>
                 <Button 
                   size="sm" 
