@@ -92,17 +92,17 @@ interface MatrixCell {
 }
 
 const segmentsBadges = {
-  "Alerta": { emoji: "⚠️", class: "bg-orange-100 text-orange-700" },
-  "Alto Risco": { emoji: "🔥", class: "bg-red-100 text-red-700" },
-  "VIP": { emoji: "🏆", class: "bg-emerald-200 text-emerald-900" },
-  "Em risco": { emoji: "💤", class: "bg-zinc-100 text-zinc-700" },
-  "Campeões": { emoji: "🏆", class: "bg-emerald-200 text-emerald-900" },
-  "Fiéis": { emoji: "💘", class: "bg-pink-100 text-pink-700" },
-  "Promissores": { emoji: "🚀", class: "bg-cyan-100 text-cyan-700" },
-  "Em Potenciais": { emoji: "🌟", class: "bg-teal-100 text-teal-700" },
-  "Novos": { emoji: "🆕", class: "bg-sky-100 text-sky-700" },
-  "Hibernando": { emoji: "💤", class: "bg-zinc-100 text-zinc-700" },
-  "Quase dormentes": { emoji: "🌙", class: "bg-violet-200 text-white" },
+  "Alerta": { emoji: "⚠️", class: "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300" },
+  "Alto Risco": { emoji: "🔥", class: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300" },
+  "VIP": { emoji: "🏆", class: "bg-emerald-200 text-emerald-900 dark:bg-emerald-900/30 dark:text-emerald-300" },
+  "Em risco": { emoji: "💤", class: "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300" },
+  "Campeões": { emoji: "🏆", class: "bg-emerald-200 text-emerald-900 dark:bg-emerald-900/30 dark:text-emerald-300" },
+  "Fiéis": { emoji: "💘", class: "bg-pink-100 text-pink-700 dark:bg-pink-900/30 dark:text-pink-300" },
+  "Promissores": { emoji: "🚀", class: "bg-cyan-100 text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-300" },
+  "Em Potenciais": { emoji: "🌟", class: "bg-teal-100 text-teal-700 dark:bg-teal-900/30 dark:text-teal-300" },
+  "Novos": { emoji: "🆕", class: "bg-sky-100 text-sky-700 dark:bg-sky-900/30 dark:text-sky-300" },
+  "Hibernando": { emoji: "💤", class: "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300" },
+  "Quase dormentes": { emoji: "🌙", class: "bg-violet-200 text-violet-800 dark:bg-violet-900/30 dark:text-violet-300" },
 };
 
 export const RFMSAnalysis = () => {
@@ -330,7 +330,7 @@ export const RFMSAnalysis = () => {
     });
 
     return Object.entries(segmentCount).map(([nome, data]) => {
-      const badge = segmentsBadges[nome as keyof typeof segmentsBadges] || { emoji: "📊", class: "bg-gray-100 text-gray-700" };
+      const badge = segmentsBadges[nome as keyof typeof segmentsBadges] || { emoji: "📊", class: "bg-muted text-muted-foreground" };
       return {
         nome,
         emoji: badge.emoji,
@@ -373,14 +373,14 @@ export const RFMSAnalysis = () => {
   };
 
   const getClusterColor = (r: number, fm: number): string => {
-    if (r >= 4 && fm >= 4) return "bg-emerald-200 hover:bg-emerald-300 border-emerald-300";
-    if (r >= 4 && fm >= 2) return "bg-pink-100 hover:bg-pink-200 border-pink-200";
-    if (r >= 3 && fm >= 3) return "bg-cyan-100 hover:bg-cyan-200 border-cyan-200";
-    if (r >= 3) return "bg-teal-100 hover:bg-teal-200 border-teal-200";
-    if (r >= 2 && fm >= 3) return "bg-sky-100 hover:bg-sky-200 border-sky-200";
-    if (fm >= 4) return "bg-red-100 hover:bg-red-200 border-red-200";
-    if (fm >= 2) return "bg-zinc-100 hover:bg-zinc-200 border-zinc-200";
-    return "bg-violet-200 hover:bg-violet-300 border-violet-300";
+    if (r >= 4 && fm >= 4) return "bg-emerald-200 hover:bg-emerald-300 border-emerald-300 dark:bg-emerald-900/50 dark:hover:bg-emerald-900/70 dark:border-emerald-700";
+    if (r >= 4 && fm >= 2) return "bg-pink-100 hover:bg-pink-200 border-pink-200 dark:bg-pink-900/50 dark:hover:bg-pink-900/70 dark:border-pink-700";
+    if (r >= 3 && fm >= 3) return "bg-cyan-100 hover:bg-cyan-200 border-cyan-200 dark:bg-cyan-900/50 dark:hover:bg-cyan-900/70 dark:border-cyan-700";
+    if (r >= 3) return "bg-teal-100 hover:bg-teal-200 border-teal-200 dark:bg-teal-900/50 dark:hover:bg-teal-900/70 dark:border-teal-700";
+    if (r >= 2 && fm >= 3) return "bg-sky-100 hover:bg-sky-200 border-sky-200 dark:bg-sky-900/50 dark:hover:bg-sky-900/70 dark:border-sky-700";
+    if (fm >= 4) return "bg-red-100 hover:bg-red-200 border-red-200 dark:bg-red-900/50 dark:hover:bg-red-900/70 dark:border-red-700";
+    if (fm >= 2) return "bg-zinc-100 hover:bg-zinc-200 border-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:border-zinc-600";
+    return "bg-violet-200 hover:bg-violet-300 border-violet-300 dark:bg-violet-900/50 dark:hover:bg-violet-900/70 dark:border-violet-700";
   };
 
   const formatCurrency = (value: number) => {
@@ -496,18 +496,18 @@ export const RFMSAnalysis = () => {
           <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
             <div className="space-y-2">
               <Label htmlFor="start-date">Data Início</Label>
-              <Input id="start-date" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="bg-zinc-50" />
+              <Input id="start-date" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="bg-muted" />
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="end-date">Data Fim</Label>
-              <Input id="end-date" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="bg-zinc-50" />
+              <Input id="end-date" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="bg-muted" />
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="empresa-filter">Empresa</Label>
               <Select value={selectedEmpresa} onValueChange={setSelectedEmpresa}>
-                <SelectTrigger id="empresa-filter" className="bg-zinc-50">
+                <SelectTrigger id="empresa-filter" className="bg-muted">
                   <SelectValue placeholder="Todas" />
                 </SelectTrigger>
                 <SelectContent>
@@ -524,7 +524,7 @@ export const RFMSAnalysis = () => {
             <div className="space-y-2">
               <Label htmlFor="segment-filter">Segmento</Label>
               <Select value={selectedSegment} onValueChange={setSelectedSegment}>
-                <SelectTrigger id="segment-filter" className="bg-zinc-50">
+                <SelectTrigger id="segment-filter" className="bg-muted">
                   <SelectValue placeholder="Todos" />
                 </SelectTrigger>
                 <SelectContent>
@@ -548,7 +548,7 @@ export const RFMSAnalysis = () => {
                   value={minSinistralidade}
                   onChange={(e) => setMinSinistralidade(e.target.value)}
                   step="0.1"
-                  className="bg-zinc-50"
+                  className="bg-muted"
                 />
                 <Input
                   id="sinistralidade-max"
@@ -557,7 +557,7 @@ export const RFMSAnalysis = () => {
                   value={maxSinistralidade}
                   onChange={(e) => setMaxSinistralidade(e.target.value)}
                   step="0.1"
-                  className="bg-zinc-50"
+                  className="bg-muted"
                 />
               </div>
             </div>
@@ -574,14 +574,14 @@ export const RFMSAnalysis = () => {
         <CardContent className="p-5 pt-0">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             {getSegmentsData().map((seg) => (
-              <div key={seg.nome} className="p-4 border border-zinc-200 rounded-xl bg-white hover:shadow-md transition-shadow">
+              <div key={seg.nome} className="p-4 border border-border rounded-xl bg-card hover:shadow-md transition-shadow">
                 <Badge className={`${seg.badgeClass} mb-3`}>
                   <span className="mr-1">{seg.emoji}</span>
                   {seg.nome}
                 </Badge>
-                <p className="text-2xl font-bold text-zinc-900">{seg.count}</p>
-                <p className="text-sm text-zinc-500">{seg.percentual.toFixed(1)}% do total</p>
-                <p className="text-xs text-zinc-400 mt-2">Valor médio: {formatCurrency(seg.valorMedio)}</p>
+                <p className="text-2xl font-bold text-foreground">{seg.count}</p>
+                <p className="text-sm text-muted-foreground">{seg.percentual.toFixed(1)}% do total</p>
+                <p className="text-xs text-muted-foreground/70 mt-2">Valor médio: {formatCurrency(seg.valorMedio)}</p>
               </div>
             ))}
           </div>
@@ -600,11 +600,11 @@ export const RFMSAnalysis = () => {
               <div className="grid grid-cols-6 gap-3">
                 <div className="h-16"></div>
                 {[1, 2, 3, 4, 5].map(r => (
-                  <div key={`r-${r}`} className="h-16 flex items-center justify-center font-semibold text-zinc-700">R{r}</div>
+                  <div key={`r-${r}`} className="h-16 flex items-center justify-center font-semibold text-foreground">R{r}</div>
                 ))}
                 {[5, 4, 3, 2, 1].map(fm => (
                   <>
-                    <div key={`fm-${fm}`} className="h-28 flex items-center justify-center font-semibold text-zinc-700">FM{fm}</div>
+                    <div key={`fm-${fm}`} className="h-28 flex items-center justify-center font-semibold text-foreground">FM{fm}</div>
                     {[1, 2, 3, 4, 5].map(r => {
                       const cell = getCellData(r, fm);
                       const bgClass = getClusterColor(r, fm);
@@ -617,14 +617,14 @@ export const RFMSAnalysis = () => {
                             className={`h-28 rounded-xl ${bgClass} cursor-pointer transition-all flex flex-col items-center justify-center text-center p-2 border hover:shadow-lg ${count === 0 ? 'opacity-20' : ''}`}
                             onClick={() => setSelectedCell({ r, fm, total: count })}
                           >
-                            <p className="text-2xl font-bold text-zinc-900 mb-1">{count}</p>
-                            <p className="text-xs font-medium text-zinc-700">{label}</p>
+                            <p className="text-2xl font-bold text-foreground mb-1">{count}</p>
+                            <p className="text-xs font-medium text-foreground/80">{label}</p>
                           </div>
                           
                           <Popover>
                             <PopoverTrigger asChild>
                               <button
-                                className="absolute top-1 right-1 p-1 bg-white/90 rounded-full shadow-sm hover:bg-white hover:shadow-md transition-all opacity-0 group-hover:opacity-100"
+                                className="absolute top-1 right-1 p-1 bg-background/90 rounded-full shadow-sm hover:bg-background hover:shadow-md transition-all opacity-0 group-hover:opacity-100"
                                 onClick={(e) => e.stopPropagation()}
                               >
                                 <InfoIcon className="h-3 w-3 text-primary" />
@@ -817,7 +817,7 @@ export const RFMSAnalysis = () => {
                       </TableCell>
                       <TableCell>
                         {row.segment && (
-                          <Badge className={segmentsBadges[row.segment as keyof typeof segmentsBadges]?.class || "bg-gray-100"}>
+                          <Badge className={segmentsBadges[row.segment as keyof typeof segmentsBadges]?.class || "bg-muted text-muted-foreground"}>
                             {segmentsBadges[row.segment as keyof typeof segmentsBadges]?.emoji} {row.segment}
                           </Badge>
                         )}
