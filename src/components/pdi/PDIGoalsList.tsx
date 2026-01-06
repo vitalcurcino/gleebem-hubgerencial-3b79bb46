@@ -525,7 +525,7 @@ function GoalCard({
         <div className="space-y-2">
           <div className="flex items-center justify-between text-sm">
             <span className="font-medium">Progresso</span>
-            <span>{progress.toFixed(0)}%</span>
+            <span>{goal.bonus_type === "cheio" ? Math.min(progress, 100).toFixed(0) : progress.toFixed(0)}%</span>
           </div>
           <Progress value={Math.min(progress, 100)} className="h-2" />
           
