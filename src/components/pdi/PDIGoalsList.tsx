@@ -214,8 +214,15 @@ export function PDIGoalsList({ goals, employees, loading, onRefresh, isManager, 
     );
   }
 
+  // Sort goals by goal_order first
+  const sortedGoals = [...goals].sort((a, b) => {
+    const orderA = a.goal_order ?? 999;
+    const orderB = b.goal_order ?? 999;
+    return orderA - orderB;
+  });
+
   // Group goals by employee_id or email
-  const groupedByEmployee = goals.reduce((acc, goal) => {
+  const groupedByEmployee = sortedGoals.reduce((acc, goal) => {
     const key = goal.employee_id || goal.employee_email;
     if (!acc[key]) {
       acc[key] = { goals: [], display: getEmployeeDisplay(goal) };
@@ -266,11 +273,11 @@ export function PDIGoalsList({ goals, employees, loading, onRefresh, isManager, 
       ) : (
         // Employee view: simple list
         <div className="grid gap-3">
-          {goals.map((goal) => (
+          {sortedGoals.map((goal) => (
             <GoalCard 
               key={goal.id}
               goal={goal}
-              allGoals={goals}
+              allGoals={sortedGoals}
               editingId={editingId}
               editValue={editValue}
               saving={saving}
@@ -383,9 +390,11 @@ function GoalCard({
   const hasBonus = (goal.bonus_value ?? 0) > 0;
 
   // For weighted goals: find all weighted goals in same period and calculate shared bonus
-  const weightedGoalsInPeriod = allGoals.filter(
-    g => g.goal_type === "weighted" && g.period_reference === goal.period_reference
-  );
+  const weightedGoalsInPeriod = allGoals
+    .filter(g => g.goal_type === "weighted" && g.period_reference === goal.period_reference)
+    .sort((a, b) => (a.goal_order ?? 999) - (b.goal_order ?? 999));
+  
+  // The first weighted goal by goal_order shows the consolidated bonus
   const isFirstWeightedInPeriod = isWeighted && weightedGoalsInPeriod.length > 0 && weightedGoalsInPeriod[0].id === goal.id;
   
   // Calculate weighted average and shared bonus for weighted goals
