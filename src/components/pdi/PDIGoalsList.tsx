@@ -432,7 +432,7 @@ function GoalCard({
     : 0;
 
   return (
-    <Card className="hover:shadow-md transition-shadow">
+    <Card className={`hover:shadow-md transition-shadow ${isQuarterly ? 'bg-purple-500/5 border-purple-500/20 ring-1 ring-purple-500/10' : ''}`}>
       <CardHeader className="pb-2">
         <div className="flex items-start justify-between gap-4">
           <div className="flex-1 min-w-0">
