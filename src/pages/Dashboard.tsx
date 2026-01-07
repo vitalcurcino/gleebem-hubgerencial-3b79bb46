@@ -37,11 +37,11 @@ const Dashboard = () => {
         return;
       }
 
-      // Verificar se é admin
+      // Verificar se é admin ou colaborador
       const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", session.user.id);
 
-      const hasAdminRole = roles?.some((r) => r.role === "admin");
-      setIsAdmin(hasAdminRole || false);
+      const hasAdminOrColabRole = roles?.some((r) => r.role === "admin" || r.role === "colaborador");
+      setIsAdmin(hasAdminOrColabRole || false);
 
       // Carregar nome do usuário do profile
       const { data: profile } = await supabase
