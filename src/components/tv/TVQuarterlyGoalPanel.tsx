@@ -138,7 +138,7 @@ export function TVQuarterlyGoalPanel({ goal }: TVQuarterlyGoalPanelProps) {
           transition={{ delay: 0.3, duration: 0.5 }}
           className="relative flex flex-col items-center"
         >
-          <svg viewBox="0 0 220 140" className="w-[400px] md:w-[500px]">
+          <svg viewBox="0 0 260 150" className="w-[420px] md:w-[520px]">
             <defs>
               {/* Gradiente do arco */}
               <linearGradient id="gaugeGradient" x1="0%" y1="0%" x2="100%" y2="0%">
@@ -158,19 +158,19 @@ export function TVQuarterlyGoalPanel({ goal }: TVQuarterlyGoalPanelProps) {
 
             {/* Arco de fundo */}
             <path
-              d="M 30 100 A 80 80 0 0 1 190 100"
+              d="M 40 105 A 90 90 0 0 1 220 105"
               fill="none"
               stroke="rgba(255,255,255,0.1)"
-              strokeWidth="12"
+              strokeWidth="14"
               strokeLinecap="round"
             />
 
             {/* Arco de progresso */}
             <motion.path
-              d="M 30 100 A 80 80 0 0 1 190 100"
+              d="M 40 105 A 90 90 0 0 1 220 105"
               fill="none"
               stroke="url(#gaugeGradient)"
-              strokeWidth="12"
+              strokeWidth="14"
               strokeLinecap="round"
               filter="url(#glow)"
               initial={{ pathLength: 0 }}
@@ -178,35 +178,40 @@ export function TVQuarterlyGoalPanel({ goal }: TVQuarterlyGoalPanelProps) {
               transition={{ duration: 2, ease: "easeOut" }}
             />
 
-            {/* Marcador R$ 0 - esquerda */}
-            <text x="30" y="125" fill="white" fontSize="9" fontWeight="bold" textAnchor="middle">R$ 0</text>
-            
-            {/* Marcador Meta (1.97M) - direita antes do verde */}
-            <text x="160" y="125" fill="#eab308" fontSize="9" fontWeight="bold" textAnchor="middle">R$ 1.970.000</text>
-            
-            {/* Marcador Super Meta (2.1M) - final verde */}
-            <text x="190" y="125" fill="#22c55e" fontSize="9" fontWeight="bold" textAnchor="middle">R$ 2.100.000</text>
+            {/* Marcadores de tick */}
+            {/* Tick 0 */}
+            <line x1="40" y1="105" x2="40" y2="118" stroke="white" strokeWidth="2" />
+            {/* Tick Meta */}
+            <line x1="195" y1="30" x2="202" y2="38" stroke="#eab308" strokeWidth="2" />
+            {/* Tick Super */}
+            <line x1="220" y1="105" x2="220" y2="118" stroke="#22c55e" strokeWidth="2" />
 
-            {/* Linha divisória da meta */}
-            <line x1="160" y1="28" x2="160" y2="40" stroke="#eab308" strokeWidth="2" />
+            {/* Marcador R$ 0 - esquerda */}
+            <text x="40" y="135" fill="rgba(255,255,255,0.7)" fontSize="10" fontWeight="600" textAnchor="middle">R$ 0</text>
+            
+            {/* Marcador Meta (1.97M) - posição ~94% do arco */}
+            <text x="210" y="32" fill="#eab308" fontSize="10" fontWeight="bold" textAnchor="start">R$ 1.970.000</text>
+            
+            {/* Marcador Super Meta (2.1M) - final */}
+            <text x="220" y="135" fill="#22c55e" fontSize="10" fontWeight="bold" textAnchor="middle">R$ 2.100.000</text>
 
             {/* Agulha */}
             <motion.g
               initial={{ rotate: -90 }}
               animate={{ rotate: gaugeAngle - 90 }}
               transition={{ duration: 2, ease: "easeOut" }}
-              style={{ transformOrigin: "110px 100px" }}
+              style={{ transformOrigin: "130px 105px" }}
             >
               <polygon
-                points="110,35 106,100 114,100"
+                points="130,30 125,105 135,105"
                 fill={progressColor}
                 filter="url(#glow)"
               />
             </motion.g>
 
             {/* Centro da agulha */}
-            <circle cx="110" cy="100" r="10" fill={progressColor} filter="url(#glow)" />
-            <circle cx="110" cy="100" r="5" fill="white" />
+            <circle cx="130" cy="105" r="12" fill={progressColor} filter="url(#glow)" />
+            <circle cx="130" cy="105" r="6" fill="white" />
           </svg>
 
           {/* Valor atual abaixo do velocímetro */}
