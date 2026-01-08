@@ -10,6 +10,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Loader2, Edit, Save, X, History, MessageSquare, TrendingUp, TrendingDown, Flag, DollarSign, Users, User, ChevronDown, ChevronUp, Info, Calendar, CalendarDays } from "lucide-react";
 import { PDIGoalHistoryDialog } from "./PDIGoalHistoryDialog";
 import { PDIEditGoalDialog } from "./PDIEditGoalDialog";
+import { TimeInput } from "./TimeInput";
 
 interface Goal {
   id: string;
@@ -564,19 +565,29 @@ function GoalCard({
           <div className="flex items-center justify-between">
             {isEditing ? (
               <div className="flex items-center gap-2 flex-1">
-                {goal.value_type === "currency" && (
-                  <span className="text-sm text-muted-foreground">R$</span>
-                )}
-                <Input 
-                  type="number"
-                  value={editValue === 0 ? "" : editValue}
-                  onChange={(e) => onEditValueChange(e.target.value === "" ? 0 : parseFloat(e.target.value))}
-                  className="w-24 h-8"
-                  min={0}
-                  step={goal.value_type === "currency" ? "0.01" : "1"}
-                />
-                {goal.value_type === "percentage" && (
-                  <span className="text-sm text-muted-foreground">%</span>
+                {goal.value_type === "time" ? (
+                  <TimeInput
+                    value={editValue}
+                    onChange={onEditValueChange}
+                    compact
+                  />
+                ) : (
+                  <>
+                    {goal.value_type === "currency" && (
+                      <span className="text-sm text-muted-foreground">R$</span>
+                    )}
+                    <Input 
+                      type="number"
+                      value={editValue === 0 ? "" : editValue}
+                      onChange={(e) => onEditValueChange(e.target.value === "" ? 0 : parseFloat(e.target.value))}
+                      className="w-24 h-8"
+                      min={0}
+                      step={goal.value_type === "currency" ? "0.01" : "1"}
+                    />
+                    {goal.value_type === "percentage" && (
+                      <span className="text-sm text-muted-foreground">%</span>
+                    )}
+                  </>
                 )}
                 <span className="text-sm text-muted-foreground">/ {formatValue(goal.target_value, goal.value_type)}</span>
                 <div className="flex items-center gap-1 ml-auto">

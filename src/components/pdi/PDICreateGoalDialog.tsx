@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Loader2 } from "lucide-react";
+import { TimeInput } from "./TimeInput";
 
 interface Employee {
   id: string;
@@ -473,23 +474,30 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
 
               <div>
                 <Label className="text-xs text-muted-foreground">Valor Alvo</Label>
-                <div className="relative mt-1">
-                  {form.value_type === "currency" && (
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">R$</span>
-                  )}
-                  <Input
-                    id="target_value"
-                    type="number"
-                    min={0}
-                    step={form.value_type === "currency" ? "0.01" : "1"}
-                    value={form.target_value === 0 ? "" : form.target_value}
-                    onChange={(e) => setForm({ ...form, target_value: e.target.value === "" ? 0 : parseFloat(e.target.value) })}
-                    className={form.value_type === "currency" ? "pl-9" : form.value_type === "percentage" ? "pr-8" : ""}
+                {form.value_type === "time" ? (
+                  <TimeInput
+                    value={form.target_value}
+                    onChange={(seconds) => setForm({ ...form, target_value: seconds })}
                   />
-                  {form.value_type === "percentage" && (
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">%</span>
-                  )}
-                </div>
+                ) : (
+                  <div className="relative mt-1">
+                    {form.value_type === "currency" && (
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">R$</span>
+                    )}
+                    <Input
+                      id="target_value"
+                      type="number"
+                      min={0}
+                      step={form.value_type === "currency" ? "0.01" : "1"}
+                      value={form.target_value === 0 ? "" : form.target_value}
+                      onChange={(e) => setForm({ ...form, target_value: e.target.value === "" ? 0 : parseFloat(e.target.value) })}
+                      className={form.value_type === "currency" ? "pl-9" : form.value_type === "percentage" ? "pr-8" : ""}
+                    />
+                    {form.value_type === "percentage" && (
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">%</span>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
             <p className="text-xs text-muted-foreground">

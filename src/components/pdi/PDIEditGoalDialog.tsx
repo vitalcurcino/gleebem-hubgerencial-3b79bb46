@@ -23,6 +23,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { TimeInput } from "./TimeInput";
 
 interface Goal {
   id: string;
@@ -318,44 +319,58 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label htmlFor="current_value">Valor Atual</Label>
-                <div className="relative">
-                  {form.value_type === "currency" && (
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">R$</span>
-                  )}
-                  <Input
-                    id="current_value"
-                    type="number"
-                    min={0}
-                    step={form.value_type === "currency" ? "0.01" : "1"}
-                    value={form.current_value === 0 ? "" : form.current_value}
-                    onChange={(e) => setForm({ ...form, current_value: e.target.value === "" ? 0 : parseFloat(e.target.value) })}
-                    className={form.value_type === "currency" ? "pl-9" : form.value_type === "percentage" ? "pr-8" : ""}
+                {form.value_type === "time" ? (
+                  <TimeInput
+                    value={form.current_value}
+                    onChange={(seconds) => setForm({ ...form, current_value: seconds })}
                   />
-                  {form.value_type === "percentage" && (
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">%</span>
-                  )}
-                </div>
+                ) : (
+                  <div className="relative">
+                    {form.value_type === "currency" && (
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">R$</span>
+                    )}
+                    <Input
+                      id="current_value"
+                      type="number"
+                      min={0}
+                      step={form.value_type === "currency" ? "0.01" : "1"}
+                      value={form.current_value === 0 ? "" : form.current_value}
+                      onChange={(e) => setForm({ ...form, current_value: e.target.value === "" ? 0 : parseFloat(e.target.value) })}
+                      className={form.value_type === "currency" ? "pl-9" : form.value_type === "percentage" ? "pr-8" : ""}
+                    />
+                    {form.value_type === "percentage" && (
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">%</span>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div>
                 <Label htmlFor="target_value">Valor Alvo</Label>
-                <div className="relative">
-                  {form.value_type === "currency" && (
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">R$</span>
-                  )}
-                  <Input
-                    id="target_value"
-                    type="number"
-                    min={1}
-                    step={form.value_type === "currency" ? "0.01" : "1"}
-                    value={form.target_value === 0 ? "" : form.target_value}
-                    onChange={(e) => setForm({ ...form, target_value: e.target.value === "" ? 0 : parseFloat(e.target.value) })}
-                    className={form.value_type === "currency" ? "pl-9" : form.value_type === "percentage" ? "pr-8" : ""}
+                {form.value_type === "time" ? (
+                  <TimeInput
+                    value={form.target_value}
+                    onChange={(seconds) => setForm({ ...form, target_value: seconds })}
                   />
-                  {form.value_type === "percentage" && (
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">%</span>
-                  )}
-                </div>
+                ) : (
+                  <div className="relative">
+                    {form.value_type === "currency" && (
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">R$</span>
+                    )}
+                    <Input
+                      id="target_value"
+                      type="number"
+                      min={1}
+                      step={form.value_type === "currency" ? "0.01" : "1"}
+                      value={form.target_value === 0 ? "" : form.target_value}
+                      onChange={(e) => setForm({ ...form, target_value: e.target.value === "" ? 0 : parseFloat(e.target.value) })}
+                      className={form.value_type === "currency" ? "pl-9" : form.value_type === "percentage" ? "pr-8" : ""}
+                    />
+                    {form.value_type === "percentage" && (
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">%</span>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
 
