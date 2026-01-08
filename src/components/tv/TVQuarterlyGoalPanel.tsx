@@ -18,23 +18,24 @@ export function TVQuarterlyGoalPanel({ goal }: TVQuarterlyGoalPanelProps) {
   const [animatedValue, setAnimatedValue] = useState(0);
   const [showConfetti, setShowConfetti] = useState(false);
 
-  const targetValue = goal.target_value;
-  const currentValue = goal.current_value;
-  const superMeta = goal.super_meta;
+  const targetValue = goal?.target_value ?? 0;
+  const currentValue = goal?.current_value ?? 0;
+  const superMeta = goal?.super_meta ?? targetValue;
   
-  const percentage = Math.min((currentValue / targetValue) * 100, 150);
-  const isBatida = currentValue >= targetValue;
-  const isSuperBatida = currentValue >= superMeta;
+  const percentage = targetValue > 0 ? Math.min((currentValue / targetValue) * 100, 150) : 0;
+  const isBatida = targetValue > 0 && currentValue >= targetValue;
+  const isSuperBatida = superMeta > 0 && currentValue >= superMeta;
 
   // Formata valores em milhões
-  const formatValue = (value: number) => {
-    if (value >= 1000000) {
-      return `${(value / 1000000).toFixed(1).replace(".0", "")}M`;
+  const formatValue = (value: number | undefined | null) => {
+    const v = value ?? 0;
+    if (v >= 1000000) {
+      return `${(v / 1000000).toFixed(1).replace(".0", "")}M`;
     }
-    if (value >= 1000) {
-      return `${(value / 1000).toFixed(0)}K`;
+    if (v >= 1000) {
+      return `${(v / 1000).toFixed(0)}K`;
     }
-    return value.toFixed(0);
+    return v.toFixed(0);
   };
 
   // Animação do valor
