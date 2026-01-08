@@ -36,6 +36,21 @@ interface Goal {
   updated_at: string;
 }
 
+// Helper function to format time in seconds to human readable format
+const formatTime = (seconds: number) => {
+  if (seconds < 60) {
+    return `${seconds}s`;
+  } else if (seconds < 3600) {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return secs > 0 ? `${mins}m ${secs}s` : `${mins}m`;
+  } else {
+    const hours = Math.floor(seconds / 3600);
+    const mins = Math.floor((seconds % 3600) / 60);
+    return mins > 0 ? `${hours}h ${mins}m` : `${hours}h`;
+  }
+};
+
 // Helper function to format values based on type
 const formatValue = (value: number, valueType?: string) => {
   switch (valueType) {
@@ -43,6 +58,8 @@ const formatValue = (value: number, valueType?: string) => {
       return value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
     case "percentage":
       return `${value}%`;
+    case "time":
+      return formatTime(value);
     default:
       return value.toLocaleString("pt-BR");
   }
