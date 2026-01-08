@@ -225,50 +225,61 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Filter className="h-4 w-4" />
-          <span>Filtros:</span>
+      <Card className="p-4">
+        <div className="flex flex-wrap items-end gap-4">
+          <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground pb-2">
+            <Filter className="h-4 w-4" />
+            <span>Filtros</span>
+          </div>
+          
+          <div className="flex flex-col gap-1">
+            <label className="text-xs font-medium text-muted-foreground">Tipo de Meta</label>
+            <Select value={selectedPeriodType} onValueChange={setSelectedPeriodType}>
+              <SelectTrigger className="w-40 bg-background">
+                <SelectValue placeholder="Tipo" />
+              </SelectTrigger>
+              <SelectContent className="bg-popover">
+                <SelectItem value="all">Todos</SelectItem>
+                <SelectItem value="mensal">Mensal</SelectItem>
+                <SelectItem value="trimestral">Trimestral</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          
+          <div className="flex flex-col gap-1">
+            <label className="text-xs font-medium text-muted-foreground">Período</label>
+            <Select value={selectedPeriod} onValueChange={setSelectedPeriod}>
+              <SelectTrigger className="w-44 bg-background">
+                <SelectValue placeholder="Período" />
+              </SelectTrigger>
+              <SelectContent className="bg-popover">
+                <SelectItem value="all">Todos</SelectItem>
+                {periods.map(period => {
+                  const goal = goals.find(g => g.period_reference === period);
+                  const formatted = goal ? formatPeriodReference(period, goal.period_type) : period;
+                  return (
+                    <SelectItem key={period} value={period}>
+                      {formatted}
+                    </SelectItem>
+                  );
+                })}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {(selectedPeriodType !== "all" || selectedPeriod !== "all") && (
+            <button
+              onClick={() => {
+                setSelectedPeriodType("all");
+                setSelectedPeriod("all");
+              }}
+              className="text-xs text-primary hover:underline pb-2"
+            >
+              Limpar filtros
+            </button>
+          )}
         </div>
-        <Select value={selectedPeriodType} onValueChange={setSelectedPeriodType}>
-          <SelectTrigger className="w-40">
-            <SelectValue placeholder="Tipo de período" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Todos os tipos</SelectItem>
-            <SelectItem value="mensal">Mensal</SelectItem>
-            <SelectItem value="trimestral">Trimestral</SelectItem>
-          </SelectContent>
-        </Select>
-        <Select value={selectedPeriod} onValueChange={setSelectedPeriod}>
-          <SelectTrigger className="w-44">
-            <SelectValue placeholder="Período" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Todos os períodos</SelectItem>
-            {periods.map(period => {
-              const goal = goals.find(g => g.period_reference === period);
-              const formatted = goal ? formatPeriodReference(period, goal.period_type) : period;
-              return (
-                <SelectItem key={period} value={period}>
-                  {formatted}
-                </SelectItem>
-              );
-            })}
-          </SelectContent>
-        </Select>
-        {(selectedPeriodType !== "all" || selectedPeriod !== "all") && (
-          <button
-            onClick={() => {
-              setSelectedPeriodType("all");
-              setSelectedPeriod("all");
-            }}
-            className="text-xs text-primary hover:underline"
-          >
-            Limpar filtros
-          </button>
-        )}
-      </div>
+      </Card>
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
