@@ -222,6 +222,20 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
           </DialogHeader>
 
           <form onSubmit={handleSubmit} className="space-y-4">
+            {/* Aviso de sincronização para metas compartilhadas */}
+            {SYNC_TITLES.includes(goal.title) && (
+              <div className="flex items-start gap-3 p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-600 dark:text-amber-400">
+                <span className="text-xl">⚠️</span>
+                <div className="text-sm">
+                  <p className="font-semibold">Meta Sincronizada</p>
+                  <p className="text-xs opacity-80 mt-0.5">
+                    Alterações nesta meta serão aplicadas para <strong>todos os colaboradores</strong> do período {goal.period_reference}.
+                    Apenas o valor atual (progresso) permanece individual.
+                  </p>
+                </div>
+              </div>
+            )}
+
             <div className="text-sm text-muted-foreground mb-4">
               <span className="font-medium">Colaborador:</span> {goal.employee_email}
               <br />
