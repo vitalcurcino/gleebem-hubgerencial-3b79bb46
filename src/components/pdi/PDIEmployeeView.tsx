@@ -3,9 +3,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { PDIGoalsList } from "./PDIGoalsList";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Target, TrendingUp, CheckCircle2, DollarSign, ChevronDown, ChevronUp } from "lucide-react";
+import { Target, TrendingUp, CheckCircle2, DollarSign, ChevronDown, ChevronUp, Filter } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
 
 interface PDIEmployeeViewProps {
   userEmail: string;
@@ -70,11 +72,27 @@ const calculateProgress = (goal: Goal) => {
     : 0;
 };
 
+// Format period reference for display
+const formatPeriodReference = (ref: string, type: string) => {
+  if (type === "mensal") {
+    const [year, month] = ref.split("-");
+    const monthNames = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+    return `${monthNames[parseInt(month) - 1]}/${year}`;
+  }
+  if (type === "trimestral") {
+    const [year, quarter] = ref.split("-Q");
+    return `${quarter}º Tri/${year}`;
+  }
+  return ref;
+};
+
 export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
   const { toast } = useToast();
   const [goals, setGoals] = useState<Goal[]>([]);
   const [loading, setLoading] = useState(true);
-  const [bonusSummaryOpen, setBonusSummaryOpen] = useState(false);
+  const [bonusSummaryOpen, setBonusSummaryOpen] = useState(true);
+  const [selectedPeriodType, setSelectedPeriodType] = useState<string>("all");
+  const [selectedPeriod, setSelectedPeriod] = useState<string>("all");
 
   useEffect(() => {
     loadGoals();
@@ -102,29 +120,49 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
     }
   };
 
-  // Calculate stats
-  const totalGoals = goals.length;
-  const completedGoals = goals.filter(g => g.status === "concluida").length;
-  const inProgressGoals = goals.filter(g => g.status === "em_andamento").length;
+  // Get unique periods
+  const periods = [...new Set(goals.map(g => g.period_reference))].sort().reverse();
+
+  // Filter goals
+  const filteredGoals = goals.filter(goal => {
+    if (selectedPeriodType !== "all" && goal.period_type !== selectedPeriodType) return false;
+    if (selectedPeriod !== "all" && goal.period_reference !== selectedPeriod) return false;
+    return true;
+  });
+
+  // Calculate stats from filtered goals
+  const totalGoals = filteredGoals.length;
+  const completedGoals = filteredGoals.filter(g => g.status === "concluida").length;
+  const inProgressGoals = filteredGoals.filter(g => g.status === "em_andamento").length;
   const overallProgress = totalGoals > 0
-    ? goals.reduce((acc, g) => acc + calculateProgress(g), 0) / totalGoals
+    ? filteredGoals.reduce((acc, g) => acc + calculateProgress(g), 0) / totalGoals
     : 0;
 
-  // Calculate bonus summary
+  // Calculate bonus summary with period breakdown
   const calculateBonusSummary = () => {
     let totalPotentialBonus = 0;
     let totalCurrentBonus = 0;
+    const periodBreakdown: {
+      period: string;
+      periodType: string;
+      goals: Goal[];
+      potentialBonus: number;
+      currentBonus: number;
+    }[] = [];
     
     // Group goals by period
     const goalsByPeriod: Record<string, Goal[]> = {};
-    goals.forEach(goal => {
+    filteredGoals.forEach(goal => {
       const key = goal.period_reference;
       if (!goalsByPeriod[key]) goalsByPeriod[key] = [];
       goalsByPeriod[key].push(goal);
     });
 
     // Process each period
-    Object.values(goalsByPeriod).forEach(periodGoals => {
+    Object.entries(goalsByPeriod).forEach(([period, periodGoals]) => {
+      let periodPotential = 0;
+      let periodCurrent = 0;
+      
       const weightedGoals = periodGoals.filter(g => g.goal_type === "weighted" && (g.bonus_value ?? 0) > 0);
       const individualGoals = periodGoals.filter(g => g.goal_type !== "weighted" && (g.bonus_value ?? 0) > 0);
 
@@ -137,30 +175,43 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
         }, 0);
         
         const periodBonusTotal = weightedGoals.reduce((acc, g) => acc + (g.bonus_value ?? 0), 0);
-        totalPotentialBonus += periodBonusTotal;
+        periodPotential += periodBonusTotal;
         
         const bonusType = weightedGoals[0].bonus_type;
         const isQuarterly = weightedGoals[0].period_type === "trimestral";
         const bonusPct = getBonusPercentage(weightedProgress, isQuarterly, bonusType);
-        totalCurrentBonus += (periodBonusTotal * bonusPct) / 100;
+        periodCurrent += (periodBonusTotal * bonusPct) / 100;
       }
 
       // For individual goals
       individualGoals.forEach(goal => {
         const bonusValue = goal.bonus_value ?? 0;
-        totalPotentialBonus += bonusValue;
+        periodPotential += bonusValue;
         
         const progress = calculateProgress(goal);
         const isQuarterly = goal.period_type === "trimestral";
         const bonusPct = getBonusPercentage(progress, isQuarterly, goal.bonus_type);
-        totalCurrentBonus += (bonusValue * bonusPct) / 100;
+        periodCurrent += (bonusValue * bonusPct) / 100;
       });
+
+      if (periodPotential > 0) {
+        periodBreakdown.push({
+          period,
+          periodType: periodGoals[0].period_type,
+          goals: periodGoals.filter(g => (g.bonus_value ?? 0) > 0),
+          potentialBonus: periodPotential,
+          currentBonus: periodCurrent,
+        });
+      }
+
+      totalPotentialBonus += periodPotential;
+      totalCurrentBonus += periodCurrent;
     });
 
-    return { totalPotentialBonus, totalCurrentBonus };
+    return { totalPotentialBonus, totalCurrentBonus, periodBreakdown: periodBreakdown.sort((a, b) => b.period.localeCompare(a.period)) };
   };
 
-  const { totalPotentialBonus, totalCurrentBonus } = calculateBonusSummary();
+  const { totalPotentialBonus, totalCurrentBonus, periodBreakdown } = calculateBonusSummary();
   const achievementRate = totalPotentialBonus > 0 ? (totalCurrentBonus / totalPotentialBonus) * 100 : 0;
 
   return (
@@ -171,6 +222,52 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
         <p className="text-muted-foreground">
           Acompanhe suas metas e registre seu progresso. Você pode atualizar o valor atual das suas metas a qualquer momento.
         </p>
+      </div>
+
+      {/* Filters */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Filter className="h-4 w-4" />
+          <span>Filtros:</span>
+        </div>
+        <Select value={selectedPeriodType} onValueChange={setSelectedPeriodType}>
+          <SelectTrigger className="w-40">
+            <SelectValue placeholder="Tipo de período" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todos os tipos</SelectItem>
+            <SelectItem value="mensal">Mensal</SelectItem>
+            <SelectItem value="trimestral">Trimestral</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select value={selectedPeriod} onValueChange={setSelectedPeriod}>
+          <SelectTrigger className="w-44">
+            <SelectValue placeholder="Período" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todos os períodos</SelectItem>
+            {periods.map(period => {
+              const goal = goals.find(g => g.period_reference === period);
+              const formatted = goal ? formatPeriodReference(period, goal.period_type) : period;
+              return (
+                <SelectItem key={period} value={period}>
+                  {formatted}
+                </SelectItem>
+              );
+            })}
+          </SelectContent>
+        </Select>
+        {(selectedPeriodType !== "all" || selectedPeriod !== "all") && (
+          <button
+            onClick={() => {
+              setSelectedPeriodType("all");
+              setSelectedPeriod("all");
+            }}
+            className="text-xs text-primary hover:underline"
+          >
+            Limpar filtros
+          </button>
+        )}
       </div>
 
       {/* Stats Cards */}
@@ -197,7 +294,7 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
           </CardHeader>
           <CardContent>
             <p className="text-2xl font-bold">{overallProgress.toFixed(0)}%</p>
-            <Progress value={overallProgress} className="mt-2 h-2" />
+            <Progress value={Math.min(overallProgress, 100)} className="mt-2 h-2" />
           </CardContent>
         </Card>
 
@@ -218,24 +315,24 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
       {/* Bonus Summary Card */}
       {totalPotentialBonus > 0 && (
         <Collapsible open={bonusSummaryOpen} onOpenChange={setBonusSummaryOpen}>
-          <Card>
+          <Card className="border-green-200 dark:border-green-900">
             <CollapsibleTrigger asChild>
               <CardHeader className="cursor-pointer hover:bg-muted/50 transition-colors py-4">
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-base flex items-center gap-2">
                     <DollarSign className="h-5 w-5 text-green-600" />
-                    Resumo de Bonificações
+                    Suas Bonificações
                   </CardTitle>
                   <div className="flex items-center gap-4">
                     <div className="text-right">
-                      <p className="text-xs text-muted-foreground">Total Atual</p>
-                      <p className="text-lg font-bold text-green-600">
+                      <p className="text-xs text-muted-foreground">Conquistado</p>
+                      <p className="text-xl font-bold text-green-600">
                         {totalCurrentBonus.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
                       </p>
                     </div>
                     <div className="text-right">
-                      <p className="text-xs text-muted-foreground">Potencial</p>
-                      <p className="text-lg font-bold">
+                      <p className="text-xs text-muted-foreground">Potencial Máximo</p>
+                      <p className="text-xl font-bold text-muted-foreground">
                         {totalPotentialBonus.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
                       </p>
                     </div>
@@ -246,12 +343,12 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
             </CollapsibleTrigger>
             <CollapsibleContent>
               <CardContent className="pt-0">
-                <div className="space-y-4">
-                  {/* Progress bar */}
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="text-muted-foreground">Progresso para bonificação</span>
-                      <span className={`font-medium ${
+                <div className="space-y-6">
+                  {/* Overall Progress bar */}
+                  <div className="p-4 bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-950/30 dark:to-emerald-950/30 rounded-lg">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-sm font-medium">Taxa de conquista geral</span>
+                      <span className={`text-lg font-bold ${
                         achievementRate >= 100 ? 'text-green-600' : 
                         achievementRate >= 70 ? 'text-yellow-600' : 'text-red-600'
                       }`}>
@@ -259,37 +356,80 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
                       </span>
                     </div>
                     <Progress value={Math.min(achievementRate, 100)} className="h-3" />
+                    <p className="text-xs text-muted-foreground mt-2">
+                      {achievementRate >= 100 
+                        ? "🎉 Parabéns! Você atingiu seu potencial máximo!" 
+                        : `Faltam ${(totalPotentialBonus - totalCurrentBonus).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} para o máximo`}
+                    </p>
                   </div>
 
-                  {/* Bonus breakdown by goal */}
-                  <div className="space-y-2">
-                    <p className="text-sm font-medium text-muted-foreground">Detalhamento por meta:</p>
-                    {goals.filter(g => (g.bonus_value ?? 0) > 0).map(goal => {
-                      const progress = calculateProgress(goal);
-                      const isQuarterly = goal.period_type === "trimestral";
-                      const bonusPct = getBonusPercentage(progress, isQuarterly, goal.bonus_type);
-                      const currentBonus = ((goal.bonus_value ?? 0) * bonusPct) / 100;
-                      
-                      return (
-                        <div key={goal.id} className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
-                          <div className="flex-1 min-w-0">
-                            <p className="text-sm font-medium truncate">{goal.title}</p>
-                            <p className="text-xs text-muted-foreground">
-                              Progresso: {progress.toFixed(0)}% → {bonusPct}% do bônus
-                            </p>
+                  {/* Period breakdown */}
+                  {periodBreakdown.map(({ period, periodType, goals: periodGoals, potentialBonus, currentBonus }) => {
+                    const periodRate = potentialBonus > 0 ? (currentBonus / potentialBonus) * 100 : 0;
+                    return (
+                      <div key={period} className="space-y-3">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <h4 className="font-semibold">{formatPeriodReference(period, periodType)}</h4>
+                            <Badge variant="outline" className="text-xs">
+                              {periodType === "mensal" ? "Mensal" : "Trimestral"}
+                            </Badge>
                           </div>
-                          <div className="text-right shrink-0 ml-4">
-                            <p className="text-sm font-bold text-green-600">
+                          <div className="flex items-center gap-3 text-sm">
+                            <span className="text-green-600 font-semibold">
                               {currentBonus.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                            </p>
-                            <p className="text-xs text-muted-foreground">
-                              de {(goal.bonus_value ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                            </p>
+                            </span>
+                            <span className="text-muted-foreground">
+                              / {potentialBonus.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                            </span>
+                            <Badge className={`${
+                              periodRate >= 100 ? 'bg-green-500' : 
+                              periodRate >= 70 ? 'bg-yellow-500' : 'bg-red-500'
+                            }`}>
+                              {periodRate.toFixed(0)}%
+                            </Badge>
                           </div>
                         </div>
-                      );
-                    })}
-                  </div>
+                        
+                        <div className="space-y-2 pl-3 border-l-2 border-muted">
+                          {periodGoals.map(goal => {
+                            const progress = calculateProgress(goal);
+                            const isQuarterly = goal.period_type === "trimestral";
+                            const bonusPct = getBonusPercentage(progress, isQuarterly, goal.bonus_type);
+                            const goalCurrentBonus = ((goal.bonus_value ?? 0) * bonusPct) / 100;
+                            
+                            return (
+                              <div key={goal.id} className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
+                                <div className="flex-1 min-w-0">
+                                  <p className="text-sm font-medium truncate">{goal.title}</p>
+                                  <div className="flex items-center gap-2 mt-1">
+                                    <Progress value={Math.min(progress, 100)} className="h-1.5 w-20" />
+                                    <span className="text-xs text-muted-foreground">
+                                      {progress.toFixed(0)}% → <span className="font-medium">{bonusPct}%</span> do bônus
+                                    </span>
+                                  </div>
+                                </div>
+                                <div className="text-right shrink-0 ml-4">
+                                  <p className={`text-sm font-bold ${goalCurrentBonus > 0 ? 'text-green-600' : 'text-muted-foreground'}`}>
+                                    {goalCurrentBonus.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                                  </p>
+                                  <p className="text-xs text-muted-foreground">
+                                    de {(goal.bonus_value ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                                  </p>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+
+                  {periodBreakdown.length === 0 && (
+                    <p className="text-sm text-muted-foreground text-center py-4">
+                      Nenhuma meta com bonificação encontrada para o filtro selecionado.
+                    </p>
+                  )}
                 </div>
               </CardContent>
             </CollapsibleContent>
@@ -301,7 +441,7 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
       <div>
         <h3 className="text-lg font-semibold mb-4">Suas Metas</h3>
         <PDIGoalsList 
-          goals={goals} 
+          goals={filteredGoals} 
           employees={[]}
           loading={loading} 
           onRefresh={loadGoals}
