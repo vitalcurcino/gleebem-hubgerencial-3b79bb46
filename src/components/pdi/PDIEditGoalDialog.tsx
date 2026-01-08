@@ -99,59 +99,69 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
     }
   }, [goal]);
 
-  // Metas que devem ter target_value sincronizado entre todos os colaboradores
-  const SYNC_TARGET_TITLES = ["Meta Trimestral", "Meta Desafio"];
+  // Metas que devem ser sincronizadas entre todos os colaboradores
+  const SYNC_TITLES = ["Meta Trimestral", "Meta Desafio"];
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!goal) return;
 
+    const isSyncGoal = SYNC_TITLES.includes(goal.title);
+
+    // Dados que serão atualizados
+    const updateData = {
+      title: form.title,
+      description: form.description || null,
+      category: form.category || null,
+      goal_type: form.goal_type,
+      value_type: form.value_type,
+      direction: form.direction,
+      target_value: form.target_value,
+      weight: form.goal_type === "weighted" ? form.weight : 100,
+      status: form.status,
+      bonus_value: form.bonus_value,
+      bonus_type: form.bonus_type,
+      goal_order: form.goal_order,
+      counts_for_flag: form.counts_for_flag,
+      manager_notes: form.manager_notes || null,
+    };
+
     setSaving(true);
     try {
-      // Primeiro atualiza a meta específica
-      const { error } = await supabase
-        .from("pdi_goals")
-        .update({
-          title: form.title,
-          description: form.description || null,
-          category: form.category || null,
-          goal_type: form.goal_type,
-          value_type: form.value_type,
-          direction: form.direction,
-          target_value: form.target_value,
-          current_value: form.current_value,
-          weight: form.goal_type === "weighted" ? form.weight : 100,
-          status: form.status,
-          bonus_value: form.bonus_value,
-          bonus_type: form.bonus_type,
-          goal_order: form.goal_order,
-          counts_for_flag: form.counts_for_flag,
-          manager_notes: form.manager_notes || null,
-        })
-        .eq("id", goal.id);
-
-      if (error) throw error;
-
-      // Se for Meta Trimestral ou Meta Desafio, sincroniza target_value para todos
-      if (SYNC_TARGET_TITLES.includes(goal.title)) {
-        const { error: syncError } = await supabase
+      if (isSyncGoal) {
+        // Para metas sincronizadas, atualiza TODAS com mesmo título e período
+        // (exceto current_value que é individual)
+        const { error } = await supabase
           .from("pdi_goals")
-          .update({ target_value: form.target_value })
+          .update(updateData)
           .eq("title", goal.title)
           .eq("period_type", goal.period_type)
-          .eq("period_reference", goal.period_reference)
-          .neq("id", goal.id);
+          .eq("period_reference", goal.period_reference);
 
-        if (syncError) {
-          console.warn("Erro ao sincronizar metas:", syncError);
-        }
+        if (error) throw error;
+
+        // Atualiza o current_value apenas da meta específica
+        const { error: currentError } = await supabase
+          .from("pdi_goals")
+          .update({ current_value: form.current_value })
+          .eq("id", goal.id);
+
+        if (currentError) throw currentError;
+      } else {
+        // Para metas normais, atualiza apenas a específica
+        const { error } = await supabase
+          .from("pdi_goals")
+          .update({ ...updateData, current_value: form.current_value })
+          .eq("id", goal.id);
+
+        if (error) throw error;
       }
 
       toast({
         title: "Sucesso",
-        description: SYNC_TARGET_TITLES.includes(goal.title)
-          ? "Meta atualizada e sincronizada para todos os colaboradores"
+        description: isSyncGoal
+          ? "Meta sincronizada para todos os colaboradores!"
           : "Meta atualizada com sucesso",
       });
 
