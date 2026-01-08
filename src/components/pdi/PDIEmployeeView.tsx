@@ -3,11 +3,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { PDIGoalsList } from "./PDIGoalsList";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Target, TrendingUp, CheckCircle2, DollarSign, ChevronDown, ChevronUp, Filter } from "lucide-react";
+import { Target, TrendingUp, CheckCircle2, DollarSign, ChevronDown, ChevronUp, Filter, Flag, Award } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
+import { RadialBarChart, RadialBar, ResponsiveContainer, PolarAngleAxis, PieChart, Pie, Cell, Legend } from "recharts";
 
 interface PDIEmployeeViewProps {
   userEmail: string;
@@ -32,6 +34,7 @@ interface Goal {
   bonus_value?: number;
   bonus_type?: string;
   direction?: string;
+  counts_for_flag?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -134,9 +137,48 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
   const totalGoals = filteredGoals.length;
   const completedGoals = filteredGoals.filter(g => g.status === "concluida").length;
   const inProgressGoals = filteredGoals.filter(g => g.status === "em_andamento").length;
+  const pendingGoals = filteredGoals.filter(g => g.status === "pendente").length;
   const overallProgress = totalGoals > 0
     ? filteredGoals.reduce((acc, g) => acc + calculateProgress(g), 0) / totalGoals
     : 0;
+
+  // Calculate flag status based on weighted average of primary goals
+  const calculateFlagStatus = () => {
+    const flagGoals = filteredGoals.filter(g => g.counts_for_flag);
+    
+    if (flagGoals.length === 0) {
+      return { status: "none" as const, progress: 0 };
+    }
+    
+    if (flagGoals.length === 1) {
+      const progress = calculateProgress(flagGoals[0]);
+      return { 
+        status: progress >= 100 ? "green" as const : "red" as const, 
+        progress 
+      };
+    }
+    
+    // Multiple flag goals: weighted average based on weight field
+    const totalWeight = flagGoals.reduce((acc, g) => acc + g.weight, 0);
+    const weightedProgress = flagGoals.reduce((acc, g) => {
+      const progress = calculateProgress(g);
+      return acc + (progress * (g.weight / totalWeight));
+    }, 0);
+    
+    return { 
+      status: weightedProgress >= 100 ? "green" as const : "red" as const, 
+      progress: weightedProgress 
+    };
+  };
+
+  const flagInfo = calculateFlagStatus();
+
+  // Chart data for goal status distribution
+  const statusChartData = [
+    { name: "Concluídas", value: completedGoals, color: "#22c55e" },
+    { name: "Em Andamento", value: inProgressGoals, color: "#3b82f6" },
+    { name: "Pendentes", value: pendingGoals, color: "#94a3b8" },
+  ].filter(d => d.value > 0);
 
   // Calculate bonus summary with period breakdown
   const calculateBonusSummary = () => {
@@ -281,8 +323,52 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
         </div>
       </Card>
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      {/* Stats Cards with Charts */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* Flag Status Card */}
+        <Card className={`${
+          flagInfo.status === "green" ? "border-green-300 dark:border-green-800 bg-green-50/50 dark:bg-green-950/20" : 
+          flagInfo.status === "red" ? "border-red-300 dark:border-red-800 bg-red-50/50 dark:bg-red-950/20" : ""
+        }`}>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+              <Flag className={`h-4 w-4 ${
+                flagInfo.status === "green" ? "text-green-600" : 
+                flagInfo.status === "red" ? "text-red-600" : ""
+              }`} />
+              Sua Flag
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {flagInfo.status === "none" ? (
+              <p className="text-sm text-muted-foreground">Sem metas primárias</p>
+            ) : (
+              <>
+                <div className="flex items-center gap-3">
+                  <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                    flagInfo.status === "green" ? "bg-green-500" : "bg-red-500"
+                  }`}>
+                    <Flag className="h-5 w-5 text-white" />
+                  </div>
+                  <div>
+                    <p className={`text-2xl font-bold ${
+                      flagInfo.status === "green" ? "text-green-600" : "text-red-600"
+                    }`}>
+                      {flagInfo.progress.toFixed(0)}%
+                    </p>
+                    <p className={`text-xs ${
+                      flagInfo.status === "green" ? "text-green-600" : "text-red-600"
+                    }`}>
+                      {flagInfo.status === "green" ? "Batendo meta!" : "Abaixo da meta"}
+                    </p>
+                  </div>
+                </div>
+              </>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Goals Distribution Card */}
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
@@ -291,11 +377,60 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold">{totalGoals}</p>
-            <p className="text-xs text-muted-foreground">{inProgressGoals} em andamento</p>
+            <div className="flex items-center gap-4">
+              <div className="w-16 h-16">
+                {statusChartData.length > 0 ? (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={statusChartData}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={18}
+                        outerRadius={30}
+                        paddingAngle={2}
+                        dataKey="value"
+                      >
+                        {statusChartData.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={entry.color} />
+                        ))}
+                      </Pie>
+                    </PieChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="w-full h-full rounded-full border-4 border-muted flex items-center justify-center">
+                    <span className="text-xs text-muted-foreground">0</span>
+                  </div>
+                )}
+              </div>
+              <div className="flex-1 space-y-1">
+                <div className="flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-1">
+                    <div className="w-2 h-2 rounded-full bg-green-500" />
+                    <span>Concluídas</span>
+                  </div>
+                  <span className="font-medium">{completedGoals}</span>
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-1">
+                    <div className="w-2 h-2 rounded-full bg-blue-500" />
+                    <span>Em andamento</span>
+                  </div>
+                  <span className="font-medium">{inProgressGoals}</span>
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-1">
+                    <div className="w-2 h-2 rounded-full bg-slate-400" />
+                    <span>Pendentes</span>
+                  </div>
+                  <span className="font-medium">{pendingGoals}</span>
+                </div>
+              </div>
+            </div>
           </CardContent>
         </Card>
 
+        {/* Progress Card */}
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
@@ -304,21 +439,58 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold">{overallProgress.toFixed(0)}%</p>
-            <Progress value={Math.min(overallProgress, 100)} className="mt-2 h-2" />
+            <div className="flex items-center gap-3">
+              <div className="w-16 h-16 relative">
+                <ResponsiveContainer width="100%" height="100%">
+                  <RadialBarChart 
+                    cx="50%" 
+                    cy="50%" 
+                    innerRadius="60%" 
+                    outerRadius="100%" 
+                    data={[{ value: Math.min(overallProgress, 100), fill: overallProgress >= 100 ? "#22c55e" : overallProgress >= 70 ? "#eab308" : "#ef4444" }]}
+                    startAngle={90}
+                    endAngle={-270}
+                  >
+                    <PolarAngleAxis type="number" domain={[0, 100]} angleAxisId={0} tick={false} />
+                    <RadialBar background dataKey="value" cornerRadius={5} />
+                  </RadialBarChart>
+                </ResponsiveContainer>
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <span className="text-xs font-bold">{overallProgress.toFixed(0)}%</span>
+                </div>
+              </div>
+              <div>
+                <p className={`text-2xl font-bold ${
+                  overallProgress >= 100 ? "text-green-600" : 
+                  overallProgress >= 70 ? "text-yellow-600" : "text-red-600"
+                }`}>
+                  {overallProgress.toFixed(0)}%
+                </p>
+                <p className="text-xs text-muted-foreground">média das metas</p>
+              </div>
+            </div>
           </CardContent>
         </Card>
 
-        <Card>
+        {/* Bonus Preview Card */}
+        <Card className="border-green-200 dark:border-green-900">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4" />
-              Metas Concluídas
+              <Award className="h-4 w-4 text-green-600" />
+              Bônus Atual
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold text-green-600">{completedGoals}</p>
-            <p className="text-xs text-muted-foreground">de {totalGoals} metas</p>
+            <p className="text-2xl font-bold text-green-600">
+              {totalCurrentBonus.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              de {totalPotentialBonus.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} potencial
+            </p>
+            <Progress 
+              value={achievementRate} 
+              className="mt-2 h-2" 
+            />
           </CardContent>
         </Card>
       </div>
