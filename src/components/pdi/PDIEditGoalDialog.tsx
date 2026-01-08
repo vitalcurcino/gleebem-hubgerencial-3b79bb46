@@ -99,6 +99,9 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
     }
   }, [goal]);
 
+  // Metas que devem ter target_value sincronizado entre todos os colaboradores
+  const SYNC_TARGET_TITLES = ["Meta Trimestral", "Meta Desafio"];
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -106,6 +109,7 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
 
     setSaving(true);
     try {
+      // Primeiro atualiza a meta específica
       const { error } = await supabase
         .from("pdi_goals")
         .update({
@@ -129,9 +133,26 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
 
       if (error) throw error;
 
+      // Se for Meta Trimestral ou Meta Desafio, sincroniza target_value para todos
+      if (SYNC_TARGET_TITLES.includes(goal.title)) {
+        const { error: syncError } = await supabase
+          .from("pdi_goals")
+          .update({ target_value: form.target_value })
+          .eq("title", goal.title)
+          .eq("period_type", goal.period_type)
+          .eq("period_reference", goal.period_reference)
+          .neq("id", goal.id);
+
+        if (syncError) {
+          console.warn("Erro ao sincronizar metas:", syncError);
+        }
+      }
+
       toast({
         title: "Sucesso",
-        description: "Meta atualizada com sucesso",
+        description: SYNC_TARGET_TITLES.includes(goal.title)
+          ? "Meta atualizada e sincronizada para todos os colaboradores"
+          : "Meta atualizada com sucesso",
       });
 
       onOpenChange(false);
