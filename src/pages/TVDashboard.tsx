@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { TVQuarterlyGoalPanel } from "@/components/tv/TVQuarterlyGoalPanel";
@@ -6,10 +6,17 @@ import { motion, AnimatePresence } from "framer-motion";
 
 const ROTATION_INTERVAL = 15000; // 15 segundos por painel
 
+interface AggregatedGoal {
+  title: string;
+  target_value: number;
+  current_value: number;
+  super_meta: number;
+}
+
 const TVDashboard = () => {
   const [currentPanelIndex, setCurrentPanelIndex] = useState(0);
 
-  // Busca metas trimestrais do pdi_goals
+  // Busca metas trimestrais agregadas do pdi_goals
   const { data: quarterlyGoals, isLoading } = useQuery({
     queryKey: ["tv-quarterly-goals"],
     queryFn: async () => {
@@ -18,22 +25,49 @@ const TVDashboard = () => {
       const year = now.getFullYear();
       const quarterRef = `${year}-Q${currentQuarter}`;
       
+      // Busca Meta Trimestral e Meta Desafio
       const { data, error } = await supabase
         .from("pdi_goals")
-        .select("*")
+        .select("title, target_value, current_value")
         .eq("period_type", "trimestral")
         .eq("period_reference", quarterRef)
-        .eq("goal_type", "coletivo");
+        .in("title", ["Meta Trimestral", "Meta Desafio"]);
       
       if (error) throw error;
-      return data || [];
+      
+      if (!data || data.length === 0) return null;
+
+      // Agrupa por título e soma current_value de todos os colaboradores
+      const grouped: Record<string, { target: number; current: number }> = {};
+      
+      data.forEach((goal) => {
+        if (!grouped[goal.title]) {
+          grouped[goal.title] = { target: goal.target_value, current: 0 };
+        }
+        grouped[goal.title].current += Number(goal.current_value) || 0;
+      });
+
+      // Pega a meta trimestral como principal e meta desafio como super
+      const metaTrimestral = grouped["Meta Trimestral"];
+      const metaDesafio = grouped["Meta Desafio"];
+
+      if (!metaTrimestral) return null;
+
+      const result: AggregatedGoal = {
+        title: "Meta Trimestral",
+        target_value: metaTrimestral.target,
+        current_value: metaTrimestral.current,
+        super_meta: metaDesafio?.target || metaTrimestral.target * 1.15,
+      };
+
+      return result;
     },
     refetchInterval: 30000, // Atualiza a cada 30 segundos
   });
 
   // Painéis disponíveis
   const panels = [
-    { type: "quarterly-goal", data: quarterlyGoals?.[0] || null },
+    { type: "quarterly-goal", data: quarterlyGoals || null },
     // Adicione mais painéis aqui conforme necessário
   ];
 
@@ -63,7 +97,7 @@ const TVDashboard = () => {
       <div className="min-h-screen bg-gradient-to-br from-gray-900 via-slate-900 to-black flex items-center justify-center">
         <div className="text-center">
           <h1 className="text-4xl font-bold text-white mb-4">Nenhuma Meta Configurada</h1>
-          <p className="text-gray-400 text-xl">Configure metas trimestrais coletivas no módulo PDI</p>
+          <p className="text-gray-400 text-xl">Configure metas trimestrais "Meta Trimestral" e "Meta Desafio" no módulo PDI</p>
         </div>
       </div>
     );
@@ -82,7 +116,7 @@ const TVDashboard = () => {
           transition={{ duration: 0.5 }}
           className="min-h-screen"
         >
-          {currentPanel.type === "quarterly-goal" && (
+          {currentPanel.type === "quarterly-goal" && currentPanel.data && (
             <TVQuarterlyGoalPanel goal={currentPanel.data} />
           )}
         </motion.div>
