@@ -25,11 +25,10 @@ export function TVQuarterlyGoalPanel({ goal }: TVQuarterlyGoalPanelProps) {
   const isBatida = currentValue >= targetValue;
   const isSuperBatida = currentValue >= superMeta;
 
-  // Formata em milhões (1.97M, 2.1M)
+  // Formata em milhões (1,97M, 2,10M)
   const formatMillions = (value: number) => {
     if (value >= 1000000) {
       const m = value / 1000000;
-      // Se for número inteiro de milhões, não mostra decimal
       if (m % 1 === 0) return `${m}M`;
       return `${m.toFixed(2).replace(".", ",")}M`;
     }
@@ -63,6 +62,13 @@ export function TVQuarterlyGoalPanel({ goal }: TVQuarterlyGoalPanelProps) {
   }, [percentage, isBatida]);
 
   const needleAngle = useMemo(() => -90 + (animatedPercentage * 1.8), [animatedPercentage]);
+
+  // Posições dos marcadores no arco (em graus, 0 = esquerda, 180 = direita)
+  // Meta (1.97M) está em ~94% do caminho até super (2.1M)
+  // Se o arco vai de 0 a META (100%), precisamos calcular onde ficam os marcadores
+  // Marcador verde (META) = final do arco (180°)
+  // Marcador dourado (SUPER) = um pouco além, mas como o arco termina na meta, 
+  // vamos colocar o dourado fora do arco como indicador
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center relative overflow-hidden bg-[#0f1729]">
@@ -118,8 +124,8 @@ export function TVQuarterlyGoalPanel({ goal }: TVQuarterlyGoalPanelProps) {
           </motion.p>
 
           {/* Velocímetro SVG */}
-          <div className="relative w-[400px] h-[220px]">
-            <svg viewBox="0 0 200 110" className="w-full h-full">
+          <div className="relative w-[420px] h-[240px]">
+            <svg viewBox="0 0 200 120" className="w-full h-full">
               <defs>
                 <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
                   <stop offset="0%" stopColor="#ef4444" />
@@ -138,19 +144,19 @@ export function TVQuarterlyGoalPanel({ goal }: TVQuarterlyGoalPanelProps) {
 
               {/* Arco fundo */}
               <path
-                d="M 15 95 A 85 85 0 0 1 185 95"
+                d="M 15 90 A 85 85 0 0 1 185 90"
                 fill="none"
                 stroke="rgba(255,255,255,0.1)"
-                strokeWidth="18"
+                strokeWidth="16"
                 strokeLinecap="round"
               />
 
               {/* Arco progresso */}
               <motion.path
-                d="M 15 95 A 85 85 0 0 1 185 95"
+                d="M 15 90 A 85 85 0 0 1 185 90"
                 fill="none"
                 stroke="url(#gaugeGrad)"
-                strokeWidth="18"
+                strokeWidth="16"
                 strokeLinecap="round"
                 filter="url(#glow)"
                 initial={{ pathLength: 0 }}
@@ -158,30 +164,54 @@ export function TVQuarterlyGoalPanel({ goal }: TVQuarterlyGoalPanelProps) {
                 transition={{ duration: 2, ease: "easeOut" }}
               />
 
-              {/* Agulha */}
-              <motion.g
+              {/* Marcador verde (META - 1,97M) no final do arco */}
+              <circle cx="185" cy="90" r="6" fill="#22c55e" filter="url(#glow)" />
+              
+              {/* Marcador dourado (SUPER - 2,10M) um pouco acima/fora */}
+              <circle cx="195" cy="70" r="6" fill="#fbbf24" filter="url(#glow)" />
+
+              {/* Agulha - alinhada com centro */}
+              <motion.line
+                x1="100"
+                y1="90"
+                x2="100"
+                y2="20"
+                stroke="white"
+                strokeWidth="4"
+                strokeLinecap="round"
                 initial={{ rotate: -90 }}
                 animate={{ rotate: needleAngle }}
                 transition={{ duration: 2, ease: "easeOut" }}
-                style={{ transformOrigin: "100px 95px" }}
-              >
-                <line
-                  x1="100"
-                  y1="95"
-                  x2="100"
-                  y2="25"
-                  stroke="white"
-                  strokeWidth="4"
-                  strokeLinecap="round"
-                />
-              </motion.g>
+                style={{ transformOrigin: "100px 90px" }}
+              />
 
-              {/* Centro */}
-              <circle cx="100" cy="95" r="8" fill="#1e293b" stroke="white" strokeWidth="2" />
+              {/* Centro da agulha */}
+              <circle cx="100" cy="90" r="10" fill="#1e293b" stroke="white" strokeWidth="3" />
+              <circle cx="100" cy="90" r="4" fill="white" />
             </svg>
 
-            {/* Label 0 */}
-            <span className="absolute bottom-0 left-4 text-white/60 text-lg font-bold">0</span>
+            {/* Label 0 - embaixo do vermelho (esquerda) */}
+            <span className="absolute bottom-4 left-2 text-white/60 text-lg font-bold">0</span>
+
+            {/* Porcentagem - acima do relógio, lado esquerdo */}
+            <motion.span
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 1 }}
+              className="absolute top-2 left-8 text-white text-2xl font-black"
+            >
+              {Math.round(percentage)}%
+            </motion.span>
+
+            {/* Label META (verde) */}
+            <span className="absolute bottom-4 right-0 text-green-400 text-sm font-bold">
+              {formatMillions(targetValue)}
+            </span>
+
+            {/* Label SUPER (dourado) */}
+            <span className="absolute top-8 right-0 text-yellow-400 text-sm font-bold">
+              {formatMillions(superMeta)}
+            </span>
           </div>
 
           {/* Badge */}
@@ -194,7 +224,7 @@ export function TVQuarterlyGoalPanel({ goal }: TVQuarterlyGoalPanelProps) {
             >
               <div className="bg-gradient-to-r from-yellow-500 to-amber-500 text-black font-black text-lg px-6 py-2 rounded-full flex items-center gap-2 shadow-lg shadow-yellow-500/30">
                 <span>🏆</span>
-                BATEMOS A META, PORRA!
+                BATEMOS A METAAAAAAAAA!
                 <span>🏆</span>
               </div>
             </motion.div>
@@ -210,19 +240,25 @@ export function TVQuarterlyGoalPanel({ goal }: TVQuarterlyGoalPanelProps) {
         >
           {/* META */}
           <div className={`px-8 py-5 rounded-xl border-2 ${isBatida ? "border-green-500/50 bg-green-500/10" : "border-white/20 bg-white/5"}`}>
-            <p className={`text-xs font-bold tracking-widest mb-1 ${isBatida ? "text-green-400" : "text-white/50"}`}>
-              META
-            </p>
+            <div className="flex items-center gap-2 mb-1">
+              <div className="w-3 h-3 rounded-full bg-green-500" />
+              <p className={`text-xs font-bold tracking-widest ${isBatida ? "text-green-400" : "text-white/50"}`}>
+                META
+              </p>
+            </div>
             <p className="text-4xl font-black text-white">
               {formatMillions(targetValue)}
             </p>
           </div>
 
           {/* SUPER */}
-          <div className={`px-8 py-5 rounded-xl border-2 ${isSuperBatida ? "border-fuchsia-500/50 bg-fuchsia-500/10" : "border-white/20 bg-white/5"}`}>
-            <p className={`text-xs font-bold tracking-widest mb-1 ${isSuperBatida ? "text-fuchsia-400" : "text-white/50"}`}>
-              SUPER
-            </p>
+          <div className={`px-8 py-5 rounded-xl border-2 ${isSuperBatida ? "border-yellow-500/50 bg-yellow-500/10" : "border-white/20 bg-white/5"}`}>
+            <div className="flex items-center gap-2 mb-1">
+              <div className="w-3 h-3 rounded-full bg-yellow-500" />
+              <p className={`text-xs font-bold tracking-widest ${isSuperBatida ? "text-yellow-400" : "text-white/50"}`}>
+                SUPER
+              </p>
+            </div>
             <p className="text-4xl font-black text-white">
               {formatMillions(superMeta)}
             </p>
@@ -238,7 +274,7 @@ export function TVQuarterlyGoalPanel({ goal }: TVQuarterlyGoalPanelProps) {
           transition={{ delay: 3, type: "spring" }}
           className="mt-8"
         >
-          <div className="bg-gradient-to-r from-fuchsia-600 to-purple-600 text-white font-black text-xl px-8 py-3 rounded-full flex items-center gap-3 shadow-lg shadow-purple-500/30">
+          <div className="bg-gradient-to-r from-yellow-500 to-amber-600 text-black font-black text-xl px-8 py-3 rounded-full flex items-center gap-3 shadow-lg shadow-yellow-500/30">
             <span>🚀</span>
             SUPER META DESTRUÍDA!
             <span>🚀</span>
