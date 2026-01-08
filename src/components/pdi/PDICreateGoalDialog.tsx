@@ -229,6 +229,7 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
     { value: "number", label: "Número", icon: "#", example: "Ex: 10 vendas" },
     { value: "currency", label: "Moeda (R$)", icon: "R$", example: "Ex: R$ 50.000" },
     { value: "percentage", label: "Percentual (%)", icon: "%", example: "Ex: 95% satisfação" },
+    { value: "time", label: "Tempo (segundos)", icon: "⏱", example: "Ex: 30s SLA" },
   ];
 
   const directionOptions = [

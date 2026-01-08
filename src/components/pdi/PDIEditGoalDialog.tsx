@@ -275,6 +275,7 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
                     <SelectItem value="number">Número</SelectItem>
                     <SelectItem value="currency">Moeda (R$)</SelectItem>
                     <SelectItem value="percentage">Percentual (%)</SelectItem>
+                    <SelectItem value="time">Tempo (segundos)</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
