@@ -251,6 +251,35 @@ Deno.serve(async (req) => {
         )
       }
 
+      case 'delete-user': {
+        console.log('Deleting user:', userId)
+
+        // Prevent deleting the current admin user
+        if (userId === user.id) {
+          return new Response(
+            JSON.stringify({ error: 'Você não pode excluir seu próprio usuário' }),
+            { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          )
+        }
+
+        // Delete user from auth (this will cascade to profiles and user_roles due to ON DELETE CASCADE)
+        const { error: deleteError } = await supabase.auth.admin.deleteUser(userId)
+
+        if (deleteError) {
+          console.error('Error deleting user:', deleteError)
+          return new Response(
+            JSON.stringify({ error: deleteError.message }),
+            { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          )
+        }
+
+        console.log('User deleted successfully')
+        return new Response(
+          JSON.stringify({ success: true }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        )
+      }
+
       default:
         return new Response(
           JSON.stringify({ error: 'Invalid action' }),
