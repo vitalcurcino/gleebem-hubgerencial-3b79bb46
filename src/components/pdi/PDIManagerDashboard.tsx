@@ -7,7 +7,8 @@ import { PDICreateGoalDialog } from "./PDICreateGoalDialog";
 import { PDIManagersManager } from "./PDIManagersManager";
 import { PDIEmployeesManager } from "./PDIEmployeesManager";
 import { Button } from "@/components/ui/button";
-import { Plus, Users, Target, BarChart3, DollarSign, ChevronDown, ChevronUp, Flag } from "lucide-react";
+import { Plus, Users, Target, BarChart3, DollarSign, ChevronDown, ChevronUp, Flag, Filter, Calendar, User } from "lucide-react";
+import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -410,49 +411,73 @@ export function PDIManagerDashboard({ isAdmin, userId, userEmail }: PDIManagerDa
             {isAdmin && <TabsTrigger value="managers">Gestores</TabsTrigger>}
           </TabsList>
 
-          <div className="flex items-center gap-2 flex-wrap">
-            <Select value={selectedEmployee} onValueChange={setSelectedEmployee}>
-              <SelectTrigger className="w-44">
-                <SelectValue placeholder="Colaborador" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Todos os colaboradores</SelectItem>
-                {employees.map(emp => (
-                  <SelectItem key={emp.id} value={emp.id}>
-                    {emp.name || emp.email}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <Card className="p-3 bg-muted/30 border-dashed">
+            <div className="flex items-center gap-2 mb-2">
+              <Filter className="h-4 w-4 text-muted-foreground" />
+              <span className="text-sm font-medium text-muted-foreground">Filtros</span>
+            </div>
+            <div className="flex items-end gap-4 flex-wrap">
+              <div className="flex flex-col gap-1.5">
+                <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1">
+                  <User className="h-3 w-3" />
+                  Colaborador
+                </Label>
+                <Select value={selectedEmployee} onValueChange={setSelectedEmployee}>
+                  <SelectTrigger className="w-48 bg-background">
+                    <SelectValue placeholder="Selecione..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Todos os colaboradores</SelectItem>
+                    {employees.map(emp => (
+                      <SelectItem key={emp.id} value={emp.id}>
+                        {emp.name || emp.email}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
 
-            <Select value={selectedPeriodType} onValueChange={setSelectedPeriodType}>
-              <SelectTrigger className="w-32">
-                <SelectValue placeholder="Tipo" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Todos</SelectItem>
-                <SelectItem value="mensal">Mensal</SelectItem>
-                <SelectItem value="trimestral">Trimestral</SelectItem>
-              </SelectContent>
-            </Select>
+              <div className="flex flex-col gap-1.5">
+                <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1">
+                  <Target className="h-3 w-3" />
+                  Tipo de Meta
+                </Label>
+                <Select value={selectedPeriodType} onValueChange={setSelectedPeriodType}>
+                  <SelectTrigger className="w-36 bg-background">
+                    <SelectValue placeholder="Selecione..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Todos</SelectItem>
+                    <SelectItem value="mensal">Mensal</SelectItem>
+                    <SelectItem value="trimestral">Trimestral</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
 
-            <Select value={selectedPeriod} onValueChange={setSelectedPeriod}>
-              <SelectTrigger className="w-32">
-                <SelectValue placeholder="Período" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Todos</SelectItem>
-                {periods.map(period => (
-                  <SelectItem key={period} value={period}>{period}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              <div className="flex flex-col gap-1.5">
+                <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1">
+                  <Calendar className="h-3 w-3" />
+                  Período
+                </Label>
+                <Select value={selectedPeriod} onValueChange={setSelectedPeriod}>
+                  <SelectTrigger className="w-36 bg-background">
+                    <SelectValue placeholder="Selecione..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Todos</SelectItem>
+                    {periods.map(period => (
+                      <SelectItem key={period} value={period}>{period}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
 
-            <Button onClick={() => setCreateDialogOpen(true)}>
-              <Plus className="h-4 w-4 mr-2" />
-              Nova Meta
-            </Button>
-          </div>
+              <Button onClick={() => setCreateDialogOpen(true)} className="ml-auto">
+                <Plus className="h-4 w-4 mr-2" />
+                Nova Meta
+              </Button>
+            </div>
+          </Card>
         </div>
 
         <TabsContent value="goals">
