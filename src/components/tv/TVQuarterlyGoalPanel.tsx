@@ -138,7 +138,7 @@ export function TVQuarterlyGoalPanel({ goal }: TVQuarterlyGoalPanelProps) {
           transition={{ delay: 0.3, duration: 0.5 }}
           className="relative flex flex-col items-center"
         >
-          <svg viewBox="0 0 200 130" className="w-[400px] md:w-[500px]">
+          <svg viewBox="0 0 220 140" className="w-[400px] md:w-[500px]">
             <defs>
               {/* Gradiente do arco */}
               <linearGradient id="gaugeGradient" x1="0%" y1="0%" x2="100%" y2="0%">
@@ -158,7 +158,7 @@ export function TVQuarterlyGoalPanel({ goal }: TVQuarterlyGoalPanelProps) {
 
             {/* Arco de fundo */}
             <path
-              d="M 20 100 A 80 80 0 0 1 180 100"
+              d="M 30 100 A 80 80 0 0 1 190 100"
               fill="none"
               stroke="rgba(255,255,255,0.1)"
               strokeWidth="12"
@@ -167,7 +167,7 @@ export function TVQuarterlyGoalPanel({ goal }: TVQuarterlyGoalPanelProps) {
 
             {/* Arco de progresso */}
             <motion.path
-              d="M 20 100 A 80 80 0 0 1 180 100"
+              d="M 30 100 A 80 80 0 0 1 190 100"
               fill="none"
               stroke="url(#gaugeGradient)"
               strokeWidth="12"
@@ -178,29 +178,35 @@ export function TVQuarterlyGoalPanel({ goal }: TVQuarterlyGoalPanelProps) {
               transition={{ duration: 2, ease: "easeOut" }}
             />
 
-            {/* Marcador 0 */}
-            <text x="20" y="120" fill="white" fontSize="10" fontWeight="bold" textAnchor="middle">R$ 0</text>
+            {/* Marcador R$ 0 - esquerda */}
+            <text x="30" y="125" fill="white" fontSize="9" fontWeight="bold" textAnchor="middle">R$ 0</text>
             
-            {/* Marcador Meta */}
-            <text x="180" y="120" fill="white" fontSize="10" fontWeight="bold" textAnchor="middle">{formatShort(targetValue)}</text>
+            {/* Marcador Meta (1.97M) - direita antes do verde */}
+            <text x="160" y="125" fill="#eab308" fontSize="9" fontWeight="bold" textAnchor="middle">R$ 1.970.000</text>
+            
+            {/* Marcador Super Meta (2.1M) - final verde */}
+            <text x="190" y="125" fill="#22c55e" fontSize="9" fontWeight="bold" textAnchor="middle">R$ 2.100.000</text>
+
+            {/* Linha divisória da meta */}
+            <line x1="160" y1="28" x2="160" y2="40" stroke="#eab308" strokeWidth="2" />
 
             {/* Agulha */}
             <motion.g
               initial={{ rotate: -90 }}
               animate={{ rotate: gaugeAngle - 90 }}
               transition={{ duration: 2, ease: "easeOut" }}
-              style={{ transformOrigin: "100px 100px" }}
+              style={{ transformOrigin: "110px 100px" }}
             >
               <polygon
-                points="100,30 96,100 104,100"
+                points="110,35 106,100 114,100"
                 fill={progressColor}
                 filter="url(#glow)"
               />
             </motion.g>
 
             {/* Centro da agulha */}
-            <circle cx="100" cy="100" r="10" fill={progressColor} filter="url(#glow)" />
-            <circle cx="100" cy="100" r="5" fill="white" />
+            <circle cx="110" cy="100" r="10" fill={progressColor} filter="url(#glow)" />
+            <circle cx="110" cy="100" r="5" fill="white" />
           </svg>
 
           {/* Valor atual abaixo do velocímetro */}
