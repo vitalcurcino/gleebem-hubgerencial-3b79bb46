@@ -15,16 +15,21 @@ interface TVQuarterlyGoalPanelProps {
 }
 
 export function TVQuarterlyGoalPanel({ goal }: TVQuarterlyGoalPanelProps) {
-  const [animatedValue, setAnimatedValue] = useState(0);
+  const [animatedPercentage, setAnimatedPercentage] = useState(0);
   const [showConfetti, setShowConfetti] = useState(false);
 
   const targetValue = goal?.target_value ?? 0;
   const currentValue = goal?.current_value ?? 0;
   const superMeta = goal?.super_meta ?? targetValue;
   
-  const percentage = targetValue > 0 ? Math.min((currentValue / targetValue) * 100, 150) : 0;
+  // Calcula porcentagem baseada na super meta como 100%
+  const percentage = superMeta > 0 ? Math.min((currentValue / superMeta) * 100, 100) : 0;
+  const percentageOfTarget = targetValue > 0 ? (currentValue / targetValue) * 100 : 0;
   const isBatida = targetValue > 0 && currentValue >= targetValue;
   const isSuperBatida = superMeta > 0 && currentValue >= superMeta;
+
+  // Posição da marca da meta no arco (94% de 2.1M = 1.97M)
+  const metaPosition = superMeta > 0 ? (targetValue / superMeta) * 100 : 94;
 
   // Formata valores em R$ brasileiro
   const formatCurrency = (value: number | undefined | null) => {
@@ -37,18 +42,6 @@ export function TVQuarterlyGoalPanel({ goal }: TVQuarterlyGoalPanelProps) {
     }).format(v);
   };
 
-  // Formata valores resumidos (1.9M, 2.1M)
-  const formatShort = (value: number | undefined | null) => {
-    const v = value ?? 0;
-    if (v >= 1000000) {
-      return `${(v / 1000000).toFixed(1).replace(".", ",")}M`;
-    }
-    if (v >= 1000) {
-      return `${(v / 1000).toFixed(0)}K`;
-    }
-    return v.toFixed(0);
-  };
-
   // Animação do valor
   useEffect(() => {
     const duration = 2000;
@@ -59,7 +52,7 @@ export function TVQuarterlyGoalPanel({ goal }: TVQuarterlyGoalPanelProps) {
     const timer = setInterval(() => {
       current += increment;
       if (current >= percentage) {
-        setAnimatedValue(percentage);
+        setAnimatedPercentage(percentage);
         clearInterval(timer);
         
         if (isBatida) {
@@ -67,29 +60,29 @@ export function TVQuarterlyGoalPanel({ goal }: TVQuarterlyGoalPanelProps) {
           setTimeout(() => setShowConfetti(false), 5000);
         }
       } else {
-        setAnimatedValue(current);
+        setAnimatedPercentage(current);
       }
     }, duration / steps);
 
     return () => clearInterval(timer);
   }, [percentage, isBatida]);
 
-  // Calcula o ângulo do velocímetro (0 a 180 graus)
-  const gaugeAngle = useMemo(() => {
-    return Math.min(animatedValue * 1.8, 180);
-  }, [animatedValue]);
-
-  // Cor do progresso
+  // Cor do progresso baseada na porcentagem da meta
   const progressColor = useMemo(() => {
-    if (isSuperBatida) return "#22c55e"; // Verde
-    if (isBatida) return "#eab308"; // Amarelo/Dourado
-    if (percentage > 75) return "#f97316"; // Laranja
-    if (percentage > 50) return "#eab308"; // Amarelo
-    return "#ef4444"; // Vermelho
-  }, [percentage, isBatida, isSuperBatida]);
+    if (isSuperBatida) return "#22c55e";
+    if (isBatida) return "#22c55e";
+    if (percentageOfTarget > 75) return "#eab308";
+    if (percentageOfTarget > 50) return "#f97316";
+    return "#ef4444";
+  }, [percentageOfTarget, isBatida, isSuperBatida]);
+
+  // Calcula o ângulo do arco (0 a 180 graus)
+  const needleAngle = useMemo(() => {
+    return -90 + (animatedPercentage * 1.8);
+  }, [animatedPercentage]);
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center p-8 relative overflow-hidden">
+    <div className="min-h-screen flex flex-col items-center justify-center p-8 relative overflow-hidden bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
       {showConfetti && (
         <Confetti
           width={window.innerWidth}
@@ -106,31 +99,19 @@ export function TVQuarterlyGoalPanel({ goal }: TVQuarterlyGoalPanelProps) {
         initial={{ opacity: 0, y: -30 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.2 }}
-        className="text-center mb-12"
+        className="text-center mb-16"
       >
-        <h1 className="text-4xl md:text-6xl font-black text-white tracking-tight">
+        <h1 className="text-5xl md:text-7xl font-black text-white tracking-tight">
           TODO DIA É DIA DE <span className="text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-orange-500">FECHAMENTO</span>
         </h1>
         {goal?.title && (
-          <p className="text-xl text-white/60 mt-2">{goal.title}</p>
+          <p className="text-2xl text-white/50 mt-4 font-medium">{goal.title}</p>
         )}
       </motion.div>
 
-      {/* Container central */}
-      <div className="flex items-center justify-center gap-16 w-full max-w-6xl">
-        {/* Porcentagem à esquerda */}
-        <motion.div
-          initial={{ opacity: 0, x: -50 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 1.5 }}
-          className="text-left"
-        >
-          <p className="text-7xl md:text-9xl font-black text-transparent bg-clip-text bg-gradient-to-b from-white to-white/40">
-            {Math.round(percentage)}%
-          </p>
-          <p className="text-white/40 text-xl mt-2">da meta</p>
-        </motion.div>
-
+      {/* Container principal */}
+      <div className="flex items-center justify-center gap-20 w-full max-w-7xl">
+        
         {/* Velocímetro central */}
         <motion.div
           initial={{ scale: 0.8, opacity: 0 }}
@@ -138,115 +119,165 @@ export function TVQuarterlyGoalPanel({ goal }: TVQuarterlyGoalPanelProps) {
           transition={{ delay: 0.3, duration: 0.5 }}
           className="relative flex flex-col items-center"
         >
-          <svg viewBox="0 0 260 150" className="w-[420px] md:w-[520px]">
-            <defs>
-              {/* Gradiente do arco */}
-              <linearGradient id="gaugeGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#ef4444" />
-                <stop offset="50%" stopColor="#eab308" />
-                <stop offset="100%" stopColor="#22c55e" />
-              </linearGradient>
-              {/* Glow effect */}
-              <filter id="glow">
-                <feGaussianBlur stdDeviation="2" result="coloredBlur"/>
-                <feMerge>
-                  <feMergeNode in="coloredBlur"/>
-                  <feMergeNode in="SourceGraphic"/>
-                </feMerge>
-              </filter>
-            </defs>
+          {/* SVG do velocímetro */}
+          <div className="relative">
+            <svg viewBox="0 0 300 180" className="w-[500px] md:w-[600px]">
+              <defs>
+                <linearGradient id="arcGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#ef4444" />
+                  <stop offset="40%" stopColor="#f97316" />
+                  <stop offset="70%" stopColor="#eab308" />
+                  <stop offset="94%" stopColor="#eab308" />
+                  <stop offset="100%" stopColor="#22c55e" />
+                </linearGradient>
+                <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+                  <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+                  <feMerge>
+                    <feMergeNode in="coloredBlur"/>
+                    <feMergeNode in="SourceGraphic"/>
+                  </feMerge>
+                </filter>
+                <filter id="shadow">
+                  <feDropShadow dx="0" dy="2" stdDeviation="3" floodOpacity="0.3"/>
+                </filter>
+              </defs>
 
-            {/* Arco de fundo */}
-            <path
-              d="M 40 105 A 90 90 0 0 1 220 105"
-              fill="none"
-              stroke="rgba(255,255,255,0.1)"
-              strokeWidth="14"
-              strokeLinecap="round"
-            />
-
-            {/* Arco de progresso */}
-            <motion.path
-              d="M 40 105 A 90 90 0 0 1 220 105"
-              fill="none"
-              stroke="url(#gaugeGradient)"
-              strokeWidth="14"
-              strokeLinecap="round"
-              filter="url(#glow)"
-              initial={{ pathLength: 0 }}
-              animate={{ pathLength: Math.min(animatedValue / 100, 1) }}
-              transition={{ duration: 2, ease: "easeOut" }}
-            />
-
-            {/* Marcadores de tick */}
-            {/* Tick 0 */}
-            <line x1="40" y1="105" x2="40" y2="118" stroke="white" strokeWidth="2" />
-            {/* Tick Meta */}
-            <line x1="195" y1="30" x2="202" y2="38" stroke="#eab308" strokeWidth="2" />
-            {/* Tick Super */}
-            <line x1="220" y1="105" x2="220" y2="118" stroke="#22c55e" strokeWidth="2" />
-
-            {/* Marcador R$ 0 - esquerda */}
-            <text x="40" y="135" fill="rgba(255,255,255,0.7)" fontSize="10" fontWeight="600" textAnchor="middle">R$ 0</text>
-            
-            {/* Marcador Meta (1.97M) - posição ~94% do arco */}
-            <text x="210" y="32" fill="#eab308" fontSize="10" fontWeight="bold" textAnchor="start">R$ 1.970.000</text>
-            
-            {/* Marcador Super Meta (2.1M) - final */}
-            <text x="220" y="135" fill="#22c55e" fontSize="10" fontWeight="bold" textAnchor="middle">R$ 2.100.000</text>
-
-            {/* Agulha */}
-            <motion.g
-              initial={{ rotate: -90 }}
-              animate={{ rotate: gaugeAngle - 90 }}
-              transition={{ duration: 2, ease: "easeOut" }}
-              style={{ transformOrigin: "130px 105px" }}
-            >
-              <polygon
-                points="130,30 125,105 135,105"
-                fill={progressColor}
-                filter="url(#glow)"
+              {/* Arco de fundo */}
+              <path
+                d="M 30 150 A 120 120 0 0 1 270 150"
+                fill="none"
+                stroke="rgba(255,255,255,0.08)"
+                strokeWidth="20"
+                strokeLinecap="round"
               />
-            </motion.g>
 
-            {/* Centro da agulha */}
-            <circle cx="130" cy="105" r="12" fill={progressColor} filter="url(#glow)" />
-            <circle cx="130" cy="105" r="6" fill="white" />
-          </svg>
+              {/* Arco de progresso animado */}
+              <motion.path
+                d="M 30 150 A 120 120 0 0 1 270 150"
+                fill="none"
+                stroke="url(#arcGradient)"
+                strokeWidth="20"
+                strokeLinecap="round"
+                initial={{ pathLength: 0 }}
+                animate={{ pathLength: animatedPercentage / 100 }}
+                transition={{ duration: 2, ease: "easeOut" }}
+              />
 
-          {/* Valor atual abaixo do velocímetro */}
+              {/* Agulha */}
+              <motion.g
+                initial={{ rotate: -90 }}
+                animate={{ rotate: needleAngle }}
+                transition={{ duration: 2, ease: "easeOut" }}
+                style={{ transformOrigin: "150px 150px" }}
+              >
+                <line
+                  x1="150"
+                  y1="150"
+                  x2="150"
+                  y2="50"
+                  stroke={progressColor}
+                  strokeWidth="6"
+                  strokeLinecap="round"
+                  filter="url(#glow)"
+                />
+                <polygon
+                  points="150,45 143,65 157,65"
+                  fill={progressColor}
+                  filter="url(#glow)"
+                />
+              </motion.g>
+
+              {/* Centro da agulha */}
+              <circle cx="150" cy="150" r="16" fill="#1e293b" stroke={progressColor} strokeWidth="4" />
+              <circle cx="150" cy="150" r="8" fill={progressColor} />
+            </svg>
+
+            {/* Labels abaixo do arco */}
+            <div className="absolute bottom-0 left-0 right-0 flex justify-between px-4">
+              <span className="text-white/60 text-lg font-semibold">R$ 0</span>
+              <span className="text-green-400 text-lg font-bold">{formatCurrency(superMeta)}</span>
+            </div>
+
+            {/* Marcador da meta no arco */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 1 }}
+              className="absolute"
+              style={{
+                top: "15%",
+                right: "12%",
+              }}
+            >
+              <div className="flex items-center gap-2">
+                <div className="w-3 h-3 bg-yellow-500 rounded-full animate-pulse" />
+                <span className="text-yellow-500 font-bold text-lg whitespace-nowrap">
+                  {formatCurrency(targetValue)}
+                </span>
+              </div>
+            </motion.div>
+          </div>
+
+          {/* Valor realizado */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 1 }}
-            className="text-center mt-4"
+            className="text-center mt-8"
           >
-            <p className="text-4xl md:text-5xl font-black text-white">
+            <p className="text-5xl md:text-6xl font-black text-white">
               {formatCurrency(currentValue)}
             </p>
-            <p className="text-white/50 text-lg mt-1">Realizado</p>
+            <p className="text-white/40 text-xl mt-2">Realizado</p>
           </motion.div>
         </motion.div>
 
-        {/* Cards de Meta e Super Meta à direita */}
+        {/* Painel lateral direito */}
         <motion.div
           initial={{ opacity: 0, x: 50 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ delay: 0.6 }}
-          className="flex flex-col gap-4"
+          className="flex flex-col gap-6"
         >
-          <div className={`p-5 rounded-xl border-2 transition-all ${isBatida ? "border-green-500 bg-green-500/20" : "border-white/20 bg-white/5"}`}>
+          {/* Porcentagem */}
+          <div className="text-center mb-4">
+            <motion.p 
+              className="text-8xl md:text-9xl font-black"
+              style={{ color: progressColor }}
+            >
+              {Math.round(percentageOfTarget)}%
+            </motion.p>
+            <p className="text-white/40 text-xl">da meta</p>
+          </div>
+
+          {/* Card Meta */}
+          <div className={`p-6 rounded-2xl border-2 transition-all backdrop-blur-sm ${
+            isBatida 
+              ? "border-green-500 bg-green-500/10 shadow-lg shadow-green-500/20" 
+              : "border-white/10 bg-white/5"
+          }`}>
             <div className="flex items-center gap-2 mb-2">
-              <Target className={`h-5 w-5 ${isBatida ? "text-green-400" : "text-white/60"}`} />
-              <span className={`text-sm font-medium ${isBatida ? "text-green-400" : "text-white/60"}`}>META</span>
+              <Target className={`h-5 w-5 ${isBatida ? "text-green-400" : "text-white/50"}`} />
+              <span className={`text-sm font-semibold uppercase tracking-wider ${isBatida ? "text-green-400" : "text-white/50"}`}>
+                Meta
+              </span>
+              {isBatida && <Trophy className="h-5 w-5 text-yellow-400 ml-auto" />}
             </div>
             <p className="text-3xl md:text-4xl font-black text-white">{formatCurrency(targetValue)}</p>
           </div>
 
-          <div className={`p-5 rounded-xl border-2 transition-all ${isSuperBatida ? "border-purple-500 bg-purple-500/20" : "border-white/20 bg-white/5"}`}>
+          {/* Card Super Meta */}
+          <div className={`p-6 rounded-2xl border-2 transition-all backdrop-blur-sm ${
+            isSuperBatida 
+              ? "border-purple-500 bg-purple-500/10 shadow-lg shadow-purple-500/20" 
+              : "border-white/10 bg-white/5"
+          }`}>
             <div className="flex items-center gap-2 mb-2">
-              <Zap className={`h-5 w-5 ${isSuperBatida ? "text-purple-400" : "text-white/60"}`} />
-              <span className={`text-sm font-medium ${isSuperBatida ? "text-purple-400" : "text-white/60"}`}>SUPER META</span>
+              <Zap className={`h-5 w-5 ${isSuperBatida ? "text-purple-400" : "text-white/50"}`} />
+              <span className={`text-sm font-semibold uppercase tracking-wider ${isSuperBatida ? "text-purple-400" : "text-white/50"}`}>
+                Super Meta
+              </span>
+              {isSuperBatida && <span className="ml-auto text-2xl">🔥</span>}
             </div>
             <p className="text-3xl md:text-4xl font-black text-white">{formatCurrency(superMeta)}</p>
           </div>
@@ -254,16 +285,17 @@ export function TVQuarterlyGoalPanel({ goal }: TVQuarterlyGoalPanelProps) {
       </div>
 
       {/* Badge de meta atingida */}
-      {isBatida && (
+      {isBatida && !isSuperBatida && (
         <motion.div
-          initial={{ scale: 0, rotate: -10 }}
-          animate={{ scale: 1, rotate: 0 }}
+          initial={{ scale: 0, y: 50 }}
+          animate={{ scale: 1, y: 0 }}
           transition={{ delay: 2.5, type: "spring", bounce: 0.5 }}
-          className="absolute top-8 right-8"
+          className="mt-12"
         >
-          <div className="bg-gradient-to-r from-green-500 to-emerald-600 text-white px-6 py-3 rounded-xl font-bold text-xl flex items-center gap-3 shadow-lg shadow-green-500/30">
-            <Trophy className="h-6 w-6" />
+          <div className="bg-gradient-to-r from-green-500 to-emerald-600 text-white font-black text-2xl px-10 py-4 rounded-full shadow-2xl shadow-green-500/30 flex items-center gap-4">
+            <Trophy className="h-8 w-8" />
             META ATINGIDA!
+            <Trophy className="h-8 w-8" />
           </div>
         </motion.div>
       )}
@@ -273,13 +305,13 @@ export function TVQuarterlyGoalPanel({ goal }: TVQuarterlyGoalPanelProps) {
         <motion.div
           initial={{ scale: 0 }}
           animate={{ scale: 1 }}
-          transition={{ delay: 3, type: "spring", bounce: 0.5 }}
-          className="mt-8"
+          transition={{ delay: 2.5, type: "spring", bounce: 0.5 }}
+          className="mt-12"
         >
-          <div className="bg-gradient-to-r from-yellow-500 via-amber-500 to-orange-500 text-black font-black text-xl md:text-2xl px-8 py-3 rounded-full shadow-lg shadow-yellow-500/50 flex items-center gap-3">
-            <span className="text-2xl">🏆</span>
-            BATEMOS A SUPER META!
-            <span className="text-2xl">🏆</span>
+          <div className="bg-gradient-to-r from-yellow-500 via-amber-500 to-orange-500 text-black font-black text-2xl md:text-3xl px-10 py-4 rounded-full shadow-2xl shadow-yellow-500/40 flex items-center gap-4">
+            <span className="text-3xl">🏆</span>
+            SUPER META BATIDA!
+            <span className="text-3xl">🏆</span>
           </div>
         </motion.div>
       )}
