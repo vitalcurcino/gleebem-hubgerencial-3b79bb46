@@ -109,7 +109,7 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
 
     const isSyncGoal = SYNC_TITLES.includes(goal.title);
 
-    // Dados que serão atualizados
+    // Dados que serão atualizados (incluindo current_value para metas sincronizadas)
     const updateData = {
       title: form.title,
       description: form.description || null,
@@ -118,6 +118,7 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
       value_type: form.value_type,
       direction: form.direction,
       target_value: form.target_value,
+      current_value: form.current_value,
       weight: form.goal_type === "weighted" ? form.weight : 100,
       status: form.status,
       bonus_value: form.bonus_value,
@@ -131,7 +132,7 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
     try {
       if (isSyncGoal) {
         // Para metas sincronizadas, atualiza TODAS com mesmo título e período
-        // (exceto current_value que é individual)
+        // incluindo current_value - TUDO sincronizado!
         const { error } = await supabase
           .from("pdi_goals")
           .update(updateData)
@@ -140,19 +141,11 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
           .eq("period_reference", goal.period_reference);
 
         if (error) throw error;
-
-        // Atualiza o current_value apenas da meta específica
-        const { error: currentError } = await supabase
-          .from("pdi_goals")
-          .update({ current_value: form.current_value })
-          .eq("id", goal.id);
-
-        if (currentError) throw currentError;
       } else {
         // Para metas normais, atualiza apenas a específica
         const { error } = await supabase
           .from("pdi_goals")
-          .update({ ...updateData, current_value: form.current_value })
+          .update(updateData)
           .eq("id", goal.id);
 
         if (error) throw error;
@@ -225,12 +218,11 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
             {/* Aviso de sincronização para metas compartilhadas */}
             {SYNC_TITLES.includes(goal.title) && (
               <div className="flex items-start gap-3 p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-600 dark:text-amber-400">
-                <span className="text-xl">⚠️</span>
+                <span className="text-xl">🔄</span>
                 <div className="text-sm">
-                  <p className="font-semibold">Meta Sincronizada</p>
+                  <p className="font-semibold">Meta Sincronizada para Todos</p>
                   <p className="text-xs opacity-80 mt-0.5">
-                    Alterações nesta meta serão aplicadas para <strong>todos os colaboradores</strong> do período {goal.period_reference}.
-                    Apenas o valor atual (progresso) permanece individual.
+                    <strong>Todas as alterações</strong> (incluindo progresso) serão aplicadas para todos os colaboradores do período {goal.period_reference}.
                   </p>
                 </div>
               </div>
