@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Users, Phone, TrendingUp, DollarSign, Target, Calendar, ChevronRight, Plus, BarChart3, Briefcase, FileText, Clock, CalendarDays, Video } from "lucide-react";
+import { Users, Phone, TrendingUp, DollarSign, Target, Calendar, ChevronRight, Plus, BarChart3, Briefcase, FileText, Clock, CalendarDays, Video, Pencil } from "lucide-react";
 import { format, isToday, isTomorrow, isThisWeek, addDays, parseISO, startOfMonth, endOfMonth } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { toast } from "sonner";
@@ -23,6 +23,7 @@ interface CompanyEvent {
   event_date: string;
   event_time: string | null;
   end_date: string | null;
+  end_time: string | null;
   event_type: string;
   color: string | null;
 }
@@ -34,6 +35,7 @@ const Dashboard = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [showEventForm, setShowEventForm] = useState(false);
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
+  const [selectedEvent, setSelectedEvent] = useState<CompanyEvent | null>(null);
 
   useEffect(() => {
     const checkAuth = async () => {
@@ -89,7 +91,8 @@ const Dashboard = () => {
     { title: "Análise RFV", description: "Segmentação", icon: BarChart3, path: "/analise-rfv", color: "text-indigo-600", bgColor: "bg-indigo-50 dark:bg-indigo-950/30" },
     { title: "Relatórios", description: "Saúde", icon: FileText, path: "/relatorio-saude", color: "text-teal-600", bgColor: "bg-teal-50 dark:bg-teal-950/30" },
   ];
-  const handleAddEvent = (date?: Date) => { setSelectedDate(date || null); setShowEventForm(true); };
+  const handleAddEvent = (date?: Date) => { setSelectedEvent(null); setSelectedDate(date || null); setShowEventForm(true); };
+  const handleEditEvent = (event: CompanyEvent) => { setSelectedEvent(event); setSelectedDate(null); setShowEventForm(true); };
 
   if (isLoading) return <div className="min-h-screen flex items-center justify-center bg-background"><div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div></div>;
 
@@ -106,14 +109,14 @@ const Dashboard = () => {
               <Card className="mt-6"><CardHeader className="pb-3 flex flex-row items-center justify-between"><div><CardTitle className="text-lg flex items-center gap-2"><CalendarDays className="h-5 w-5" />Calendário</CardTitle><CardDescription>Eventos da empresa</CardDescription></div>{isAdmin && <Button size="sm" onClick={() => handleAddEvent()}><Plus className="h-4 w-4 mr-1" />Novo</Button>}</CardHeader><CardContent><DashboardCalendar events={events || []} onDateClick={isAdmin ? handleAddEvent : undefined} /></CardContent></Card>
             </div>
             <div className="lg:col-span-1 space-y-6">
-              <Card><CardHeader className="pb-3"><CardTitle className="text-lg flex items-center gap-2"><Clock className="h-5 w-5" />Próximos Eventos</CardTitle></CardHeader><CardContent>{eventsLoading ? <div className="space-y-3">{[1,2,3].map(i => <Skeleton key={i} className="h-16 w-full" />)}</div> : events?.length ? <div className="space-y-3">{events.slice(0,5).map(e => (<div key={e.id} className="flex items-start gap-3 p-3 rounded-lg bg-muted/50"><div className={`w-1 h-full min-h-[40px] rounded-full ${e.color || getEventTypeColor(e.event_type)}`} /><div className="flex-1 min-w-0"><p className="font-medium text-sm truncate">{e.title}</p><div className="flex items-center gap-2 mt-1"><Badge variant="outline" className="text-xs">{getEventDateLabel(e.event_date)}</Badge>{e.event_time && <span className="text-xs text-muted-foreground">{e.event_time.slice(0,5)}</span>}</div><Badge variant="secondary" className="mt-1 text-xs">{getEventTypeLabel(e.event_type)}</Badge></div></div>))}</div> : <div className="text-center py-8 text-muted-foreground"><Calendar className="h-12 w-12 mx-auto mb-3 opacity-50" /><p className="text-sm">Nenhum evento</p>{isAdmin && <Button variant="link" size="sm" onClick={() => handleAddEvent()} className="mt-2">Criar evento</Button>}</div>}</CardContent></Card>
+              <Card><CardHeader className="pb-3"><CardTitle className="text-lg flex items-center gap-2"><Clock className="h-5 w-5" />Próximos Eventos</CardTitle></CardHeader><CardContent>{eventsLoading ? <div className="space-y-3">{[1,2,3].map(i => <Skeleton key={i} className="h-16 w-full" />)}</div> : events?.length ? <div className="space-y-3">{events.slice(0,5).map(e => (<div key={e.id} className="flex items-start gap-3 p-3 rounded-lg bg-muted/50 group"><div className={`w-1 h-full min-h-[40px] rounded-full ${e.color || getEventTypeColor(e.event_type)}`} /><div className="flex-1 min-w-0"><p className="font-medium text-sm truncate">{e.title}</p><div className="flex items-center gap-2 mt-1"><Badge variant="outline" className="text-xs">{getEventDateLabel(e.event_date)}</Badge>{e.event_time && <span className="text-xs text-muted-foreground">{e.event_time.slice(0,5)}</span>}</div><Badge variant="secondary" className="mt-1 text-xs">{getEventTypeLabel(e.event_type)}</Badge></div>{isAdmin && <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => handleEditEvent(e)}><Pencil className="h-3.5 w-3.5" /></Button>}</div>))}</div> : <div className="text-center py-8 text-muted-foreground"><Calendar className="h-12 w-12 mx-auto mb-3 opacity-50" /><p className="text-sm">Nenhum evento</p>{isAdmin && <Button variant="link" size="sm" onClick={() => handleAddEvent()} className="mt-2">Criar evento</Button>}</div>}</CardContent></Card>
               <Card><CardHeader className="pb-3"><CardTitle className="text-lg flex items-center gap-2"><Video className="h-5 w-5" />Tutoriais</CardTitle></CardHeader><CardContent><p className="text-sm text-muted-foreground mb-3">Aprenda a usar a plataforma</p><Button variant="outline" className="w-full" onClick={() => navigate("/admin")}>Ver Tutoriais<ChevronRight className="h-4 w-4 ml-2" /></Button></CardContent></Card>
             </div>
           </div>
         </main>
         <MobileBottomNav />
       </div>
-      {showEventForm && <DashboardEventForm open={showEventForm} onClose={() => { setShowEventForm(false); setSelectedDate(null); }} onSuccess={() => { refetchEvents(); setShowEventForm(false); setSelectedDate(null); toast.success("Evento criado!"); }} defaultDate={selectedDate} />}
+      {showEventForm && <DashboardEventForm open={showEventForm} onClose={() => { setShowEventForm(false); setSelectedDate(null); setSelectedEvent(null); }} onSuccess={() => { refetchEvents(); setShowEventForm(false); setSelectedDate(null); setSelectedEvent(null); }} defaultDate={selectedDate} event={selectedEvent} />}
     </div>
   );
 };
