@@ -20,6 +20,7 @@ import Receita from "./pages/Receita";
 import PDI from "./pages/PDI";
 import RelatorioSaudeList from "./pages/RelatorioSaudeList";
 import RelatorioSaudeDetalhes from "./pages/RelatorioSaudeDetalhes";
+import TVDashboard from "./pages/TVDashboard";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -47,6 +48,7 @@ const App = () => (
           <Route path="/analise-rfv" element={<AnaliseRFV />} />
           <Route path="/relatorio-saude" element={<RelatorioSaudeList />} />
           <Route path="/relatorio-saude/:id" element={<RelatorioSaudeDetalhes />} />
+          <Route path="/dashboard" element={<TVDashboard />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
