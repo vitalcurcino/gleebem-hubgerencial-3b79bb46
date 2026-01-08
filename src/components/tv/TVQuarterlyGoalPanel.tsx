@@ -4,25 +4,23 @@ import Confetti from "react-confetti";
 import { Trophy, Target, Zap } from "lucide-react";
 
 interface Goal {
-  id: string;
   title: string;
   target_value: number;
   current_value: number;
-  bonus_value?: number | null;
-  description?: string | null;
+  super_meta: number;
 }
 
 interface TVQuarterlyGoalPanelProps {
-  goal: Goal | null;
+  goal: Goal;
 }
 
 export function TVQuarterlyGoalPanel({ goal }: TVQuarterlyGoalPanelProps) {
   const [animatedValue, setAnimatedValue] = useState(0);
   const [showConfetti, setShowConfetti] = useState(false);
 
-  const targetValue = goal?.target_value || 20000000;
-  const currentValue = goal?.current_value || 0;
-  const superMeta = goal?.bonus_value || targetValue * 1.15; // Super meta 15% acima
+  const targetValue = goal.target_value;
+  const currentValue = goal.current_value;
+  const superMeta = goal.super_meta;
   
   const percentage = Math.min((currentValue / targetValue) * 100, 150);
   const isBatida = currentValue >= targetValue;
@@ -77,14 +75,6 @@ export function TVQuarterlyGoalPanel({ goal }: TVQuarterlyGoalPanelProps) {
     if (percentage > 50) return "#eab308"; // Amarelo
     return "#ef4444"; // Vermelho
   }, [percentage, isBatida, isSuperBatida]);
-
-  if (!goal) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <p className="text-white/50 text-2xl">Sem dados de meta trimestral</p>
-      </div>
-    );
-  }
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center p-8 relative">
