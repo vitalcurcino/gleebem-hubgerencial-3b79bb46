@@ -167,37 +167,77 @@ export function PDIGoalsList({ goals, employees, loading, onRefresh, isManager, 
     setEditValue(0);
   };
 
+  // Metas que devem ser sincronizadas entre todos os colaboradores
+  const SYNC_TITLES = ["Meta Trimestral", "Meta Desafio"];
+
   const handleSaveProgress = async (goal: Goal) => {
     if (editValue === goal.current_value) {
       handleCancelEdit();
       return;
     }
 
+    const isSyncGoal = SYNC_TITLES.includes(goal.title);
+
     setSaving(true);
     try {
-      // Update goal
-      const { error: updateError } = await supabase
-        .from("pdi_goals")
-        .update({ current_value: editValue })
-        .eq("id", goal.id);
+      if (isSyncGoal) {
+        // Para metas sincronizadas, atualiza TODAS com mesmo título e período
+        const { error: updateError } = await supabase
+          .from("pdi_goals")
+          .update({ current_value: editValue })
+          .eq("title", goal.title)
+          .eq("period_type", goal.period_type)
+          .eq("period_reference", goal.period_reference);
 
-      if (updateError) throw updateError;
+        if (updateError) throw updateError;
 
-      // Insert history
-      const { error: historyError } = await supabase
-        .from("pdi_goal_history")
-        .insert({
-          goal_id: goal.id,
-          previous_value: goal.current_value,
-          new_value: editValue,
-          updated_by: userId,
-        });
+        // Busca todos os IDs das metas sincronizadas para registrar histórico
+        const { data: syncGoals } = await supabase
+          .from("pdi_goals")
+          .select("id, current_value")
+          .eq("title", goal.title)
+          .eq("period_type", goal.period_type)
+          .eq("period_reference", goal.period_reference);
 
-      if (historyError) throw historyError;
+        // Insere histórico para cada meta sincronizada
+        if (syncGoals && syncGoals.length > 0) {
+          const historyEntries = syncGoals.map((g) => ({
+            goal_id: g.id,
+            previous_value: goal.current_value, // valor anterior original
+            new_value: editValue,
+            updated_by: userId,
+            notes: "Sincronizado automaticamente",
+          }));
+
+          await supabase.from("pdi_goal_history").insert(historyEntries);
+        }
+      } else {
+        // Para metas normais, atualiza apenas a específica
+        const { error: updateError } = await supabase
+          .from("pdi_goals")
+          .update({ current_value: editValue })
+          .eq("id", goal.id);
+
+        if (updateError) throw updateError;
+
+        // Insert history
+        const { error: historyError } = await supabase
+          .from("pdi_goal_history")
+          .insert({
+            goal_id: goal.id,
+            previous_value: goal.current_value,
+            new_value: editValue,
+            updated_by: userId,
+          });
+
+        if (historyError) throw historyError;
+      }
 
       toast({
         title: "Sucesso",
-        description: "Progresso atualizado com sucesso",
+        description: isSyncGoal
+          ? "Progresso sincronizado para todos os colaboradores!"
+          : "Progresso atualizado com sucesso",
       });
 
       handleCancelEdit();
