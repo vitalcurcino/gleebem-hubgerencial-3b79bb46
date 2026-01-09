@@ -18,7 +18,6 @@ interface MonthlyGoal {
   title: string;
   target_value: number;
   current_value: number;
-  super_meta: number;
 }
 
 const TVDashboard = () => {
@@ -90,32 +89,18 @@ const TVDashboard = () => {
         .select("title, target_value, current_value")
         .eq("period_type", "mensal")
         .eq("period_reference", monthRef)
-        .in("title", ["Vendas Fechadas", "Super Vendas"]);
+        .eq("title", "Vendas Fechadas");
       
       if (error) throw error;
       if (!data || data.length === 0) return null;
 
-      const grouped: Record<string, { target: number; current: number }> = {};
-      
-      data.forEach((goal) => {
-        if (!grouped[goal.title]) {
-          grouped[goal.title] = { 
-            target: goal.target_value, 
-            current: Number(goal.current_value) || 0 
-          };
-        }
-      });
-
-      const vendasFechadas = grouped["Vendas Fechadas"];
-      const superVendas = grouped["Super Vendas"];
-
-      if (!vendasFechadas) return null;
+      // Pega o primeiro registro encontrado
+      const vendasFechadas = data[0];
 
       const result: MonthlyGoal = {
         title: "Vendas Fechadas",
-        target_value: vendasFechadas.target,
-        current_value: vendasFechadas.current,
-        super_meta: superVendas?.target || vendasFechadas.target * 1.15,
+        target_value: vendasFechadas.target_value,
+        current_value: Number(vendasFechadas.current_value) || 0,
       };
 
       return result;
@@ -175,10 +160,10 @@ const TVDashboard = () => {
           className="min-h-screen"
         >
           {currentPanel.type === "quarterly-goal" && currentPanel.data && (
-            <TVQuarterlyGoalPanel goal={currentPanel.data} />
+            <TVQuarterlyGoalPanel goal={currentPanel.data as AggregatedGoal} />
           )}
           {currentPanel.type === "monthly-sales" && currentPanel.data && (
-            <TVMonthlySalesPanel goal={currentPanel.data} />
+            <TVMonthlySalesPanel goal={currentPanel.data as MonthlyGoal} />
           )}
         </motion.div>
       </AnimatePresence>
