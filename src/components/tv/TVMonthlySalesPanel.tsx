@@ -11,23 +11,23 @@ interface TVMonthlySalesPanelProps {
   goal: MonthlySalesGoal;
 }
 
-// Formata números em formato compacto pt-BR (1,97M, 4,5K)
+// Formata números em formato compacto pt-BR com R$ (R$ 1,97M, R$ 4,5K)
 const formatCompact = (value: number): string => {
   if (value >= 1_000_000) {
     const millions = value / 1_000_000;
-    return new Intl.NumberFormat("pt-BR", {
+    return "R$ " + new Intl.NumberFormat("pt-BR", {
       maximumFractionDigits: 2,
       minimumFractionDigits: 0,
     }).format(millions) + "M";
   }
   if (value >= 1_000) {
     const thousands = value / 1000;
-    return new Intl.NumberFormat("pt-BR", {
+    return "R$ " + new Intl.NumberFormat("pt-BR", {
       maximumFractionDigits: 1,
       minimumFractionDigits: 0,
     }).format(thousands) + "K";
   }
-  return new Intl.NumberFormat("pt-BR").format(value);
+  return "R$ " + new Intl.NumberFormat("pt-BR").format(value);
 };
 
 // Componente do Gauge SVG - apenas uma meta
