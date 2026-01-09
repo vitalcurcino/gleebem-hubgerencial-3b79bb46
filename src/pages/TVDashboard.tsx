@@ -249,16 +249,18 @@ const TVDashboard = () => {
         </motion.div>
       </AnimatePresence>
 
-      {/* Indicadores de painéis */}
+      {/* Indicadores de painéis - clicáveis */}
       {activePanels.length > 1 && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 flex gap-2">
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 flex gap-3">
           {activePanels.map((_, idx) => (
-            <div
+            <button
               key={idx}
-              className={`w-3 h-3 rounded-full transition-all ${
+              onClick={() => setCurrentPanelIndex(idx)}
+              aria-label={`Ir para painel ${idx + 1}`}
+              className={`w-4 h-4 rounded-full transition-all cursor-pointer hover:scale-125 focus:outline-none focus:ring-2 focus:ring-white/50 ${
                 idx === currentPanelIndex 
-                  ? "bg-white scale-125" 
-                  : "bg-white/30"
+                  ? "bg-white scale-125 shadow-lg shadow-white/30" 
+                  : "bg-white/30 hover:bg-white/60"
               }`}
             />
           ))}
