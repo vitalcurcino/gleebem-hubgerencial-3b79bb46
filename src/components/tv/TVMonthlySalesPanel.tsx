@@ -220,7 +220,7 @@ function SalesGauge({
           initial={{ scale: 0.8, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ delay: 0.5 }}
-          className="text-7xl md:text-9xl font-black text-white"
+          className="text-7xl md:text-9xl font-black text-white whitespace-nowrap"
         >
           {formatCompact(current)}
         </motion.p>
@@ -276,7 +276,7 @@ function MetaCard({
           {label}
         </p>
       </div>
-      <p className="text-6xl md:text-7xl font-black text-white">{formatCompact(value)}</p>
+      <p className="text-6xl md:text-7xl font-black text-white whitespace-nowrap">{formatCompact(value)}</p>
     </div>
   );
 }
