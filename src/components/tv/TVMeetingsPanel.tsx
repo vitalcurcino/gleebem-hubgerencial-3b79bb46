@@ -45,6 +45,30 @@ export function TVMeetingsPanel({
     return "from-blue-500 to-cyan-400";
   };
 
+  // Cor do número grande baseada no progresso (azul -> verde)
+  const getNumberColor = () => {
+    if (percentage >= 100) {
+      return "rgb(34, 197, 94)"; // green-500
+    }
+    // Interpolar de azul (59, 130, 246) para verde (34, 197, 94)
+    const progress = Math.min(percentage / 100, 1);
+    const r = Math.round(59 + (34 - 59) * progress);
+    const g = Math.round(130 + (197 - 130) * progress);
+    const b = Math.round(246 + (94 - 246) * progress);
+    return `rgb(${r}, ${g}, ${b})`;
+  };
+
+  const getNumberShadow = () => {
+    if (percentage >= 100) {
+      return "0 0 100px rgba(34, 197, 94, 0.4)";
+    }
+    const progress = Math.min(percentage / 100, 1);
+    const r = Math.round(59 + (34 - 59) * progress);
+    const g = Math.round(130 + (197 - 130) * progress);
+    const b = Math.round(246 + (94 - 246) * progress);
+    return `0 0 100px rgba(${r}, ${g}, ${b}, 0.3)`;
+  };
+
   const monthName = new Date().toLocaleDateString("pt-BR", { month: "long" });
 
   return (
@@ -107,8 +131,11 @@ export function TVMeetingsPanel({
           className="text-center"
         >
           <motion.p
-            className="text-[12rem] md:text-[16rem] lg:text-[20rem] font-black text-white leading-none"
-            style={{ textShadow: "0 0 100px rgba(59, 130, 246, 0.3)" }}
+            className="text-[12rem] md:text-[16rem] lg:text-[20rem] font-black leading-none transition-colors duration-1000"
+            style={{ 
+              color: getNumberColor(),
+              textShadow: getNumberShadow()
+            }}
           >
             {countMonth}
           </motion.p>
