@@ -175,12 +175,12 @@ function SalesGauge({
           </text>
         </g>
 
-        {/* Dot do progresso atual */}
+        {/* Dot do progresso atual - vermelho quando baixo, amarelo no meio, verde quando alto */}
         <motion.circle
           cx={progressPoint.x}
           cy={progressPoint.y}
           r={16}
-          fill="white"
+          fill={percentOfMeta >= 100 ? "#22c55e" : percentOfMeta >= 50 ? "#eab308" : "#ef4444"}
           filter="url(#salesMarkerGlow)"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
