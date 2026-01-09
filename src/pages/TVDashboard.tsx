@@ -2,11 +2,19 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { TVQuarterlyGoalPanel } from "@/components/tv/TVQuarterlyGoalPanel";
+import { TVMonthlySalesPanel } from "@/components/tv/TVMonthlySalesPanel";
 import { motion, AnimatePresence } from "framer-motion";
 
 const ROTATION_INTERVAL = 15000; // 15 segundos por painel
 
 interface AggregatedGoal {
+  title: string;
+  target_value: number;
+  current_value: number;
+  super_meta: number;
+}
+
+interface MonthlyGoal {
   title: string;
   target_value: number;
   current_value: number;
@@ -65,13 +73,60 @@ const TVDashboard = () => {
 
       return result;
     },
-    refetchInterval: 30000, // Atualiza a cada 30 segundos
+    refetchInterval: 30000,
+  });
+
+  // Busca metas mensais de Vendas Fechadas
+  const { data: monthlySalesGoal } = useQuery({
+    queryKey: ["tv-monthly-sales-goal"],
+    queryFn: async () => {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, "0");
+      const monthRef = `${year}-${month}`;
+      
+      const { data, error } = await supabase
+        .from("pdi_goals")
+        .select("title, target_value, current_value")
+        .eq("period_type", "mensal")
+        .eq("period_reference", monthRef)
+        .in("title", ["Vendas Fechadas", "Super Vendas"]);
+      
+      if (error) throw error;
+      if (!data || data.length === 0) return null;
+
+      const grouped: Record<string, { target: number; current: number }> = {};
+      
+      data.forEach((goal) => {
+        if (!grouped[goal.title]) {
+          grouped[goal.title] = { 
+            target: goal.target_value, 
+            current: Number(goal.current_value) || 0 
+          };
+        }
+      });
+
+      const vendasFechadas = grouped["Vendas Fechadas"];
+      const superVendas = grouped["Super Vendas"];
+
+      if (!vendasFechadas) return null;
+
+      const result: MonthlyGoal = {
+        title: "Vendas Fechadas",
+        target_value: vendasFechadas.target,
+        current_value: vendasFechadas.current,
+        super_meta: superVendas?.target || vendasFechadas.target * 1.15,
+      };
+
+      return result;
+    },
+    refetchInterval: 30000,
   });
 
   // Painéis disponíveis
   const panels = [
     { type: "quarterly-goal", data: quarterlyGoals || null },
-    // Adicione mais painéis aqui conforme necessário
+    { type: "monthly-sales", data: monthlySalesGoal || null },
   ];
 
   const activePanels = panels.filter(p => p.data !== null);
@@ -121,6 +176,9 @@ const TVDashboard = () => {
         >
           {currentPanel.type === "quarterly-goal" && currentPanel.data && (
             <TVQuarterlyGoalPanel goal={currentPanel.data} />
+          )}
+          {currentPanel.type === "monthly-sales" && currentPanel.data && (
+            <TVMonthlySalesPanel goal={currentPanel.data} />
           )}
         </motion.div>
       </AnimatePresence>
