@@ -141,13 +141,13 @@ const TVDashboard = () => {
       const todayEnd = endOfDay(now).toISOString();
       const next7End = endOfDay(addDays(now, 7)).toISOString();
 
-      // Busca meta mensal de Reuniões Agendadas
+      // Busca meta mensal de Reuniões Qualificadas e Agendadas
       const { data: goalData } = await supabase
         .from("pdi_goals")
         .select("target_value")
         .eq("period_type", "mensal")
         .eq("period_reference", monthRef)
-        .eq("title", "Reuniões Agendadas")
+        .eq("title", "Reuniões Qualificadas e Agendadas")
         .limit(1)
         .maybeSingle();
 
