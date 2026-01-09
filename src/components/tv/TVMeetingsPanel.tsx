@@ -45,16 +45,24 @@ export function TVMeetingsPanel({
     return "from-blue-500 to-cyan-400";
   };
 
-  // Cor do número grande baseada no progresso (azul -> verde)
+  // Cor do número grande baseada no progresso (vermelho -> amarelo -> verde)
   const getNumberColor = () => {
     if (percentage >= 100) {
       return "rgb(34, 197, 94)"; // green-500
     }
-    // Interpolar de azul (59, 130, 246) para verde (34, 197, 94)
-    const progress = Math.min(percentage / 100, 1);
-    const r = Math.round(59 + (34 - 59) * progress);
-    const g = Math.round(130 + (197 - 130) * progress);
-    const b = Math.round(246 + (94 - 246) * progress);
+    if (percentage >= 50) {
+      // Amarelo para verde (50% - 100%)
+      const progress = (percentage - 50) / 50;
+      const r = Math.round(234 + (34 - 234) * progress);
+      const g = Math.round(179 + (197 - 179) * progress);
+      const b = Math.round(8 + (94 - 8) * progress);
+      return `rgb(${r}, ${g}, ${b})`;
+    }
+    // Vermelho para amarelo (0% - 50%)
+    const progress = percentage / 50;
+    const r = Math.round(239 + (234 - 239) * progress);
+    const g = Math.round(68 + (179 - 68) * progress);
+    const b = Math.round(68 + (8 - 68) * progress);
     return `rgb(${r}, ${g}, ${b})`;
   };
 
@@ -62,11 +70,10 @@ export function TVMeetingsPanel({
     if (percentage >= 100) {
       return "0 0 100px rgba(34, 197, 94, 0.4)";
     }
-    const progress = Math.min(percentage / 100, 1);
-    const r = Math.round(59 + (34 - 59) * progress);
-    const g = Math.round(130 + (197 - 130) * progress);
-    const b = Math.round(246 + (94 - 246) * progress);
-    return `0 0 100px rgba(${r}, ${g}, ${b}, 0.3)`;
+    if (percentage >= 50) {
+      return "0 0 100px rgba(234, 179, 8, 0.4)";
+    }
+    return "0 0 100px rgba(239, 68, 68, 0.4)";
   };
 
   const monthName = new Date().toLocaleDateString("pt-BR", { month: "long" });
