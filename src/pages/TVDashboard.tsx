@@ -37,14 +37,17 @@ const TVDashboard = () => {
       
       if (!data || data.length === 0) return null;
 
-      // Agrupa por título e soma current_value de todos os colaboradores
+      // Como current_value é sincronizado, pega apenas um valor (não soma)
       const grouped: Record<string, { target: number; current: number }> = {};
       
       data.forEach((goal) => {
         if (!grouped[goal.title]) {
-          grouped[goal.title] = { target: goal.target_value, current: 0 };
+          grouped[goal.title] = { 
+            target: goal.target_value, 
+            current: Number(goal.current_value) || 0 
+          };
         }
-        grouped[goal.title].current += Number(goal.current_value) || 0;
+        // Não soma mais - todos têm o mesmo valor sincronizado
       });
 
       // Pega a meta trimestral como principal e meta desafio como super
