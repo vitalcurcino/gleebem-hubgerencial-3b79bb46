@@ -84,9 +84,9 @@ function GoalGauge({
     return () => clearInterval(timer);
   }, [progressToSuper]);
 
-  // Configurações do SVG - AUMENTADO
-  const size = 480;
-  const strokeWidth = 44;
+  // Configurações do SVG - AUMENTADO para ocupar mais espaço
+  const size = 600;
+  const strokeWidth = 56;
   const radius = (size - strokeWidth) / 2;
   const center = size / 2;
 
@@ -177,14 +177,14 @@ function GoalGauge({
           <circle
             cx={metaPoint.x}
             cy={metaPoint.y}
-            r={14}
+            r={18}
             fill="#22c55e"
           />
           <text
-            x={metaPoint.x + 22}
-            y={metaPoint.y - 8}
+            x={metaPoint.x + 28}
+            y={metaPoint.y - 10}
             fill="#22c55e"
-            fontSize="16"
+            fontSize="20"
             fontWeight="bold"
           >
             {formatCompact(meta)}
@@ -196,14 +196,14 @@ function GoalGauge({
           <circle
             cx={superPoint.x}
             cy={superPoint.y}
-            r={14}
+            r={18}
             fill="#fbbf24"
           />
           <text
-            x={superPoint.x + 8}
-            y={superPoint.y + 32}
+            x={superPoint.x + 10}
+            y={superPoint.y + 40}
             fill="#fbbf24"
-            fontSize="16"
+            fontSize="20"
             fontWeight="bold"
             textAnchor="middle"
           >
@@ -215,7 +215,7 @@ function GoalGauge({
         <motion.circle
           cx={progressPoint.x}
           cy={progressPoint.y}
-          r={12}
+          r={16}
           fill="white"
           filter="url(#markerGlow)"
           initial={{ opacity: 0 }}
@@ -226,9 +226,9 @@ function GoalGauge({
         {/* Label 0 */}
         <text
           x={center - radius}
-          y={center + 25}
+          y={center + 30}
           fill="rgba(255,255,255,0.5)"
-          fontSize="18"
+          fontSize="22"
           fontWeight="bold"
           textAnchor="middle"
         >
@@ -237,10 +237,10 @@ function GoalGauge({
 
         {/* Percentual no topo esquerdo */}
         <text
-          x={center - radius + 40}
-          y={40}
+          x={center - radius + 50}
+          y={50}
           fill="white"
-          fontSize="36"
+          fontSize="48"
           fontWeight="900"
         >
           {Math.round(percentOfMeta)}%
@@ -248,15 +248,15 @@ function GoalGauge({
       </svg>
 
       {/* Conteúdo central sobre o gauge */}
-      <div className="absolute top-24 left-1/2 -translate-x-1/2 text-center">
-        <p className="text-white/50 text-base font-semibold tracking-widest uppercase mb-2">
+      <div className="absolute top-32 left-1/2 -translate-x-1/2 text-center">
+        <p className="text-white/50 text-lg font-semibold tracking-widest uppercase mb-3">
           Meta Atual
         </p>
         <motion.p
           initial={{ scale: 0.8, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ delay: 0.5 }}
-          className="text-6xl md:text-8xl font-black text-white"
+          className="text-7xl md:text-9xl font-black text-white"
         >
           {formatCompact(current)}
         </motion.p>
@@ -316,15 +316,15 @@ function MetaCard({
 
   return (
     <div
-      className={`px-12 py-8 rounded-2xl border-2 backdrop-blur-sm transition-all min-w-[280px] ${classes.border} ${classes.bg}`}
+      className={`px-16 py-12 rounded-3xl border-2 backdrop-blur-sm transition-all min-w-[320px] ${classes.border} ${classes.bg}`}
     >
-      <div className="flex items-center gap-3 mb-3">
-        <div className={`w-4 h-4 rounded-full ${classes.dot}`} />
-        <p className={`text-sm font-bold tracking-widest uppercase ${classes.label}`}>
+      <div className="flex items-center gap-4 mb-4">
+        <div className={`w-5 h-5 rounded-full ${classes.dot}`} />
+        <p className={`text-base font-bold tracking-widest uppercase ${classes.label}`}>
           {label}
         </p>
       </div>
-      <p className="text-5xl md:text-6xl font-black text-white">{formatCompact(value)}</p>
+      <p className="text-6xl md:text-7xl font-black text-white">{formatCompact(value)}</p>
     </div>
   );
 }
@@ -365,17 +365,17 @@ export function TVQuarterlyGoalPanel({ goal }: TVQuarterlyGoalPanelProps) {
         animate={{ opacity: 1, y: 0 }}
         className="text-center mb-10 z-10"
       >
-        <h1 className="text-4xl md:text-5xl lg:text-6xl font-black text-white flex items-center justify-center gap-3 flex-wrap">
+        <h1 className="text-5xl md:text-6xl lg:text-7xl font-black text-white flex items-center justify-center gap-4 flex-wrap">
           TODO DIA É DIA DE{" "}
           <span className="text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 via-orange-500 to-red-500">
             FECHAMENTO
           </span>
-          <span className="text-4xl md:text-5xl">🔥</span>
+          <span className="text-5xl md:text-6xl">🔥</span>
         </h1>
       </motion.div>
 
       {/* Container principal - responsivo */}
-      <div className="flex flex-col lg:flex-row items-center justify-center gap-8 lg:gap-16 z-10 px-4">
+      <div className="flex flex-col lg:flex-row items-center justify-center gap-12 lg:gap-20 z-10 px-8">
         {/* Gauge */}
         <motion.div
           initial={{ scale: 0.8, opacity: 0 }}
