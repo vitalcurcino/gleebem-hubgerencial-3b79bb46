@@ -47,34 +47,82 @@ const formatMeetingDate = (dateStr: string): string => {
   return format(date, "EEE, dd MMM · HH:mm", { locale: ptBR });
 };
 
-// Componente de Card secundário
-function StatCard({
-  icon: Icon,
-  label,
-  value,
-  delay,
+// Componente de Card de Meta (similar às outras telas)
+function GoalCard({
+  countMonth,
+  monthGoal,
+  progress,
+  remaining,
 }: {
-  icon: React.ElementType;
-  label: string;
-  value: number;
-  delay: number;
+  countMonth: number;
+  monthGoal: number;
+  progress: number;
+  remaining: number;
 }) {
+  const isGoalMet = progress >= 100;
+  
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ delay }}
-      className="bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl p-6 min-w-[200px]"
+      transition={{ delay: 0.4 }}
+      className={`bg-gradient-to-br ${
+        isGoalMet 
+          ? "from-green-500/20 via-emerald-500/10 to-transparent border-green-500/30" 
+          : "from-amber-500/20 via-orange-500/10 to-transparent border-amber-500/30"
+      } backdrop-blur-md border rounded-3xl p-8`}
     >
-      <div className="flex items-center gap-3 mb-3">
-        <div className="p-2 rounded-xl bg-blue-500/20">
-          <Icon className="w-5 h-5 text-blue-400" />
+      <div className="flex items-center gap-4 mb-4">
+        <div className={`p-3 rounded-xl ${isGoalMet ? "bg-green-500/30" : "bg-amber-500/30"}`}>
+          <AlertCircle className={`w-8 h-8 ${isGoalMet ? "text-green-400" : "text-amber-400"}`} />
         </div>
-        <p className="text-white/60 text-sm font-medium uppercase tracking-wider">
-          {label}
-        </p>
+        <div>
+          <p className="text-white/60 text-sm font-semibold tracking-widest uppercase">
+            Meta do Mês
+          </p>
+          <p className={`text-4xl font-black ${isGoalMet ? "text-green-400" : "text-amber-400"}`}>
+            {monthGoal}
+          </p>
+        </div>
       </div>
-      <p className="text-5xl font-black text-white">{value}</p>
+      
+      {/* Barra de progresso */}
+      <div className="mb-4">
+        <div className="h-4 bg-white/10 rounded-full overflow-hidden">
+          <motion.div
+            initial={{ width: 0 }}
+            animate={{ width: `${progress}%` }}
+            transition={{ delay: 0.6, duration: 1, ease: "easeOut" }}
+            className={`h-full rounded-full ${
+              isGoalMet 
+                ? "bg-gradient-to-r from-green-500 to-emerald-400" 
+                : "bg-gradient-to-r from-amber-500 to-orange-400"
+            }`}
+          />
+        </div>
+      </div>
+      
+      {/* Stats */}
+      <div className="flex justify-between text-sm">
+        <div>
+          <p className="text-white/50">Realizadas</p>
+          <p className="text-2xl font-bold text-white">{countMonth}</p>
+        </div>
+        <div className="text-right">
+          <p className="text-white/50">{isGoalMet ? "Excedente" : "Faltam"}</p>
+          <p className={`text-2xl font-bold ${isGoalMet ? "text-green-400" : "text-amber-400"}`}>
+            {isGoalMet ? countMonth - monthGoal : remaining}
+          </p>
+        </div>
+      </div>
+      
+      {/* Porcentagem */}
+      <div className="mt-4 text-center">
+        <p className={`text-5xl font-black ${isGoalMet ? "text-green-400" : "text-white"}`}>
+          {Math.round(progress)}%
+        </p>
+        <p className="text-white/50 text-sm">da meta</p>
+      </div>
     </motion.div>
   );
 }
@@ -319,21 +367,15 @@ export function TVMeetingsPanel({
             </div>
           </motion.div>
           
-          {/* Cards secundários */}
-          <div className="grid grid-cols-2 gap-4">
-            <StatCard
-              icon={Calendar}
-              label="Hoje"
-              value={countToday}
-              delay={0.4}
+          {/* Card de Meta */}
+          {hasGoal && (
+            <GoalCard
+              countMonth={countMonth}
+              monthGoal={monthGoal}
+              progress={progress}
+              remaining={remaining}
             />
-            <StatCard
-              icon={Clock}
-              label="Próximos 7 dias"
-              value={countNext7Days}
-              delay={0.5}
-            />
-          </div>
+          )}
         </div>
         
         {/* Coluna direita - Lista de reuniões */}
