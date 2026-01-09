@@ -36,6 +36,7 @@ interface MeetingsData {
   countMonth: number;
   countToday: number;
   countNext7Days: number;
+  monthGoal?: number;
 }
 
 const TVDashboard = () => {
@@ -126,16 +127,29 @@ const TVDashboard = () => {
     refetchInterval: 30000,
   });
 
-  // Busca dados de reuniões
+  // Busca dados de reuniões e meta mensal de reuniões
   const { data: meetingsData } = useQuery({
     queryKey: ["tv-meetings"],
     queryFn: async () => {
       const now = new Date();
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, "0");
+      const monthRef = `${year}-${month}`;
       const monthStart = startOfMonth(now).toISOString();
       const monthEnd = endOfMonth(now).toISOString();
       const todayStart = startOfDay(now).toISOString();
       const todayEnd = endOfDay(now).toISOString();
       const next7End = endOfDay(addDays(now, 7)).toISOString();
+
+      // Busca meta mensal de Reuniões Agendadas
+      const { data: goalData } = await supabase
+        .from("pdi_goals")
+        .select("target_value")
+        .eq("period_type", "mensal")
+        .eq("period_reference", monthRef)
+        .eq("title", "Reuniões Agendadas")
+        .limit(1)
+        .maybeSingle();
 
       // Busca reuniões agendadas do mês
       const { data: monthMeetings, error: monthError } = await supabase
@@ -175,6 +189,7 @@ const TVDashboard = () => {
         countMonth: monthMeetings?.length || 0,
         countToday,
         countNext7Days,
+        monthGoal: goalData?.target_value,
       } as MeetingsData;
     },
     refetchInterval: 30000,
@@ -244,6 +259,7 @@ const TVDashboard = () => {
               countMonth={(currentPanel.data as MeetingsData).countMonth}
               countToday={(currentPanel.data as MeetingsData).countToday}
               countNext7Days={(currentPanel.data as MeetingsData).countNext7Days}
+              monthGoal={(currentPanel.data as MeetingsData).monthGoal}
             />
           )}
         </motion.div>
