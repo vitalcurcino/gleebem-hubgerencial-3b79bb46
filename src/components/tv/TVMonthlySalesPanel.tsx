@@ -286,20 +286,33 @@ export function TVMonthlySalesPanel({ goal }: TVMonthlySalesPanelProps) {
   const currentValue = goal?.current_value ?? 0;
 
   const isBatida = currentValue >= targetValue;
+  const percentage = targetValue > 0 ? Math.min((currentValue / targetValue) * 100, 100) : 0;
+
+  // Cor de fundo dinâmica baseada no progresso
+  const getBackgroundGradient = () => {
+    if (percentage >= 100) {
+      // Verde suave quando bateu a meta
+      return "radial-gradient(circle at 50% 50%, rgba(34, 197, 94, 0.15) 0%, transparent 50%)";
+    } else if (percentage >= 50) {
+      // Amarelo suave quando está na metade
+      return "radial-gradient(circle at 50% 50%, rgba(234, 179, 8, 0.12) 0%, transparent 50%)";
+    } else {
+      // Vermelho bem suave quando está baixo
+      return "radial-gradient(circle at 50% 50%, rgba(239, 68, 68, 0.08) 0%, transparent 50%)";
+    }
+  };
 
   // Get current month name
   const monthName = new Date().toLocaleDateString("pt-BR", { month: "long" });
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center relative overflow-hidden bg-[#0a0f1a]">
-      {/* Fundo decorativo com estrelas/pontos */}
+      {/* Fundo decorativo dinâmico baseado no progresso */}
       <div 
-        className="absolute inset-0 opacity-30"
+        className="absolute inset-0 opacity-50 transition-all duration-1000"
         style={{
           backgroundImage: `
-            radial-gradient(circle at 20% 30%, rgba(34, 197, 94, 0.15) 0%, transparent 25%),
-            radial-gradient(circle at 80% 70%, rgba(16, 185, 129, 0.1) 0%, transparent 25%),
-            radial-gradient(circle at 50% 50%, rgba(52, 211, 153, 0.08) 0%, transparent 50%),
+            ${getBackgroundGradient()},
             radial-gradient(1px 1px at 10% 10%, white 1px, transparent 1px),
             radial-gradient(1px 1px at 30% 80%, white 1px, transparent 1px),
             radial-gradient(1px 1px at 70% 20%, white 1px, transparent 1px),
@@ -308,7 +321,7 @@ export function TVMonthlySalesPanel({ goal }: TVMonthlySalesPanelProps) {
             radial-gradient(1px 1px at 15% 55%, white 1px, transparent 1px),
             radial-gradient(1px 1px at 85% 35%, white 1px, transparent 1px)
           `,
-          backgroundSize: "100% 100%, 100% 100%, 100% 100%, 100px 100px, 150px 150px, 120px 120px, 80px 80px, 200px 200px, 130px 130px, 170px 170px",
+          backgroundSize: "100% 100%, 100px 100px, 150px 150px, 120px 120px, 80px 80px, 200px 200px, 130px 130px, 170px 170px",
         }}
       />
 
