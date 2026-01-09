@@ -103,11 +103,10 @@ function SalesGauge({
         aria-label={`Progresso da meta: ${Math.round(percentOfMeta)}%`}
       >
         <defs>
-          {/* Gradiente do arco - verde */}
+          {/* Gradiente do arco - vermelho → amarelo → verde */}
           <linearGradient id="salesArcGradient" x1="0%" y1="50%" x2="100%" y2="50%">
             <stop offset="0%" stopColor="#ef4444" />
-            <stop offset="35%" stopColor="#f97316" />
-            <stop offset="65%" stopColor="#84cc16" />
+            <stop offset="50%" stopColor="#eab308" />
             <stop offset="100%" stopColor="#22c55e" />
           </linearGradient>
 
