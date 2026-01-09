@@ -652,6 +652,36 @@ export type Database = {
         }
         Relationships: []
       }
+      meetings: {
+        Row: {
+          created_at: string
+          id: string
+          lead_name: string | null
+          owner_name: string | null
+          scheduled_at: string
+          status: string
+          title: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          lead_name?: string | null
+          owner_name?: string | null
+          scheduled_at: string
+          status?: string
+          title: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          lead_name?: string | null
+          owner_name?: string | null
+          scheduled_at?: string
+          status?: string
+          title?: string
+        }
+        Relationships: []
+      }
       pdi_authorized_managers: {
         Row: {
           created_at: string
