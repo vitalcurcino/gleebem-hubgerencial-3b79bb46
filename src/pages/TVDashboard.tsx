@@ -3,7 +3,9 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { TVQuarterlyGoalPanel } from "@/components/tv/TVQuarterlyGoalPanel";
 import { TVMonthlySalesPanel } from "@/components/tv/TVMonthlySalesPanel";
+import { TVMeetingsPanel } from "@/components/tv/TVMeetingsPanel";
 import { motion, AnimatePresence } from "framer-motion";
+import { startOfMonth, endOfMonth, startOfDay, endOfDay, addDays } from "date-fns";
 
 const ROTATION_INTERVAL = 15000; // 15 segundos por painel
 
@@ -18,6 +20,22 @@ interface MonthlyGoal {
   title: string;
   target_value: number;
   current_value: number;
+}
+
+interface Meeting {
+  id: string;
+  title: string;
+  scheduled_at: string;
+  status: string;
+  lead_name: string | null;
+  owner_name: string | null;
+}
+
+interface MeetingsData {
+  meetings: Meeting[];
+  countMonth: number;
+  countToday: number;
+  countNext7Days: number;
 }
 
 const TVDashboard = () => {
@@ -108,10 +126,65 @@ const TVDashboard = () => {
     refetchInterval: 30000,
   });
 
+  // Busca dados de reuniões
+  const { data: meetingsData } = useQuery({
+    queryKey: ["tv-meetings"],
+    queryFn: async () => {
+      const now = new Date();
+      const monthStart = startOfMonth(now).toISOString();
+      const monthEnd = endOfMonth(now).toISOString();
+      const todayStart = startOfDay(now).toISOString();
+      const todayEnd = endOfDay(now).toISOString();
+      const next7End = endOfDay(addDays(now, 7)).toISOString();
+
+      // Busca reuniões agendadas do mês
+      const { data: monthMeetings, error: monthError } = await supabase
+        .from("meetings")
+        .select("*")
+        .eq("status", "scheduled")
+        .gte("scheduled_at", monthStart)
+        .lte("scheduled_at", monthEnd);
+
+      if (monthError) throw monthError;
+
+      // Conta reuniões de hoje
+      const countToday = (monthMeetings || []).filter(m => {
+        const scheduledAt = new Date(m.scheduled_at);
+        return scheduledAt >= new Date(todayStart) && scheduledAt <= new Date(todayEnd);
+      }).length;
+
+      // Conta reuniões dos próximos 7 dias
+      const countNext7Days = (monthMeetings || []).filter(m => {
+        const scheduledAt = new Date(m.scheduled_at);
+        return scheduledAt >= now && scheduledAt <= new Date(next7End);
+      }).length;
+
+      // Busca próximas reuniões ordenadas
+      const { data: upcomingMeetings, error: upcomingError } = await supabase
+        .from("meetings")
+        .select("*")
+        .eq("status", "scheduled")
+        .gte("scheduled_at", now.toISOString())
+        .order("scheduled_at", { ascending: true })
+        .limit(10);
+
+      if (upcomingError) throw upcomingError;
+
+      return {
+        meetings: upcomingMeetings || [],
+        countMonth: monthMeetings?.length || 0,
+        countToday,
+        countNext7Days,
+      } as MeetingsData;
+    },
+    refetchInterval: 30000,
+  });
+
   // Painéis disponíveis
   const panels = [
     { type: "quarterly-goal", data: quarterlyGoals || null },
     { type: "monthly-sales", data: monthlySalesGoal || null },
+    { type: "meetings", data: meetingsData || null },
   ];
 
   const activePanels = panels.filter(p => p.data !== null);
@@ -164,6 +237,14 @@ const TVDashboard = () => {
           )}
           {currentPanel.type === "monthly-sales" && currentPanel.data && (
             <TVMonthlySalesPanel goal={currentPanel.data as MonthlyGoal} />
+          )}
+          {currentPanel.type === "meetings" && currentPanel.data && (
+            <TVMeetingsPanel
+              meetings={(currentPanel.data as MeetingsData).meetings}
+              countMonth={(currentPanel.data as MeetingsData).countMonth}
+              countToday={(currentPanel.data as MeetingsData).countToday}
+              countNext7Days={(currentPanel.data as MeetingsData).countNext7Days}
+            />
           )}
         </motion.div>
       </AnimatePresence>
