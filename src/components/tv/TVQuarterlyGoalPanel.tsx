@@ -370,7 +370,21 @@ export function TVQuarterlyGoalPanel({ goal }: TVQuarterlyGoalPanelProps) {
           <span className="text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 via-orange-500 to-red-500">
             FECHAMENTO
           </span>
-          <span className="text-5xl md:text-6xl">🔥</span>
+          <motion.span 
+            className="text-5xl md:text-6xl inline-block"
+            animate={{ 
+              rotate: [0, -8, 8, -8, 8, 0],
+              scale: [1, 1.1, 1, 1.1, 1],
+            }}
+            transition={{ 
+              duration: 0.6, 
+              repeat: Infinity, 
+              repeatDelay: 1.5,
+              ease: "easeInOut"
+            }}
+          >
+            🔥
+          </motion.span>
         </h1>
       </motion.div>
 
