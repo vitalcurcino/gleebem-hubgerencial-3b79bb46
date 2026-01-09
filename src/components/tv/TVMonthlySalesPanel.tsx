@@ -11,7 +11,7 @@ interface TVMonthlySalesPanelProps {
   goal: MonthlySalesGoal;
 }
 
-// Formata números em formato compacto pt-BR (1.97M, 2.1M)
+// Formata números em formato compacto pt-BR (1,97M, 4,5K)
 const formatCompact = (value: number): string => {
   if (value >= 1_000_000) {
     const millions = value / 1_000_000;
@@ -21,9 +21,11 @@ const formatCompact = (value: number): string => {
     }).format(millions) + "M";
   }
   if (value >= 1_000) {
+    const thousands = value / 1000;
     return new Intl.NumberFormat("pt-BR", {
-      maximumFractionDigits: 0,
-    }).format(value / 1000) + "K";
+      maximumFractionDigits: 1,
+      minimumFractionDigits: 0,
+    }).format(thousands) + "K";
   }
   return new Intl.NumberFormat("pt-BR").format(value);
 };
