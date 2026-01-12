@@ -4,21 +4,24 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { DashboardSidebar } from "@/components/DashboardSidebar";
 import { Input } from "@/components/ui/input";
-import { Search, BarChart3, List, Filter, AlertCircle, CheckCircle2, Clock } from "lucide-react";
+import { Search, BarChart3, List, Filter, AlertCircle, CheckCircle2, Clock, Users } from "lucide-react";
 import { CompanyCard } from "@/components/cisc/CompanyCard";
 import { CISCDashboard } from "@/components/cisc/CISCDashboard";
 import { RFMSAnalysis } from "@/components/cisc/RFMSAnalysis";
 import { ContactHistory } from "@/components/cisc/ContactHistory";
+import { BulkContactDialog } from "@/components/cisc/BulkContactDialog";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
 export default function CISC() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [npsFilter, setNpsFilter] = useState<string>("all");
   const [isAdmin, setIsAdmin] = useState(false);
+  const [bulkContactOpen, setBulkContactOpen] = useState(false);
   const navigate = useNavigate();
   const {
     toast
@@ -231,6 +234,16 @@ export default function CISC() {
                     <SelectItem value="no-nps">Sem NPS</SelectItem>
                   </SelectContent>
                 </Select>
+
+                <Button
+                  variant="outline"
+                  className="gap-2"
+                  onClick={() => setBulkContactOpen(true)}
+                  disabled={!companies || companies.length === 0}
+                >
+                  <Users className="h-4 w-4" />
+                  Contato em Massa
+                </Button>
               </div>
 
               {/* Contador de resultados */}
@@ -270,6 +283,14 @@ export default function CISC() {
               <RFMSAnalysis />
             </TabsContent>
           </Tabs>
+
+          {/* Bulk Contact Dialog */}
+          <BulkContactDialog
+            open={bulkContactOpen}
+            onOpenChange={setBulkContactOpen}
+            companies={companies?.map((c) => ({ company_id: c.company_id, company_name: c.company_name })) || []}
+            onSuccess={refetch}
+          />
         </div>
       </main>
     </div>;
