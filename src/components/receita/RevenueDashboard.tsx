@@ -135,9 +135,10 @@ export function RevenueDashboard({ onRefreshReady }: RevenueDashboardProps = {})
       setMonths(monthsList);
 
       if (monthsList.length > 0) {
-        // Selecionar o mês atual se disponível, senão o primeiro da lista
+        // Selecionar o mês atual se disponível, senão o mais recente (primeiro da lista já ordenada decrescente)
         const now = new Date();
         const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        // monthsList já está ordenado do mais recente ao mais antigo (por causa do .reverse())
         const monthToSelect = monthsList.includes(currentMonth) ? currentMonth : monthsList[0];
         setSelectedMonth(monthToSelect);
       } else {
