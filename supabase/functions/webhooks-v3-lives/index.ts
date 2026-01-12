@@ -12,6 +12,25 @@ function json(data: unknown, status = 200) {
   });
 }
 
+// Validação: retorna true se o registro deve ser IGNORADO
+function shouldSkipCompany(emp: Record<string, unknown>): boolean {
+  const empresa = String(emp.empresa || "").trim();
+  const empresaKey = String(emp.empresa_key || "").trim();
+  const observacao = String(emp.observacao || "").trim();
+  
+  // Ignorar se empresa ou empresa_key vazios
+  if (!empresa || !empresaKey) {
+    return true;
+  }
+  
+  // Ignorar se observacao indica empresa não encontrada
+  if (observacao === "Empresa não encontrada na planilha de contratadas/potencial") {
+    return true;
+  }
+  
+  return false;
+}
+
 Deno.serve(async (req) => {
   // Handle CORS preflight
   if (req.method === "OPTIONS") {
@@ -31,20 +50,24 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const payload = await req.json();
+    const rawPayload = await req.json();
+    
+    // O payload pode vir como array (do n8n) ou objeto único
+    const payloadArray = Array.isArray(rawPayload) ? rawPayload : [rawPayload];
+    
+    if (payloadArray.length === 0) {
+      return json({ error: "Empty payload" }, 400);
+    }
+    
+    // Pegar o primeiro item do array
+    const payload = payloadArray[0];
+    
     console.log("Received V3 lives payload:", JSON.stringify(payload).slice(0, 500));
-
-    // Payload esperado:
-    // {
-    //   gerado_em: string (ISO timestamp),
-    //   resumo: { empresas, total_contratadas, total_potencial, total_cadastradas },
-    //   por_empresa: Array<{ empresa, empresa_key, vidas_contratadas, potencial_vidas, vidas_cadastradas, gap_contratadas, ocupacao_contratadas, ocupacao_potencial, observacao? }>
-    // }
 
     const { gerado_em, resumo, por_empresa } = payload;
 
     if (!gerado_em || !resumo || !por_empresa) {
-      return json({ error: "Invalid payload structure" }, 400);
+      return json({ error: "Invalid payload structure. Required: gerado_em, resumo, por_empresa" }, 400);
     }
 
     // Initialize Supabase client with service role
@@ -73,36 +96,71 @@ Deno.serve(async (req) => {
     const summaryId = summaryData.id;
     console.log("Summary inserted with ID:", summaryId);
 
-    // Insert company data in batches
-    const companyRecords = (por_empresa || []).map((emp: Record<string, unknown>) => ({
-      summary_id: summaryId,
-      empresa: emp.empresa || "",
-      empresa_key: emp.empresa_key || "",
-      vidas_contratadas: emp.vidas_contratadas || 0,
-      potencial_vidas: emp.potencial_vidas || 0,
-      vidas_cadastradas: emp.vidas_cadastradas || 0,
-      gap_contratadas: emp.gap_contratadas || 0,
-      ocupacao_contratadas: emp.ocupacao_contratadas != null ? Number(emp.ocupacao_contratadas) : null,
-      ocupacao_potencial: emp.ocupacao_potencial != null ? Number(emp.ocupacao_potencial) : null,
-      observacao: emp.observacao || null,
-    }));
+    // Filtrar empresas válidas e preparar registros
+    const validCompanies: Record<string, unknown>[] = [];
+    const skippedCompanies: string[] = [];
+    
+    for (const emp of (por_empresa || [])) {
+      if (shouldSkipCompany(emp)) {
+        const reason = !String(emp.empresa || "").trim() ? "empresa vazia" :
+                      !String(emp.empresa_key || "").trim() ? "empresa_key vazia" :
+                      "empresa não encontrada na planilha";
+        skippedCompanies.push(`${emp.empresa || "(sem nome)"}: ${reason}`);
+        continue;
+      }
+      
+      validCompanies.push({
+        summary_id: summaryId,
+        empresa: String(emp.empresa).trim(),
+        empresa_key: String(emp.empresa_key).trim(),
+        vidas_contratadas: Number(emp.vidas_contratadas) || 0,
+        potencial_vidas: Number(emp.potencial_vidas) || 0,
+        vidas_cadastradas: Number(emp.vidas_cadastradas) || 0,
+        gap_contratadas: Number(emp.gap_contratadas) || 0,
+        ocupacao_contratadas: emp.ocupacao_contratadas != null ? Number(emp.ocupacao_contratadas) : null,
+        ocupacao_potencial: emp.ocupacao_potencial != null ? Number(emp.ocupacao_potencial) : null,
+        observacao: emp.observacao ? String(emp.observacao).trim() : null,
+      });
+    }
 
-    if (companyRecords.length > 0) {
-      const { error: companyError } = await supabase
+    console.log(`Valid companies: ${validCompanies.length}, Skipped: ${skippedCompanies.length}`);
+    if (skippedCompanies.length > 0) {
+      console.log("Skipped companies:", skippedCompanies.slice(0, 10).join("; "));
+    }
+
+    let insertedCount = 0;
+    let upsertedCount = 0;
+
+    if (validCompanies.length > 0) {
+      // UPSERT: on conflict (empresa_key, summary_id) do update
+      const { data: upsertData, error: companyError } = await supabase
         .from("v3_lives_by_company")
-        .insert(companyRecords);
+        .upsert(validCompanies, {
+          onConflict: "empresa_key,summary_id",
+          ignoreDuplicates: false,
+        })
+        .select("id");
 
       if (companyError) {
-        console.error("Error inserting companies:", companyError);
-        return json({ error: "Failed to insert companies", details: companyError.message }, 500);
+        console.error("Error upserting companies:", companyError);
+        return json({ 
+          error: "Failed to upsert companies", 
+          details: companyError.message,
+          summary_id: summaryId 
+        }, 500);
       }
-      console.log(`Inserted ${companyRecords.length} company records`);
+      
+      upsertedCount = upsertData?.length || 0;
+      insertedCount = validCompanies.length;
+      console.log(`Upserted ${upsertedCount} company records`);
     }
 
     return json({
       success: true,
       summary_id: summaryId,
-      companies_count: companyRecords.length,
+      companies_processed: insertedCount,
+      companies_skipped: skippedCompanies.length,
+      skipped_reasons: skippedCompanies.slice(0, 5), // Primeiros 5 motivos
     });
   } catch (error) {
     console.error("Error processing webhook:", error);
