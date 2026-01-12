@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Phone, MessageCircle, Users, Smile, Meh, Frown } from "lucide-react";
+import { Phone, MessageCircle, Users, CalendarIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -12,9 +12,17 @@ import {
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
+import { Calendar } from "@/components/ui/calendar";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
 
 interface ContactDialogProps {
   open: boolean;
@@ -49,6 +57,7 @@ export function ContactDialog({
   const [contactType, setContactType] = useState<string>("");
   const [sentiment, setSentiment] = useState<string>("");
   const [notes, setNotes] = useState("");
+  const [contactDate, setContactDate] = useState<Date>(new Date());
   const { toast } = useToast();
 
   const handleSubmit = async () => {
@@ -100,6 +109,7 @@ export function ContactDialog({
             contactType,
             contactSentiment: sentiment,
             feedbackNotes: notes,
+            happenedAt: contactDate.toISOString(),
           },
         }
       );
@@ -115,6 +125,7 @@ export function ContactDialog({
       setContactType("");
       setSentiment("");
       setNotes("");
+      setContactDate(new Date());
       onOpenChange(false);
       onSuccess();
     } catch (error: any) {
@@ -131,7 +142,7 @@ export function ContactDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[600px]">
+      <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Registrar Contato</DialogTitle>
           <DialogDescription>
@@ -140,6 +151,39 @@ export function ContactDialog({
         </DialogHeader>
 
         <div className="space-y-6 py-4">
+          {/* Data do Contato */}
+          <div className="space-y-3">
+            <Label className="text-base font-semibold">Data do Contato</Label>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  className={cn(
+                    "w-full justify-start text-left font-normal",
+                    !contactDate && "text-muted-foreground"
+                  )}
+                >
+                  <CalendarIcon className="mr-2 h-4 w-4" />
+                  {contactDate ? (
+                    format(contactDate, "PPP", { locale: ptBR })
+                  ) : (
+                    <span>Selecione a data</span>
+                  )}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar
+                  mode="single"
+                  selected={contactDate}
+                  onSelect={(date) => date && setContactDate(date)}
+                  disabled={(date) => date > new Date()}
+                  initialFocus
+                  locale={ptBR}
+                />
+              </PopoverContent>
+            </Popover>
+          </div>
+
           {/* Tipo de Contato */}
           <div className="space-y-3">
             <Label className="text-base font-semibold">Tipo de Contato</Label>
