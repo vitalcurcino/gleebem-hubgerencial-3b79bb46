@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -11,6 +12,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Phone, MessageCircle, Users, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -50,6 +52,7 @@ const sentimentConfig = {
 export function ContactHistory() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   const { data: contacts, isLoading } = useQuery({
     queryKey: ["contact-logs"],
@@ -90,6 +93,54 @@ export function ContactHistory() {
     },
   });
 
+  const bulkDeleteMutation = useMutation({
+    mutationFn: async (ids: string[]) => {
+      const { error } = await supabase
+        .from("cs_contact_logs")
+        .delete()
+        .in("id", ids);
+
+      if (error) throw error;
+    },
+    onSuccess: (_, ids) => {
+      queryClient.invalidateQueries({ queryKey: ["contact-logs"] });
+      queryClient.invalidateQueries({ queryKey: ["cisc-dashboard-stats"] });
+      setSelectedIds(new Set());
+      toast({
+        title: "Contatos excluídos",
+        description: `${ids.length} registro(s) removido(s) com sucesso.`,
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Erro ao excluir",
+        description: "Não foi possível excluir os contatos. Tente novamente.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleSelectAll = (checked: boolean) => {
+    if (checked && contacts) {
+      setSelectedIds(new Set(contacts.map((c) => c.id)));
+    } else {
+      setSelectedIds(new Set());
+    }
+  };
+
+  const handleSelectOne = (id: string, checked: boolean) => {
+    const newSelected = new Set(selectedIds);
+    if (checked) {
+      newSelected.add(id);
+    } else {
+      newSelected.delete(id);
+    }
+    setSelectedIds(newSelected);
+  };
+
+  const isAllSelected = contacts && contacts.length > 0 && selectedIds.size === contacts.length;
+  const isSomeSelected = selectedIds.size > 0;
+
   if (isLoading) {
     return (
       <Card>
@@ -106,10 +157,43 @@ export function ContactHistory() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Histórico de Contatos</CardTitle>
-        <p className="text-sm text-muted-foreground">
-          Todos os contatos registrados com empresas
-        </p>
+        <div className="flex items-center justify-between">
+          <div>
+            <CardTitle>Histórico de Contatos</CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Todos os contatos registrados com empresas
+            </p>
+          </div>
+          {isSomeSelected && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="destructive" size="sm" className="gap-2">
+                  <Trash2 className="h-4 w-4" />
+                  Excluir {selectedIds.size} selecionado(s)
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Excluir contatos</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Tem certeza que deseja excluir{" "}
+                    <span className="font-medium">{selectedIds.size} registro(s)</span>?
+                    Esta ação não pode ser desfeita.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={() => bulkDeleteMutation.mutate(Array.from(selectedIds))}
+                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  >
+                    Excluir
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
+        </div>
       </CardHeader>
       <CardContent>
         {contacts && contacts.length > 0 ? (
@@ -117,6 +201,13 @@ export function ContactHistory() {
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead className="w-[50px]">
+                    <Checkbox
+                      checked={isAllSelected}
+                      onCheckedChange={handleSelectAll}
+                      aria-label="Selecionar todos"
+                    />
+                  </TableHead>
                   <TableHead>Data</TableHead>
                   <TableHead>Empresa</TableHead>
                   <TableHead>Tipo</TableHead>
@@ -136,7 +227,14 @@ export function ContactHistory() {
                     : null;
 
                   return (
-                    <TableRow key={contact.id}>
+                    <TableRow key={contact.id} className={selectedIds.has(contact.id) ? "bg-muted/50" : ""}>
+                      <TableCell>
+                        <Checkbox
+                          checked={selectedIds.has(contact.id)}
+                          onCheckedChange={(checked) => handleSelectOne(contact.id, !!checked)}
+                          aria-label={`Selecionar contato com ${contact.company_name}`}
+                        />
+                      </TableCell>
                       <TableCell className="whitespace-nowrap">
                         {format(new Date(contact.happened_at), "dd/MM/yyyy HH:mm", {
                           locale: ptBR,
