@@ -17,6 +17,7 @@ interface ContactLogPayload {
   contactType?: string;
   contactSentiment?: string;
   feedbackNotes?: string;
+  happenedAt?: string;
 }
 
 interface NPSLogPayload {
@@ -52,7 +53,6 @@ serve(async (req) => {
     console.log("Payload recebido:", JSON.stringify(payload));
 
     const now = new Date();
-    const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 
     // Preparar dados para n8n
     let n8nPayload: any = {
@@ -67,6 +67,10 @@ serve(async (req) => {
 
     // Inserir no banco de dados
     if (payload.type === "contact") {
+      // Usar a data fornecida ou a data atual
+      const happenedAt = payload.happenedAt ? new Date(payload.happenedAt) : now;
+      const monthKey = `${happenedAt.getFullYear()}-${String(happenedAt.getMonth() + 1).padStart(2, "0")}`;
+
       const { error: insertError } = await supabase
         .from("cs_contact_logs")
         .insert({
@@ -75,7 +79,7 @@ serve(async (req) => {
           cs_user_id: payload.csUserId,
           cs_user_name: payload.csUserName,
           cs_user_email: payload.csUserEmail,
-          happened_at: now.toISOString(),
+          happened_at: happenedAt.toISOString(),
           month_key: monthKey,
           contact_type: payload.contactType,
           contact_sentiment: payload.contactSentiment,
@@ -88,11 +92,14 @@ serve(async (req) => {
       }
 
       n8nPayload.monthKey = monthKey;
+      n8nPayload.happenedAt = happenedAt.toISOString();
       n8nPayload.contactType = payload.contactType;
       n8nPayload.contactSentiment = payload.contactSentiment;
       n8nPayload.feedbackNotes = payload.feedbackNotes;
       console.log("Log de contato inserido com sucesso");
     } else if (payload.type === "nps") {
+      const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+      
       const { error: insertError } = await supabase
         .from("cs_nps_logs")
         .insert({
