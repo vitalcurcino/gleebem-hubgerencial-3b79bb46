@@ -1332,6 +1332,89 @@ export type Database = {
         }
         Relationships: []
       }
+      v3_lives_by_company: {
+        Row: {
+          created_at: string
+          empresa: string
+          empresa_key: string
+          gap_contratadas: number
+          id: string
+          observacao: string | null
+          ocupacao_contratadas: number | null
+          ocupacao_potencial: number | null
+          potencial_vidas: number
+          summary_id: string | null
+          vidas_cadastradas: number
+          vidas_contratadas: number
+        }
+        Insert: {
+          created_at?: string
+          empresa: string
+          empresa_key: string
+          gap_contratadas?: number
+          id?: string
+          observacao?: string | null
+          ocupacao_contratadas?: number | null
+          ocupacao_potencial?: number | null
+          potencial_vidas?: number
+          summary_id?: string | null
+          vidas_cadastradas?: number
+          vidas_contratadas?: number
+        }
+        Update: {
+          created_at?: string
+          empresa?: string
+          empresa_key?: string
+          gap_contratadas?: number
+          id?: string
+          observacao?: string | null
+          ocupacao_contratadas?: number | null
+          ocupacao_potencial?: number | null
+          potencial_vidas?: number
+          summary_id?: string | null
+          vidas_cadastradas?: number
+          vidas_contratadas?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "v3_lives_by_company_summary_id_fkey"
+            columns: ["summary_id"]
+            isOneToOne: false
+            referencedRelation: "v3_lives_summary"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      v3_lives_summary: {
+        Row: {
+          created_at: string
+          gerado_em: string
+          id: string
+          total_cadastradas: number
+          total_contratadas: number
+          total_empresas: number
+          total_potencial: number
+        }
+        Insert: {
+          created_at?: string
+          gerado_em: string
+          id?: string
+          total_cadastradas?: number
+          total_contratadas?: number
+          total_empresas?: number
+          total_potencial?: number
+        }
+        Update: {
+          created_at?: string
+          gerado_em?: string
+          id?: string
+          total_cadastradas?: number
+          total_contratadas?: number
+          total_empresas?: number
+          total_potencial?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       cs_company_summary: {
