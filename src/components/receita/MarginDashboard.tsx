@@ -319,10 +319,11 @@ export function MarginDashboard() {
         const uniqueMonths = [...new Set(monthsRes.data.map((m) => m.mes_referencia))];
         setMonths(uniqueMonths);
         if (uniqueMonths.length > 0) {
-          // Selecionar o mês atual se disponível, senão o primeiro da lista
+          // Selecionar o mês atual se disponível, senão o mais recente (último da lista ordenada)
           const now = new Date();
           const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-          const monthToSelect = uniqueMonths.includes(currentMonth) ? currentMonth : uniqueMonths[0];
+          const sortedMonths = [...uniqueMonths].sort();
+          const monthToSelect = sortedMonths.includes(currentMonth) ? currentMonth : sortedMonths[sortedMonths.length - 1];
           setSelectedMonth(monthToSelect);
         }
       }
