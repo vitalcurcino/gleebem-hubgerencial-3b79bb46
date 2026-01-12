@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import {
   Table,
@@ -10,9 +10,22 @@ import {
 } from "@/components/ui/table";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Phone, MessageCircle, Users } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Phone, MessageCircle, Users, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { useToast } from "@/hooks/use-toast";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 const contactTypeIcons = {
   presencial: Users,
@@ -35,6 +48,9 @@ const sentimentConfig = {
 };
 
 export function ContactHistory() {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
   const { data: contacts, isLoading } = useQuery({
     queryKey: ["contact-logs"],
     queryFn: async () => {
@@ -45,6 +61,32 @@ export function ContactHistory() {
 
       if (error) throw error;
       return data;
+    },
+  });
+
+  const deleteContactMutation = useMutation({
+    mutationFn: async (contactId: string) => {
+      const { error } = await supabase
+        .from("cs_contact_logs")
+        .delete()
+        .eq("id", contactId);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["contact-logs"] });
+      queryClient.invalidateQueries({ queryKey: ["cisc-dashboard-stats"] });
+      toast({
+        title: "Contato excluído",
+        description: "O registro de contato foi removido com sucesso.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Erro ao excluir",
+        description: "Não foi possível excluir o contato. Tente novamente.",
+        variant: "destructive",
+      });
     },
   });
 
@@ -81,6 +123,7 @@ export function ContactHistory() {
                   <TableHead>Sentimento</TableHead>
                   <TableHead>CS</TableHead>
                   <TableHead>Observações</TableHead>
+                  <TableHead className="w-[60px]"></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -136,6 +179,38 @@ export function ContactHistory() {
                             {contact.feedback_notes}
                           </p>
                         )}
+                      </TableCell>
+                      <TableCell>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Excluir contato</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                Tem certeza que deseja excluir este registro de contato com{" "}
+                                <span className="font-medium">{contact.company_name}</span>?
+                                Esta ação não pode ser desfeita.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                              <AlertDialogAction
+                                onClick={() => deleteContactMutation.mutate(contact.id)}
+                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                              >
+                                Excluir
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
                       </TableCell>
                     </TableRow>
                   );
