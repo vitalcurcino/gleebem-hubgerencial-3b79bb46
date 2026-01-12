@@ -23,3 +23,6 @@ verify_jwt = false
 
 [functions.webhooks-vidas-ativas]
 verify_jwt = false
+
+[functions.webhooks-v3-lives]
+verify_jwt = false
