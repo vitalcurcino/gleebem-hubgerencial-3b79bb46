@@ -1483,6 +1483,17 @@ export type Database = {
         }
         Relationships: []
       }
+      rfms_monetary_from_revenue: {
+        Row: {
+          cliente_nome: string | null
+          cliente_nome_norm: string | null
+          m_score: number | null
+          media_mensal: number | null
+          meses_com_pagamento: number | null
+          total_pago: number | null
+        }
+        Relationships: []
+      }
       rfv_matrix_cell_details_v1: {
         Row: {
           customer_id: string | null
@@ -1557,6 +1568,7 @@ export type Database = {
         Returns: boolean
       }
       is_pdi_manager: { Args: { _user_id: string }; Returns: boolean }
+      normalize_company_name: { Args: { name: string }; Returns: string }
       rfv_cell_clients: {
         Args: {
           _fm: number
