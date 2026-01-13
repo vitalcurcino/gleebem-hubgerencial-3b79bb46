@@ -10,7 +10,7 @@ import { Tooltip as UITooltip, TooltipContent, TooltipProvider, TooltipTrigger }
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { toast } from "sonner";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend, ResponsiveContainer } from "recharts";
-import { Users, DollarSign, TrendingUp, Layers, Target, Info as InfoIcon, ChevronDown, Trash2, AlertTriangle, TrendingDown, HelpCircle } from "lucide-react";
+import { Users, DollarSign, TrendingUp, Layers, Target, Info as InfoIcon, ChevronDown, Trash2, AlertTriangle, TrendingDown, HelpCircle, Settings2, X, Plus } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -106,6 +106,15 @@ const segmentsBadges = {
   "Quase dormentes": { emoji: "🌙", class: "bg-violet-200 text-violet-800 dark:bg-violet-900/30 dark:text-violet-300" },
 };
 
+interface HealthExclusion {
+  id: string;
+  customer_id: string;
+  empresa: string | null;
+  reason: string | null;
+  excluded_by: string | null;
+  created_at: string;
+}
+
 export const RFMSAnalysis = () => {
   const [loading, setLoading] = useState(true);
   const [analyses, setAnalyses] = useState<RFMSAnalysis[]>([]);
@@ -130,6 +139,10 @@ export const RFMSAnalysis = () => {
   const [segmentBreakdown, setSegmentBreakdown] = useState<Record<string, Record<string, number>>>({});
   const [isGlossaryOpen, setIsGlossaryOpen] = useState(false);
 
+  // Exclusões do cálculo de saúde
+  const [healthExclusions, setHealthExclusions] = useState<HealthExclusion[]>([]);
+  const [isExclusionsOpen, setIsExclusionsOpen] = useState(false);
+
   // Métricas
   const [metrics, setMetrics] = useState({
     totalCustomers: 0,
@@ -140,6 +153,7 @@ export const RFMSAnalysis = () => {
 
   useEffect(() => {
     loadAnalyses();
+    loadHealthExclusions();
   }, []);
 
   useEffect(() => {
@@ -151,6 +165,61 @@ export const RFMSAnalysis = () => {
     loadMatrixData();
     loadSegmentBreakdown();
   }, [filteredAnalyses]);
+
+  const loadHealthExclusions = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("rfms_health_exclusions")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+      setHealthExclusions((data as HealthExclusion[]) || []);
+    } catch (error) {
+      console.error("Erro ao carregar exclusões:", error);
+    }
+  };
+
+  const excludeFromHealth = async (customerId: string, empresa: string | null) => {
+    try {
+      const { data: userData } = await supabase.auth.getUser();
+      const { error } = await supabase
+        .from("rfms_health_exclusions")
+        .insert({
+          customer_id: customerId,
+          empresa: empresa,
+          reason: "Fora da carteira",
+          excluded_by: userData.user?.email || null,
+        });
+
+      if (error) throw error;
+      toast.success(`${empresa || customerId} excluída do cálculo de saúde`);
+      await loadHealthExclusions();
+    } catch (error: any) {
+      if (error?.code === "23505") {
+        toast.error("Esta empresa já está excluída");
+      } else {
+        console.error("Erro ao excluir empresa:", error);
+        toast.error("Erro ao excluir empresa do cálculo");
+      }
+    }
+  };
+
+  const includeInHealth = async (exclusionId: string) => {
+    try {
+      const { error } = await supabase
+        .from("rfms_health_exclusions")
+        .delete()
+        .eq("id", exclusionId);
+
+      if (error) throw error;
+      toast.success("Empresa incluída novamente no cálculo de saúde");
+      await loadHealthExclusions();
+    } catch (error) {
+      console.error("Erro ao incluir empresa:", error);
+      toast.error("Erro ao incluir empresa no cálculo");
+    }
+  };
 
   const loadAnalyses = async () => {
     try {
@@ -492,21 +561,107 @@ export const RFMSAnalysis = () => {
       {(() => {
         const riskSegments = ["Alto Risco", "Alerta", "Em risco"];
         const healthySegments = ["Campeões", "Fiéis", "Promissores", "Em Potenciais", "Novos", "VIP"];
-        const atRiskCount = filteredAnalyses.filter(a => riskSegments.includes(a.segment || "")).length;
-        const healthyCount = filteredAnalyses.length - atRiskCount;
-        const atRiskPct = filteredAnalyses.length > 0 ? (atRiskCount / filteredAnalyses.length) * 100 : 0;
-        const healthyPct = filteredAnalyses.length > 0 ? (healthyCount / filteredAnalyses.length) * 100 : 0;
+        const excludedCustomerIds = new Set(healthExclusions.map(e => e.customer_id));
+        
+        // Filtrar empresas para o cálculo de saúde (exclui as marcadas)
+        const healthAnalyses = filteredAnalyses.filter(a => !excludedCustomerIds.has(a.customer_id || ""));
+        const excludedAnalyses = filteredAnalyses.filter(a => excludedCustomerIds.has(a.customer_id || ""));
+        
+        const atRiskCount = healthAnalyses.filter(a => riskSegments.includes(a.segment || "")).length;
+        const healthyCount = healthAnalyses.length - atRiskCount;
+        const atRiskPct = healthAnalyses.length > 0 ? (atRiskCount / healthAnalyses.length) * 100 : 0;
+        const healthyPct = healthAnalyses.length > 0 ? (healthyCount / healthAnalyses.length) * 100 : 0;
 
         return (
           <Card className="rounded-2xl shadow-sm">
             <CardHeader className="p-5 pb-3">
-              <CardTitle className="text-lg flex items-center gap-2">
-                <Target className="h-5 w-5 text-primary" />
-                Saúde das Empresas
-              </CardTitle>
-              <CardDescription>Visão geral do status de saúde dos clientes</CardDescription>
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <Target className="h-5 w-5 text-primary" />
+                    Saúde das Empresas
+                  </CardTitle>
+                  <CardDescription>
+                    Visão geral do status de saúde dos clientes
+                    {healthExclusions.length > 0 && (
+                      <span className="ml-2 text-orange-600 dark:text-orange-400">
+                        ({healthExclusions.length} excluída{healthExclusions.length > 1 ? "s" : ""})
+                      </span>
+                    )}
+                  </CardDescription>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setIsExclusionsOpen(!isExclusionsOpen)}
+                  className="gap-2"
+                >
+                  <Settings2 className="h-4 w-4" />
+                  Gerenciar
+                </Button>
+              </div>
             </CardHeader>
-            <CardContent className="p-5 pt-0">
+            <CardContent className="p-5 pt-0 space-y-4">
+              {/* Gerenciador de exclusões */}
+              <Collapsible open={isExclusionsOpen} onOpenChange={setIsExclusionsOpen}>
+                <CollapsibleContent className="space-y-3">
+                  <div className="p-4 rounded-xl bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-800">
+                    <p className="text-sm font-medium text-orange-700 dark:text-orange-400 mb-3">
+                      Empresas excluídas do cálculo de saúde:
+                    </p>
+                    
+                    {healthExclusions.length === 0 ? (
+                      <p className="text-sm text-muted-foreground">Nenhuma empresa excluída.</p>
+                    ) : (
+                      <div className="space-y-2 max-h-40 overflow-y-auto">
+                        {healthExclusions.map((exclusion) => (
+                          <div key={exclusion.id} className="flex items-center justify-between p-2 bg-background rounded-lg">
+                            <div>
+                              <span className="text-sm font-medium">{exclusion.empresa || exclusion.customer_id}</span>
+                              {exclusion.reason && (
+                                <span className="text-xs text-muted-foreground ml-2">({exclusion.reason})</span>
+                              )}
+                            </div>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-7 w-7 text-red-500 hover:text-red-700 hover:bg-red-100"
+                              onClick={() => includeInHealth(exclusion.id)}
+                            >
+                              <X className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Adicionar exclusão */}
+                    <div className="mt-3 pt-3 border-t border-orange-200 dark:border-orange-700">
+                      <p className="text-xs text-muted-foreground mb-2">Adicionar empresa à exclusão:</p>
+                      <div className="flex gap-2">
+                        <Select onValueChange={(customerId) => {
+                          const empresa = filteredAnalyses.find(a => a.customer_id === customerId);
+                          if (customerId) excludeFromHealth(customerId, empresa?.empresa || null);
+                        }}>
+                          <SelectTrigger className="flex-1 bg-background">
+                            <SelectValue placeholder="Selecione uma empresa..." />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {filteredAnalyses
+                              .filter(a => a.customer_id && !excludedCustomerIds.has(a.customer_id))
+                              .map((a) => (
+                                <SelectItem key={a.customer_id} value={a.customer_id!}>
+                                  {a.empresa || a.customer_id}
+                                </SelectItem>
+                              ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                  </div>
+                </CollapsibleContent>
+              </Collapsible>
+
               <TooltipProvider>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {/* Saudáveis */}

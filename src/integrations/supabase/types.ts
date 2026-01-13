@@ -1218,6 +1218,33 @@ export type Database = {
         }
         Relationships: []
       }
+      rfms_health_exclusions: {
+        Row: {
+          created_at: string
+          customer_id: string
+          empresa: string | null
+          excluded_by: string | null
+          id: string
+          reason: string | null
+        }
+        Insert: {
+          created_at?: string
+          customer_id: string
+          empresa?: string | null
+          excluded_by?: string | null
+          id?: string
+          reason?: string | null
+        }
+        Update: {
+          created_at?: string
+          customer_id?: string
+          empresa?: string | null
+          excluded_by?: string | null
+          id?: string
+          reason?: string | null
+        }
+        Relationships: []
+      }
       services: {
         Row: {
           created_at: string | null
