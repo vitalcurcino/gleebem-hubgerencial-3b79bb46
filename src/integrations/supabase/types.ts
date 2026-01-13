@@ -1590,6 +1590,7 @@ export type Database = {
           valor_total: number
         }[]
       }
+      unaccent: { Args: { "": string }; Returns: string }
     }
     Enums: {
       app_role: "admin" | "user" | "colaborador"
