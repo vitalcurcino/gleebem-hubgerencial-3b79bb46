@@ -545,16 +545,14 @@ export const RFMSAnalysis = () => {
 
       {/* Widget Saúde das Empresas */}
       {(() => {
-        const riskSegments = ["Alto Risco", "Alerta", "Em risco"];
-        const healthySegments = ["Campeões", "Fiéis", "Promissores", "Em Potenciais", "Novos", "VIP"];
         const excludedCustomerIds = new Set(healthExclusions.map(e => e.customer_id));
         
         // Filtrar empresas para o cálculo de saúde (exclui as marcadas)
         const healthAnalyses = filteredAnalyses.filter(a => !excludedCustomerIds.has(a.customer_id || ""));
-        const excludedAnalyses = filteredAnalyses.filter(a => excludedCustomerIds.has(a.customer_id || ""));
         
-        const atRiskCount = healthAnalyses.filter(a => riskSegments.includes(a.segment || "")).length;
-        const healthyCount = healthAnalyses.length - atRiskCount;
+        // Empresas saudáveis = R3, R4 ou R5 (usando r_corrigido)
+        const healthyCount = healthAnalyses.filter(a => (a.r_corrigido ?? 0) >= 3).length;
+        const atRiskCount = healthAnalyses.length - healthyCount;
         const atRiskPct = healthAnalyses.length > 0 ? (atRiskCount / healthAnalyses.length) * 100 : 0;
         const healthyPct = healthAnalyses.length > 0 ? (healthyCount / healthAnalyses.length) * 100 : 0;
 
