@@ -1485,7 +1485,6 @@ export type Database = {
       }
       rfms_monetary_from_revenue: {
         Row: {
-          cliente_nome: string | null
           cliente_nome_norm: string | null
           m_score: number | null
           media_mensal: number | null
