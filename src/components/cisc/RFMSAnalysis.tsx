@@ -1008,7 +1008,6 @@ export const RFMSAnalysis = () => {
           <CardTitle>Registros RFMS Recentes</CardTitle>
           <CardDescription>
             {filteredAnalyses.length} análise(s) encontrada(s)
-            {filteredAnalyses.length > 10 && " - Mostrando primeiras 10"}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -1032,7 +1031,7 @@ export const RFMSAnalysis = () => {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredAnalyses.slice(0, 10).map((row) => (
+                  filteredAnalyses.map((row) => (
                     <TableRow 
                       key={row.id}
                       className="cursor-pointer hover:bg-muted/50"
