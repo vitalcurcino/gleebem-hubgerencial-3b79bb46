@@ -73,6 +73,12 @@ const getBonusPercentage = (progress: number, isQuarterly: boolean, bonusType?: 
 };
 
 // Calculate employee flag status based on weighted average of primary goals
+const getFlagStatus = (progress: number) => {
+  if (progress >= 100) return "green" as const;
+  if (progress >= 71) return "yellow" as const;
+  return "red" as const;
+};
+
 const calculateEmployeeFlag = (employeeGoals: Goal[]) => {
   const flagGoals = employeeGoals.filter(g => g.counts_for_flag);
   
@@ -83,7 +89,7 @@ const calculateEmployeeFlag = (employeeGoals: Goal[]) => {
   if (flagGoals.length === 1) {
     const progress = calculateProgress(flagGoals[0]);
     return { 
-      status: progress >= 100 ? "green" as const : "red" as const, 
+      status: getFlagStatus(progress), 
       progress 
     };
   }
@@ -96,7 +102,7 @@ const calculateEmployeeFlag = (employeeGoals: Goal[]) => {
   }, 0);
   
   return { 
-    status: weightedProgress >= 100 ? "green" as const : "red" as const, 
+    status: getFlagStatus(weightedProgress), 
     progress: weightedProgress 
   };
 };
@@ -352,12 +358,14 @@ export function PDIManagerDashboard({ isAdmin, userId, userEmail }: PDIManagerDa
                             {flagStatus !== "none" && (
                               <div 
                                 className={`flex items-center gap-1 px-2 py-0.5 rounded-full ${
-                                  flagStatus === "green" ? "bg-green-500/10" : "bg-red-500/10"
+                                  flagStatus === "green" ? "bg-green-500/10" : 
+                                  flagStatus === "yellow" ? "bg-yellow-500/10" : "bg-red-500/10"
                                 }`}
                                 title={`Flag: ${flagProgress.toFixed(0)}% das metas primárias`}
                               >
                                 <Flag className={`h-3 w-3 ${
-                                  flagStatus === "green" ? "text-green-500" : "text-red-500"
+                                  flagStatus === "green" ? "text-green-500" : 
+                                  flagStatus === "yellow" ? "text-yellow-500" : "text-red-500"
                                 }`} />
                               </div>
                             )}
@@ -369,7 +377,10 @@ export function PDIManagerDashboard({ isAdmin, userId, userEmail }: PDIManagerDa
                           <p className="text-xs text-muted-foreground mt-1">
                             {goalsCount} meta{goalsCount !== 1 ? 's' : ''} • {goalsWithBonus} com bonificação
                             {flagStatus !== "none" && (
-                              <span className={`ml-2 ${flagStatus === "green" ? "text-green-600" : "text-red-600"}`}>
+                              <span className={`ml-2 ${
+                                flagStatus === "green" ? "text-green-600" : 
+                                flagStatus === "yellow" ? "text-yellow-600" : "text-red-600"
+                              }`}>
                                 • Flag: {flagProgress.toFixed(0)}%
                               </span>
                             )}
