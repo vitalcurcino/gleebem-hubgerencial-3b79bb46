@@ -1461,41 +1461,25 @@ export type Database = {
       }
       rfms_enriched: {
         Row: {
-          csat_medio: number | null
+          churned: boolean | null
+          contact_this_month: number | null
           customer_id: string | null
-          dias_calculado: number | null
+          dias_sem_contato: number | null
           empresa: string | null
           f: number | null
-          freq30d: number | null
-          frequency: number | null
           generated_at: string | null
           id: string | null
-          inadimplente: boolean | null
-          m_enriquecido: number | null
-          m_original: number | null
-          monetary: number | null
-          motivo: string | null
-          pagamento_status_mes: string | null
-          perdendo_vidas: boolean | null
+          last_contact_date: string | null
+          m: number | null
           r_corrigido: number | null
           r_original: number | null
-          raw: Json | null
+          receita_bruta_mensal: number | null
           recency_days: number | null
-          recomendacao: string | null
-          rfm_enriquecido: string | null
+          recency_dias: number | null
           segment: string | null
           sinistralidade: number | null
-          sinistralidade30: number | null
-          source: string | null
-          status: string | null
-          taxa_pagamento: number | null
-          tempo_medio_espera_s: number | null
-          total_atrasado: number | null
-          valor_total_mes: number | null
-          variacao_vidas: number | null
-          vidas_anterior: number | null
-          vidas_atual: number | null
-          vidas_webhook: number | null
+          ticket: number | null
+          vidas: number | null
         }
         Relationships: []
       }
@@ -1523,17 +1507,18 @@ export type Database = {
       }
       rfv_matrix_from_pipeline_v1: {
         Row: {
+          count: number | null
           fm: number | null
-          pct: number | null
+          generated_at: string | null
           r: number | null
-          total: number | null
         }
         Relationships: []
       }
       rfv_matrix_segment_breakdown_v1: {
         Row: {
+          count: number | null
           fm: number | null
-          qtd: number | null
+          generated_at: string | null
           r: number | null
           segment: string | null
         }
