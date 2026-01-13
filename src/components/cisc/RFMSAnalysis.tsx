@@ -10,7 +10,7 @@ import { Tooltip as UITooltip, TooltipContent, TooltipProvider, TooltipTrigger }
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { toast } from "sonner";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend, ResponsiveContainer } from "recharts";
-import { Users, DollarSign, TrendingUp, Layers, Target, Info as InfoIcon, ChevronDown, Trash2, AlertTriangle, TrendingDown, HelpCircle, Settings2, X, Plus } from "lucide-react";
+import { Users, DollarSign, TrendingUp, Layers, Target, Info as InfoIcon, ChevronDown, AlertTriangle, HelpCircle, Settings2, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -24,56 +24,38 @@ import { segmentGlossary } from "@/data/segmentGlossary";
 // Interface atualizada para RFMS Enriquecido (usando view rfms_enriched)
 interface RFMSAnalysis {
   id: string;
-  source: string | null;
   generated_at: string | null;
   customer_id: string | null;
   empresa: string | null;
   segment: string | null;
-  status: string | null;
-  motivo: string | null;
-  recomendacao: string | null;
   
-  // R - Recência (original e corrigido)
+  // R - Recência
   r_original: number | null;
-  recency_days: number | null;
-  dias_calculado: number | null;
   r_corrigido: number | null;
+  recency_days: number | null;
+  recency_dias: number | null;
   
   // F - Frequência
   f: number | null;
-  frequency: number | null;
-  freq30d: number | null;
   
-  // M - Monetário (original e enriquecido)
-  m_original: number | null;
-  monetary: number | null;
-  valor_total_mes: number | null;
-  m_enriquecido: number | null;
+  // M - Monetário
+  m: number | null;
+  receita_bruta_mensal: number | null;
+  ticket: number | null;
   
-  // Dados de adimplência
-  taxa_pagamento: number | null;
-  total_atrasado: number | null;
-  inadimplente: boolean | null;
+  // Vidas
+  vidas: number | null;
   
-  // Dados de vidas
-  vidas_atual: number | null;
-  vidas_anterior: number | null;
-  variacao_vidas: number | null;
-  perdendo_vidas: boolean | null;
+  // Contato
+  last_contact_date: string | null;
+  dias_sem_contato: number | null;
+  contact_this_month: number | null;
   
   // S - Sinistralidade
   sinistralidade: number | null;
-  sinistralidade30: number | null;
   
-  // Score RFM recalculado
-  rfm_enriquecido: string | null;
-  
-  // Outros campos
-  csat_medio: number | null;
-  tempo_medio_espera_s: number | null;
-  vidas_webhook: number | null;
-  pagamento_status_mes: string | null;
-  raw: any;
+  // Status
+  churned: boolean | null;
 }
 
 interface SegmentData {
@@ -340,8 +322,8 @@ export const RFMSAnalysis = () => {
     }
 
     const uniqueCustomers = new Set(filteredAnalyses.map((a) => a.customer_id).filter(Boolean));
-    const totalValue = filteredAnalyses.reduce((sum, a) => sum + (a.valor_total_mes || 0), 0);
-    const avgTicket = totalValue / uniqueCustomers.size;
+    const totalValue = filteredAnalyses.reduce((sum, a) => sum + (a.receita_bruta_mensal || 0), 0);
+    const avgTicket = filteredAnalyses.reduce((sum, a) => sum + (a.ticket || 0), 0) / uniqueCustomers.size;
     const activeSegments = new Set(filteredAnalyses.map(a => a.segment).filter(Boolean)).size;
 
     setMetrics({
@@ -396,7 +378,7 @@ export const RFMSAnalysis = () => {
         segmentCount[seg] = { count: 0, totalValor: 0 };
       }
       segmentCount[seg].count++;
-      segmentCount[seg].totalValor += (a.valor_total_mes || 0);
+      segmentCount[seg].totalValor += (a.receita_bruta_mensal || 0);
     });
 
     return Object.entries(segmentCount).map(([nome, data]) => {
@@ -473,7 +455,6 @@ export const RFMSAnalysis = () => {
 
   const getMonetaryDistribution = () => {
     const bins = [
-      { range: "M0", value: 0, count: 0 },
       { range: "M1", value: 1, count: 0 },
       { range: "M2", value: 2, count: 0 },
       { range: "M3", value: 3, count: 0 },
@@ -482,7 +463,7 @@ export const RFMSAnalysis = () => {
     ];
 
     filteredAnalyses.forEach((a) => {
-      const monetary = a.m_enriquecido || 0;
+      const monetary = a.m || 1;
       const bin = bins.find(b => b.value === monetary);
       if (bin) {
         bin.count++;
@@ -1065,17 +1046,11 @@ export const RFMSAnalysis = () => {
                       <TableCell>
                         <div className="flex items-center gap-1">
                           <Badge variant="outline">
-                            R{row.r_corrigido || 0} F{row.f || 0} M{row.m_enriquecido || 0}
+                            R{row.r_corrigido || 0} F{row.f || 0} M{row.m || 1}
                           </Badge>
-                          {/* Indicadores de penalidade */}
-                          {row.inadimplente && (
-                            <span title="Inadimplente (-1 M)" className="text-amber-500">
+                          {row.churned && (
+                            <span title="Cliente inativo (churned)" className="text-red-500">
                               <AlertTriangle className="h-3 w-3" />
-                            </span>
-                          )}
-                          {row.perdendo_vidas && (
-                            <span title="Perdendo vidas (-1 M)" className="text-red-500">
-                              <TrendingDown className="h-3 w-3" />
                             </span>
                           )}
                         </div>
@@ -1087,13 +1062,15 @@ export const RFMSAnalysis = () => {
                           </Badge>
                         )}
                       </TableCell>
-                      <TableCell>{row.valor_total_mes != null ? formatCurrency(row.valor_total_mes) : "-"}</TableCell>
+                      <TableCell>{row.receita_bruta_mensal != null ? formatCurrency(row.receita_bruta_mensal) : "-"}</TableCell>
                       <TableCell>
                         <div className="flex items-center gap-1">
-                          {row.inadimplente ? (
-                            <Badge variant="destructive" className="text-xs">Inadimplente</Badge>
-                          ) : (
+                          {row.churned ? (
+                            <Badge variant="destructive" className="text-xs">Churned</Badge>
+                          ) : row.contact_this_month && row.contact_this_month > 0 ? (
                             <Badge variant="default" className="text-xs">Em dia</Badge>
+                          ) : (
+                            <Badge variant="secondary" className="text-xs">Sem contato</Badge>
                           )}
                         </div>
                       </TableCell>
@@ -1125,28 +1102,13 @@ export const RFMSAnalysis = () => {
                 </div>
 
                 <div>
-                  <Label className="font-semibold">Fonte:</Label>
-                  <p className="text-sm text-muted-foreground">{selectedRow.source || "-"}</p>
-                </div>
-
-                <div>
                   <Label className="font-semibold">Empresa:</Label>
                   <p className="text-sm text-muted-foreground">{selectedRow.empresa || "-"}</p>
                 </div>
 
                 <div>
-                  <Label className="font-semibold">Status:</Label>
-                  <p className="text-sm text-muted-foreground">{selectedRow.status || "-"}</p>
-                </div>
-
-                <div className="col-span-2">
-                  <Label className="font-semibold">Recomendação:</Label>
-                  <p className="text-sm text-muted-foreground">{selectedRow.recomendacao || "-"}</p>
-                </div>
-
-                <div>
-                  <Label className="font-semibold">RFM Enriquecido:</Label>
-                  <p className="text-sm text-muted-foreground">{selectedRow.rfm_enriquecido || "-"}</p>
+                  <Label className="font-semibold">Segmento:</Label>
+                  <p className="text-sm text-muted-foreground">{selectedRow.segment || "-"}</p>
                 </div>
 
                 <div>
@@ -1158,7 +1120,7 @@ export const RFMSAnalysis = () => {
                     )}
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    {selectedRow.dias_calculado != null ? `${selectedRow.dias_calculado} dias desde último evento` : ""}
+                    {selectedRow.recency_days != null ? `${selectedRow.recency_days} dias de recência` : ""}
                   </p>
                 </div>
 
@@ -1168,60 +1130,42 @@ export const RFMSAnalysis = () => {
                 </div>
 
                 <div>
-                  <Label className="font-semibold">Score M (Enriquecido):</Label>
-                  <div className="flex items-center gap-2">
-                    <p className="text-sm text-muted-foreground">{selectedRow.m_enriquecido ?? "-"}</p>
-                    {selectedRow.m_original !== selectedRow.m_enriquecido && (
-                      <span className="text-xs text-amber-600">(era {selectedRow.m_original ?? 0})</span>
-                    )}
-                  </div>
-                  <div className="text-xs space-y-0.5 mt-1">
-                    {selectedRow.inadimplente && (
-                      <p className="text-amber-600 flex items-center gap-1">
-                        <AlertTriangle className="h-3 w-3" /> Inadimplente (-1)
-                      </p>
-                    )}
-                    {selectedRow.perdendo_vidas && (
-                      <p className="text-red-600 flex items-center gap-1">
-                        <TrendingDown className="h-3 w-3" /> Perdendo vidas (-1)
-                      </p>
-                    )}
-                  </div>
+                  <Label className="font-semibold">Score M:</Label>
+                  <p className="text-sm text-muted-foreground">{selectedRow.m ?? "-"}</p>
                 </div>
 
                 <div className="col-span-2 p-3 rounded-lg bg-muted/50 border">
-                  <Label className="font-semibold">Dados de Adimplência:</Label>
+                  <Label className="font-semibold">Dados Financeiros:</Label>
                   <div className="grid grid-cols-2 gap-2 mt-2 text-sm">
-                    <p>Taxa de Pagamento: <span className={selectedRow.inadimplente ? "text-red-600 font-medium" : "text-green-600 font-medium"}>
-                      {selectedRow.taxa_pagamento != null ? `${selectedRow.taxa_pagamento.toFixed(1)}%` : "-"}
+                    <p>Receita Bruta Mensal: <span className="font-medium">
+                      {selectedRow.receita_bruta_mensal != null ? formatCurrency(selectedRow.receita_bruta_mensal) : "-"}
                     </span></p>
-                    <p>Total Atrasado: <span className={selectedRow.total_atrasado && selectedRow.total_atrasado > 0 ? "text-red-600 font-medium" : ""}>
-                      {selectedRow.total_atrasado != null ? formatCurrency(selectedRow.total_atrasado) : "-"}
-                    </span></p>
-                  </div>
-                </div>
-
-                <div className="col-span-2 p-3 rounded-lg bg-muted/50 border">
-                  <Label className="font-semibold">Variação de Vidas:</Label>
-                  <div className="grid grid-cols-3 gap-2 mt-2 text-sm">
-                    <p>Atual: <span className="font-medium">{selectedRow.vidas_atual ?? "-"}</span></p>
-                    <p>Anterior: <span className="font-medium">{selectedRow.vidas_anterior ?? "-"}</span></p>
-                    <p>Variação: <span className={selectedRow.variacao_vidas && selectedRow.variacao_vidas < 0 ? "text-red-600 font-medium" : "text-green-600 font-medium"}>
-                      {selectedRow.variacao_vidas != null ? `${selectedRow.variacao_vidas > 0 ? '+' : ''}${selectedRow.variacao_vidas.toFixed(1)}%` : "-"}
+                    <p>Ticket Médio: <span className="font-medium">
+                      {selectedRow.ticket != null ? formatCurrency(selectedRow.ticket) : "-"}
                     </span></p>
                   </div>
                 </div>
 
                 <div>
-                  <Label className="font-semibold">Vidas (Webhook):</Label>
-                  <p className="text-sm text-muted-foreground">{selectedRow.vidas_webhook ?? "-"}</p>
+                  <Label className="font-semibold">Vidas Ativas:</Label>
+                  <p className="text-sm text-muted-foreground">{selectedRow.vidas ?? "-"}</p>
                 </div>
 
                 <div>
-                  <Label className="font-semibold">CSAT Médio:</Label>
+                  <Label className="font-semibold">Último Contato:</Label>
                   <p className="text-sm text-muted-foreground">
-                    {selectedRow.csat_medio != null ? selectedRow.csat_medio.toFixed(2) : "-"}
+                    {selectedRow.last_contact_date ? new Date(selectedRow.last_contact_date).toLocaleDateString("pt-BR") : "-"}
                   </p>
+                </div>
+
+                <div>
+                  <Label className="font-semibold">Dias sem Contato:</Label>
+                  <p className="text-sm text-muted-foreground">{selectedRow.dias_sem_contato ?? "-"}</p>
+                </div>
+
+                <div>
+                  <Label className="font-semibold">Contatos este Mês:</Label>
+                  <p className="text-sm text-muted-foreground">{selectedRow.contact_this_month ?? 0}</p>
                 </div>
 
                 <div>
@@ -1232,15 +1176,10 @@ export const RFMSAnalysis = () => {
                 </div>
 
                 <div>
-                  <Label className="font-semibold">Valor Total Mês:</Label>
+                  <Label className="font-semibold">Status:</Label>
                   <p className="text-sm text-muted-foreground">
-                    {selectedRow.valor_total_mes != null ? formatCurrency(selectedRow.valor_total_mes) : "-"}
+                    {selectedRow.churned ? "Churned" : "Ativo"}
                   </p>
-                </div>
-
-                <div>
-                  <Label className="font-semibold">Status Pagamento:</Label>
-                  <p className="text-sm text-muted-foreground">{selectedRow.pagamento_status_mes || "-"}</p>
                 </div>
               </div>
             </div>
