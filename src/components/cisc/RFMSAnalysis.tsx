@@ -6,10 +6,11 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Tooltip as UITooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { toast } from "sonner";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
-import { Users, DollarSign, TrendingUp, Layers, Target, Info as InfoIcon, ChevronDown, Trash2, AlertTriangle, TrendingDown } from "lucide-react";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend, ResponsiveContainer } from "recharts";
+import { Users, DollarSign, TrendingUp, Layers, Target, Info as InfoIcon, ChevronDown, Trash2, AlertTriangle, TrendingDown, HelpCircle } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -490,6 +491,7 @@ export const RFMSAnalysis = () => {
       {/* Widget Saúde das Empresas */}
       {(() => {
         const riskSegments = ["Alto Risco", "Alerta", "Em risco"];
+        const healthySegments = ["Campeões", "Fiéis", "Promissores", "Em Potenciais", "Novos", "VIP"];
         const atRiskCount = filteredAnalyses.filter(a => riskSegments.includes(a.segment || "")).length;
         const healthyCount = filteredAnalyses.length - atRiskCount;
         const atRiskPct = filteredAnalyses.length > 0 ? (atRiskCount / filteredAnalyses.length) * 100 : 0;
@@ -505,37 +507,73 @@ export const RFMSAnalysis = () => {
               <CardDescription>Visão geral do status de saúde dos clientes</CardDescription>
             </CardHeader>
             <CardContent className="p-5 pt-0">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* Saudáveis */}
-                <div className="flex items-center gap-4 p-4 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800">
-                  <div className="flex-shrink-0 w-16 h-16 rounded-full bg-emerald-100 dark:bg-emerald-900/40 flex items-center justify-center">
-                    <span className="text-2xl font-bold text-emerald-700 dark:text-emerald-400">
-                      {healthyPct.toFixed(0)}%
-                    </span>
+              <TooltipProvider>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* Saudáveis */}
+                  <div className="flex items-center gap-4 p-4 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800">
+                    <div className="flex-shrink-0 w-16 h-16 rounded-full bg-emerald-100 dark:bg-emerald-900/40 flex items-center justify-center">
+                      <span className="text-2xl font-bold text-emerald-700 dark:text-emerald-400">
+                        {healthyPct.toFixed(0)}%
+                      </span>
+                    </div>
+                    <div className="flex-1">
+                      <div className="flex items-center gap-1.5">
+                        <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400">Saudáveis</p>
+                        <UITooltip>
+                          <TooltipTrigger asChild>
+                            <HelpCircle className="h-3.5 w-3.5 text-emerald-500 cursor-help" />
+                          </TooltipTrigger>
+                          <TooltipContent side="top" className="max-w-xs">
+                            <p className="font-medium mb-1">Segmentos Saudáveis:</p>
+                            <ul className="text-xs space-y-0.5">
+                              <li>🏆 <strong>Campeões</strong> - Alta recência e valor</li>
+                              <li>💘 <strong>Fiéis</strong> - Clientes leais e engajados</li>
+                              <li>🚀 <strong>Promissores</strong> - Potencial de crescimento</li>
+                              <li>🌟 <strong>Em Potenciais</strong> - Boas perspectivas</li>
+                              <li>🆕 <strong>Novos</strong> - Clientes recentes</li>
+                              <li>🏆 <strong>VIP</strong> - Clientes premium</li>
+                            </ul>
+                          </TooltipContent>
+                        </UITooltip>
+                      </div>
+                      <p className="text-2xl font-bold text-emerald-900 dark:text-emerald-300">{healthyCount}</p>
+                      <p className="text-xs text-emerald-600 dark:text-emerald-500">empresas em bom estado</p>
+                    </div>
+                    <TrendingUp className="h-8 w-8 text-emerald-500" />
                   </div>
-                  <div className="flex-1">
-                    <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400">Saudáveis</p>
-                    <p className="text-2xl font-bold text-emerald-900 dark:text-emerald-300">{healthyCount}</p>
-                    <p className="text-xs text-emerald-600 dark:text-emerald-500">empresas em bom estado</p>
-                  </div>
-                  <TrendingUp className="h-8 w-8 text-emerald-500" />
-                </div>
 
-                {/* Em Risco */}
-                <div className="flex items-center gap-4 p-4 rounded-xl bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800">
-                  <div className="flex-shrink-0 w-16 h-16 rounded-full bg-red-100 dark:bg-red-900/40 flex items-center justify-center">
-                    <span className="text-2xl font-bold text-red-700 dark:text-red-400">
-                      {atRiskPct.toFixed(0)}%
-                    </span>
+                  {/* Em Risco */}
+                  <div className="flex items-center gap-4 p-4 rounded-xl bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800">
+                    <div className="flex-shrink-0 w-16 h-16 rounded-full bg-red-100 dark:bg-red-900/40 flex items-center justify-center">
+                      <span className="text-2xl font-bold text-red-700 dark:text-red-400">
+                        {atRiskPct.toFixed(0)}%
+                      </span>
+                    </div>
+                    <div className="flex-1">
+                      <div className="flex items-center gap-1.5">
+                        <p className="text-sm font-medium text-red-700 dark:text-red-400">Em Risco</p>
+                        <UITooltip>
+                          <TooltipTrigger asChild>
+                            <HelpCircle className="h-3.5 w-3.5 text-red-500 cursor-help" />
+                          </TooltipTrigger>
+                          <TooltipContent side="top" className="max-w-xs">
+                            <p className="font-medium mb-1">Segmentos em Risco:</p>
+                            <ul className="text-xs space-y-0.5">
+                              <li>🔥 <strong>Alto Risco</strong> - Clientes inativos com alto valor histórico</li>
+                              <li>⚠️ <strong>Alerta</strong> - Sinais de desengajamento</li>
+                              <li>💤 <strong>Em risco</strong> - Baixa atividade recente</li>
+                            </ul>
+                            <p className="text-xs mt-2 text-muted-foreground">Esses clientes precisam de atenção imediata para evitar churn.</p>
+                          </TooltipContent>
+                        </UITooltip>
+                      </div>
+                      <p className="text-2xl font-bold text-red-900 dark:text-red-300">{atRiskCount}</p>
+                      <p className="text-xs text-red-600 dark:text-red-500">empresas precisam de atenção</p>
+                    </div>
+                    <AlertTriangle className="h-8 w-8 text-red-500" />
                   </div>
-                  <div className="flex-1">
-                    <p className="text-sm font-medium text-red-700 dark:text-red-400">Em Risco</p>
-                    <p className="text-2xl font-bold text-red-900 dark:text-red-300">{atRiskCount}</p>
-                    <p className="text-xs text-red-600 dark:text-red-500">empresas precisam de atenção</p>
-                  </div>
-                  <AlertTriangle className="h-8 w-8 text-red-500" />
                 </div>
-              </div>
+              </TooltipProvider>
 
               {/* Barra de Progresso Visual */}
               <div className="mt-4">
@@ -801,7 +839,7 @@ export const RFMSAnalysis = () => {
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis dataKey="segment" />
                 <YAxis />
-                <Tooltip />
+                <RechartsTooltip />
                 <Legend />
                 <Bar dataKey="count" fill="hsl(var(--primary))" />
               </BarChart>
@@ -819,7 +857,7 @@ export const RFMSAnalysis = () => {
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis dataKey="range" />
                 <YAxis />
-                <Tooltip />
+                <RechartsTooltip />
                 <Legend />
                 <Bar dataKey="count" fill="hsl(var(--chart-2))" />
               </BarChart>
