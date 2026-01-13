@@ -8,9 +8,10 @@ import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip as UITooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend, ResponsiveContainer } from "recharts";
-import { Users, DollarSign, TrendingUp, Layers, Target, Info as InfoIcon, ChevronDown, AlertTriangle, HelpCircle, Settings2, X } from "lucide-react";
+import { Users, DollarSign, TrendingUp, Layers, Target, Info as InfoIcon, ChevronDown, AlertTriangle, HelpCircle, Settings2, X, Plus, UserMinus } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -1079,20 +1080,40 @@ export const RFMSAnalysis = () => {
                         </div>
                       </TableCell>
                       <TableCell>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-7 text-xs text-destructive hover:text-destructive hover:bg-destructive/10"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (row.customer_id) {
-                              excludeFromHealth(row.customer_id, row.empresa);
-                            }
-                          }}
-                        >
-                          <X className="h-3 w-3 mr-1" />
-                          Excluir
-                        </Button>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-7 text-xs text-destructive hover:text-destructive hover:bg-destructive/10"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <X className="h-3 w-3 mr-1" />
+                              Excluir
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent onClick={(e) => e.stopPropagation()}>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Excluir do cálculo de saúde?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                A empresa <strong>{row.empresa || row.customer_id}</strong> será removida do cálculo de saúde da carteira. Você poderá incluí-la novamente na seção "Empresas Excluídas".
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                              <AlertDialogAction
+                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                onClick={() => {
+                                  if (row.customer_id) {
+                                    excludeFromHealth(row.customer_id, row.empresa);
+                                  }
+                                }}
+                              >
+                                Excluir
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
                       </TableCell>
                     </TableRow>
                   ))
@@ -1102,6 +1123,63 @@ export const RFMSAnalysis = () => {
           </div>
         </CardContent>
       </Card>
+
+      {/* Seção de Empresas Excluídas */}
+      {healthExclusions.length > 0 && (
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle className="flex items-center gap-2">
+                  <UserMinus className="h-5 w-5 text-muted-foreground" />
+                  Empresas Excluídas do Cálculo de Saúde
+                </CardTitle>
+                <CardDescription>
+                  {healthExclusions.length} empresa(s) excluída(s) - clique em "Incluir" para adicionar novamente ao cálculo
+                </CardDescription>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Empresa</TableHead>
+                    <TableHead>Motivo</TableHead>
+                    <TableHead>Excluído por</TableHead>
+                    <TableHead>Data</TableHead>
+                    <TableHead className="w-[100px]">Ações</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {healthExclusions.map((exclusion) => (
+                    <TableRow key={exclusion.id}>
+                      <TableCell className="font-medium">{exclusion.empresa || exclusion.customer_id}</TableCell>
+                      <TableCell className="text-muted-foreground">{exclusion.reason || "-"}</TableCell>
+                      <TableCell className="text-muted-foreground text-sm">{exclusion.excluded_by || "-"}</TableCell>
+                      <TableCell className="text-muted-foreground text-sm">
+                        {new Date(exclusion.created_at).toLocaleDateString("pt-BR")}
+                      </TableCell>
+                      <TableCell>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-7 text-xs text-primary hover:bg-primary/10"
+                          onClick={() => includeInHealth(exclusion.id)}
+                        >
+                          <Plus className="h-3 w-3 mr-1" />
+                          Incluir
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Sheet de Detalhes */}
       <Sheet open={isDrawerOpen} onOpenChange={setIsDrawerOpen}>
