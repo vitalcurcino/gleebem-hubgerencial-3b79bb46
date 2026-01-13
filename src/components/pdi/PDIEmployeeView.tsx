@@ -143,6 +143,12 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
     : 0;
 
   // Calculate flag status based on weighted average of primary goals
+  const getFlagStatus = (progress: number) => {
+    if (progress >= 100) return "green" as const;
+    if (progress >= 71) return "yellow" as const;
+    return "red" as const;
+  };
+
   const calculateFlagStatus = () => {
     const flagGoals = filteredGoals.filter(g => g.counts_for_flag);
     
@@ -153,7 +159,7 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
     if (flagGoals.length === 1) {
       const progress = calculateProgress(flagGoals[0]);
       return { 
-        status: progress >= 100 ? "green" as const : "red" as const, 
+        status: getFlagStatus(progress), 
         progress 
       };
     }
@@ -166,7 +172,7 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
     }, 0);
     
     return { 
-      status: weightedProgress >= 100 ? "green" as const : "red" as const, 
+      status: getFlagStatus(weightedProgress), 
       progress: weightedProgress 
     };
   };
@@ -328,12 +334,14 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
         {/* Flag Status Card */}
         <Card className={`${
           flagInfo.status === "green" ? "border-green-300 dark:border-green-800 bg-green-50/50 dark:bg-green-950/20" : 
+          flagInfo.status === "yellow" ? "border-yellow-300 dark:border-yellow-800 bg-yellow-50/50 dark:bg-yellow-950/20" : 
           flagInfo.status === "red" ? "border-red-300 dark:border-red-800 bg-red-50/50 dark:bg-red-950/20" : ""
         }`}>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
               <Flag className={`h-4 w-4 ${
                 flagInfo.status === "green" ? "text-green-600" : 
+                flagInfo.status === "yellow" ? "text-yellow-600" : 
                 flagInfo.status === "red" ? "text-red-600" : ""
               }`} />
               Sua Flag
@@ -346,20 +354,24 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
               <>
                 <div className="flex items-center gap-3">
                   <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                    flagInfo.status === "green" ? "bg-green-500" : "bg-red-500"
+                    flagInfo.status === "green" ? "bg-green-500" : 
+                    flagInfo.status === "yellow" ? "bg-yellow-500" : "bg-red-500"
                   }`}>
                     <Flag className="h-5 w-5 text-white" />
                   </div>
                   <div>
                     <p className={`text-2xl font-bold ${
-                      flagInfo.status === "green" ? "text-green-600" : "text-red-600"
+                      flagInfo.status === "green" ? "text-green-600" : 
+                      flagInfo.status === "yellow" ? "text-yellow-600" : "text-red-600"
                     }`}>
                       {flagInfo.progress.toFixed(0)}%
                     </p>
                     <p className={`text-xs ${
-                      flagInfo.status === "green" ? "text-green-600" : "text-red-600"
+                      flagInfo.status === "green" ? "text-green-600" : 
+                      flagInfo.status === "yellow" ? "text-yellow-600" : "text-red-600"
                     }`}>
-                      {flagInfo.status === "green" ? "Batendo meta!" : "Abaixo da meta"}
+                      {flagInfo.status === "green" ? "Batendo meta!" : 
+                       flagInfo.status === "yellow" ? "Quase lá!" : "Abaixo da meta"}
                     </p>
                   </div>
                 </div>
