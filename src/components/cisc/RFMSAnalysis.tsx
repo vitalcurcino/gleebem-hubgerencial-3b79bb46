@@ -487,6 +487,78 @@ export const RFMSAnalysis = () => {
         </Card>
       </div>
 
+      {/* Widget Saúde das Empresas */}
+      {(() => {
+        const riskSegments = ["Alto Risco", "Alerta", "Em risco"];
+        const atRiskCount = filteredAnalyses.filter(a => riskSegments.includes(a.segment || "")).length;
+        const healthyCount = filteredAnalyses.length - atRiskCount;
+        const atRiskPct = filteredAnalyses.length > 0 ? (atRiskCount / filteredAnalyses.length) * 100 : 0;
+        const healthyPct = filteredAnalyses.length > 0 ? (healthyCount / filteredAnalyses.length) * 100 : 0;
+
+        return (
+          <Card className="rounded-2xl shadow-sm">
+            <CardHeader className="p-5 pb-3">
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Target className="h-5 w-5 text-primary" />
+                Saúde das Empresas
+              </CardTitle>
+              <CardDescription>Visão geral do status de saúde dos clientes</CardDescription>
+            </CardHeader>
+            <CardContent className="p-5 pt-0">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Saudáveis */}
+                <div className="flex items-center gap-4 p-4 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800">
+                  <div className="flex-shrink-0 w-16 h-16 rounded-full bg-emerald-100 dark:bg-emerald-900/40 flex items-center justify-center">
+                    <span className="text-2xl font-bold text-emerald-700 dark:text-emerald-400">
+                      {healthyPct.toFixed(0)}%
+                    </span>
+                  </div>
+                  <div className="flex-1">
+                    <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400">Saudáveis</p>
+                    <p className="text-2xl font-bold text-emerald-900 dark:text-emerald-300">{healthyCount}</p>
+                    <p className="text-xs text-emerald-600 dark:text-emerald-500">empresas em bom estado</p>
+                  </div>
+                  <TrendingUp className="h-8 w-8 text-emerald-500" />
+                </div>
+
+                {/* Em Risco */}
+                <div className="flex items-center gap-4 p-4 rounded-xl bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800">
+                  <div className="flex-shrink-0 w-16 h-16 rounded-full bg-red-100 dark:bg-red-900/40 flex items-center justify-center">
+                    <span className="text-2xl font-bold text-red-700 dark:text-red-400">
+                      {atRiskPct.toFixed(0)}%
+                    </span>
+                  </div>
+                  <div className="flex-1">
+                    <p className="text-sm font-medium text-red-700 dark:text-red-400">Em Risco</p>
+                    <p className="text-2xl font-bold text-red-900 dark:text-red-300">{atRiskCount}</p>
+                    <p className="text-xs text-red-600 dark:text-red-500">empresas precisam de atenção</p>
+                  </div>
+                  <AlertTriangle className="h-8 w-8 text-red-500" />
+                </div>
+              </div>
+
+              {/* Barra de Progresso Visual */}
+              <div className="mt-4">
+                <div className="flex h-3 rounded-full overflow-hidden bg-muted">
+                  <div 
+                    className="bg-emerald-500 transition-all duration-500"
+                    style={{ width: `${healthyPct}%` }}
+                  />
+                  <div 
+                    className="bg-red-500 transition-all duration-500"
+                    style={{ width: `${atRiskPct}%` }}
+                  />
+                </div>
+                <div className="flex justify-between mt-2 text-xs text-muted-foreground">
+                  <span>Saudáveis: {healthyPct.toFixed(1)}%</span>
+                  <span>Em Risco: {atRiskPct.toFixed(1)}%</span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        );
+      })()}
+
       {/* Filtros */}
       <Card className="rounded-2xl shadow-sm">
         <CardHeader className="p-5">
