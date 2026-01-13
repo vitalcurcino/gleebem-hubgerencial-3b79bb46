@@ -140,7 +140,7 @@ export const RFMSAnalysis = () => {
 
   useEffect(() => {
     applyFilters();
-  }, [analyses, startDate, endDate, selectedSegment, selectedEmpresa, minSinistralidade, maxSinistralidade]);
+  }, [analyses, startDate, endDate, selectedSegment, selectedEmpresa, minSinistralidade, maxSinistralidade, healthExclusions]);
 
   useEffect(() => {
     calculateMetrics();
@@ -290,6 +290,10 @@ export const RFMSAnalysis = () => {
     });
     
     filtered = Array.from(latestByCustomer.values());
+
+    // Filtrar empresas excluídas do cálculo de saúde
+    const excludedCustomerIds = new Set(healthExclusions.map(e => e.customer_id));
+    filtered = filtered.filter(a => !a.customer_id || !excludedCustomerIds.has(a.customer_id));
 
     if (startDate) {
       filtered = filtered.filter((a) => !a.generated_at || new Date(a.generated_at) >= new Date(startDate));
