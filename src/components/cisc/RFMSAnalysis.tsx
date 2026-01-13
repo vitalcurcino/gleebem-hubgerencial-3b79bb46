@@ -1021,12 +1021,13 @@ export const RFMSAnalysis = () => {
                   <TableHead>Segmento</TableHead>
                   <TableHead>Valor Total</TableHead>
                   <TableHead>Status</TableHead>
+                  <TableHead className="w-[100px]">Ações</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filteredAnalyses.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="text-center text-muted-foreground">
+                    <TableCell colSpan={7} className="text-center text-muted-foreground">
                       Nenhum registro encontrado
                     </TableCell>
                   </TableRow>
@@ -1072,6 +1073,22 @@ export const RFMSAnalysis = () => {
                             <Badge variant="secondary" className="text-xs">Sem contato</Badge>
                           )}
                         </div>
+                      </TableCell>
+                      <TableCell>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 text-xs text-destructive hover:text-destructive hover:bg-destructive/10"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (row.customer_id) {
+                              excludeFromHealth(row.customer_id, row.empresa);
+                            }
+                          }}
+                        >
+                          <X className="h-3 w-3 mr-1" />
+                          Excluir
+                        </Button>
                       </TableCell>
                     </TableRow>
                   ))
