@@ -3,6 +3,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -130,6 +132,10 @@ export const RFMSAnalysis = () => {
   
   // Combobox de Empresa
   const [empresaComboOpen, setEmpresaComboOpen] = useState(false);
+  
+  // Dialog de empresas saudáveis/em risco
+  const [healthDialogOpen, setHealthDialogOpen] = useState(false);
+  const [healthDialogType, setHealthDialogType] = useState<"healthy" | "atRisk">("healthy");
 
   // Métricas
   const [metrics, setMetrics] = useState({
@@ -556,10 +562,19 @@ export const RFMSAnalysis = () => {
         const healthAnalyses = filteredAnalyses.filter(a => !excludedCustomerIds.has(a.customer_id || ""));
         
         // Empresas saudáveis = R3, R4 ou R5 (usando r_corrigido)
-        const healthyCount = healthAnalyses.filter(a => (a.r_corrigido ?? 0) >= 3).length;
-        const atRiskCount = healthAnalyses.length - healthyCount;
+        const healthyCompanies = healthAnalyses.filter(a => (a.r_corrigido ?? 0) >= 3);
+        const atRiskCompanies = healthAnalyses.filter(a => (a.r_corrigido ?? 0) < 3);
+        const healthyCount = healthyCompanies.length;
+        const atRiskCount = atRiskCompanies.length;
         const atRiskPct = healthAnalyses.length > 0 ? (atRiskCount / healthAnalyses.length) * 100 : 0;
         const healthyPct = healthAnalyses.length > 0 ? (healthyCount / healthAnalyses.length) * 100 : 0;
+
+        const openHealthDialog = (type: "healthy" | "atRisk") => {
+          setHealthDialogType(type);
+          setHealthDialogOpen(true);
+        };
+
+        const currentDialogCompanies = healthDialogType === "healthy" ? healthyCompanies : atRiskCompanies;
 
         return (
           <Card className="rounded-2xl shadow-sm">
@@ -654,7 +669,10 @@ export const RFMSAnalysis = () => {
               <TooltipProvider>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {/* Saudáveis */}
-                  <div className="flex items-center gap-4 p-4 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800">
+                  <div 
+                    className="flex items-center gap-4 p-4 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 cursor-pointer hover:bg-emerald-100 dark:hover:bg-emerald-900/30 transition-colors"
+                    onClick={() => openHealthDialog("healthy")}
+                  >
                     <div className="flex-shrink-0 w-16 h-16 rounded-full bg-emerald-100 dark:bg-emerald-900/40 flex items-center justify-center">
                       <span className="text-2xl font-bold text-emerald-700 dark:text-emerald-400">
                         {healthyPct.toFixed(0)}%
@@ -668,15 +686,8 @@ export const RFMSAnalysis = () => {
                             <HelpCircle className="h-3.5 w-3.5 text-emerald-500 cursor-help" />
                           </TooltipTrigger>
                           <TooltipContent side="top" className="max-w-xs">
-                            <p className="font-medium mb-1">Segmentos Saudáveis:</p>
-                            <ul className="text-xs space-y-0.5">
-                              <li>🏆 <strong>Campeões</strong> - Alta recência e valor</li>
-                              <li>💘 <strong>Fiéis</strong> - Clientes leais e engajados</li>
-                              <li>🚀 <strong>Promissores</strong> - Potencial de crescimento</li>
-                              <li>🌟 <strong>Em Potenciais</strong> - Boas perspectivas</li>
-                              <li>🆕 <strong>Novos</strong> - Clientes recentes</li>
-                              <li>🏆 <strong>VIP</strong> - Clientes premium</li>
-                            </ul>
+                            <p className="font-medium mb-1">Empresas com R ≥ 3</p>
+                            <p className="text-xs">Clique para ver a lista completa</p>
                           </TooltipContent>
                         </UITooltip>
                       </div>
@@ -687,7 +698,10 @@ export const RFMSAnalysis = () => {
                   </div>
 
                   {/* Em Risco */}
-                  <div className="flex items-center gap-4 p-4 rounded-xl bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800">
+                  <div 
+                    className="flex items-center gap-4 p-4 rounded-xl bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 cursor-pointer hover:bg-red-100 dark:hover:bg-red-900/30 transition-colors"
+                    onClick={() => openHealthDialog("atRisk")}
+                  >
                     <div className="flex-shrink-0 w-16 h-16 rounded-full bg-red-100 dark:bg-red-900/40 flex items-center justify-center">
                       <span className="text-2xl font-bold text-red-700 dark:text-red-400">
                         {atRiskPct.toFixed(0)}%
@@ -701,13 +715,8 @@ export const RFMSAnalysis = () => {
                             <HelpCircle className="h-3.5 w-3.5 text-red-500 cursor-help" />
                           </TooltipTrigger>
                           <TooltipContent side="top" className="max-w-xs">
-                            <p className="font-medium mb-1">Segmentos em Risco:</p>
-                            <ul className="text-xs space-y-0.5">
-                              <li>🔥 <strong>Alto Risco</strong> - Clientes inativos com alto valor histórico</li>
-                              <li>⚠️ <strong>Alerta</strong> - Sinais de desengajamento</li>
-                              <li>💤 <strong>Em risco</strong> - Baixa atividade recente</li>
-                            </ul>
-                            <p className="text-xs mt-2 text-muted-foreground">Esses clientes precisam de atenção imediata para evitar churn.</p>
+                            <p className="font-medium mb-1">Empresas com R ≤ 2</p>
+                            <p className="text-xs">Clique para ver a lista completa</p>
                           </TooltipContent>
                         </UITooltip>
                       </div>
@@ -718,6 +727,85 @@ export const RFMSAnalysis = () => {
                   </div>
                 </div>
               </TooltipProvider>
+
+              {/* Dialog para mostrar lista de empresas */}
+              <Dialog open={healthDialogOpen} onOpenChange={setHealthDialogOpen}>
+                <DialogContent className="max-w-2xl max-h-[80vh]">
+                  <DialogHeader>
+                    <DialogTitle className="flex items-center gap-2">
+                      {healthDialogType === "healthy" ? (
+                        <>
+                          <TrendingUp className="h-5 w-5 text-emerald-500" />
+                          <span>Empresas Saudáveis</span>
+                          <Badge variant="secondary" className="bg-emerald-100 text-emerald-700">{healthyCount}</Badge>
+                        </>
+                      ) : (
+                        <>
+                          <AlertTriangle className="h-5 w-5 text-red-500" />
+                          <span>Empresas em Risco</span>
+                          <Badge variant="secondary" className="bg-red-100 text-red-700">{atRiskCount}</Badge>
+                        </>
+                      )}
+                    </DialogTitle>
+                    <DialogDescription>
+                      {healthDialogType === "healthy" 
+                        ? "Empresas com score de recência R ≥ 3 (ativas e engajadas)" 
+                        : "Empresas com score de recência R ≤ 2 (precisam de atenção)"}
+                    </DialogDescription>
+                  </DialogHeader>
+                  <ScrollArea className="max-h-[60vh] pr-4">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Empresa</TableHead>
+                          <TableHead className="text-center">R</TableHead>
+                          <TableHead className="text-center">F</TableHead>
+                          <TableHead className="text-center">M</TableHead>
+                          <TableHead>Segmento</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {currentDialogCompanies
+                          .sort((a, b) => (a.empresa || "").localeCompare(b.empresa || ""))
+                          .map((company) => {
+                            const seg = company.segment || "Sem segmento";
+                            const badge = segmentsBadges[seg as keyof typeof segmentsBadges];
+                            return (
+                              <TableRow key={company.id}>
+                                <TableCell className="font-medium">{company.empresa || company.customer_id}</TableCell>
+                                <TableCell className="text-center">
+                                  <Badge variant="outline" className={cn(
+                                    "min-w-[28px]",
+                                    (company.r_corrigido ?? 0) >= 3 
+                                      ? "border-emerald-500 text-emerald-700" 
+                                      : "border-red-500 text-red-700"
+                                  )}>
+                                    {company.r_corrigido ?? "-"}
+                                  </Badge>
+                                </TableCell>
+                                <TableCell className="text-center">
+                                  <Badge variant="outline">{company.f ?? "-"}</Badge>
+                                </TableCell>
+                                <TableCell className="text-center">
+                                  <Badge variant="outline">{company.m ?? "-"}</Badge>
+                                </TableCell>
+                                <TableCell>
+                                  {badge ? (
+                                    <Badge className={badge.class}>
+                                      {badge.emoji} {seg}
+                                    </Badge>
+                                  ) : (
+                                    <span className="text-muted-foreground text-sm">{seg}</span>
+                                  )}
+                                </TableCell>
+                              </TableRow>
+                            );
+                          })}
+                      </TableBody>
+                    </Table>
+                  </ScrollArea>
+                </DialogContent>
+              </Dialog>
 
               {/* Barra de Progresso Visual */}
               <div className="mt-4">
