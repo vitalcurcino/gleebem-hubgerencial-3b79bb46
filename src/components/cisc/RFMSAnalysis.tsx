@@ -9,9 +9,10 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Tooltip as UITooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { toast } from "sonner";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend, ResponsiveContainer } from "recharts";
-import { Users, DollarSign, TrendingUp, Layers, Target, Info as InfoIcon, ChevronDown, AlertTriangle, HelpCircle, Settings2, X, Plus, UserMinus } from "lucide-react";
+import { Users, DollarSign, TrendingUp, Layers, Target, Info as InfoIcon, ChevronDown, AlertTriangle, HelpCircle, Settings2, X, Plus, UserMinus, Check, ChevronsUpDown } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -21,6 +22,7 @@ import { RFVCellDrawer } from "@/components/rfv/RFVCellDrawer";
 import { RFVEducationSection } from "@/components/rfv/RFVEducationSection";
 import { RFVGlossary } from "@/components/rfv/RFVGlossary";
 import { segmentGlossary } from "@/data/segmentGlossary";
+import { cn } from "@/lib/utils";
 
 // Interface atualizada para RFMS Enriquecido (usando view rfms_enriched)
 interface RFMSAnalysis {
@@ -125,6 +127,9 @@ export const RFMSAnalysis = () => {
   // Exclusões do cálculo de saúde
   const [healthExclusions, setHealthExclusions] = useState<HealthExclusion[]>([]);
   const [isExclusionsOpen, setIsExclusionsOpen] = useState(false);
+  
+  // Combobox de Empresa
+  const [empresaComboOpen, setEmpresaComboOpen] = useState(false);
 
   // Métricas
   const [metrics, setMetrics] = useState({
@@ -755,19 +760,64 @@ export const RFMSAnalysis = () => {
 
             <div className="space-y-2">
               <Label htmlFor="empresa-filter">Empresa</Label>
-              <Select value={selectedEmpresa} onValueChange={setSelectedEmpresa}>
-                <SelectTrigger id="empresa-filter" className="bg-muted">
-                  <SelectValue placeholder="Todas" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Todas</SelectItem>
-                  {uniqueEmpresas.map((empresa) => (
-                    <SelectItem key={empresa} value={empresa!}>
-                      {empresa}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Popover open={empresaComboOpen} onOpenChange={setEmpresaComboOpen}>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    role="combobox"
+                    aria-expanded={empresaComboOpen}
+                    className="w-full justify-between bg-muted font-normal"
+                  >
+                    {selectedEmpresa === "all"
+                      ? "Todas"
+                      : uniqueEmpresas.find((e) => e === selectedEmpresa) || "Todas"}
+                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[280px] p-0" align="start">
+                  <Command>
+                    <CommandInput placeholder="Buscar empresa..." />
+                    <CommandList>
+                      <CommandEmpty>Nenhuma empresa encontrada.</CommandEmpty>
+                      <CommandGroup>
+                        <CommandItem
+                          value="all"
+                          onSelect={() => {
+                            setSelectedEmpresa("all");
+                            setEmpresaComboOpen(false);
+                          }}
+                        >
+                          <Check
+                            className={cn(
+                              "mr-2 h-4 w-4",
+                              selectedEmpresa === "all" ? "opacity-100" : "opacity-0"
+                            )}
+                          />
+                          Todas
+                        </CommandItem>
+                        {uniqueEmpresas.map((empresa) => (
+                          <CommandItem
+                            key={empresa}
+                            value={empresa!}
+                            onSelect={(currentValue) => {
+                              setSelectedEmpresa(currentValue === selectedEmpresa ? "all" : currentValue);
+                              setEmpresaComboOpen(false);
+                            }}
+                          >
+                            <Check
+                              className={cn(
+                                "mr-2 h-4 w-4",
+                                selectedEmpresa === empresa ? "opacity-100" : "opacity-0"
+                              )}
+                            />
+                            {empresa}
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
             </div>
 
             <div className="space-y-2">
