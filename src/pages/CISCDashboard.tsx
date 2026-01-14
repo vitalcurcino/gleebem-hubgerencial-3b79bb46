@@ -6,12 +6,12 @@ import { CISCDashboard as CISCDashboardComponent } from "@/components/cisc/CISCD
 import { useToast } from "@/hooks/use-toast";
 
 export default function CISCDashboard() {
-  const [isAdmin, setIsAdmin] = useState(false);
+  const [hasAccess, setHasAccess] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
 
   useEffect(() => {
-    const checkAdmin = async () => {
+    const checkAccess = async () => {
       const {
         data: { session },
       } = await supabase.auth.getSession();
@@ -31,9 +31,9 @@ export default function CISCDashboard() {
         .select("role")
         .eq("user_id", session.user.id);
 
-      const hasAccess = roles?.some((r) => r.role === "admin" || r.role === "colaborador");
+      const userHasAccess = roles?.some((r) => r.role === "admin" || r.role === "colaborador");
 
-      if (!hasAccess) {
+      if (!userHasAccess) {
         toast({
           title: "Acesso negado",
           description: "Você não tem permissão para acessar o CISC.",
@@ -43,13 +43,13 @@ export default function CISCDashboard() {
         return;
       }
 
-      setIsAdmin(true);
+      setHasAccess(true);
     };
 
-    checkAdmin();
+    checkAccess();
   }, [navigate, toast]);
 
-  if (!isAdmin) {
+  if (!hasAccess) {
     return null;
   }
 

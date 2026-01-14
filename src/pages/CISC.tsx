@@ -21,16 +21,16 @@ export default function CISC() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [npsFilter, setNpsFilter] = useState<string>("all");
-  const [isAdmin, setIsAdmin] = useState(false);
+  const [hasAccess, setHasAccess] = useState(false);
   const [bulkContactOpen, setBulkContactOpen] = useState(false);
   const navigate = useNavigate();
   const {
     toast
   } = useToast();
 
-  // Verificar se é admin
+  // Verificar se tem acesso (admin ou colaborador)
   useEffect(() => {
-    const checkAdmin = async () => {
+    const checkAccess = async () => {
       const {
         data: {
           session
@@ -48,8 +48,8 @@ export default function CISC() {
       const {
         data: roles
       } = await supabase.from("user_roles").select("role").eq("user_id", session.user.id);
-      const hasAccess = roles?.some(r => r.role === "admin" || r.role === "colaborador");
-      if (!hasAccess) {
+      const userHasAccess = roles?.some(r => r.role === "admin" || r.role === "colaborador");
+      if (!userHasAccess) {
         toast({
           title: "Acesso negado",
           description: "Você não tem permissão para acessar o CISC.",
@@ -58,9 +58,9 @@ export default function CISC() {
         navigate("/");
         return;
       }
-      setIsAdmin(true);
+      setHasAccess(true);
     };
-    checkAdmin();
+    checkAccess();
   }, [navigate, toast]);
   const {
     data: companies,
@@ -110,9 +110,9 @@ export default function CISC() {
         };
       }).sort((a, b) => a.company_name.localeCompare(b.company_name)) || [];
     },
-    enabled: isAdmin
+    enabled: hasAccess
   });
-  if (!isAdmin) {
+  if (!hasAccess) {
     return null;
   }
 
