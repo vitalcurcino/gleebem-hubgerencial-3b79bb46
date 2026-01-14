@@ -5,7 +5,7 @@ import { TVQuarterlyGoalPanel } from "@/components/tv/TVQuarterlyGoalPanel";
 import { TVMonthlySalesPanel } from "@/components/tv/TVMonthlySalesPanel";
 import { TVMeetingsPanel } from "@/components/tv/TVMeetingsPanel";
 import { motion, AnimatePresence } from "framer-motion";
-import { startOfMonth, endOfMonth, startOfDay, endOfDay, addDays } from "date-fns";
+// date-fns imports removed - not needed anymore
 
 const ROTATION_INTERVAL = 15000; // 15 segundos por painel
 
@@ -128,6 +128,7 @@ const TVDashboard = () => {
   });
 
   // Busca dados de reuniões e meta mensal de reuniões
+  // IMPORTANTE: Usa current_value da meta PDI como fonte de verdade para countMonth
   const { data: meetingsData } = useQuery({
     queryKey: ["tv-meetings"],
     queryFn: async () => {
@@ -135,60 +136,25 @@ const TVDashboard = () => {
       const year = now.getFullYear();
       const month = String(now.getMonth() + 1).padStart(2, "0");
       const monthRef = `${year}-${month}`;
-      const monthStart = startOfMonth(now).toISOString();
-      const monthEnd = endOfMonth(now).toISOString();
-      const todayStart = startOfDay(now).toISOString();
-      const todayEnd = endOfDay(now).toISOString();
-      const next7End = endOfDay(addDays(now, 7)).toISOString();
 
-      // Busca meta mensal de Reuniões Qualificadas e Agendadas
+      // Busca meta mensal de Reuniões Qualificadas e Agendadas (inclui current_value)
       const { data: goalData } = await supabase
         .from("pdi_goals")
-        .select("target_value")
+        .select("target_value, current_value")
         .eq("period_type", "mensal")
         .eq("period_reference", monthRef)
         .eq("title", "Reuniões Qualificadas e Agendadas")
         .limit(1)
         .maybeSingle();
 
-      // Busca reuniões agendadas do mês
-      const { data: monthMeetings, error: monthError } = await supabase
-        .from("meetings")
-        .select("*")
-        .eq("status", "scheduled")
-        .gte("scheduled_at", monthStart)
-        .lte("scheduled_at", monthEnd);
-
-      if (monthError) throw monthError;
-
-      // Conta reuniões de hoje
-      const countToday = (monthMeetings || []).filter(m => {
-        const scheduledAt = new Date(m.scheduled_at);
-        return scheduledAt >= new Date(todayStart) && scheduledAt <= new Date(todayEnd);
-      }).length;
-
-      // Conta reuniões dos próximos 7 dias
-      const countNext7Days = (monthMeetings || []).filter(m => {
-        const scheduledAt = new Date(m.scheduled_at);
-        return scheduledAt >= now && scheduledAt <= new Date(next7End);
-      }).length;
-
-      // Busca próximas reuniões ordenadas
-      const { data: upcomingMeetings, error: upcomingError } = await supabase
-        .from("meetings")
-        .select("*")
-        .eq("status", "scheduled")
-        .gte("scheduled_at", now.toISOString())
-        .order("scheduled_at", { ascending: true })
-        .limit(10);
-
-      if (upcomingError) throw upcomingError;
+      // Usa o current_value da meta PDI como contagem do mês
+      const countMonth = goalData?.current_value || 0;
 
       return {
-        meetings: upcomingMeetings || [],
-        countMonth: monthMeetings?.length || 0,
-        countToday,
-        countNext7Days,
+        meetings: [],
+        countMonth,
+        countToday: 0,
+        countNext7Days: 0,
         monthGoal: goalData?.target_value,
       } as MeetingsData;
     },
