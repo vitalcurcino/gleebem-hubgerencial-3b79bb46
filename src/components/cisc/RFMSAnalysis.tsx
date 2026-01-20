@@ -1161,6 +1161,7 @@ export const RFMSAnalysis = () => {
                   <TableHead>RFM</TableHead>
                   <TableHead>Segmento</TableHead>
                   <TableHead>Valor Total</TableHead>
+                  <TableHead>Sinistralidade</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="w-[100px]">Ações</TableHead>
                 </TableRow>
@@ -1168,7 +1169,7 @@ export const RFMSAnalysis = () => {
               <TableBody>
                 {filteredAnalyses.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={7} className="text-center text-muted-foreground">
+                    <TableCell colSpan={8} className="text-center text-muted-foreground">
                       Nenhum registro encontrado
                     </TableCell>
                   </TableRow>
@@ -1204,6 +1205,13 @@ export const RFMSAnalysis = () => {
                         )}
                       </TableCell>
                       <TableCell>{row.receita_bruta_mensal != null ? formatCurrency(row.receita_bruta_mensal) : "-"}</TableCell>
+                      <TableCell>
+                        {row.sinistralidade != null ? (
+                          <span className={row.sinistralidade > 100 ? "text-red-500 font-medium" : row.sinistralidade > 70 ? "text-amber-500" : "text-green-600"}>
+                            {row.sinistralidade.toFixed(1)}%
+                          </span>
+                        ) : "-"}
+                      </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-1">
                           {row.churned ? (
