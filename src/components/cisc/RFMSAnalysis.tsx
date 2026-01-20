@@ -14,7 +14,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { toast } from "sonner";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend, ResponsiveContainer } from "recharts";
-import { Users, DollarSign, TrendingUp, Layers, Target, Info as InfoIcon, ChevronDown, AlertTriangle, HelpCircle, Settings2, X, Plus, UserMinus, Check, ChevronsUpDown, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
+import { Users, DollarSign, TrendingUp, Layers, Target, Info as InfoIcon, ChevronDown, AlertTriangle, HelpCircle, Settings2, X, Plus, UserMinus, Check, ChevronsUpDown, ArrowUpDown, ArrowUp, ArrowDown, Download } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -534,6 +534,48 @@ export const RFMSAnalysis = () => {
       ? (aVal as number) - (bVal as number) 
       : (bVal as number) - (aVal as number);
   });
+
+  // Exportar para CSV/Excel
+  const exportToExcel = () => {
+    const headers = ["Cliente", "Empresa", "R", "F", "M", "Segmento", "Valor Total", "Sinistralidade (%)", "Status"];
+    
+    const getStatusText = (row: RFMSAnalysis): string => {
+      if (row.churned) return "Churned";
+      if (row.contact_this_month && row.contact_this_month > 0) return "Em dia";
+      return "Sem contato";
+    };
+
+    const rows = sortedAnalyses.map(row => [
+      row.customer_id || "",
+      row.empresa || "",
+      row.r_corrigido || 0,
+      row.f || 0,
+      row.m || 1,
+      row.segment || "",
+      row.receita_bruta_mensal != null ? row.receita_bruta_mensal.toFixed(2) : "",
+      row.sinistralidade != null ? row.sinistralidade.toFixed(1) : "",
+      getStatusText(row)
+    ]);
+
+    const csvContent = [
+      headers.join(";"),
+      ...rows.map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(";"))
+    ].join("\n");
+
+    // BOM para Excel reconhecer UTF-8
+    const BOM = "\uFEFF";
+    const blob = new Blob([BOM + csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `rfms_analise_${new Date().toISOString().split("T")[0]}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    
+    toast.success("Exportação concluída!", { description: `${sortedAnalyses.length} registros exportados.` });
+  };
 
   const getSegmentData = () => {
     const segmentCount: Record<string, number> = {};
@@ -1225,11 +1267,22 @@ export const RFMSAnalysis = () => {
 
       {/* Tabela abreviada - link para ver detalhes completos */}
       <Card>
-        <CardHeader>
-          <CardTitle>Registros RFMS Recentes</CardTitle>
-          <CardDescription>
-            {filteredAnalyses.length} análise(s) encontrada(s)
-          </CardDescription>
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+          <div>
+            <CardTitle>Registros RFMS Recentes</CardTitle>
+            <CardDescription>
+              {filteredAnalyses.length} análise(s) encontrada(s)
+            </CardDescription>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={exportToExcel}
+            disabled={sortedAnalyses.length === 0}
+          >
+            <Download className="h-4 w-4 mr-2" />
+            Exportar Excel
+          </Button>
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
