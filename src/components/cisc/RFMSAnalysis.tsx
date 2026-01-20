@@ -14,7 +14,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { toast } from "sonner";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend, ResponsiveContainer } from "recharts";
-import { Users, DollarSign, TrendingUp, Layers, Target, Info as InfoIcon, ChevronDown, AlertTriangle, HelpCircle, Settings2, X, Plus, UserMinus, Check, ChevronsUpDown } from "lucide-react";
+import { Users, DollarSign, TrendingUp, Layers, Target, Info as InfoIcon, ChevronDown, AlertTriangle, HelpCircle, Settings2, X, Plus, UserMinus, Check, ChevronsUpDown, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -136,6 +136,11 @@ export const RFMSAnalysis = () => {
   // Dialog de empresas saudáveis/em risco
   const [healthDialogOpen, setHealthDialogOpen] = useState(false);
   const [healthDialogType, setHealthDialogType] = useState<"healthy" | "atRisk">("healthy");
+
+  // Ordenação da tabela
+  type SortField = "customer_id" | "empresa" | "r_corrigido" | "segment" | "receita_bruta_mensal" | "sinistralidade" | "status";
+  const [sortField, setSortField] = useState<SortField | null>(null);
+  const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
 
   // Métricas
   const [metrics, setMetrics] = useState({
@@ -454,6 +459,81 @@ export const RFMSAnalysis = () => {
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
   };
+
+  // Função de ordenação
+  const handleSort = (field: SortField) => {
+    if (sortField === field) {
+      setSortDirection(sortDirection === "asc" ? "desc" : "asc");
+    } else {
+      setSortField(field);
+      setSortDirection("asc");
+    }
+  };
+
+  const getSortIcon = (field: SortField) => {
+    if (sortField !== field) return <ArrowUpDown className="h-3 w-3 ml-1 text-muted-foreground" />;
+    return sortDirection === "asc" 
+      ? <ArrowUp className="h-3 w-3 ml-1" /> 
+      : <ArrowDown className="h-3 w-3 ml-1" />;
+  };
+
+  const getStatusValue = (row: RFMSAnalysis): number => {
+    if (row.churned) return 2;
+    if (row.contact_this_month && row.contact_this_month > 0) return 0;
+    return 1;
+  };
+
+  const sortedAnalyses = [...filteredAnalyses].sort((a, b) => {
+    if (!sortField) return 0;
+    
+    let aVal: string | number | null = null;
+    let bVal: string | number | null = null;
+
+    switch (sortField) {
+      case "customer_id":
+        aVal = a.customer_id || "";
+        bVal = b.customer_id || "";
+        break;
+      case "empresa":
+        aVal = a.empresa || "";
+        bVal = b.empresa || "";
+        break;
+      case "r_corrigido":
+        aVal = (a.r_corrigido || 0) * 100 + (a.f || 0) * 10 + (a.m || 0);
+        bVal = (b.r_corrigido || 0) * 100 + (b.f || 0) * 10 + (b.m || 0);
+        break;
+      case "segment":
+        aVal = a.segment || "";
+        bVal = b.segment || "";
+        break;
+      case "receita_bruta_mensal":
+        aVal = a.receita_bruta_mensal ?? -1;
+        bVal = b.receita_bruta_mensal ?? -1;
+        break;
+      case "sinistralidade":
+        aVal = a.sinistralidade ?? -1;
+        bVal = b.sinistralidade ?? -1;
+        break;
+      case "status":
+        aVal = getStatusValue(a);
+        bVal = getStatusValue(b);
+        break;
+    }
+
+    if (aVal === null && bVal === null) return 0;
+    if (aVal === null) return 1;
+    if (bVal === null) return -1;
+
+    if (typeof aVal === "string" && typeof bVal === "string") {
+      return sortDirection === "asc" 
+        ? aVal.localeCompare(bVal) 
+        : bVal.localeCompare(aVal);
+    }
+
+    return sortDirection === "asc" 
+      ? (aVal as number) - (bVal as number) 
+      : (bVal as number) - (aVal as number);
+  });
 
   const getSegmentData = () => {
     const segmentCount: Record<string, number> = {};
@@ -1156,25 +1236,74 @@ export const RFMSAnalysis = () => {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Cliente</TableHead>
-                  <TableHead>Empresa</TableHead>
-                  <TableHead>RFM</TableHead>
-                  <TableHead>Segmento</TableHead>
-                  <TableHead>Valor Total</TableHead>
-                  <TableHead>Sinistralidade</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead 
+                    className="cursor-pointer hover:bg-muted/50 select-none"
+                    onClick={() => handleSort("customer_id")}
+                  >
+                    <div className="flex items-center">
+                      Cliente {getSortIcon("customer_id")}
+                    </div>
+                  </TableHead>
+                  <TableHead 
+                    className="cursor-pointer hover:bg-muted/50 select-none"
+                    onClick={() => handleSort("empresa")}
+                  >
+                    <div className="flex items-center">
+                      Empresa {getSortIcon("empresa")}
+                    </div>
+                  </TableHead>
+                  <TableHead 
+                    className="cursor-pointer hover:bg-muted/50 select-none"
+                    onClick={() => handleSort("r_corrigido")}
+                  >
+                    <div className="flex items-center">
+                      RFM {getSortIcon("r_corrigido")}
+                    </div>
+                  </TableHead>
+                  <TableHead 
+                    className="cursor-pointer hover:bg-muted/50 select-none"
+                    onClick={() => handleSort("segment")}
+                  >
+                    <div className="flex items-center">
+                      Segmento {getSortIcon("segment")}
+                    </div>
+                  </TableHead>
+                  <TableHead 
+                    className="cursor-pointer hover:bg-muted/50 select-none"
+                    onClick={() => handleSort("receita_bruta_mensal")}
+                  >
+                    <div className="flex items-center">
+                      Valor Total {getSortIcon("receita_bruta_mensal")}
+                    </div>
+                  </TableHead>
+                  <TableHead 
+                    className="cursor-pointer hover:bg-muted/50 select-none"
+                    onClick={() => handleSort("sinistralidade")}
+                  >
+                    <div className="flex items-center">
+                      Sinistralidade {getSortIcon("sinistralidade")}
+                    </div>
+                  </TableHead>
+                  <TableHead 
+                    className="cursor-pointer hover:bg-muted/50 select-none"
+                    onClick={() => handleSort("status")}
+                  >
+                    <div className="flex items-center">
+                      Status {getSortIcon("status")}
+                    </div>
+                  </TableHead>
                   <TableHead className="w-[100px]">Ações</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredAnalyses.length === 0 ? (
+                {sortedAnalyses.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={8} className="text-center text-muted-foreground">
                       Nenhum registro encontrado
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredAnalyses.map((row) => (
+                  sortedAnalyses.map((row) => (
                     <TableRow 
                       key={row.id}
                       className="cursor-pointer hover:bg-muted/50"
