@@ -86,6 +86,15 @@ export function PartnershipsTab() {
 
       setCommissions(commissionsData || []);
 
+      // Load all months first (separate query to avoid 1000 row limit affecting month list)
+      const { data: monthsResult } = await supabase
+        .from("revenue_by_client")
+        .select("mes_referencia")
+        .order("mes_referencia", { ascending: false });
+      
+      const uniqueMonths = [...new Set((monthsResult || []).map(m => m.mes_referencia))];
+      setMonths(uniqueMonths);
+
       // Load all revenue data for pending calculations across months (including new columns)
       const { data: allRevenueDataResult } = await supabase
         .from("revenue_by_client")
@@ -93,10 +102,6 @@ export function PartnershipsTab() {
         .order("mes_referencia", { ascending: false });
 
       setAllRevenueData(allRevenueDataResult || []);
-
-      // Load months
-      const uniqueMonths = [...new Set((allRevenueDataResult || []).map(m => m.mes_referencia))];
-      setMonths(uniqueMonths);
       
       if (uniqueMonths.length > 0) {
         // Selecionar o mês atual se disponível, senão o mais recente (último da lista ordenada)
