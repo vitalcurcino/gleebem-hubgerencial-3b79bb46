@@ -86,22 +86,54 @@ export function PartnershipsTab() {
 
       setCommissions(commissionsData || []);
 
-      // Load all months first (separate query to avoid 1000 row limit affecting month list)
-      const { data: monthsResult } = await supabase
-        .from("revenue_by_client")
-        .select("mes_referencia")
-        .order("mes_referencia", { ascending: false });
+      // Load all months using pagination to avoid 1000 row limit
+      const allMonthsSet = new Set<string>();
+      let pageMonths = 0;
+      const pageSizeMonths = 1000;
+      let hasMoreMonths = true;
       
-      const uniqueMonths = [...new Set((monthsResult || []).map(m => m.mes_referencia))];
+      while (hasMoreMonths) {
+        const { data: monthsChunk } = await supabase
+          .from("revenue_by_client")
+          .select("mes_referencia")
+          .order("mes_referencia", { ascending: false })
+          .range(pageMonths * pageSizeMonths, (pageMonths + 1) * pageSizeMonths - 1);
+        
+        if (monthsChunk && monthsChunk.length > 0) {
+          monthsChunk.forEach(m => allMonthsSet.add(m.mes_referencia));
+          hasMoreMonths = monthsChunk.length === pageSizeMonths;
+          pageMonths++;
+        } else {
+          hasMoreMonths = false;
+        }
+      }
+      
+      const uniqueMonths = [...allMonthsSet].sort().reverse(); // descending order
       setMonths(uniqueMonths);
 
-      // Load all revenue data for pending calculations across months (including new columns)
-      const { data: allRevenueDataResult } = await supabase
-        .from("revenue_by_client")
-        .select("cliente_nome, valor_total, valor_pago, valor_nao_pago, mes_referencia, data_pagamento, mes_pagamento")
-        .order("mes_referencia", { ascending: false });
+      // Load all revenue data with pagination for pending calculations
+      const allRevenueDataArray: RevenueClient[] = [];
+      let pageRevenue = 0;
+      const pageSizeRevenue = 1000;
+      let hasMoreRevenue = true;
+      
+      while (hasMoreRevenue) {
+        const { data: revenueChunk } = await supabase
+          .from("revenue_by_client")
+          .select("cliente_nome, valor_total, valor_pago, valor_nao_pago, mes_referencia, data_pagamento, mes_pagamento")
+          .order("mes_referencia", { ascending: false })
+          .range(pageRevenue * pageSizeRevenue, (pageRevenue + 1) * pageSizeRevenue - 1);
+        
+        if (revenueChunk && revenueChunk.length > 0) {
+          allRevenueDataArray.push(...(revenueChunk as RevenueClient[]));
+          hasMoreRevenue = revenueChunk.length === pageSizeRevenue;
+          pageRevenue++;
+        } else {
+          hasMoreRevenue = false;
+        }
+      }
 
-      setAllRevenueData(allRevenueDataResult || []);
+      setAllRevenueData(allRevenueDataArray);
       
       if (uniqueMonths.length > 0) {
         // Selecionar o mês atual se disponível, senão o mais recente (último da lista ordenada)
