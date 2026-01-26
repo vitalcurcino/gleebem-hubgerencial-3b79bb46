@@ -161,8 +161,12 @@ Deno.serve(async (req) => {
       }
 
       // 4. Inserir dados por cliente
+      // IMPORTANTE: Se o cliente pagou (valor_pago > 0), usa data_pagamento do payload
+      // Caso contrário, não há data de pagamento
       if (por_cliente && por_cliente.length > 0) {
         const clientRecords = por_cliente.map((c) => {
+          // Se tem data_pagamento explícita, usa ela
+          // Se não tem mas tem valor_pago > 0, significa que pagou mas não temos a data específica
           const dataPagamento = c.data_pagamento || null;
           const mesPagamento = calcularMesPagamento(dataPagamento);
           
