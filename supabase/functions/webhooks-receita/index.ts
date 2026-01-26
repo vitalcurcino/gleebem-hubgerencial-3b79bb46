@@ -189,7 +189,8 @@ Deno.serve(async (req) => {
         }
       }
 
-      // 5. Processar faturas individuais (NOVO: com data_pagamento)
+      // 5. Processar faturas individuais
+      // IMPORTANTE: Usa data_alteracao como data_pagamento quando a fatura foi recebida
       if (faturas && faturas.length > 0) {
         console.log(`Processando ${faturas.length} faturas individuais...`);
         
@@ -199,7 +200,9 @@ Deno.serve(async (req) => {
             continue;
           }
 
-          const dataPagamento = fatura.data_pagamento || null;
+          // Se a fatura foi recebida (eh_recebido = true), usa data_alteracao como data de pagamento
+          const ehRecebido = fatura.eh_recebido || false;
+          const dataPagamento = fatura.data_pagamento || (ehRecebido && fatura.data_alteracao ? fatura.data_alteracao : null);
           const mesPagamento = calcularMesPagamento(dataPagamento);
 
           const faturaData = {
@@ -221,7 +224,7 @@ Deno.serve(async (req) => {
             valor_total: fatura.valor_total || 0,
             valor_pago: fatura.valor_pago || 0,
             valor_nao_pago: fatura.valor_nao_pago || 0,
-            eh_recebido: fatura.eh_recebido || false,
+            eh_recebido: ehRecebido,
             eh_pendente: fatura.eh_pendente || false,
             eh_atrasado: fatura.eh_atrasado || false,
           };
@@ -233,6 +236,52 @@ Deno.serve(async (req) => {
           if (faturaError) {
             console.error(`Erro ao inserir fatura ${fatura.id_evento}:`, faturaError);
           }
+        }
+
+        // 6. Atualizar revenue_by_client com dados de pagamento agregados das faturas
+        // Busca a última data de pagamento por cliente das faturas recebidas do mês
+        console.log("Atualizando revenue_by_client com datas de pagamento das faturas...");
+        
+        const { data: entriesWithPayment } = await supabase
+          .from("revenue_entries")
+          .select("cliente_nome, data_pagamento, mes_pagamento")
+          .eq("mes_referencia", mes_referencia)
+          .eq("eh_recebido", true)
+          .not("data_pagamento", "is", null);
+
+        if (entriesWithPayment && entriesWithPayment.length > 0) {
+          // Agrupa por cliente e pega a data mais recente de pagamento
+          const clientPaymentDates: Record<string, { data_pagamento: string; mes_pagamento: string | null }> = {};
+          
+          for (const entry of entriesWithPayment) {
+            const clienteNome = entry.cliente_nome || "SEM CLIENTE";
+            const currentDate = clientPaymentDates[clienteNome]?.data_pagamento;
+            
+            if (!currentDate || new Date(entry.data_pagamento) > new Date(currentDate)) {
+              clientPaymentDates[clienteNome] = {
+                data_pagamento: entry.data_pagamento,
+                mes_pagamento: entry.mes_pagamento,
+              };
+            }
+          }
+
+          // Atualiza cada cliente em revenue_by_client
+          for (const [clienteNome, paymentInfo] of Object.entries(clientPaymentDates)) {
+            const { error: updateError } = await supabase
+              .from("revenue_by_client")
+              .update({
+                data_pagamento: paymentInfo.data_pagamento,
+                mes_pagamento: paymentInfo.mes_pagamento,
+              })
+              .eq("mes_referencia", mes_referencia)
+              .eq("cliente_nome", clienteNome);
+
+            if (updateError) {
+              console.error(`Erro ao atualizar data_pagamento para ${clienteNome}:`, updateError);
+            }
+          }
+
+          console.log(`Atualizado data_pagamento para ${Object.keys(clientPaymentDates).length} clientes`);
         }
       }
 
