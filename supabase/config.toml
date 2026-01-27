@@ -26,3 +26,6 @@ verify_jwt = false
 
 [functions.webhooks-v3-lives]
 verify_jwt = false
+
+[functions.send-event-invite]
+verify_jwt = false

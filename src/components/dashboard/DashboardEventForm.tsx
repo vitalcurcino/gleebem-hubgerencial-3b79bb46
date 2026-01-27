@@ -30,7 +30,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
-import { Loader2, Trash2 } from "lucide-react";
+import { Loader2, Trash2, Send } from "lucide-react";
+import { EventAttendeesSelector, Attendee } from "./EventAttendeesSelector";
 
 interface CompanyEvent {
   id: string;
@@ -63,7 +64,9 @@ const EVENT_TYPES = [
 export function DashboardEventForm({ open, onClose, onSuccess, defaultDate, event }: DashboardEventFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isSendingInvite, setIsSendingInvite] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [attendees, setAttendees] = useState<Attendee[]>([]);
   const [formData, setFormData] = useState({
     title: "",
     description: "",
@@ -87,13 +90,31 @@ export function DashboardEventForm({ open, onClose, onSuccess, defaultDate, even
         end_time: event.end_time || "",
         event_type: event.event_type,
       });
+      // Load attendees for existing event
+      loadAttendees(event.id);
     } else if (defaultDate) {
       setFormData(prev => ({
         ...prev,
         event_date: format(defaultDate, "yyyy-MM-dd"),
       }));
+      setAttendees([]);
     }
   }, [event, defaultDate]);
+
+  const loadAttendees = async (eventId: string) => {
+    const { data, error } = await supabase
+      .from("event_attendees")
+      .select("profile_id, email, name")
+      .eq("event_id", eventId);
+    
+    if (!error && data) {
+      setAttendees(data.map(a => ({
+        profile_id: a.profile_id || "",
+        email: a.email,
+        name: a.name || a.email.split("@")[0],
+      })));
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -135,16 +156,47 @@ export function DashboardEventForm({ open, onClose, onSuccess, defaultDate, even
           .eq("id", event.id);
 
         if (error) throw error;
+        
+        // Update attendees - delete existing and insert new
+        await supabase
+          .from("event_attendees")
+          .delete()
+          .eq("event_id", event.id);
+
+        if (attendees.length > 0) {
+          const attendeesData = attendees.map(a => ({
+            event_id: event.id,
+            profile_id: a.profile_id || null,
+            email: a.email,
+            name: a.name,
+          }));
+          await supabase.from("event_attendees").insert(attendeesData);
+        }
+
         toast.success("Evento atualizado!");
       } else {
-        const { error } = await supabase
+        const { data: newEvent, error } = await supabase
           .from("company_events")
           .insert({
             ...eventData,
             created_by: user.id,
-          });
+          })
+          .select()
+          .single();
 
         if (error) throw error;
+
+        // Insert attendees for new event
+        if (attendees.length > 0 && newEvent) {
+          const attendeesData = attendees.map(a => ({
+            event_id: newEvent.id,
+            profile_id: a.profile_id || null,
+            email: a.email,
+            name: a.name,
+          }));
+          await supabase.from("event_attendees").insert(attendeesData);
+        }
+
         toast.success("Evento criado!");
       }
 
@@ -178,6 +230,40 @@ export function DashboardEventForm({ open, onClose, onSuccess, defaultDate, even
     } finally {
       setIsDeleting(false);
       setShowDeleteConfirm(false);
+    }
+  };
+
+  const handleSendInvite = async () => {
+    if (!event || attendees.length === 0) return;
+    
+    setIsSendingInvite(true);
+
+    try {
+      const { data: session } = await supabase.auth.getSession();
+      if (!session?.session?.access_token) {
+        toast.error("Sessão expirada, faça login novamente");
+        return;
+      }
+
+      const response = await supabase.functions.invoke("send-event-invite", {
+        body: { event_id: event.id },
+      });
+
+      if (response.error) throw response.error;
+
+      const result = response.data;
+      if (result.success) {
+        toast.success(result.message);
+        // Reload attendees to get updated invite_sent_at
+        loadAttendees(event.id);
+      } else {
+        toast.error(result.message || "Erro ao enviar convites");
+      }
+    } catch (error: any) {
+      console.error("Error sending invite:", error);
+      toast.error(error.message || "Erro ao enviar convites");
+    } finally {
+      setIsSendingInvite(false);
     }
   };
 
@@ -280,6 +366,11 @@ export function DashboardEventForm({ open, onClose, onSuccess, defaultDate, even
               </Select>
             </div>
 
+            <EventAttendeesSelector
+              selectedAttendees={attendees}
+              onChange={setAttendees}
+            />
+
             <div className="flex justify-between pt-4">
               <div>
                 {isEditing && (
@@ -299,6 +390,21 @@ export function DashboardEventForm({ open, onClose, onSuccess, defaultDate, even
                 <Button type="button" variant="outline" onClick={onClose}>
                   Cancelar
                 </Button>
+                {isEditing && attendees.length > 0 && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={handleSendInvite}
+                    disabled={isSendingInvite}
+                  >
+                    {isSendingInvite ? (
+                      <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                    ) : (
+                      <Send className="h-4 w-4 mr-1" />
+                    )}
+                    Enviar Convite
+                  </Button>
+                )}
                 <Button type="submit" disabled={isSubmitting}>
                   {isSubmitting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
                   {isEditing ? "Salvar" : "Criar Evento"}
