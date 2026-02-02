@@ -488,7 +488,7 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
                       id="target_value"
                       type="number"
                       min={0}
-                      step={form.value_type === "currency" ? "0.01" : "1"}
+                      step={form.value_type === "currency" || form.value_type === "percentage" ? "0.01" : "1"}
                       value={form.target_value === 0 ? "" : form.target_value}
                       onChange={(e) => setForm({ ...form, target_value: e.target.value === "" ? 0 : parseFloat(e.target.value) })}
                       className={form.value_type === "currency" ? "pl-9" : form.value_type === "percentage" ? "pr-8" : ""}
