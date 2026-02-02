@@ -1,0 +1,175 @@
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Badge } from "@/components/ui/badge";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { History, Phone, Clock, User, Calendar } from "lucide-react";
+
+interface CallLog {
+  id: string;
+  prospect_id: string;
+  sdr_id: string;
+  sdr_name: string | null;
+  called_at: string;
+  status: string;
+  duration_seconds: number | null;
+  outcome: string | null;
+  notes: string | null;
+  callback_date: string | null;
+}
+
+interface Prospect {
+  id: string;
+  empresa: string;
+  telefone: string | null;
+}
+
+interface ProspectCallHistoryProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  prospect: Prospect;
+  logs: CallLog[];
+}
+
+const statusLabels: Record<string, { label: string; color: string }> = {
+  atendeu: { label: "Atendeu", color: "bg-green-500" },
+  nao_atendeu: { label: "Não Atendeu", color: "bg-red-500" },
+  ocupado: { label: "Ocupado", color: "bg-orange-500" },
+  caixa_postal: { label: "Caixa Postal", color: "bg-yellow-500" },
+  numero_invalido: { label: "Número Inválido", color: "bg-gray-500" }
+};
+
+const outcomeLabels: Record<string, string> = {
+  agendou_reuniao: "📅 Agendou Reunião",
+  enviou_material: "📱 Enviou Material",
+  sem_interesse: "🚫 Sem Interesse",
+  callback: "🔄 Callback"
+};
+
+export function ProspectCallHistory({ open, onOpenChange, prospect, logs }: ProspectCallHistoryProps) {
+  const [fullLogs, setFullLogs] = useState<CallLog[]>(logs);
+
+  useEffect(() => {
+    if (open && logs.length === 0) {
+      // Fetch logs if not provided
+      const fetchLogs = async () => {
+        const { data } = await supabase
+          .from("outbound_call_logs")
+          .select("*")
+          .eq("prospect_id", prospect.id)
+          .order("called_at", { ascending: false });
+        
+        if (data) setFullLogs(data);
+      };
+      fetchLogs();
+    } else {
+      setFullLogs(logs);
+    }
+  }, [open, prospect.id, logs]);
+
+  const formatDuration = (seconds: number | null) => {
+    if (!seconds) return null;
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs.toString().padStart(2, "0")}`;
+  };
+
+  const formatDateTime = (dateStr: string) => {
+    const date = new Date(dateStr);
+    return date.toLocaleDateString("pt-BR", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit"
+    });
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <History className="h-5 w-5" />
+            Histórico de Ligações - {prospect.empresa}
+          </DialogTitle>
+        </DialogHeader>
+
+        {prospect.telefone && (
+          <p className="text-sm text-muted-foreground">📞 {prospect.telefone}</p>
+        )}
+
+        <ScrollArea className="max-h-[400px]">
+          {fullLogs.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground">
+              <Phone className="h-10 w-10 mx-auto mb-2 opacity-50" />
+              <p>Nenhuma ligação registrada ainda.</p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {fullLogs.map((log) => {
+                const statusInfo = statusLabels[log.status] || { label: log.status, color: "bg-gray-500" };
+                
+                return (
+                  <div 
+                    key={log.id} 
+                    className="border rounded-lg p-4 space-y-2"
+                  >
+                    <div className="flex items-center justify-between">
+                      <Badge className={statusInfo.color}>
+                        {statusInfo.label}
+                      </Badge>
+                      <span className="text-sm text-muted-foreground">
+                        {formatDateTime(log.called_at)}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap gap-3 text-sm">
+                      {log.sdr_name && (
+                        <span className="flex items-center gap-1 text-muted-foreground">
+                          <User className="h-3 w-3" />
+                          {log.sdr_name}
+                        </span>
+                      )}
+                      {log.duration_seconds && (
+                        <span className="flex items-center gap-1 text-muted-foreground">
+                          <Clock className="h-3 w-3" />
+                          {formatDuration(log.duration_seconds)}
+                        </span>
+                      )}
+                    </div>
+
+                    {log.outcome && (
+                      <p className="text-sm font-medium">
+                        {outcomeLabels[log.outcome] || log.outcome}
+                      </p>
+                    )}
+
+                    {log.callback_date && (
+                      <p className="text-sm text-orange-600 flex items-center gap-1">
+                        <Calendar className="h-3 w-3" />
+                        Callback: {new Date(log.callback_date).toLocaleDateString("pt-BR", {
+                          day: "2-digit",
+                          month: "2-digit",
+                          year: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit"
+                        })}
+                      </p>
+                    )}
+
+                    {log.notes && (
+                      <p className="text-sm text-muted-foreground bg-muted/50 p-2 rounded">
+                        {log.notes}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </ScrollArea>
+      </DialogContent>
+    </Dialog>
+  );
+}
