@@ -7,8 +7,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { Phone } from "lucide-react";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 interface Prospect {
   id: string;
@@ -23,6 +25,14 @@ interface CallLogDialogProps {
   onSuccess: () => void;
 }
 
+const PITCH_STAGES = [
+  { id: "inicio_pitch", label: "Início do Pitch" },
+  { id: "situacao", label: "Situação" },
+  { id: "problema", label: "Problema" },
+  { id: "implicacao", label: "Implicação do Problema" },
+  { id: "necessidade", label: "Necessidade de Solução" },
+];
+
 export function CallLogDialog({ open, onOpenChange, prospect, onSuccess }: CallLogDialogProps) {
   const [status, setStatus] = useState<string>("atendeu");
   const [durationMinutes, setDurationMinutes] = useState<string>("");
@@ -31,6 +41,8 @@ export function CallLogDialog({ open, onOpenChange, prospect, onSuccess }: CallL
   const [callbackTime, setCallbackTime] = useState<string>("");
   const [notes, setNotes] = useState<string>("");
   const [loading, setLoading] = useState(false);
+  const [pitchStages, setPitchStages] = useState<Record<string, boolean>>({});
+  const [lostAttentionAt, setLostAttentionAt] = useState<string>("");
   const { toast } = useToast();
 
   const handleSubmit = async () => {
@@ -62,6 +74,17 @@ export function CallLogDialog({ open, onOpenChange, prospect, onSuccess }: CallL
         callbackDatetime = `${callbackDate}T${timeStr}:00`;
       }
 
+      // Build pitch progress data
+      const pitchProgress = {
+        stages: pitchStages,
+        lost_attention_at: lostAttentionAt || null
+      };
+
+      // Combine notes with pitch progress
+      const fullNotes = notes 
+        ? `${notes}\n\n[Pitch Progress: ${JSON.stringify(pitchProgress)}]`
+        : `[Pitch Progress: ${JSON.stringify(pitchProgress)}]`;
+
       const { error } = await supabase
         .from("outbound_call_logs")
         .insert({
@@ -71,7 +94,7 @@ export function CallLogDialog({ open, onOpenChange, prospect, onSuccess }: CallL
           status,
           duration_seconds: durationSeconds,
           outcome: outcome || null,
-          notes: notes || null,
+          notes: fullNotes,
           callback_date: callbackDatetime
         });
 
@@ -112,6 +135,12 @@ export function CallLogDialog({ open, onOpenChange, prospect, onSuccess }: CallL
     setCallbackDate("");
     setCallbackTime("");
     setNotes("");
+    setPitchStages({});
+    setLostAttentionAt("");
+  };
+
+  const handlePitchStageChange = (stageId: string, checked: boolean) => {
+    setPitchStages(prev => ({ ...prev, [stageId]: checked }));
   };
 
   const handleClose = () => {
@@ -121,7 +150,7 @@ export function CallLogDialog({ open, onOpenChange, prospect, onSuccess }: CallL
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-md max-h-[90vh]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Phone className="h-5 w-5" />
@@ -129,103 +158,149 @@ export function CallLogDialog({ open, onOpenChange, prospect, onSuccess }: CallL
           </DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-4">
-          {prospect.telefone && (
-            <p className="text-sm text-muted-foreground">📞 {prospect.telefone}</p>
-          )}
+        <ScrollArea className="max-h-[60vh] pr-4">
+          <div className="space-y-4">
+            {prospect.telefone && (
+              <p className="text-sm text-muted-foreground">📞 {prospect.telefone}</p>
+            )}
 
-          <div className="space-y-2">
-            <Label>Status da Ligação</Label>
-            <Select value={status} onValueChange={setStatus}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="atendeu">✅ Atendeu</SelectItem>
-                <SelectItem value="nao_atendeu">❌ Não Atendeu</SelectItem>
-                <SelectItem value="ocupado">🔴 Ocupado</SelectItem>
-                <SelectItem value="caixa_postal">📭 Caixa Postal</SelectItem>
-                <SelectItem value="numero_invalido">⚠️ Número Inválido</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+            <div className="space-y-2">
+              <Label>Status da Ligação</Label>
+              <Select value={status} onValueChange={setStatus}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="atendeu">✅ Atendeu</SelectItem>
+                  <SelectItem value="nao_atendeu">❌ Não Atendeu</SelectItem>
+                  <SelectItem value="ocupado">🔴 Ocupado</SelectItem>
+                  <SelectItem value="caixa_postal">📭 Caixa Postal</SelectItem>
+                  <SelectItem value="numero_invalido">⚠️ Número Inválido</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
 
-          {status === "atendeu" && (
-            <>
-              <div className="space-y-2">
-                <Label>Duração (minutos)</Label>
-                <Input
-                  type="number"
-                  placeholder="Ex: 5"
-                  value={durationMinutes}
-                  onChange={(e) => setDurationMinutes(e.target.value)}
-                  step="0.5"
-                  min="0"
-                />
-              </div>
+            {status === "atendeu" && (
+              <>
+                <div className="space-y-2">
+                  <Label>Duração (minutos)</Label>
+                  <Input
+                    type="number"
+                    placeholder="Ex: 5"
+                    value={durationMinutes}
+                    onChange={(e) => setDurationMinutes(e.target.value)}
+                    step="0.5"
+                    min="0"
+                  />
+                </div>
 
-              <div className="space-y-2">
-                <Label>Resultado</Label>
-                <RadioGroup value={outcome} onValueChange={setOutcome}>
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="agendou_reuniao" id="agendou" />
-                    <Label htmlFor="agendou" className="font-normal cursor-pointer">
-                      📅 Agendou reunião
-                    </Label>
+                {/* Pitch Progress Section */}
+                <div className="space-y-3 p-3 bg-muted/50 rounded-lg border">
+                  <Label className="text-sm font-semibold">📊 Progresso do Pitch (SPIN)</Label>
+                  <p className="text-xs text-muted-foreground">
+                    Marque as etapas que você conseguiu cobrir na ligação:
+                  </p>
+                  <div className="space-y-2">
+                    {PITCH_STAGES.map((stage) => (
+                      <div key={stage.id} className="flex items-center space-x-2">
+                        <Checkbox
+                          id={stage.id}
+                          checked={pitchStages[stage.id] || false}
+                          onCheckedChange={(checked) => 
+                            handlePitchStageChange(stage.id, checked as boolean)
+                          }
+                        />
+                        <Label 
+                          htmlFor={stage.id} 
+                          className="font-normal cursor-pointer text-sm"
+                        >
+                          {stage.label}
+                        </Label>
+                      </div>
+                    ))}
                   </div>
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="enviou_material" id="material" />
-                    <Label htmlFor="material" className="font-normal cursor-pointer">
-                      📱 Enviou WhatsApp/Material
-                    </Label>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="sem_interesse" id="sem_interesse" />
-                    <Label htmlFor="sem_interesse" className="font-normal cursor-pointer">
-                      🚫 Sem interesse
-                    </Label>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="callback" id="callback" />
-                    <Label htmlFor="callback" className="font-normal cursor-pointer">
-                      🔄 Callback (ligar novamente)
-                    </Label>
-                  </div>
-                </RadioGroup>
-              </div>
 
-              {outcome === "callback" && (
-                <div className="space-y-2 p-3 bg-muted/50 rounded-lg">
-                  <Label>Quando ligar novamente?</Label>
-                  <div className="flex gap-2">
-                    <Input
-                      type="date"
-                      value={callbackDate}
-                      onChange={(e) => setCallbackDate(e.target.value)}
-                      className="flex-1"
-                    />
-                    <Input
-                      type="time"
-                      value={callbackTime}
-                      onChange={(e) => setCallbackTime(e.target.value)}
-                      className="w-[120px]"
-                    />
+                  <div className="pt-2 border-t">
+                    <Label className="text-sm">Perdeu atenção em qual etapa?</Label>
+                    <Select value={lostAttentionAt} onValueChange={setLostAttentionAt}>
+                      <SelectTrigger className="mt-1">
+                        <SelectValue placeholder="Selecione (se aplicável)" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="nenhum">✅ Manteve atenção até o fim</SelectItem>
+                        {PITCH_STAGES.map((stage) => (
+                          <SelectItem key={stage.id} value={stage.id}>
+                            ❌ {stage.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
                 </div>
-              )}
-            </>
-          )}
 
-          <div className="space-y-2">
-            <Label>Observações</Label>
-            <Textarea
-              placeholder="Notas sobre a ligação..."
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              rows={3}
-            />
+                <div className="space-y-2">
+                  <Label>Resultado</Label>
+                  <RadioGroup value={outcome} onValueChange={setOutcome}>
+                    <div className="flex items-center space-x-2">
+                      <RadioGroupItem value="agendou_reuniao" id="agendou" />
+                      <Label htmlFor="agendou" className="font-normal cursor-pointer">
+                        📅 Agendou reunião
+                      </Label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <RadioGroupItem value="enviou_material" id="material" />
+                      <Label htmlFor="material" className="font-normal cursor-pointer">
+                        📱 Enviou WhatsApp/Material
+                      </Label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <RadioGroupItem value="sem_interesse" id="sem_interesse" />
+                      <Label htmlFor="sem_interesse" className="font-normal cursor-pointer">
+                        🚫 Sem interesse
+                      </Label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <RadioGroupItem value="callback" id="callback" />
+                      <Label htmlFor="callback" className="font-normal cursor-pointer">
+                        🔄 Callback (ligar novamente)
+                      </Label>
+                    </div>
+                  </RadioGroup>
+                </div>
+
+                {outcome === "callback" && (
+                  <div className="space-y-2 p-3 bg-muted/50 rounded-lg">
+                    <Label>Quando ligar novamente?</Label>
+                    <div className="flex gap-2">
+                      <Input
+                        type="date"
+                        value={callbackDate}
+                        onChange={(e) => setCallbackDate(e.target.value)}
+                        className="flex-1"
+                      />
+                      <Input
+                        type="time"
+                        value={callbackTime}
+                        onChange={(e) => setCallbackTime(e.target.value)}
+                        className="w-[120px]"
+                      />
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+
+            <div className="space-y-2">
+              <Label>Observações</Label>
+              <Textarea
+                placeholder="Notas sobre a ligação..."
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                rows={3}
+              />
+            </div>
           </div>
-        </div>
+        </ScrollArea>
 
         <DialogFooter>
           <Button variant="outline" onClick={handleClose}>
