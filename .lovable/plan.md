@@ -1,144 +1,326 @@
 
-# Plano: Adicionar Participantes e Envio de E-mail em Eventos
+# Plano: Módulo de Prospecção Outbound no CIC
 
 ## Visão Geral
 
-Vou implementar a funcionalidade de adicionar pessoas principais (participantes) aos eventos do calendário, com um botão para enviar convites por e-mail para esses participantes.
+Vou criar um módulo completo de prospecção outbound dentro do CIC que permite:
+1. Upload de planilhas CSV com leads de prospecção
+2. Visualização e gerenciamento das empresas prospectadas
+3. Registro de ligações e status de cada contato
+4. Dashboard com métricas e análises de performance
+
+## Análise do CSV
+
+Baseado no arquivo enviado, identifiquei a estrutura:
+
+| Coluna | Descrição | Uso |
+|--------|-----------|-----|
+| Antendeu | TRUE/FALSE | Status se atendeu a ligação |
+| Empresa | Nome da empresa | Identificador principal |
+| avalição | Rating (ex: 4,8) | Score/avaliação da empresa |
+| comentários | Número (reviews) | Quantidade de avaliações |
+| Segmento | Tipo de negócio | Categorização |
+| Endereço | Endereço físico | Localização |
+| Telefone | Número de contato | Para ligações |
+| (colunas extras) | Nome contato, dia, horário | Agendamento |
+
+## Nova aba no CIC
+
+O CIC passará de 3 para 4 abas:
+
+```text
+┌──────────────────────────────────────────────────────────────────────────┐
+│  CIC - Centro de Inteligência Comercial                                  │
+├──────────────────────────────────────────────────────────────────────────┤
+│  [Contorno de Objeções] [Insights de Vendas] [Treinamentos] [Prospecção] │
+└──────────────────────────────────────────────────────────────────────────┘
+```
 
 ## O que será criado
 
-### 1. Nova tabela no banco de dados
-Uma tabela `event_attendees` para armazenar a relação entre eventos e participantes:
+### 1. Tabela `outbound_prospects`
+Armazena todas as empresas importadas para prospecção:
 
 | Campo | Tipo | Descrição |
 |-------|------|-----------|
 | id | uuid | Identificador único |
-| event_id | uuid | Referência ao evento |
-| profile_id | uuid | Referência ao perfil do usuário |
-| email | text | E-mail do participante |
-| name | text | Nome do participante |
-| invite_sent_at | timestamp | Data/hora do último envio de convite |
+| batch_id | uuid | ID do lote de importação |
+| empresa | text | Nome da empresa |
+| segmento | text | Segmento de atuação |
+| endereco | text | Endereço |
+| telefone | text | Telefone de contato |
+| avaliacao | numeric | Rating/avaliação |
+| n_avaliacoes | integer | Quantidade de avaliações |
+| contato_nome | text | Nome do contato (se houver) |
+| contato_dia | text | Dia preferencial de contato |
+| contato_horario | text | Horário preferencial |
+| observacao | text | Observações adicionais |
 | created_at | timestamp | Data de criação |
+| created_by | uuid | Quem importou |
 
-### 2. Alterações no formulário de evento
-- Campo de seleção múltipla para escolher participantes (busca na tabela `profiles`)
-- Exibição dos participantes selecionados como "chips" removíveis
-- Salvamento automático dos participantes junto com o evento
+### 2. Tabela `outbound_call_logs`
+Registra cada ligação/tentativa de contato:
 
-### 3. Botão "Enviar Convite"
-- Visível apenas quando o evento já foi criado e tem participantes
-- Ao clicar, envia e-mail para todos os participantes selecionados
-- Mostra feedback de sucesso/erro
+| Campo | Tipo | Descrição |
+|-------|------|-----------|
+| id | uuid | Identificador único |
+| prospect_id | uuid | Referência ao prospect |
+| sdr_id | uuid | Quem fez a ligação |
+| sdr_name | text | Nome do SDR |
+| called_at | timestamp | Data/hora da ligação |
+| status | text | atendeu, nao_atendeu, ocupado, caixa_postal |
+| duration_seconds | integer | Duração em segundos |
+| outcome | text | agendou_reuniao, enviou_whats, sem_interesse, callback |
+| notes | text | Observações da ligação |
+| callback_date | timestamp | Data para retorno (se aplicável) |
 
-### 4. Edge Function para envio de e-mail
-- Nova função `send-event-invite` que:
-  - Recebe o ID do evento
-  - Busca os dados do evento e participantes
-  - Envia e-mail com detalhes do evento (título, data, horário, descrição)
-  - Atualiza o campo `invite_sent_at`
+### 3. Tabela `outbound_batches`
+Controla os lotes de importação:
 
-## Requisito: API Key do Resend
+| Campo | Tipo | Descrição |
+|-------|------|-----------|
+| id | uuid | Identificador único |
+| name | text | Nome do lote (ex: "Janeiro 2026") |
+| file_name | text | Nome do arquivo original |
+| total_records | integer | Total de registros importados |
+| created_at | timestamp | Data de criação |
+| created_by | uuid | Quem importou |
 
-Para enviar e-mails, será necessário configurar uma API key do Resend:
+## Interface do Usuário
 
-1. Acesse https://resend.com e crie uma conta (se ainda não tiver)
-2. Valide seu domínio em https://resend.com/domains
-3. Crie uma API key em https://resend.com/api-keys
-4. Você precisará fornecer essa chave quando solicitado
-
-## Fluxo do Usuário
+### Tela de Prospecção (nova aba)
 
 ```text
-┌─────────────────────────────────────────────────────────────┐
-│                     Novo/Editar Evento                       │
-├─────────────────────────────────────────────────────────────┤
-│  Título: [Sergipe é Aqui                              ]     │
-│  Descrição: [Detalhes do evento...                    ]     │
-│  Data: [30/01/2026]    Horário: [06:00]                     │
-│  Data Fim: [30/01/2026] Horário Fim: [14:00]                │
-│  Tipo: [Geral ▼]                                            │
-│                                                             │
-│  ┌───────────────────────────────────────────────────────┐  │
-│  │ Participantes                                         │  │
-│  │ [Buscar participante...                          ▼]   │  │
-│  │                                                       │  │
-│  │ ┌──────────────┐ ┌──────────────┐ ┌──────────────┐   │  │
-│  │ │ Marcos Vital × │ Lucas Reis × │ │ Henrique L. × │   │  │
-│  │ └──────────────┘ └──────────────┘ └──────────────┘   │  │
-│  └───────────────────────────────────────────────────────┘  │
-│                                                             │
-│  [Excluir]              [Cancelar] [Enviar Convite] [Salvar]│
-└─────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────────┐
+│  📞 Prospecção Outbound                                              │
+│  ─────────────────────────────────────────────────────────────────── │
+│                                                                      │
+│  ┌── Métricas Rápidas ──────────────────────────────────────────────┐│
+│  │ 📊 698 Leads  │ ✅ 125 Atenderam │ 📅 28 Reuniões │ 📈 18.5% Conv ││
+│  └──────────────────────────────────────────────────────────────────┘│
+│                                                                      │
+│  ┌── Ações ─────────────────────────────────────────────────────────┐│
+│  │ [📤 Importar Planilha]  [📊 Dashboard]  [📋 Lotes Importados]   ││
+│  └──────────────────────────────────────────────────────────────────┘│
+│                                                                      │
+│  ┌── Filtros ───────────────────────────────────────────────────────┐│
+│  │ Status: [Todos ▼]  Segmento: [Todos ▼]  Busca: [__________]     ││
+│  └──────────────────────────────────────────────────────────────────┘│
+│                                                                      │
+│  ┌── Lista de Prospects ────────────────────────────────────────────┐│
+│  │ ┌────────────────────────────────────────────────────────────┐  ││
+│  │ │ 🏢 Inplast                           ⚪ Não contatado       │  ││
+│  │ │ Fabricante | (79) 3024-9200 | ⭐ 4.8                        │  ││
+│  │ │ [📞 Registrar Ligação] [📱 WhatsApp] [📋 Histórico]         │  ││
+│  │ └────────────────────────────────────────────────────────────┘  ││
+│  │ ┌────────────────────────────────────────────────────────────┐  ││
+│  │ │ 🏢 Comercial Gerdau                  ✅ Atendeu             │  ││
+│  │ │ Distribuidor de aço | (79) 3234-8000 | ⭐ 4.8               │  ││
+│  │ │ 📅 Reunião agendada: 25/01 às 10h                           │  ││
+│  │ │ [📞 Registrar Ligação] [📱 WhatsApp] [📋 Histórico]         │  ││
+│  │ └────────────────────────────────────────────────────────────┘  ││
+│  └──────────────────────────────────────────────────────────────────┘│
+└──────────────────────────────────────────────────────────────────────┘
 ```
 
-## Arquivos que serão modificados/criados
+### Modal de Importação
 
-| Arquivo | Ação |
-|---------|------|
-| Migração SQL | Criar tabela `event_attendees` com RLS |
-| `src/components/dashboard/DashboardEventForm.tsx` | Adicionar campo de participantes e botão enviar |
-| `supabase/functions/send-event-invite/index.ts` | Nova edge function para envio de e-mails |
-| `supabase/config.toml` | Configurar a nova edge function |
+```text
+┌────────────────────────────────────────────┐
+│  📤 Importar Planilha de Prospecção       │
+├────────────────────────────────────────────┤
+│                                            │
+│  Nome do Lote: [Janeiro 2026             ] │
+│                                            │
+│  ┌──────────────────────────────────────┐  │
+│  │  Arraste seu arquivo CSV aqui        │  │
+│  │  ou clique para selecionar           │  │
+│  │                                      │  │
+│  │  📄 OPP_Jan_2026_-_Página1.csv      │  │
+│  │     698 registros detectados         │  │
+│  └──────────────────────────────────────┘  │
+│                                            │
+│  [Cancelar]              [Importar Agora]  │
+└────────────────────────────────────────────┘
+```
+
+### Modal de Registro de Ligação
+
+```text
+┌────────────────────────────────────────────┐
+│  📞 Registrar Ligação - Inplast           │
+├────────────────────────────────────────────┤
+│                                            │
+│  Status: [Atendeu ▼]                       │
+│                                            │
+│  Duração: [__:__] min                      │
+│                                            │
+│  Resultado:                                │
+│  ○ Agendou reunião                         │
+│  ○ Enviou WhatsApp/Material                │
+│  ○ Sem interesse                           │
+│  ○ Callback (ligar novamente)              │
+│                                            │
+│  Se callback, quando?                      │
+│  [25/01/2026] às [10:00]                   │
+│                                            │
+│  Observações:                              │
+│  [________________________________]        │
+│  [________________________________]        │
+│                                            │
+│  [Cancelar]              [Salvar Ligação]  │
+└────────────────────────────────────────────┘
+```
+
+### Dashboard de Prospecção
+
+```text
+┌──────────────────────────────────────────────────────────────────────┐
+│  📊 Dashboard de Prospecção                                          │
+├──────────────────────────────────────────────────────────────────────┤
+│                                                                      │
+│  ┌── Funil de Conversão ────────┐  ┌── Ligações por Dia ───────────┐│
+│  │                               │  │       ▄                       ││
+│  │  [========] 698 Total         │  │     ▄ █ ▄                     ││
+│  │  [=====]    412 Contatados    │  │   ▄ █ █ █ ▄                   ││
+│  │  [===]      125 Atenderam     │  │ ▄ █ █ █ █ █ ▄                 ││
+│  │  [=]        28 Reuniões       │  │ Seg Ter Qua Qui Sex           ││
+│  │                               │  │                               ││
+│  └───────────────────────────────┘  └───────────────────────────────┘│
+│                                                                      │
+│  ┌── Performance por SDR ─────────────────────────────────────────┐ │
+│  │ SDR         │ Ligações │ Atendidos │ Reuniões │ Conversão │    │ │
+│  │─────────────┼──────────┼───────────┼──────────┼───────────┼────│ │
+│  │ João Silva  │    45    │    18     │    5     │   27.8%   │ ★  │ │
+│  │ Maria Santos│    38    │    12     │    3     │   25.0%   │    │ │
+│  │ Pedro Costa │    29    │     8     │    2     │   25.0%   │    │ │
+│  └─────────────────────────────────────────────────────────────────┘ │
+│                                                                      │
+│  ┌── Melhores Segmentos ────────┐  ┌── Horários com Mais Sucesso ─┐ │
+│  │ 1. Fabricante       32%      │  │ 🏆 10h-11h - 35% atendimento  │ │
+│  │ 2. Distribuidor     28%      │  │ 🥈 14h-15h - 28% atendimento  │ │
+│  │ 3. Metalúrgica      22%      │  │ 🥉 16h-17h - 22% atendimento  │ │
+│  └───────────────────────────────┘  └───────────────────────────────┘ │
+└──────────────────────────────────────────────────────────────────────┘
+```
+
+## Arquivos a serem criados/modificados
+
+| Arquivo | Ação | Descrição |
+|---------|------|-----------|
+| Migração SQL | Criar | Tabelas `outbound_prospects`, `outbound_call_logs`, `outbound_batches` |
+| `src/pages/CIC.tsx` | Modificar | Adicionar 4ª aba "Prospecção" |
+| `src/components/cic/OutboundProspecting.tsx` | Criar | Componente principal da aba |
+| `src/components/cic/ProspectCard.tsx` | Criar | Card de cada empresa prospect |
+| `src/components/cic/ImportProspectsDialog.tsx` | Criar | Modal de importação CSV |
+| `src/components/cic/CallLogDialog.tsx` | Criar | Modal de registro de ligação |
+| `src/components/cic/ProspectingDashboard.tsx` | Criar | Dashboard com métricas |
+| `src/components/cic/ProspectCallHistory.tsx` | Criar | Histórico de ligações |
+| `src/components/cic/ProspectFilters.tsx` | Criar | Filtros de busca |
+
+## Fluxo de uso
+
+```text
+┌─────────────┐     ┌──────────────┐     ┌────────────────┐
+│  SDR faz    │     │  Importa no  │     │  Sistema       │
+│  prospecção │────▶│  sistema     │────▶│  processa CSV  │
+│  no Google  │     │  (upload)    │     │  e armazena    │
+└─────────────┘     └──────────────┘     └────────────────┘
+                                                 │
+                                                 ▼
+┌─────────────┐     ┌──────────────┐     ┌────────────────┐
+│  Dashboard  │     │  Registra    │     │  Visualiza     │
+│  atualiza   │◀────│  ligação     │◀────│  lista de      │
+│  métricas   │     │  no sistema  │     │  prospects     │
+└─────────────┘     └──────────────┘     └────────────────┘
+```
+
+## Funcionalidades principais
+
+1. **Importação de CSV**
+   - Parser inteligente que detecta colunas automaticamente
+   - Validação de dados (telefone, etc.)
+   - Preview antes de confirmar
+
+2. **Gestão de Prospects**
+   - Lista paginada com filtros
+   - Ordenação por status, segmento, data
+   - Busca por nome de empresa
+
+3. **Registro de Ligações**
+   - Status: atendeu, não atendeu, ocupado, caixa postal
+   - Resultado: reunião, material enviado, sem interesse, callback
+   - Agendamento de callback
+
+4. **Métricas e Analytics**
+   - Taxa de atendimento
+   - Taxa de conversão (ligação para reunião)
+   - Performance por SDR
+   - Melhores horários/dias
+   - Segmentos mais receptivos
 
 ---
 
 ## Detalhes Técnicos
 
-### Estrutura da Tabela `event_attendees`
+### Estrutura das Tabelas
 
 ```sql
-CREATE TABLE event_attendees (
+-- Lotes de importação
+CREATE TABLE outbound_batches (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  event_id UUID NOT NULL REFERENCES company_events(id) ON DELETE CASCADE,
-  profile_id UUID REFERENCES profiles(id) ON DELETE SET NULL,
-  email TEXT NOT NULL,
-  name TEXT,
-  invite_sent_at TIMESTAMPTZ,
-  created_at TIMESTAMPTZ DEFAULT now()
+  name TEXT NOT NULL,
+  file_name TEXT,
+  total_records INTEGER DEFAULT 0,
+  created_at TIMESTAMPTZ DEFAULT now(),
+  created_by UUID NOT NULL
 );
 
--- Índices para performance
-CREATE INDEX idx_event_attendees_event_id ON event_attendees(event_id);
+-- Prospects importados
+CREATE TABLE outbound_prospects (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  batch_id UUID REFERENCES outbound_batches(id) ON DELETE CASCADE,
+  empresa TEXT NOT NULL,
+  segmento TEXT,
+  endereco TEXT,
+  telefone TEXT,
+  avaliacao NUMERIC,
+  n_avaliacoes INTEGER,
+  contato_nome TEXT,
+  contato_dia TEXT,
+  contato_horario TEXT,
+  observacao TEXT,
+  status TEXT DEFAULT 'nao_contatado',
+  created_at TIMESTAMPTZ DEFAULT now(),
+  created_by UUID NOT NULL
+);
 
--- RLS Policies
-ALTER TABLE event_attendees ENABLE ROW LEVEL SECURITY;
-
--- Admins e colaboradores podem gerenciar participantes
-CREATE POLICY "Admins e colaboradores podem ver participantes"
-  ON event_attendees FOR SELECT
-  USING (has_role(auth.uid(), 'admin') OR has_role(auth.uid(), 'colaborador'));
-
-CREATE POLICY "Admins e colaboradores podem inserir participantes"
-  ON event_attendees FOR INSERT
-  WITH CHECK (has_role(auth.uid(), 'admin') OR has_role(auth.uid(), 'colaborador'));
-
-CREATE POLICY "Admins e colaboradores podem atualizar participantes"
-  ON event_attendees FOR UPDATE
-  USING (has_role(auth.uid(), 'admin') OR has_role(auth.uid(), 'colaborador'));
-
-CREATE POLICY "Admins e colaboradores podem deletar participantes"
-  ON event_attendees FOR DELETE
-  USING (has_role(auth.uid(), 'admin') OR has_role(auth.uid(), 'colaborador'));
+-- Log de ligações
+CREATE TABLE outbound_call_logs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  prospect_id UUID REFERENCES outbound_prospects(id) ON DELETE CASCADE,
+  sdr_id UUID NOT NULL,
+  sdr_name TEXT,
+  called_at TIMESTAMPTZ DEFAULT now(),
+  status TEXT NOT NULL, -- atendeu, nao_atendeu, ocupado, caixa_postal
+  duration_seconds INTEGER,
+  outcome TEXT, -- agendou_reuniao, enviou_material, sem_interesse, callback
+  notes TEXT,
+  callback_date TIMESTAMPTZ
+);
 ```
 
-### Edge Function `send-event-invite`
+### Políticas RLS
 
-A função irá:
-1. Validar autenticação do usuário
-2. Buscar dados do evento pelo ID
-3. Buscar participantes do evento
-4. Usar Resend para enviar e-mail com template HTML
-5. Atualizar `invite_sent_at` para cada participante
+- Admins e colaboradores podem fazer CRUD em todas as tabelas
+- Cada usuário vê seus próprios registros de ligação
+- Prospects são visíveis para todos os colaboradores
 
-### Template do E-mail
+### Parser CSV
 
-```html
-Assunto: Convite: {título do evento}
-
-Corpo:
-- Nome do evento
-- Data e horário
-- Descrição (se houver)
-- Tipo do evento
-- Botão/link para mais detalhes
-```
+O parser irá:
+1. Detectar o separador (vírgula ou ponto-e-vírgula)
+2. Mapear colunas para campos conhecidos
+3. Limpar dados (remover caracteres especiais de telefone)
+4. Converter avaliação de "4,8" para 4.8
+5. Detectar colunas extras para observações
