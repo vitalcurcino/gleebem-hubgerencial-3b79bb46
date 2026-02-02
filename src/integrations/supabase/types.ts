@@ -727,6 +727,142 @@ export type Database = {
         }
         Relationships: []
       }
+      outbound_batches: {
+        Row: {
+          created_at: string
+          created_by: string
+          file_name: string | null
+          id: string
+          name: string
+          total_records: number | null
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          file_name?: string | null
+          id?: string
+          name: string
+          total_records?: number | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          file_name?: string | null
+          id?: string
+          name?: string
+          total_records?: number | null
+        }
+        Relationships: []
+      }
+      outbound_call_logs: {
+        Row: {
+          callback_date: string | null
+          called_at: string
+          duration_seconds: number | null
+          id: string
+          notes: string | null
+          outcome: string | null
+          prospect_id: string | null
+          sdr_id: string
+          sdr_name: string | null
+          status: string
+        }
+        Insert: {
+          callback_date?: string | null
+          called_at?: string
+          duration_seconds?: number | null
+          id?: string
+          notes?: string | null
+          outcome?: string | null
+          prospect_id?: string | null
+          sdr_id: string
+          sdr_name?: string | null
+          status: string
+        }
+        Update: {
+          callback_date?: string | null
+          called_at?: string
+          duration_seconds?: number | null
+          id?: string
+          notes?: string | null
+          outcome?: string | null
+          prospect_id?: string | null
+          sdr_id?: string
+          sdr_name?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "outbound_call_logs_prospect_id_fkey"
+            columns: ["prospect_id"]
+            isOneToOne: false
+            referencedRelation: "outbound_prospects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      outbound_prospects: {
+        Row: {
+          avaliacao: number | null
+          batch_id: string | null
+          contato_dia: string | null
+          contato_horario: string | null
+          contato_nome: string | null
+          created_at: string
+          created_by: string
+          empresa: string
+          endereco: string | null
+          id: string
+          n_avaliacoes: number | null
+          observacao: string | null
+          segmento: string | null
+          status: string
+          telefone: string | null
+        }
+        Insert: {
+          avaliacao?: number | null
+          batch_id?: string | null
+          contato_dia?: string | null
+          contato_horario?: string | null
+          contato_nome?: string | null
+          created_at?: string
+          created_by: string
+          empresa: string
+          endereco?: string | null
+          id?: string
+          n_avaliacoes?: number | null
+          observacao?: string | null
+          segmento?: string | null
+          status?: string
+          telefone?: string | null
+        }
+        Update: {
+          avaliacao?: number | null
+          batch_id?: string | null
+          contato_dia?: string | null
+          contato_horario?: string | null
+          contato_nome?: string | null
+          created_at?: string
+          created_by?: string
+          empresa?: string
+          endereco?: string | null
+          id?: string
+          n_avaliacoes?: number | null
+          observacao?: string | null
+          segmento?: string | null
+          status?: string
+          telefone?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "outbound_prospects_batch_id_fkey"
+            columns: ["batch_id"]
+            isOneToOne: false
+            referencedRelation: "outbound_batches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pdi_authorized_managers: {
         Row: {
           created_at: string

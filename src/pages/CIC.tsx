@@ -7,7 +7,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ObjectionAnalyzer } from "@/components/cic/ObjectionAnalyzer";
 import { SalesInsights } from "@/components/cic/SalesInsights";
 import { TrainingContent } from "@/components/cic/TrainingContent";
-import { Briefcase, Sparkles, TrendingUp, BookOpen } from "lucide-react";
+import { OutboundProspecting } from "@/components/cic/OutboundProspecting";
+import { Briefcase, Sparkles, TrendingUp, BookOpen, PhoneOutgoing } from "lucide-react";
 
 export default function CIC() {
   const navigate = useNavigate();
@@ -60,18 +61,26 @@ export default function CIC() {
 
             {/* Main Content */}
             <Tabs defaultValue="objections" className="space-y-6">
-              <TabsList className="grid w-full grid-cols-3">
+              <TabsList className="grid w-full grid-cols-4">
                 <TabsTrigger value="objections" className="flex items-center gap-2">
                   <Sparkles className="h-4 w-4" />
-                  Contorno de Objeções
+                  <span className="hidden sm:inline">Contorno de Objeções</span>
+                  <span className="sm:hidden">Objeções</span>
                 </TabsTrigger>
                 <TabsTrigger value="insights" className="flex items-center gap-2">
                   <TrendingUp className="h-4 w-4" />
-                  Insights de Vendas
+                  <span className="hidden sm:inline">Insights de Vendas</span>
+                  <span className="sm:hidden">Insights</span>
                 </TabsTrigger>
                 <TabsTrigger value="training" className="flex items-center gap-2">
                   <BookOpen className="h-4 w-4" />
-                  Treinamentos
+                  <span className="hidden sm:inline">Treinamentos</span>
+                  <span className="sm:hidden">Treino</span>
+                </TabsTrigger>
+                <TabsTrigger value="prospecting" className="flex items-center gap-2">
+                  <PhoneOutgoing className="h-4 w-4" />
+                  <span className="hidden sm:inline">Prospecção</span>
+                  <span className="sm:hidden">Prospec.</span>
                 </TabsTrigger>
               </TabsList>
 
@@ -85,6 +94,10 @@ export default function CIC() {
 
               <TabsContent value="training">
                 <TrainingContent />
+              </TabsContent>
+
+              <TabsContent value="prospecting">
+                <OutboundProspecting />
               </TabsContent>
             </Tabs>
           </div>
