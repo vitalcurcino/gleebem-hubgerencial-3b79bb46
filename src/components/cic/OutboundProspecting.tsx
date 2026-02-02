@@ -182,7 +182,7 @@ export function OutboundProspecting() {
     if (!telefone) return;
     const cleanPhone = telefone.replace(/\D/g, "");
     const formattedPhone = cleanPhone.startsWith("55") ? cleanPhone : `55${cleanPhone}`;
-    window.open(`https://wa.me/+${formattedPhone}`, "_blank");
+    window.open(`https://wa.me/+${formattedPhone}?text=Ol%C3%A1`, "_blank");
   };
 
   if (showDashboard) {
