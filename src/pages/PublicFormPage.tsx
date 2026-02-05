@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { BrandLogo } from "@/components/BrandLogo";
 import { PublicRegistrationWizard } from "@/components/public/PublicRegistrationWizard";
 import { supabase } from "@/integrations/supabase/client";
-import { Loader2, AlertCircle } from "lucide-react";
+import { Loader2, AlertCircle, Shield, Users, Clock } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 interface VidaForm {
@@ -56,7 +56,6 @@ export default function PublicFormPage() {
     setError(null);
     
     try {
-      // Buscar formulário pelo slug
       const { data: formData, error: formError } = await supabase
         .from('vida_forms')
         .select('*')
@@ -65,7 +64,6 @@ export default function PublicFormPage() {
         .maybeSingle();
 
       if (formError) throw formError;
-
       
       if (!formData) {
         setError("Formulário não encontrado ou expirado.");
@@ -73,21 +71,18 @@ export default function PublicFormPage() {
         return;
       }
 
-      // Verificar expiração
       if (formData.expires_at && new Date(formData.expires_at) < new Date()) {
         setError("Este formulário expirou.");
         setLoading(false);
         return;
       }
 
-      // Normalizar preset_services
       const normalizedForm = {
         ...formData,
         preset_services: Array.isArray(formData.preset_services) ? formData.preset_services : []
       };
       setForm(normalizedForm);
 
-      // Buscar empresa vinculada
       if (formData.company_id) {
         const { data: companyData, error: companyError } = await supabase
           .from('companies')
@@ -109,14 +104,19 @@ export default function PublicFormPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-background via-secondary/10 to-background flex items-center justify-center">
+      <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-secondary/20 flex items-center justify-center">
         <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          className="flex flex-col items-center"
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="flex flex-col items-center gap-4"
         >
-          <Loader2 className="h-12 w-12 animate-spin text-primary mb-4" />
-          <p className="text-muted-foreground">Carregando formulário...</p>
+          <div className="relative">
+            <div className="absolute inset-0 bg-primary/20 rounded-full blur-xl animate-pulse" />
+            <div className="relative bg-card p-6 rounded-full shadow-lg">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </div>
+          </div>
+          <p className="text-muted-foreground font-medium">Carregando formulário...</p>
         </motion.div>
       </div>
     );
@@ -124,39 +124,67 @@ export default function PublicFormPage() {
 
   if (error || !form) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-background via-secondary/10 to-background">
-        <header className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-md border-b border-border">
-          <div className="container mx-auto px-4 py-3 flex items-center justify-center">
-            <BrandLogo className="h-8" />
+      <div className="min-h-screen bg-gradient-to-br from-destructive/5 via-background to-secondary/20 flex items-center justify-center p-4">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="w-full max-w-md"
+        >
+          <div className="text-center mb-8">
+            <BrandLogo className="h-10 mx-auto" />
           </div>
-        </header>
-        <main className="container mx-auto px-4 pt-24 pb-24 flex items-center justify-center min-h-screen">
-          <Alert variant="destructive" className="max-w-md">
-            <AlertCircle className="h-4 w-4" />
-            <AlertDescription>{error || "Formulário não encontrado"}</AlertDescription>
-          </Alert>
-        </main>
+          <div className="bg-card rounded-2xl shadow-xl p-8 border border-border">
+            <div className="flex items-center justify-center w-16 h-16 bg-destructive/10 rounded-full mx-auto mb-4">
+              <AlertCircle className="h-8 w-8 text-destructive" />
+            </div>
+            <h2 className="text-xl font-semibold text-center mb-2">Ops!</h2>
+            <p className="text-muted-foreground text-center">
+              {error || "Formulário não encontrado"}
+            </p>
+          </div>
+        </motion.div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-secondary/10 to-background">
+    <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-secondary/20">
       {/* Header */}
-      <header className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-md border-b border-border">
-        <div className="container mx-auto px-4 py-3 flex items-center justify-center">
-          <BrandLogo className="h-8" />
+      <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-xl border-b border-border/50">
+        <div className="container mx-auto px-4 py-4 flex items-center justify-center">
+          <BrandLogo className="h-9" />
         </div>
       </header>
 
+      {/* Trust Badges */}
+      <div className="bg-secondary/30 border-b border-border/30">
+        <div className="container mx-auto px-4 py-3">
+          <div className="flex items-center justify-center gap-6 text-xs text-muted-foreground">
+            <div className="flex items-center gap-1.5">
+              <Shield className="h-3.5 w-3.5 text-primary" />
+              <span>Dados protegidos</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Clock className="h-3.5 w-3.5 text-primary" />
+              <span>~40 segundos</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Users className="h-3.5 w-3.5 text-primary" />
+              <span>Múltiplos cadastros</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* Main Content */}
-      <main className="container mx-auto px-4 pt-20 pb-24">
+      <main className="container mx-auto px-4 py-8 pb-24">
         <AnimatePresence mode="wait">
           <motion.div
             key="wizard"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
+            transition={{ duration: 0.3, ease: "easeOut" }}
           >
             <PublicRegistrationWizard 
               company={company}
@@ -168,9 +196,9 @@ export default function PublicFormPage() {
       </main>
 
       {/* Footer */}
-      <footer className="fixed bottom-0 left-0 right-0 bg-background/80 backdrop-blur-md border-t border-border py-2">
+      <footer className="fixed bottom-0 left-0 right-0 bg-background/90 backdrop-blur-xl border-t border-border/50 py-3 safe-area-bottom">
         <p className="text-center text-xs text-muted-foreground">
-          © {new Date().getFullYear()} Gleebem • Portal de Cadastro de Vidas
+          © {new Date().getFullYear()} Gleebem • Seus dados estão seguros conosco
         </p>
       </footer>
     </div>
