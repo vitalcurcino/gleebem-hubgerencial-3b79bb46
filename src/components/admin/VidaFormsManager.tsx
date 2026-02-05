@@ -73,12 +73,10 @@ export function VidaFormsManager() {
   };
 
   const generateSlug = () => {
-    const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
-    let result = '';
-    for (let i = 0; i < 8; i++) {
-      result += chars.charAt(Math.floor(Math.random() * chars.length));
-    }
-    return result;
+    // Generate a numeric ID similar to JotForm (9-12 digits)
+    const timestamp = Date.now().toString().slice(-6);
+    const random = Math.floor(Math.random() * 1000000).toString().padStart(6, '0');
+    return timestamp + random;
   };
 
   const resetFormFields = () => {
