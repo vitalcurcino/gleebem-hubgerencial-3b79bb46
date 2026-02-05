@@ -24,7 +24,33 @@ interface ParsedRow {
   contato_dia: string | null;
   contato_horario: string | null;
   observacao: string | null;
+  site: string | null;
 }
+
+// Parse CSV line handling quoted values with commas
+const parseCSVLine = (line: string, separator: string): string[] => {
+  const result: string[] = [];
+  let current = "";
+  let inQuotes = false;
+  
+  for (let i = 0; i < line.length; i++) {
+    const char = line[i];
+    
+    if (char === '"') {
+      inQuotes = !inQuotes;
+    } else if (char === separator && !inQuotes) {
+      result.push(current.trim().replace(/^"|"$/g, ""));
+      current = "";
+    } else {
+      current += char;
+    }
+  }
+  
+  // Push the last field
+  result.push(current.trim().replace(/^"|"$/g, ""));
+  
+  return result;
+};
 
 export function ImportProspectsDialog({ open, onOpenChange, onSuccess }: ImportProspectsDialogProps) {
   const [batchName, setBatchName] = useState("");
@@ -43,8 +69,8 @@ export function ImportProspectsDialog({ open, onOpenChange, onSuccess }: ImportP
     const firstLine = lines[0];
     const separator = firstLine.includes(";") ? ";" : ",";
     
-    // Parse header
-    const headers = firstLine.split(separator).map(h => h.trim().toLowerCase());
+    // Parse header using the proper CSV parser
+    const headers = parseCSVLine(firstLine, separator).map(h => h.toLowerCase());
     
     // Map known column names
     const columnMap: Record<string, string> = {
@@ -69,7 +95,8 @@ export function ImportProspectsDialog({ open, onOpenChange, onSuccess }: ImportP
       "observação": "observacao",
       "observacao": "observacao",
       "antendeu": "atendeu",
-      "atendeu": "atendeu"
+      "atendeu": "atendeu",
+      "site": "site"
     };
 
     const headerIndices: Record<string, number> = {};
@@ -80,10 +107,10 @@ export function ImportProspectsDialog({ open, onOpenChange, onSuccess }: ImportP
       }
     });
 
-    // Parse rows
+    // Parse rows using proper CSV parser
     const rows: ParsedRow[] = [];
     for (let i = 1; i < lines.length; i++) {
-      const values = lines[i].split(separator).map(v => v.trim().replace(/^"|"$/g, ""));
+      const values = parseCSVLine(lines[i], separator);
       
       const getValue = (key: string): string | null => {
         const idx = headerIndices[key];
@@ -119,7 +146,8 @@ export function ImportProspectsDialog({ open, onOpenChange, onSuccess }: ImportP
         contato_nome: getValue("contato_nome"),
         contato_dia: getValue("contato_dia"),
         contato_horario: getValue("contato_horario"),
-        observacao: getValue("observacao")
+        observacao: getValue("observacao"),
+        site: getValue("site")
       });
     }
 
@@ -286,10 +314,10 @@ export function ImportProspectsDialog({ open, onOpenChange, onSuccess }: ImportP
               <p className="text-sm font-medium mb-2">Preview dos dados:</p>
               <div className="text-sm space-y-1 max-h-[150px] overflow-y-auto">
                 {parsedData.slice(0, 5).map((row, i) => (
-                  <div key={i} className="flex items-center gap-2">
-                    <span className="font-medium">{row.empresa}</span>
-                    {row.segmento && <span className="text-muted-foreground">| {row.segmento}</span>}
-                    {row.telefone && <span className="text-muted-foreground">| {row.telefone}</span>}
+                  <div key={i} className="flex items-center gap-2 text-xs">
+                    <span className="font-medium truncate max-w-[150px]">{row.empresa}</span>
+                    {row.telefone && <span className="text-primary font-medium">📞 {row.telefone}</span>}
+                    {row.segmento && <span className="text-muted-foreground truncate max-w-[100px]">| {row.segmento}</span>}
                   </div>
                 ))}
                 {parsedData.length > 5 && (

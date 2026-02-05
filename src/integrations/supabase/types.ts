@@ -816,6 +816,7 @@ export type Database = {
           n_avaliacoes: number | null
           observacao: string | null
           segmento: string | null
+          site: string | null
           status: string
           telefone: string | null
         }
@@ -833,6 +834,7 @@ export type Database = {
           n_avaliacoes?: number | null
           observacao?: string | null
           segmento?: string | null
+          site?: string | null
           status?: string
           telefone?: string | null
         }
@@ -850,6 +852,7 @@ export type Database = {
           n_avaliacoes?: number | null
           observacao?: string | null
           segmento?: string | null
+          site?: string | null
           status?: string
           telefone?: string | null
         }
