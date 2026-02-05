@@ -188,13 +188,16 @@ export function VidaFormsManager() {
     }
   };
 
+  // Domínio publicado para links profissionais
+  const PUBLISHED_DOMAIN = 'https://gleebem-hubgerencial.lovable.app';
+
   const copyLink = (slug: string) => {
-    const url = `${window.location.origin}/f/${slug}`;
+    const url = `${PUBLISHED_DOMAIN}/f/${slug}`;
     navigator.clipboard.writeText(url);
     toast.success("Link copiado!");
   };
 
-  const getFormUrl = (slug: string) => `${window.location.origin}/f/${slug}`;
+  const getFormUrl = (slug: string) => `${PUBLISHED_DOMAIN}/f/${slug}`;
 
   if (loading) {
     return (
