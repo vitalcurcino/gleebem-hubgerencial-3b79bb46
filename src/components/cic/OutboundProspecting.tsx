@@ -232,21 +232,27 @@ export function OutboundProspecting() {
         ? [prospectToDelete.id] 
         : Array.from(selectedIds);
 
-      // First delete related call logs
-      const { error: logsError } = await supabase
-        .from("outbound_call_logs")
-        .delete()
-        .in("prospect_id", idsToDelete);
+      // Delete in batches to avoid URL length limits
+      const BATCH_SIZE = 50;
+      for (let i = 0; i < idsToDelete.length; i += BATCH_SIZE) {
+        const batch = idsToDelete.slice(i, i + BATCH_SIZE);
+        
+        // First delete related call logs
+        const { error: logsError } = await supabase
+          .from("outbound_call_logs")
+          .delete()
+          .in("prospect_id", batch);
 
-      if (logsError) throw logsError;
+        if (logsError) throw logsError;
 
-      // Then delete prospects
-      const { error: prospectsError } = await supabase
-        .from("outbound_prospects")
-        .delete()
-        .in("id", idsToDelete);
+        // Then delete prospects
+        const { error: prospectsError } = await supabase
+          .from("outbound_prospects")
+          .delete()
+          .in("id", batch);
 
-      if (prospectsError) throw prospectsError;
+        if (prospectsError) throw prospectsError;
+      }
 
       toast({
         title: "Sucesso!",
