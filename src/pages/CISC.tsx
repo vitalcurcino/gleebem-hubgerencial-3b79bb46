@@ -4,13 +4,14 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { DashboardSidebar } from "@/components/DashboardSidebar";
 import { Input } from "@/components/ui/input";
-import { Search, BarChart3, List, Filter, AlertCircle, CheckCircle2, Clock, Users, Activity } from "lucide-react";
+import { Search, BarChart3, List, Filter, AlertCircle, CheckCircle2, Clock, Users, Activity, Link2 } from "lucide-react";
 import { CompanyCard } from "@/components/cisc/CompanyCard";
 import { CISCDashboard } from "@/components/cisc/CISCDashboard";
 import { RFMSAnalysis } from "@/components/cisc/RFMSAnalysis";
 import { ContactHistory } from "@/components/cisc/ContactHistory";
 import { BulkContactDialog } from "@/components/cisc/BulkContactDialog";
 import { V3Panel } from "@/components/cisc/V3Panel";
+import { VidaFormsManager } from "@/components/admin/VidaFormsManager";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -171,7 +172,7 @@ export default function CISC() {
           </div>
 
           <Tabs defaultValue="companies" className="space-y-6">
-            <TabsList className="grid w-full max-w-4xl grid-cols-5">
+            <TabsList className="grid w-full max-w-5xl grid-cols-6">
               <TabsTrigger value="companies" className="gap-2">
                 <List className="h-4 w-4" />
                 Empresas
@@ -191,6 +192,10 @@ export default function CISC() {
               <TabsTrigger value="v3" className="gap-2">
                 <Activity className="h-4 w-4" />
                 V3
+              </TabsTrigger>
+              <TabsTrigger value="forms" className="gap-2">
+                <Link2 className="h-4 w-4" />
+                Formulários
               </TabsTrigger>
             </TabsList>
 
@@ -290,6 +295,10 @@ export default function CISC() {
 
             <TabsContent value="v3" className="space-y-6">
               <V3Panel />
+            </TabsContent>
+
+            <TabsContent value="forms" className="space-y-6">
+              <VidaFormsManager />
             </TabsContent>
           </Tabs>
 
