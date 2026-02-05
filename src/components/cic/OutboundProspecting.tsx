@@ -4,9 +4,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
-import { Upload, BarChart3, Phone, MessageCircle, History, Search, Users, CheckCircle, Calendar, TrendingUp } from "lucide-react";
+import { Upload, BarChart3, Phone, MessageCircle, History, Search, Users, CheckCircle, Calendar, TrendingUp, Trash2 } from "lucide-react";
 import { ImportProspectsDialog } from "./ImportProspectsDialog";
 import { CallLogDialog } from "./CallLogDialog";
 import { ProspectCallHistory } from "./ProspectCallHistory";
@@ -54,6 +56,14 @@ export function OutboundProspecting() {
   const [selectedProspect, setSelectedProspect] = useState<Prospect | null>(null);
   const [showCallLogDialog, setShowCallLogDialog] = useState(false);
   const [showHistoryDialog, setShowHistoryDialog] = useState(false);
+  
+  // Selection and deletion states
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<"single" | "bulk">("single");
+  const [prospectToDelete, setProspectToDelete] = useState<Prospect | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  
   const { toast } = useToast();
 
   // Metrics
@@ -185,6 +195,80 @@ export function OutboundProspecting() {
     window.open(`https://wa.me/+${formattedPhone}?text=Ol%C3%A1`, "_blank");
   };
 
+  // Selection handlers
+  const toggleSelectAll = () => {
+    if (selectedIds.size === filteredProspects.length) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(filteredProspects.map(p => p.id)));
+    }
+  };
+
+  const toggleSelect = (id: string) => {
+    const newSelected = new Set(selectedIds);
+    if (newSelected.has(id)) {
+      newSelected.delete(id);
+    } else {
+      newSelected.add(id);
+    }
+    setSelectedIds(newSelected);
+  };
+
+  const handleDeleteSingle = (prospect: Prospect) => {
+    setProspectToDelete(prospect);
+    setDeleteTarget("single");
+    setShowDeleteDialog(true);
+  };
+
+  const handleDeleteBulk = () => {
+    setDeleteTarget("bulk");
+    setShowDeleteDialog(true);
+  };
+
+  const confirmDelete = async () => {
+    setIsDeleting(true);
+    try {
+      const idsToDelete = deleteTarget === "single" && prospectToDelete 
+        ? [prospectToDelete.id] 
+        : Array.from(selectedIds);
+
+      // First delete related call logs
+      const { error: logsError } = await supabase
+        .from("outbound_call_logs")
+        .delete()
+        .in("prospect_id", idsToDelete);
+
+      if (logsError) throw logsError;
+
+      // Then delete prospects
+      const { error: prospectsError } = await supabase
+        .from("outbound_prospects")
+        .delete()
+        .in("id", idsToDelete);
+
+      if (prospectsError) throw prospectsError;
+
+      toast({
+        title: "Sucesso!",
+        description: `${idsToDelete.length} lead(s) excluído(s) com sucesso.`
+      });
+
+      setSelectedIds(new Set());
+      fetchProspects();
+    } catch (error: any) {
+      console.error("Erro ao excluir:", error);
+      toast({
+        title: "Erro",
+        description: error.message || "Não foi possível excluir os leads.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsDeleting(false);
+      setShowDeleteDialog(false);
+      setProspectToDelete(null);
+    }
+  };
+
   if (showDashboard) {
     return (
       <div className="space-y-4">
@@ -256,6 +340,12 @@ export function OutboundProspecting() {
           <BarChart3 className="h-4 w-4 mr-2" />
           Dashboard
         </Button>
+        {selectedIds.size > 0 && (
+          <Button variant="destructive" onClick={handleDeleteBulk}>
+            <Trash2 className="h-4 w-4 mr-2" />
+            Excluir {selectedIds.size} Selecionado(s)
+          </Button>
+        )}
       </div>
 
       {/* Filtros */}
@@ -302,6 +392,18 @@ export function OutboundProspecting() {
 
       {/* Lista de Prospects */}
       <div className="space-y-3">
+        {!loading && filteredProspects.length > 0 && (
+          <div className="flex items-center gap-3 px-2">
+            <Checkbox
+              checked={selectedIds.size === filteredProspects.length && filteredProspects.length > 0}
+              onCheckedChange={toggleSelectAll}
+            />
+            <span className="text-sm text-muted-foreground">
+              Selecionar todos ({filteredProspects.length})
+            </span>
+          </div>
+        )}
+        
         {loading ? (
           <div className="flex justify-center py-8">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
@@ -318,33 +420,40 @@ export function OutboundProspecting() {
           </Card>
         ) : (
           filteredProspects.map(prospect => (
-            <Card key={prospect.id} className="hover:shadow-md transition-shadow">
+            <Card key={prospect.id} className={`hover:shadow-md transition-shadow ${selectedIds.has(prospect.id) ? 'ring-2 ring-primary' : ''}`}>
               <CardContent className="p-4">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-3 mb-2">
-                      <h3 className="font-semibold text-lg">{prospect.empresa}</h3>
-                      {getStatusBadge(prospect)}
+                  <div className="flex items-start gap-3 flex-1">
+                    <Checkbox
+                      checked={selectedIds.has(prospect.id)}
+                      onCheckedChange={() => toggleSelect(prospect.id)}
+                      className="mt-1"
+                    />
+                    <div className="flex-1">
+                      <div className="flex items-center gap-3 mb-2">
+                        <h3 className="font-semibold text-lg">{prospect.empresa}</h3>
+                        {getStatusBadge(prospect)}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+                        {prospect.segmento && (
+                          <span>{prospect.segmento}</span>
+                        )}
+                        {prospect.telefone && (
+                          <span>📞 {prospect.telefone}</span>
+                        )}
+                        {prospect.avaliacao && (
+                          <span>⭐ {prospect.avaliacao}</span>
+                        )}
+                        {prospect.contato_nome && (
+                          <span>👤 {prospect.contato_nome}</span>
+                        )}
+                      </div>
+                      {prospect.endereco && (
+                        <p className="text-sm text-muted-foreground mt-1 truncate">
+                          📍 {prospect.endereco}
+                        </p>
+                      )}
                     </div>
-                    <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-                      {prospect.segmento && (
-                        <span>{prospect.segmento}</span>
-                      )}
-                      {prospect.telefone && (
-                        <span>📞 {prospect.telefone}</span>
-                      )}
-                      {prospect.avaliacao && (
-                        <span>⭐ {prospect.avaliacao}</span>
-                      )}
-                      {prospect.contato_nome && (
-                        <span>👤 {prospect.contato_nome}</span>
-                      )}
-                    </div>
-                    {prospect.endereco && (
-                      <p className="text-sm text-muted-foreground mt-1 truncate">
-                        📍 {prospect.endereco}
-                      </p>
-                    )}
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <Button 
@@ -376,6 +485,14 @@ export function OutboundProspecting() {
                     >
                       <History className="h-4 w-4 mr-1" />
                       Histórico
+                    </Button>
+                    <Button 
+                      size="sm" 
+                      variant="ghost"
+                      className="text-destructive hover:text-destructive"
+                      onClick={() => handleDeleteSingle(prospect)}
+                    >
+                      <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>
                 </div>
@@ -415,6 +532,30 @@ export function OutboundProspecting() {
           />
         </>
       )}
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmar Exclusão</AlertDialogTitle>
+            <AlertDialogDescription>
+              {deleteTarget === "single" && prospectToDelete 
+                ? `Tem certeza que deseja excluir o lead "${prospectToDelete.empresa}"? Esta ação não pode ser desfeita.`
+                : `Tem certeza que deseja excluir ${selectedIds.size} lead(s)? Esta ação não pode ser desfeita.`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={confirmDelete} 
+              disabled={isDeleting}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {isDeleting ? "Excluindo..." : "Excluir"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
