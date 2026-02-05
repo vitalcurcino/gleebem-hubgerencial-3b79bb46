@@ -1087,6 +1087,51 @@ export type Database = {
           },
         ]
       }
+      prospecting_sessions: {
+        Row: {
+          answered: number | null
+          calls_goal: number | null
+          calls_made: number | null
+          created_at: string
+          duration_minutes: number | null
+          ended_at: string | null
+          id: string
+          meetings_scheduled: number | null
+          planned_duration_minutes: number | null
+          sdr_id: string
+          sdr_name: string | null
+          started_at: string
+        }
+        Insert: {
+          answered?: number | null
+          calls_goal?: number | null
+          calls_made?: number | null
+          created_at?: string
+          duration_minutes?: number | null
+          ended_at?: string | null
+          id?: string
+          meetings_scheduled?: number | null
+          planned_duration_minutes?: number | null
+          sdr_id: string
+          sdr_name?: string | null
+          started_at?: string
+        }
+        Update: {
+          answered?: number | null
+          calls_goal?: number | null
+          calls_made?: number | null
+          created_at?: string
+          duration_minutes?: number | null
+          ended_at?: string | null
+          id?: string
+          meetings_scheduled?: number | null
+          planned_duration_minutes?: number | null
+          sdr_id?: string
+          sdr_name?: string | null
+          started_at?: string
+        }
+        Relationships: []
+      }
       revenue_by_client: {
         Row: {
           cliente_nome: string
