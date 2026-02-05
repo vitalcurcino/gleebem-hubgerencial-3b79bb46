@@ -1,0 +1,442 @@
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { 
+  CheckCircle2, 
+  XCircle, 
+  Clock, 
+  Search, 
+  Eye,
+  UserPlus,
+  UserMinus,
+  Building2
+} from "lucide-react";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { toast } from "sonner";
+
+type Registration = {
+  id: string;
+  action_type: string;
+  full_name: string | null;
+  cpf: string | null;
+  company_name: string | null;
+  status: string;
+  created_at: string;
+  birth_date: string | null;
+  cellphone: string | null;
+  email: string | null;
+  holder_type: string | null;
+  selected_services: any;
+  rejection_reason: string | null;
+};
+
+export function VidaRegistrationsPanel() {
+  const queryClient = useQueryClient();
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [selectedRegistration, setSelectedRegistration] = useState<Registration | null>(null);
+  const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
+  const [rejectionReason, setRejectionReason] = useState("");
+
+  const { data: registrations, isLoading } = useQuery({
+    queryKey: ["vida-registrations", statusFilter],
+    queryFn: async () => {
+      let query = supabase
+        .from("vida_registrations")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (statusFilter !== "all") {
+        query = query.eq("status", statusFilter);
+      }
+
+      const { data, error } = await query;
+      if (error) throw error;
+      return data as Registration[];
+    },
+  });
+
+  const approveMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase
+        .from("vida_registrations")
+        .update({ 
+          status: "aprovado", 
+          approved_at: new Date().toISOString() 
+        })
+        .eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["vida-registrations"] });
+      toast.success("Cadastro aprovado!");
+      setSelectedRegistration(null);
+    },
+    onError: () => {
+      toast.error("Erro ao aprovar cadastro");
+    },
+  });
+
+  const rejectMutation = useMutation({
+    mutationFn: async ({ id, reason }: { id: string; reason: string }) => {
+      const { error } = await supabase
+        .from("vida_registrations")
+        .update({ 
+          status: "negado", 
+          rejection_reason: reason 
+        })
+        .eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["vida-registrations"] });
+      toast.success("Cadastro negado");
+      setRejectDialogOpen(false);
+      setRejectionReason("");
+      setSelectedRegistration(null);
+    },
+    onError: () => {
+      toast.error("Erro ao negar cadastro");
+    },
+  });
+
+  const filteredRegistrations = registrations?.filter((reg) => {
+    if (!search) return true;
+    const searchLower = search.toLowerCase();
+    return (
+      reg.full_name?.toLowerCase().includes(searchLower) ||
+      reg.cpf?.includes(search) ||
+      reg.company_name?.toLowerCase().includes(searchLower)
+    );
+  });
+
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case "aprovado":
+        return <Badge className="bg-green-500/20 text-green-600 border-green-500/30">Aprovado</Badge>;
+      case "negado":
+        return <Badge variant="destructive">Negado</Badge>;
+      default:
+        return <Badge className="bg-yellow-500/20 text-yellow-600 border-yellow-500/30">Pendente</Badge>;
+    }
+  };
+
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case "aprovado":
+        return <CheckCircle2 className="h-4 w-4 text-green-500" />;
+      case "negado":
+        return <XCircle className="h-4 w-4 text-destructive" />;
+      default:
+        return <Clock className="h-4 w-4 text-yellow-500" />;
+    }
+  };
+
+  const stats = {
+    total: registrations?.length || 0,
+    pendentes: registrations?.filter((r) => r.status === "pendente").length || 0,
+    aprovados: registrations?.filter((r) => r.status === "aprovado").length || 0,
+    negados: registrations?.filter((r) => r.status === "negado").length || 0,
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Stats Cards */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <Card>
+          <CardContent className="pt-4">
+            <div className="text-2xl font-bold">{stats.total}</div>
+            <p className="text-xs text-muted-foreground">Total</p>
+          </CardContent>
+        </Card>
+        <Card className="border-yellow-500/30">
+          <CardContent className="pt-4">
+            <div className="text-2xl font-bold text-yellow-600">{stats.pendentes}</div>
+            <p className="text-xs text-muted-foreground">Pendentes</p>
+          </CardContent>
+        </Card>
+        <Card className="border-green-500/30">
+          <CardContent className="pt-4">
+            <div className="text-2xl font-bold text-green-600">{stats.aprovados}</div>
+            <p className="text-xs text-muted-foreground">Aprovados</p>
+          </CardContent>
+        </Card>
+        <Card className="border-destructive/30">
+          <CardContent className="pt-4">
+            <div className="text-2xl font-bold text-destructive">{stats.negados}</div>
+            <p className="text-xs text-muted-foreground">Negados</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Filters */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">Cadastros de Vidas</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-col sm:flex-row gap-4 mb-4">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Buscar por nome, CPF ou empresa..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="pl-10"
+              />
+            </div>
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger className="w-full sm:w-[180px]">
+                <SelectValue placeholder="Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos</SelectItem>
+                <SelectItem value="pendente">Pendentes</SelectItem>
+                <SelectItem value="aprovado">Aprovados</SelectItem>
+                <SelectItem value="negado">Negados</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Table */}
+          {isLoading ? (
+            <div className="text-center py-8 text-muted-foreground">Carregando...</div>
+          ) : filteredRegistrations?.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground">
+              Nenhum cadastro encontrado
+            </div>
+          ) : (
+            <div className="rounded-md border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Tipo</TableHead>
+                    <TableHead>Nome</TableHead>
+                    <TableHead className="hidden md:table-cell">Empresa</TableHead>
+                    <TableHead className="hidden md:table-cell">Data</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Ações</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredRegistrations?.map((reg) => (
+                    <TableRow key={reg.id}>
+                      <TableCell>
+                        {reg.action_type === "cadastro" ? (
+                          <UserPlus className="h-4 w-4 text-green-500" />
+                        ) : (
+                          <UserMinus className="h-4 w-4 text-destructive" />
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <div>
+                          <p className="font-medium">{reg.full_name || "-"}</p>
+                          <p className="text-xs text-muted-foreground">{reg.cpf}</p>
+                        </div>
+                      </TableCell>
+                      <TableCell className="hidden md:table-cell">
+                        <div className="flex items-center gap-2">
+                          <Building2 className="h-3 w-3 text-muted-foreground" />
+                          <span className="text-sm">{reg.company_name || "-"}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="hidden md:table-cell">
+                        {format(new Date(reg.created_at), "dd/MM/yy HH:mm", { locale: ptBR })}
+                      </TableCell>
+                      <TableCell>{getStatusBadge(reg.status)}</TableCell>
+                      <TableCell className="text-right">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setSelectedRegistration(reg)}
+                        >
+                          <Eye className="h-4 w-4" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Details Dialog */}
+      <Dialog open={!!selectedRegistration} onOpenChange={() => setSelectedRegistration(null)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              {selectedRegistration?.action_type === "cadastro" ? (
+                <UserPlus className="h-5 w-5 text-green-500" />
+              ) : (
+                <UserMinus className="h-5 w-5 text-destructive" />
+              )}
+              {selectedRegistration?.action_type === "cadastro" ? "Novo Cadastro" : "Cancelamento"}
+            </DialogTitle>
+          </DialogHeader>
+
+          {selectedRegistration && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-muted-foreground">Status</span>
+                <div className="flex items-center gap-2">
+                  {getStatusIcon(selectedRegistration.status)}
+                  {getStatusBadge(selectedRegistration.status)}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4 text-sm">
+                <div>
+                  <p className="text-muted-foreground">Nome</p>
+                  <p className="font-medium">{selectedRegistration.full_name || "-"}</p>
+                </div>
+                <div>
+                  <p className="text-muted-foreground">CPF</p>
+                  <p className="font-medium">{selectedRegistration.cpf || "-"}</p>
+                </div>
+                <div>
+                  <p className="text-muted-foreground">Empresa</p>
+                  <p className="font-medium">{selectedRegistration.company_name || "-"}</p>
+                </div>
+                <div>
+                  <p className="text-muted-foreground">Tipo</p>
+                  <p className="font-medium capitalize">{selectedRegistration.holder_type || "-"}</p>
+                </div>
+                <div>
+                  <p className="text-muted-foreground">Celular</p>
+                  <p className="font-medium">{selectedRegistration.cellphone || "-"}</p>
+                </div>
+                <div>
+                  <p className="text-muted-foreground">E-mail</p>
+                  <p className="font-medium">{selectedRegistration.email || "-"}</p>
+                </div>
+                <div>
+                  <p className="text-muted-foreground">Data Nascimento</p>
+                  <p className="font-medium">
+                    {selectedRegistration.birth_date 
+                      ? format(new Date(selectedRegistration.birth_date), "dd/MM/yyyy")
+                      : "-"}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-muted-foreground">Criado em</p>
+                  <p className="font-medium">
+                    {format(new Date(selectedRegistration.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}
+                  </p>
+                </div>
+              </div>
+
+              {selectedRegistration.selected_services && 
+               Array.isArray(selectedRegistration.selected_services) &&
+               selectedRegistration.selected_services.length > 0 && (
+                <div>
+                  <p className="text-sm text-muted-foreground mb-2">Serviços</p>
+                  <div className="flex flex-wrap gap-2">
+                    {selectedRegistration.selected_services.map((service: string, idx: number) => (
+                      <Badge key={idx} variant="secondary">{service}</Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {selectedRegistration.rejection_reason && (
+                <div className="p-3 bg-destructive/10 rounded-lg">
+                  <p className="text-sm text-muted-foreground">Motivo da negação</p>
+                  <p className="text-sm">{selectedRegistration.rejection_reason}</p>
+                </div>
+              )}
+
+              {selectedRegistration.status === "pendente" && (
+                <DialogFooter className="gap-2">
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setRejectDialogOpen(true);
+                    }}
+                  >
+                    <XCircle className="h-4 w-4 mr-2" />
+                    Negar
+                  </Button>
+                  <Button
+                    onClick={() => approveMutation.mutate(selectedRegistration.id)}
+                    disabled={approveMutation.isPending}
+                  >
+                    <CheckCircle2 className="h-4 w-4 mr-2" />
+                    Aprovar
+                  </Button>
+                </DialogFooter>
+              )}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Reject Dialog */}
+      <Dialog open={rejectDialogOpen} onOpenChange={setRejectDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Negar Cadastro</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <p className="text-sm text-muted-foreground mb-2">Motivo da negação</p>
+              <Textarea
+                placeholder="Informe o motivo..."
+                value={rejectionReason}
+                onChange={(e) => setRejectionReason(e.target.value)}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setRejectDialogOpen(false)}>
+              Cancelar
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                if (selectedRegistration) {
+                  rejectMutation.mutate({
+                    id: selectedRegistration.id,
+                    reason: rejectionReason,
+                  });
+                }
+              }}
+              disabled={rejectMutation.isPending}
+            >
+              Confirmar Negação
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
