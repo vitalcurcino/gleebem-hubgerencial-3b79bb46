@@ -8,12 +8,12 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
-import { Upload, BarChart3, Phone, MessageCircle, History, Search, Users, CheckCircle, Calendar, TrendingUp, Trash2 } from "lucide-react";
+import { Upload, BarChart3, Phone, MessageCircle, History, Search, Users, CheckCircle, Calendar, TrendingUp, Trash2, Target } from "lucide-react";
 import { ImportProspectsDialog } from "./ImportProspectsDialog";
 import { CallLogDialog } from "./CallLogDialog";
 import { ProspectCallHistory } from "./ProspectCallHistory";
 import { ProspectingDashboard } from "./ProspectingDashboard";
-
+import { ProspectingFocusMode } from "./ProspectingFocusMode";
 interface Prospect {
   id: string;
   empresa: string;
@@ -53,6 +53,7 @@ export function OutboundProspecting() {
   const [segmentoFilter, setSegmentoFilter] = useState("all");
   const [showImportDialog, setShowImportDialog] = useState(false);
   const [showDashboard, setShowDashboard] = useState(false);
+  const [showFocusMode, setShowFocusMode] = useState(false);
   const [selectedProspect, setSelectedProspect] = useState<Prospect | null>(null);
   const [showCallLogDialog, setShowCallLogDialog] = useState(false);
   const [showHistoryDialog, setShowHistoryDialog] = useState(false);
@@ -275,6 +276,18 @@ export function OutboundProspecting() {
     }
   };
 
+  if (showFocusMode) {
+    return (
+      <ProspectingFocusMode 
+        onClose={() => setShowFocusMode(false)}
+        onSessionEnd={() => {
+          fetchProspects();
+          fetchCallLogs();
+        }}
+      />
+    );
+  }
+
   if (showDashboard) {
     return (
       <div className="space-y-4">
@@ -338,7 +351,15 @@ export function OutboundProspecting() {
 
       {/* Ações */}
       <div className="flex flex-wrap gap-2">
-        <Button onClick={() => setShowImportDialog(true)}>
+        <Button 
+          onClick={() => setShowFocusMode(true)} 
+          className="bg-gradient-to-r from-primary to-primary/80"
+          disabled={prospects.length === 0}
+        >
+          <Target className="h-4 w-4 mr-2" />
+          Iniciar Bloco de Prospecção
+        </Button>
+        <Button variant="outline" onClick={() => setShowImportDialog(true)}>
           <Upload className="h-4 w-4 mr-2" />
           Importar Planilha
         </Button>
