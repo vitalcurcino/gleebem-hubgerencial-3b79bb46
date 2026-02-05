@@ -115,11 +115,11 @@ export function VidaFormsManager() {
 
     setSaving(true);
     try {
-      const selectedCompany = companies.find(c => c.id === companyId);
+      const selectedCompany = companyId && companyId !== "none" ? companies.find(c => c.id === companyId) : null;
       
       const formData = {
         name: name.trim(),
-        company_id: companyId || null,
+        company_id: selectedCompany?.id || null,
         company_name: selectedCompany?.name || null,
         welcome_message: welcomeMessage.trim(),
         allow_multiple_registrations: allowMultiple,
@@ -241,7 +241,7 @@ export function VidaFormsManager() {
                     <SelectValue placeholder="Selecione uma empresa (opcional)" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">Nenhuma (genérico)</SelectItem>
+                    <SelectItem value="none">Nenhuma (genérico)</SelectItem>
                     {companies.map(c => (
                       <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
                     ))}
