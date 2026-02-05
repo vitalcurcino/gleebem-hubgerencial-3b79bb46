@@ -1674,6 +1674,68 @@ export type Database = {
         }
         Relationships: []
       }
+      vida_forms: {
+        Row: {
+          allow_multiple_registrations: boolean | null
+          company_id: string | null
+          company_name: string | null
+          created_at: string
+          created_by: string | null
+          default_action_type: string | null
+          expires_at: string | null
+          id: string
+          is_active: boolean | null
+          name: string
+          preset_services: Json | null
+          show_services_selection: boolean | null
+          slug: string
+          updated_at: string
+          welcome_message: string | null
+        }
+        Insert: {
+          allow_multiple_registrations?: boolean | null
+          company_id?: string | null
+          company_name?: string | null
+          created_at?: string
+          created_by?: string | null
+          default_action_type?: string | null
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          name: string
+          preset_services?: Json | null
+          show_services_selection?: boolean | null
+          slug: string
+          updated_at?: string
+          welcome_message?: string | null
+        }
+        Update: {
+          allow_multiple_registrations?: boolean | null
+          company_id?: string | null
+          company_name?: string | null
+          created_at?: string
+          created_by?: string | null
+          default_action_type?: string | null
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          preset_services?: Json | null
+          show_services_selection?: boolean | null
+          slug?: string
+          updated_at?: string
+          welcome_message?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vida_forms_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       vida_registrations: {
         Row: {
           action_type: string
@@ -1912,6 +1974,7 @@ export type Database = {
         Returns: undefined
       }
       generate_company_public_code: { Args: never; Returns: string }
+      generate_form_slug: { Args: never; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
