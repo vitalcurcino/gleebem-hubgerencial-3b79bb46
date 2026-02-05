@@ -1753,6 +1753,7 @@ export type Database = {
           email: string | null
           file_name: string | null
           file_url: string | null
+          form_id: string | null
           full_name: string | null
           gender: string | null
           holder_cpf: string | null
@@ -1791,6 +1792,7 @@ export type Database = {
           email?: string | null
           file_name?: string | null
           file_url?: string | null
+          form_id?: string | null
           full_name?: string | null
           gender?: string | null
           holder_cpf?: string | null
@@ -1829,6 +1831,7 @@ export type Database = {
           email?: string | null
           file_name?: string | null
           file_url?: string | null
+          form_id?: string | null
           full_name?: string | null
           gender?: string | null
           holder_cpf?: string | null
@@ -1857,6 +1860,13 @@ export type Database = {
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vida_registrations_form_id_fkey"
+            columns: ["form_id"]
+            isOneToOne: false
+            referencedRelation: "vida_forms"
             referencedColumns: ["id"]
           },
         ]

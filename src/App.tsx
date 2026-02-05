@@ -22,6 +22,7 @@ import RelatorioSaudeList from "./pages/RelatorioSaudeList";
 import RelatorioSaudeDetalhes from "./pages/RelatorioSaudeDetalhes";
 import TVDashboard from "./pages/TVDashboard";
 import PublicCadastroVidas from "./pages/PublicCadastroVidas";
+import PublicFormPage from "./pages/PublicFormPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -51,6 +52,7 @@ const App = () => (
           <Route path="/relatorio-saude/:id" element={<RelatorioSaudeDetalhes />} />
           <Route path="/dashboard" element={<TVDashboard />} />
           <Route path="/cadastro-vidas" element={<PublicCadastroVidas />} />
+          <Route path="/f/:slug" element={<PublicFormPage />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

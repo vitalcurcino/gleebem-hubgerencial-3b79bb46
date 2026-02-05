@@ -18,13 +18,15 @@ interface Company {
 }
 
 interface SessionSummaryProps {
-  company: Company;
+  company: Company | null;
+  companyName?: string;
   registrations: PendingRegistration[];
   onStartNew: () => void;
   onReset: () => void;
 }
 
-export function SessionSummary({ company, registrations, onStartNew, onReset }: SessionSummaryProps) {
+export function SessionSummary({ company, companyName, registrations, onStartNew, onReset }: SessionSummaryProps) {
+  const displayName = company?.name || companyName || 'a empresa';
   const submittedCount = registrations.filter(r => r.status === 'submitted').length;
   const errorCount = registrations.filter(r => r.status === 'error').length;
   const pendingCount = registrations.filter(r => r.status === 'pending').length;
@@ -69,7 +71,7 @@ export function SessionSummary({ company, registrations, onStartNew, onReset }: 
               Cadastros enviados com sucesso!
             </h1>
             <p className="text-muted-foreground">
-              {submittedCount} cadastro(s) para {company.name}
+              {submittedCount} cadastro(s) para {displayName}
             </p>
           </>
         ) : (

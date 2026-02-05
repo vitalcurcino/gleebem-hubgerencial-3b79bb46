@@ -1,17 +1,20 @@
 
 # Plano: Portal de Cadastro de Vidas para Clientes
 
-## Status: ✅ Implementado (Fase 1)
+## Status: ✅ Implementado (Fase 1.1 - Formulários)
 
 ### Implementado:
 - ✅ Tabela `vida_registrations` criada
-- ✅ Edge function `public-vida-registration` criada e deployada
-- ✅ Página pública `/cadastro-vidas` funcionando
+- ✅ Tabela `vida_forms` criada (formulários gerenciáveis)
+- ✅ Edge function `public-vida-registration` atualizada
+- ✅ Página pública `/f/{slug}` para formulários
 - ✅ Wizard completo com 4 etapas
 - ✅ Múltiplos cadastros por sessão
 - ✅ Integração com n8n
+- ✅ Gerenciador de formulários `VidaFormsManager`
 
 ### Pendente (Fase 2):
+- ⏳ Adicionar VidaFormsManager ao painel admin
 - ⏳ Painel de aprovação no admin
 - ⏳ Notificações internas
 

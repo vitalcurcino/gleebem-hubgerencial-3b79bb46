@@ -42,27 +42,57 @@ serve(async (req) => {
       payload = await req.json();
     }
 
-    // Validação do código da empresa
-    const { companyCode, registrations } = payload;
+    // Validação do código da empresa ou form_id
+    const { companyCode, formId, registrations } = payload;
     
-    if (!companyCode) {
-      return new Response(JSON.stringify({ ok: false, error: "Código da empresa é obrigatório" }), {
+    let company: any = null;
+    
+    // Se tem formId, buscar o form e a empresa
+    if (formId) {
+      const { data: formData, error: formError } = await supabase
+        .from('vida_forms')
+        .select('id, company_id, company_name')
+        .eq('id', formId)
+        .eq('is_active', true)
+        .single();
+      
+      if (formError || !formData) {
+        console.error('Form lookup error:', formError);
+        return new Response(JSON.stringify({ ok: false, error: "Formulário não encontrado" }), {
+          status: 404,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      
+      if (formData.company_id) {
+        const { data: companyData } = await supabase
+          .from('companies')
+          .select('id, name, public_code, cnpj')
+          .eq('id', formData.company_id)
+          .single();
+        company = companyData;
+      } else {
+        company = { id: null, name: formData.company_name, public_code: null, cnpj: null };
+      }
+    } else if (companyCode) {
+      // Buscar empresa pelo código público ou CNPJ
+      const { data: companyData, error: companyError } = await supabase
+        .from('companies')
+        .select('id, name, public_code, cnpj')
+        .or(`public_code.eq.${companyCode},cnpj.eq.${companyCode.replace(/\D/g, '')}`)
+        .single();
+
+      if (companyError || !companyData) {
+        console.error('Company lookup error:', companyError);
+        return new Response(JSON.stringify({ ok: false, error: "Empresa não encontrada" }), {
+          status: 404,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      company = companyData;
+    } else {
+      return new Response(JSON.stringify({ ok: false, error: "Código da empresa ou formulário é obrigatório" }), {
         status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    // Buscar empresa pelo código público ou CNPJ
-    const { data: company, error: companyError } = await supabase
-      .from('companies')
-      .select('id, name, public_code, cnpj')
-      .or(`public_code.eq.${companyCode},cnpj.eq.${companyCode.replace(/\D/g, '')}`)
-      .single();
-
-    if (companyError || !company) {
-      console.error('Company lookup error:', companyError);
-      return new Response(JSON.stringify({ ok: false, error: "Empresa não encontrada" }), {
-        status: 404,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
@@ -110,6 +140,7 @@ serve(async (req) => {
         observations: sanitize(reg.observations),
         file_url: reg.fileUrl || null,
         file_name: reg.fileName || null,
+        form_id: formId || null,
         status: 'pendente',
         session_id: sessionId,
         ip_address: ipAddress.substring(0, 45),
