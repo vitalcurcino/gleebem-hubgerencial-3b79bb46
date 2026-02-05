@@ -1,129 +1,208 @@
 
-# Plano: Modo Bloco de Prospecção
+# Plano: Portal de Cadastro de Vidas para Clientes
 
-## Objetivo
-Criar uma ferramenta de foco para ajudar o SDR durante blocos dedicados de prospecção, maximizando produtividade e mantendo concentração nas ligações.
+## Visão Geral
+Transformar o formulário interno existente em um portal público de cadastro de vidas, permitindo que clientes (empresas parceiras) acessem via link ou código e façam o cadastro/cancelamento de seus colaboradores.
 
-## O que será criado
+## Arquitetura Proposta
 
-### 1. Botão "Iniciar Bloco de Prospecção"
-Um novo botão na tela de prospecção que inicia uma sessão focada.
+```text
++-------------------+     +-------------------+     +-------------------+
+|   Link Público    |     |   Identificação   |     |   Formulário de   |
+|  /cadastro-vidas  | --> |   da Empresa      | --> |   Cadastro        |
+|  ?empresa=ABC123  |     |   (CNPJ/Código)   |     |   de Vida         |
++-------------------+     +-------------------+     +-------------------+
+                                                            |
+                                                            v
+                                                    +-------------------+
+                                                    | Salva no Banco +  |
+                                                    | Envia n8n +       |
+                                                    | Status: Pendente  |
+                                                    +-------------------+
+```
 
-### 2. Tela de Modo Foco
-Quando ativado, o SDR entra em uma interface simplificada com:
+---
 
-**Timer Regressivo/Cronômetro**
-- Opção de definir duração do bloco (30min, 45min, 1h, 1h30, 2h)
-- Ou modo livre (apenas cronômetro contando tempo)
-- Barra de progresso visual
+## Funcionalidades
 
-**Card do Lead Atual**
-- Exibe apenas o próximo lead a ser contatado (em destaque)
-- Informações: empresa, telefone, segmento
-- Botões grandes: Ligar (telefone), WhatsApp, Registrar Ligação
+### 1. Acesso ao Formulário
+- **Rota pública**: `/cadastro-vidas` (não requer login)
+- **Duas formas de identificar a empresa**:
+  - Via query param: `/cadastro-vidas?empresa=ABC123` (link compartilhável)
+  - Via campo de busca: digitar CNPJ ou código da empresa
 
-**Fila de Leads**
-- Lista compacta dos próximos leads na fila
-- Possibilidade de pular um lead
+### 2. Fluxo do Formulário para Clientes
+**Etapa 1 - Identificação da Empresa**
+- Campo para CNPJ ou código (se não veio pela URL)
+- Valida se empresa existe e está ativa
+- Exibe nome da empresa e serviços contratados
+- Mensagem personalizada: "Olá, Parceiro [Nome Empresa]!"
 
-**Contador de Sessão (em tempo real)**
-- Ligações realizadas no bloco atual
-- Contatos que atenderam
-- Reuniões agendadas no bloco
-- Tempo médio por ligação
+**Etapa 2 - Ação Desejada**
+- Cadastrar Novo Usuário
+- Cancelar Usuário Existente
 
-**Barra de Progresso de Meta**
-- Definir meta de ligações para o bloco (ex: 20 ligações)
-- Barra visual mostrando progresso
+**Etapa 3 - Dados do Beneficiário**
+- Nome completo, CPF, Data de nascimento
+- Nome da mãe, Sexo, Celular, E-mail
+- Endereço completo
+- Tipo: Titular ou Dependente (se dependente, pede CPF do titular)
 
-### 3. Funcionalidades de Foco
+**Etapa 4 - Serviços**
+- Exibe automaticamente os serviços contratados pela empresa
+- Permite escolher "Plano Completo" ou serviços específicos
 
-**Registro Rápido**
-- Ao registrar ligação, avança automaticamente para próximo lead
-- Botões de atalho para status mais comuns
+**Etapa 5 - Confirmação**
+- Resumo do cadastro
+- Opção: "Deseja cadastrar outra pessoa?" ou "Finalizar"
 
-**Filtro Inteligente de Fila**
-- Prioriza leads:
-  1. Com callback agendado para hoje
-  2. Nunca contatados
-  3. Que não atenderam (retry)
+### 3. Múltiplos Cadastros por Sessão
+- Após confirmar um cadastro, pergunta se quer adicionar mais
+- Lista de cadastros pendentes na sessão
+- Pode finalizar todos de uma vez ou um por um
 
-**Mensagens Motivacionais**
-- Ao atingir marcos (10 ligações, 20 ligações, primeira reunião)
-- Celebração ao bater meta
+### 4. Armazenamento e Fluxo de Aprovação
+**Nova tabela: `vida_registrations`**
+- Campos: id, company_id, tipo (cadastro/cancelamento), dados do beneficiário, status (pendente/aprovado/negado), created_at, approved_at, approved_by, observações
 
-### 4. Registro de Sessões
-- Salvar histórico de blocos realizados
-- Dashboard mostrando performance por bloco
+**Status possíveis:**
+- `pendente` - Aguardando aprovação interna
+- `aprovado` - Processado com sucesso
+- `negado` - Rejeitado (com motivo)
+
+**Ações automáticas ao criar registro:**
+1. Salva no banco com status "pendente"
+2. Envia para n8n (webhook atual)
+3. Notifica time interno
+
+### 5. Painel de Aprovação (Interno)
+- Nova aba no admin ou CISC
+- Lista cadastros pendentes por empresa
+- Botões: Aprovar / Negar (com motivo)
+- Filtros: por empresa, data, status
 
 ---
 
 ## Detalhes Técnicos
 
 ### Novo Componente
-`src/components/cic/ProspectingFocusMode.tsx`
+`src/components/public/PublicRegistrationWizard.tsx`
 
-### Estados Principais
-```text
-+------------------+     +-------------------+
-|   Lista Normal   | --> |   Modo Foco       |
-|                  |     |                   |
-| [Iniciar Bloco]  |     | Timer + Lead Card |
-+------------------+     | + Fila + Métricas |
-                         +-------------------+
-                                  |
-                                  v
-                         +-------------------+
-                         |   Resumo Final    |
-                         | (ao encerrar)     |
-                         +-------------------+
-```
+### Nova Rota
+`/cadastro-vidas` - Página pública sem autenticação
 
-### Dados da Sessão (state local)
-- startTime: timestamp início
-- duration: duração planejada (ou null se livre)
-- callsGoal: meta de ligações
-- callsMade: contador
-- currentProspectId: lead atual
-- queue: fila de leads ordenada
-
-### Ordenação da Fila
-1. Callbacks para hoje (ordenados por horário)
-2. Leads nunca contatados (ordenados por created_at)
-3. Leads que não atenderam na última tentativa
-
-### Tabela para Histórico (opcional - banco de dados)
+### Nova Tabela (banco de dados)
 ```sql
-CREATE TABLE prospecting_sessions (
-  id uuid PRIMARY KEY,
-  sdr_id uuid NOT NULL,
-  started_at timestamptz,
-  ended_at timestamptz,
-  duration_minutes int,
-  calls_made int,
-  answered int,
-  meetings_scheduled int
+CREATE TABLE vida_registrations (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  company_id UUID REFERENCES companies(id),
+  company_code TEXT,
+  company_name TEXT,
+  
+  -- Tipo de ação
+  action_type TEXT NOT NULL CHECK (action_type IN ('cadastro', 'cancelamento')),
+  registration_type TEXT CHECK (registration_type IN ('individual', 'importacao')),
+  
+  -- Dados do beneficiário
+  full_name TEXT,
+  cpf TEXT,
+  birth_date DATE,
+  mother_name TEXT,
+  gender TEXT,
+  cellphone TEXT,
+  email TEXT,
+  address TEXT,
+  neighborhood TEXT,
+  city TEXT,
+  state TEXT,
+  zip_code TEXT,
+  holder_type TEXT CHECK (holder_type IN ('titular', 'dependente')),
+  holder_cpf TEXT,
+  
+  -- Serviços
+  service_type TEXT,
+  selected_services JSONB DEFAULT '[]',
+  observations TEXT,
+  
+  -- Arquivo (para importação em massa)
+  file_url TEXT,
+  file_name TEXT,
+  
+  -- Status e aprovação
+  status TEXT NOT NULL DEFAULT 'pendente' CHECK (status IN ('pendente', 'aprovado', 'negado')),
+  rejection_reason TEXT,
+  approved_at TIMESTAMPTZ,
+  approved_by UUID,
+  
+  -- Metadados
+  session_id UUID,
+  ip_address TEXT,
+  user_agent TEXT,
+  n8n_sent BOOLEAN DEFAULT false,
+  n8n_sent_at TIMESTAMPTZ,
+  
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- RLS: Sem autenticação para INSERT (público)
+-- Admins e colaboradores podem ver/gerenciar todos
 ```
+
+### Nova Edge Function
+`supabase/functions/public-vida-registration/index.ts`
+- Aceita cadastros sem autenticação (valida código da empresa)
+- Salva no banco
+- Encaminha para n8n
+- Retorna confirmação
+
+### Componentes a Criar
+1. `src/pages/PublicCadastroVidas.tsx` - Página pública
+2. `src/components/public/PublicRegistrationWizard.tsx` - Wizard adaptado
+3. `src/components/public/CompanyIdentification.tsx` - Identificação da empresa
+4. `src/components/public/BeneficiaryForm.tsx` - Dados do beneficiário
+5. `src/components/public/SessionSummary.tsx` - Lista de cadastros da sessão
+6. `src/components/admin/VidaRegistrationsApproval.tsx` - Painel de aprovação
 
 ---
 
-## Fluxo de Uso
+## Diferenças do Formulário Atual (Interno) vs Novo (Público)
 
-1. SDR clica em "Iniciar Bloco de Prospecção"
-2. Define duração (ou modo livre) e meta de ligações
-3. Interface muda para modo foco com lead em destaque
-4. Realiza ligação e registra resultado
-5. Sistema avança automaticamente para próximo lead
-6. Ao atingir tempo ou meta, exibe resumo da sessão
-7. Opção de estender ou encerrar
+| Aspecto | Interno (atual) | Público (novo) |
+|---------|-----------------|----------------|
+| Autenticação | Requer login | Não requer |
+| Identificação | Via perfil logado | Via CNPJ/código |
+| Múltiplos cadastros | Um por vez | Vários na sessão |
+| Status | Enviado direto | Pendente aprovação |
+| Armazenamento | Só n8n | Banco + n8n |
+| Design | Tema padrão | Personalizado por empresa |
+
+---
+
+## Melhorias Inspiradas no JotForm
+
+1. **Mensagem de boas-vindas personalizada**
+   - "Olá, Parceiro TopConta! Vamos aproveitar esse benefício?"
+
+2. **Indicador de tempo estimado**
+   - "É bem rápido, separe 40 segundos para cada cadastro"
+
+3. **Navegação por páginas** (bottom tabs)
+   - Indicador visual de progresso
+
+4. **Workflow de aprovação**
+   - Igual ao JotForm: "Aguardando", "Aprovado", "Em Andamento"
+
+5. **Histórico de envios por empresa**
+   - Lista com status e data
 
 ---
 
 ## Benefícios
 
-- Elimina distrações (interface minimalista)
-- Gamificação leve (metas, progresso, celebrações)
-- Feedback em tempo real da performance
-- Histórico para análise posterior
-- Priorização automática de leads
+- Substitui JotForm (economia de custo)
+- Dados centralizados no sistema
+- Controle de aprovação interno
+- Histórico completo por empresa
+- Relatórios de cadastros
+- Experiência personalizada por parceiro
