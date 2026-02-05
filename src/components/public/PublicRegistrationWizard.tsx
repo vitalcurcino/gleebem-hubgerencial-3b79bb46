@@ -28,6 +28,21 @@ interface Company {
   services_checkup_medico_anual: boolean | null;
 }
 
+interface VidaForm {
+  id: string;
+  slug: string;
+  name: string;
+  company_id: string | null;
+  company_name: string | null;
+  welcome_message: string | null;
+  allow_multiple_registrations: boolean | null;
+  show_services_selection: boolean | null;
+  default_action_type: string | null;
+  preset_services: any[] | null;
+  is_active: boolean | null;
+  expires_at: string | null;
+}
+
 export interface RegistrationData {
   actionType: 'cadastro' | 'cancelamento';
   registrationType: 'individual' | 'importacao';
@@ -56,8 +71,9 @@ interface PendingRegistration extends RegistrationData {
   status: 'pending' | 'submitted' | 'error';
 }
 
-interface PublicRegistrationWizardProps {
-  company: Company;
+export interface PublicRegistrationWizardProps {
+  company: Company | null;
+  form?: VidaForm | null;
   onReset: () => void;
 }
 
@@ -90,7 +106,7 @@ const emptyRegistration: RegistrationData = {
   observations: '',
 };
 
-export function PublicRegistrationWizard({ company, onReset }: PublicRegistrationWizardProps) {
+export function PublicRegistrationWizard({ company, form, onReset }: PublicRegistrationWizardProps) {
   const [currentStep, setCurrentStep] = useState(0);
   const [formData, setFormData] = useState<RegistrationData>(emptyRegistration);
   const [pendingRegistrations, setPendingRegistrations] = useState<PendingRegistration[]>([]);
@@ -153,7 +169,8 @@ export function PublicRegistrationWizard({ company, onReset }: PublicRegistratio
     try {
       const response = await supabase.functions.invoke('public-vida-registration', {
         body: {
-          companyCode: company.public_code || company.cnpj,
+          companyCode: company?.public_code || company?.cnpj || form?.company_id,
+          formId: form?.id,
           sessionId,
           registrations: registrationsToSubmit.map(r => ({
             actionType: r.actionType,
@@ -211,7 +228,7 @@ export function PublicRegistrationWizard({ company, onReset }: PublicRegistratio
   };
 
   // Obter serviços contratados da empresa
-  const companyServices = [
+  const companyServices = company ? [
     company.services_telemedicina_basica && 'Telemedicina Básica',
     company.services_telemedicina_intermediaria && 'Telemedicina Intermediária',
     company.services_telemedicina_premium && 'Telemedicina Premium',
@@ -220,12 +237,16 @@ export function PublicRegistrationWizard({ company, onReset }: PublicRegistratio
     company.services_seguro_plano_funeral && 'Plano Funeral',
     company.services_plano_odontologico && 'Plano Odontológico',
     company.services_checkup_medico_anual && 'Checkup Médico Anual',
-  ].filter(Boolean) as string[];
+  ].filter(Boolean) as string[] : (form?.preset_services as string[] || []);
+  
+  // Identificador para a edge function
+  const companyIdentifier = company?.public_code || company?.cnpj || form?.company_id;
 
   if (showSummary) {
     return (
       <SessionSummary
         company={company}
+        companyName={form?.company_name || undefined}
         registrations={pendingRegistrations}
         onStartNew={handleStartNew}
         onReset={onReset}
@@ -242,14 +263,16 @@ export function PublicRegistrationWizard({ company, onReset }: PublicRegistratio
         className="text-center mb-6"
       >
         <h1 className="text-xl font-bold text-foreground mb-1">
-          Olá, Parceiro {company.name}!
+          {form?.welcome_message || `Olá, Parceiro ${company?.name || form?.company_name || ''}!`}
         </h1>
         <p className="text-sm text-muted-foreground">
           Vamos aproveitar esse benefício? É bem rápido, separe 40 segundos para cada cadastro.
         </p>
-        <Button variant="ghost" size="sm" onClick={onReset} className="mt-2 text-xs">
-          Trocar empresa
-        </Button>
+        {!form && company && (
+          <Button variant="ghost" size="sm" onClick={onReset} className="mt-2 text-xs">
+            Trocar empresa
+          </Button>
+        )}
       </motion.div>
 
       {/* Progress Bar */}
