@@ -22,6 +22,7 @@ export type Database = {
           id: string
           name: string
           phone: string | null
+          public_code: string | null
           services_checkup_medico_anual: boolean | null
           services_plano_odontologico: boolean | null
           services_rede_saude_familiar: boolean | null
@@ -40,6 +41,7 @@ export type Database = {
           id?: string
           name: string
           phone?: string | null
+          public_code?: string | null
           services_checkup_medico_anual?: boolean | null
           services_plano_odontologico?: boolean | null
           services_rede_saude_familiar?: boolean | null
@@ -58,6 +60,7 @@ export type Database = {
           id?: string
           name?: string
           phone?: string | null
+          public_code?: string | null
           services_checkup_medico_anual?: boolean | null
           services_plano_odontologico?: boolean | null
           services_rede_saude_familiar?: boolean | null
@@ -1671,6 +1674,131 @@ export type Database = {
         }
         Relationships: []
       }
+      vida_registrations: {
+        Row: {
+          action_type: string
+          address: string | null
+          approved_at: string | null
+          approved_by: string | null
+          birth_date: string | null
+          cellphone: string | null
+          city: string | null
+          company_code: string | null
+          company_id: string | null
+          company_name: string | null
+          cpf: string | null
+          created_at: string
+          email: string | null
+          file_name: string | null
+          file_url: string | null
+          full_name: string | null
+          gender: string | null
+          holder_cpf: string | null
+          holder_type: string | null
+          id: string
+          ip_address: string | null
+          mother_name: string | null
+          n8n_sent: boolean | null
+          n8n_sent_at: string | null
+          neighborhood: string | null
+          observations: string | null
+          registration_type: string | null
+          rejection_reason: string | null
+          selected_services: Json | null
+          service_type: string | null
+          session_id: string | null
+          state: string | null
+          status: string
+          updated_at: string
+          user_agent: string | null
+          zip_code: string | null
+        }
+        Insert: {
+          action_type: string
+          address?: string | null
+          approved_at?: string | null
+          approved_by?: string | null
+          birth_date?: string | null
+          cellphone?: string | null
+          city?: string | null
+          company_code?: string | null
+          company_id?: string | null
+          company_name?: string | null
+          cpf?: string | null
+          created_at?: string
+          email?: string | null
+          file_name?: string | null
+          file_url?: string | null
+          full_name?: string | null
+          gender?: string | null
+          holder_cpf?: string | null
+          holder_type?: string | null
+          id?: string
+          ip_address?: string | null
+          mother_name?: string | null
+          n8n_sent?: boolean | null
+          n8n_sent_at?: string | null
+          neighborhood?: string | null
+          observations?: string | null
+          registration_type?: string | null
+          rejection_reason?: string | null
+          selected_services?: Json | null
+          service_type?: string | null
+          session_id?: string | null
+          state?: string | null
+          status?: string
+          updated_at?: string
+          user_agent?: string | null
+          zip_code?: string | null
+        }
+        Update: {
+          action_type?: string
+          address?: string | null
+          approved_at?: string | null
+          approved_by?: string | null
+          birth_date?: string | null
+          cellphone?: string | null
+          city?: string | null
+          company_code?: string | null
+          company_id?: string | null
+          company_name?: string | null
+          cpf?: string | null
+          created_at?: string
+          email?: string | null
+          file_name?: string | null
+          file_url?: string | null
+          full_name?: string | null
+          gender?: string | null
+          holder_cpf?: string | null
+          holder_type?: string | null
+          id?: string
+          ip_address?: string | null
+          mother_name?: string | null
+          n8n_sent?: boolean | null
+          n8n_sent_at?: string | null
+          neighborhood?: string | null
+          observations?: string | null
+          registration_type?: string | null
+          rejection_reason?: string | null
+          selected_services?: Json | null
+          service_type?: string | null
+          session_id?: string | null
+          state?: string | null
+          status?: string
+          updated_at?: string
+          user_agent?: string | null
+          zip_code?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vida_registrations_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       cs_company_summary: {
@@ -1783,6 +1911,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      generate_company_public_code: { Args: never; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

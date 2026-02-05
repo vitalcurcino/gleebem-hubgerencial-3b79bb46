@@ -1,6 +1,20 @@
 
 # Plano: Portal de Cadastro de Vidas para Clientes
 
+## Status: ✅ Implementado (Fase 1)
+
+### Implementado:
+- ✅ Tabela `vida_registrations` criada
+- ✅ Edge function `public-vida-registration` criada e deployada
+- ✅ Página pública `/cadastro-vidas` funcionando
+- ✅ Wizard completo com 4 etapas
+- ✅ Múltiplos cadastros por sessão
+- ✅ Integração com n8n
+
+### Pendente (Fase 2):
+- ⏳ Painel de aprovação no admin
+- ⏳ Notificações internas
+
 ## Visão Geral
 Transformar o formulário interno existente em um portal público de cadastro de vidas, permitindo que clientes (empresas parceiras) acessem via link ou código e façam o cadastro/cancelamento de seus colaboradores.
 
