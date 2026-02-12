@@ -3,7 +3,87 @@ import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { History, Phone, Clock, User, Calendar } from "lucide-react";
+import { History, Phone, Clock, User, Calendar, CheckCircle2, Circle, MessageSquare } from "lucide-react";
+
+interface SpinStages {
+  inicio_pitch?: boolean;
+  situacao?: boolean;
+  problema?: boolean;
+  implicacao?: boolean;
+  necessidade?: boolean;
+}
+
+interface SpinData {
+  stages?: SpinStages;
+  lost_at?: string;
+}
+
+const SPIN_STAGE_LABELS: Record<string, string> = {
+  inicio_pitch: "Início do Pitch",
+  situacao: "Situação",
+  problema: "Problema",
+  implicacao: "Implicação",
+  necessidade: "Necessidade",
+};
+
+function parseNotes(notes: string): { text: string | null; spin: SpinData | null } {
+  // Try to extract [Pitch Progress: {...}] from notes
+  const match = notes.match(/\[Pitch Progress:\s*(\{.*\})\]/s);
+  if (!match) return { text: notes.trim() || null, spin: null };
+
+  const textPart = notes.replace(match[0], "").trim();
+  try {
+    const parsed = JSON.parse(match[1]);
+    return { text: textPart || null, spin: parsed as SpinData };
+  } catch {
+    return { text: notes.trim(), spin: null };
+  }
+}
+
+function NotesDisplay({ notes }: { notes: string }) {
+  const { text, spin } = parseNotes(notes);
+
+  return (
+    <div className="space-y-2">
+      {text && (
+        <div className="flex items-start gap-2 text-sm text-muted-foreground bg-muted/50 p-2.5 rounded-lg">
+          <MessageSquare className="h-3.5 w-3.5 mt-0.5 shrink-0" />
+          <span>{text}</span>
+        </div>
+      )}
+      {spin?.stages && (
+        <div className="bg-muted/30 border rounded-lg p-3 space-y-2">
+          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Progresso SPIN</p>
+          <div className="flex flex-wrap gap-x-4 gap-y-1.5">
+            {Object.entries(SPIN_STAGE_LABELS).map(([key, label]) => {
+              const completed = spin.stages?.[key as keyof SpinStages] === true;
+              const lostHere = spin.lost_at === key;
+              return (
+                <div key={key} className="flex items-center gap-1.5 text-xs">
+                  {completed ? (
+                    <CheckCircle2 className="h-3.5 w-3.5 text-green-500" />
+                  ) : lostHere ? (
+                    <Circle className="h-3.5 w-3.5 text-destructive" />
+                  ) : (
+                    <Circle className="h-3.5 w-3.5 text-muted-foreground/40" />
+                  )}
+                  <span className={completed ? "font-medium" : lostHere ? "text-destructive" : "text-muted-foreground/60"}>
+                    {label}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+          {spin.lost_at && (
+            <p className="text-xs text-destructive mt-1">
+              ⚠ Perdeu atenção em: {SPIN_STAGE_LABELS[spin.lost_at] || spin.lost_at}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
 
 interface CallLog {
   id: string;
@@ -158,11 +238,7 @@ export function ProspectCallHistory({ open, onOpenChange, prospect, logs }: Pros
                       </p>
                     )}
 
-                    {log.notes && (
-                      <p className="text-sm text-muted-foreground bg-muted/50 p-2 rounded">
-                        {log.notes}
-                      </p>
-                    )}
+                    {log.notes && <NotesDisplay notes={log.notes} />}
                   </div>
                 );
               })}
