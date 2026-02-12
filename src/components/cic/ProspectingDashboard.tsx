@@ -380,8 +380,8 @@ export function ProspectingDashboard() {
         {[
           { label: "Total Leads", value: totalProspects, icon: Target, color: "text-primary" },
           { label: "Contatados", value: contactedProspects, icon: Phone, color: "text-blue-500" },
-          { label: "Atenderam", value: answeredProspects, icon: Users, color: "text-green-500" },
-          { label: "Reuniões", value: meetingsScheduled, icon: CalendarIcon, color: "text-amber-500" },
+          { label: "Atenderam", value: answeredProspects, icon: Users, color: "text-amber-500" },
+          { label: "Reuniões", value: meetingsScheduled, icon: CalendarIcon, color: "text-green-500" },
         ].map(kpi => (
           <Card key={kpi.label}>
             <CardContent className="p-4">
@@ -446,8 +446,8 @@ export function ProspectingDashboard() {
                   wrapperStyle={{ fontSize: 12, paddingTop: 12 }}
                 />
                 <Bar dataKey="ligacoes" name="Ligações" fill="hsl(var(--primary))" radius={[3, 3, 0, 0]} />
-                <Bar dataKey="atenderam" name="Atenderam" fill="#22c55e" radius={[3, 3, 0, 0]} />
-                <Bar dataKey="reunioes" name="Reuniões" fill="#f59e0b" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="atenderam" name="Atenderam" fill="#f59e0b" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="reunioes" name="Reuniões" fill="#22c55e" radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           )}
@@ -496,7 +496,7 @@ export function ProspectingDashboard() {
                   <Tooltip content={<CustomTooltip />} />
                   <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
                   <Bar dataKey="total" name="Total" fill="hsl(var(--primary))" radius={[3, 3, 0, 0]} />
-                  <Bar dataKey="atendeu" name="Atendeu" fill="#22c55e" radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="atendeu" name="Atendeu" fill="#f59e0b" radius={[3, 3, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             )}
