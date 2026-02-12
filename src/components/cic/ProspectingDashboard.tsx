@@ -207,7 +207,7 @@ export function ProspectingDashboard() {
       .slice(0, 5);
   }, [prospects, filteredLogs]);
 
-  const COLORS = ["hsl(var(--primary))", "hsl(var(--chart-2))", "hsl(var(--chart-3))", "hsl(var(--chart-4))", "hsl(var(--chart-5))"];
+  const COLORS = ["hsl(var(--primary))", "#22c55e", "#f59e0b", "#ef4444", "#8b5cf6"];
 
   const clearFilters = () => {
     setHourFrom("all");
@@ -379,9 +379,9 @@ export function ProspectingDashboard() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
           { label: "Total Leads", value: totalProspects, icon: Target, color: "text-primary" },
-          { label: "Contatados", value: contactedProspects, icon: Phone, color: "text-chart-2" },
-          { label: "Atenderam", value: answeredProspects, icon: Users, color: "text-chart-3" },
-          { label: "Reuniões", value: meetingsScheduled, icon: CalendarIcon, color: "text-chart-4" },
+          { label: "Contatados", value: contactedProspects, icon: Phone, color: "text-blue-500" },
+          { label: "Atenderam", value: answeredProspects, icon: Users, color: "text-green-500" },
+          { label: "Reuniões", value: meetingsScheduled, icon: CalendarIcon, color: "text-amber-500" },
         ].map(kpi => (
           <Card key={kpi.label}>
             <CardContent className="p-4">
@@ -446,8 +446,8 @@ export function ProspectingDashboard() {
                   wrapperStyle={{ fontSize: 12, paddingTop: 12 }}
                 />
                 <Bar dataKey="ligacoes" name="Ligações" fill="hsl(var(--primary))" radius={[3, 3, 0, 0]} />
-                <Bar dataKey="atenderam" name="Atenderam" fill="hsl(var(--chart-2))" radius={[3, 3, 0, 0]} />
-                <Bar dataKey="reunioes" name="Reuniões" fill="hsl(var(--chart-3))" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="atenderam" name="Atenderam" fill="#22c55e" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="reunioes" name="Reuniões" fill="#f59e0b" radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           )}
@@ -496,7 +496,7 @@ export function ProspectingDashboard() {
                   <Tooltip content={<CustomTooltip />} />
                   <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
                   <Bar dataKey="total" name="Total" fill="hsl(var(--primary))" radius={[3, 3, 0, 0]} />
-                  <Bar dataKey="atendeu" name="Atendeu" fill="hsl(var(--chart-2))" radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="atendeu" name="Atendeu" fill="#22c55e" radius={[3, 3, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             )}
