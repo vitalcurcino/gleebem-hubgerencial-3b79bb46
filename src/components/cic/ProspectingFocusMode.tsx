@@ -1,9 +1,10 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -16,7 +17,7 @@ import { useToast } from "@/hooks/use-toast";
 import { 
   Phone, MessageCircle, X, Play, Pause, SkipForward, 
   Target, Clock, Users, Calendar, Trophy, Zap,
-  ChevronRight, CheckCircle, Flame
+  ChevronRight, CheckCircle, Flame, History, ChevronDown, User, MessageSquare, CheckCircle2, Circle
 } from "lucide-react";
 import Confetti from "react-confetti";
 
@@ -35,10 +36,13 @@ interface Prospect {
 interface CallLog {
   id: string;
   prospect_id: string;
+  sdr_name: string | null;
   called_at: string;
   status: string;
   outcome: string | null;
   callback_date: string | null;
+  notes: string | null;
+  duration_seconds: number | null;
 }
 
 interface SessionMetrics {
@@ -92,6 +96,7 @@ export function ProspectingFocusMode({ onClose, onSessionEnd }: ProspectingFocus
   
   // Queue state
   const [queue, setQueue] = useState<Prospect[]>([]);
+  const [prospectLogs, setProspectLogs] = useState<Record<string, CallLog[]>>({});
   const [currentIndex, setCurrentIndex] = useState(0);
   const [loading, setLoading] = useState(false);
   
@@ -124,6 +129,7 @@ export function ProspectingFocusMode({ onClose, onSessionEnd }: ProspectingFocus
   const { toast } = useToast();
 
   const currentProspect = queue[currentIndex];
+  const currentLogs = currentProspect ? (prospectLogs[currentProspect.id] || []) : [];
   const remainingSeconds = selectedDuration > 0 
     ? Math.max(0, selectedDuration * 60 - elapsedSeconds) 
     : 0;
@@ -196,6 +202,7 @@ export function ProspectingFocusMode({ onClose, onSessionEnd }: ProspectingFocus
       });
       
       setQueue(withPriority);
+      setProspectLogs(logsByProspect);
     } catch (error) {
       console.error("Erro ao buscar fila:", error);
       toast({
@@ -685,6 +692,80 @@ export function ProspectingFocusMode({ onClose, onSessionEnd }: ProspectingFocus
                     <p className="text-sm text-muted-foreground">📍 {currentProspect.endereco}</p>
                   )}
                   
+                  {/* Call History for callbacks */}
+                  {currentLogs.length > 0 && (
+                    <Collapsible defaultOpen={currentLogs.some(l => l.outcome === "callback")}>
+                      <CollapsibleTrigger asChild>
+                        <Button variant="ghost" size="sm" className="w-full justify-between text-muted-foreground hover:text-foreground">
+                          <span className="flex items-center gap-2">
+                            <History className="h-4 w-4" />
+                            Histórico ({currentLogs.length} ligação{currentLogs.length > 1 ? "ões" : ""})
+                          </span>
+                          <ChevronDown className="h-4 w-4" />
+                        </Button>
+                      </CollapsibleTrigger>
+                      <CollapsibleContent>
+                        <div className="space-y-2 mt-2 max-h-[200px] overflow-y-auto">
+                          {currentLogs.slice(0, 5).map(log => {
+                            const statusMap: Record<string, { label: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
+                              atendeu: { label: "Atendeu", variant: "default" },
+                              nao_atendeu: { label: "Não Atendeu", variant: "destructive" },
+                              ocupado: { label: "Ocupado", variant: "secondary" },
+                              caixa_postal: { label: "Caixa Postal", variant: "secondary" },
+                              numero_invalido: { label: "Inválido", variant: "destructive" },
+                            };
+                            const outcomeMap: Record<string, string> = {
+                              agendou_reuniao: "📅 Reunião",
+                              enviou_material: "📱 Material",
+                              sem_interesse: "🚫 Sem interesse",
+                              callback: "🔄 Callback",
+                            };
+                            const st = statusMap[log.status] || { label: log.status, variant: "outline" as const };
+                            
+                            // Parse notes to extract text without SPIN JSON
+                            const parseLogNotes = (notes: string | null) => {
+                              if (!notes) return null;
+                              const match = notes.match(/\[Pitch Progress:\s*\{.*\}\]/s);
+                              const text = match ? notes.replace(match[0], "").trim() : notes.trim();
+                              return text || null;
+                            };
+                            
+                            const cleanNotes = parseLogNotes(log.notes);
+                            const logDate = new Date(log.called_at);
+                            
+                            return (
+                              <div key={log.id} className="border rounded-lg p-3 bg-muted/30 space-y-1.5 text-sm">
+                                <div className="flex items-center justify-between">
+                                  <Badge variant={st.variant} className="text-xs">{st.label}</Badge>
+                                  <span className="text-xs text-muted-foreground">
+                                    {logDate.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })} às {logDate.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
+                                  </span>
+                                </div>
+                                <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                                  {log.sdr_name && (
+                                    <span className="flex items-center gap-1"><User className="h-3 w-3" />{log.sdr_name}</span>
+                                  )}
+                                  {log.outcome && <span>{outcomeMap[log.outcome] || log.outcome}</span>}
+                                  {log.callback_date && (
+                                    <span className="text-orange-600 dark:text-orange-400">
+                                      📅 Callback: {new Date(log.callback_date).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}, {new Date(log.callback_date).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
+                                    </span>
+                                  )}
+                                </div>
+                                {cleanNotes && (
+                                  <div className="flex items-start gap-1.5 text-xs bg-background/50 p-2 rounded">
+                                    <MessageSquare className="h-3 w-3 mt-0.5 shrink-0 text-muted-foreground" />
+                                    <span>{cleanNotes}</span>
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </CollapsibleContent>
+                    </Collapsible>
+                  )}
+
                   {/* Action buttons */}
                   <div className="grid grid-cols-2 gap-3 pt-4">
                     <Button 
