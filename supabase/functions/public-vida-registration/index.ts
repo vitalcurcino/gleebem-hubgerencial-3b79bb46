@@ -43,12 +43,45 @@ serve(async (req) => {
     }
 
     // Validação do código da empresa ou form_id
-    const { companyCode, formId, registrations } = payload;
+    const { companyCode, formId, partnerFormId, registrations } = payload;
     
     let company: any = null;
+    let resolvedFormId: string | null = formId || null;
+    let resolvedPartnerFormId: string | null = partnerFormId || null;
+    let resolvedPartnerUserId: string | null = null;
+    let resolvedPartnerCompanyId: string | null = null;
+    let resolvedSource: string = 'direct';
     
-    // Se tem formId, buscar o form e a empresa
-    if (formId) {
+    // Se tem partnerFormId, buscar o formulário de parceiro
+    if (partnerFormId) {
+      const { data: pFormData, error: pFormError } = await supabase
+        .from('partner_forms')
+        .select('id, partner_user_id, partner_company_id, partner_companies(name, cnpj)')
+        .eq('id', partnerFormId)
+        .eq('is_active', true)
+        .single();
+      
+      if (pFormError || !pFormData) {
+        console.error('Partner form lookup error:', pFormError);
+        return new Response(JSON.stringify({ ok: false, error: "Formulário de parceiro não encontrado" }), {
+          status: 404,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      
+      resolvedPartnerUserId = pFormData.partner_user_id;
+      resolvedPartnerCompanyId = pFormData.partner_company_id;
+      resolvedSource = 'partner';
+      
+      const partnerCompany = pFormData.partner_companies as any;
+      company = { 
+        id: pFormData.partner_company_id, 
+        name: partnerCompany?.name || 'Empresa Parceira', 
+        public_code: null, 
+        cnpj: partnerCompany?.cnpj || null 
+      };
+    } else if (formId) {
+      // Se tem formId, buscar o form e a empresa (vida_forms)
       const { data: formData, error: formError } = await supabase
         .from('vida_forms')
         .select('id, company_id, company_name')
@@ -140,7 +173,11 @@ serve(async (req) => {
         observations: sanitize(reg.observations),
         file_url: reg.fileUrl || null,
         file_name: reg.fileName || null,
-        form_id: formId || null,
+        form_id: resolvedFormId,
+        partner_form_id: resolvedPartnerFormId,
+        partner_user_id: resolvedPartnerUserId,
+        partner_company_id: resolvedPartnerCompanyId,
+        source: resolvedSource,
         status: 'pendente',
         session_id: sessionId,
         ip_address: ipAddress.substring(0, 45),

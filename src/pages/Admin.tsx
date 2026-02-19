@@ -17,6 +17,7 @@ import { EditCompanyDialog } from '@/components/admin/EditCompanyDialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { ServicesManager } from '@/components/admin/ServicesManager';
 import { TutorialVideosManager } from '@/components/admin/TutorialVideosManager';
+import { PartnersManager } from '@/components/admin/PartnersManager';
 
 const Admin = () => {
   const navigate = useNavigate();
@@ -107,7 +108,7 @@ const Admin = () => {
           <p className="text-muted-foreground">Gerencie usuários, empresas e serviços</p>
         </div>
         <Tabs defaultValue="users" className="w-full">
-          <TabsList className="grid w-full grid-cols-4 max-w-3xl">
+          <TabsList className="flex w-full max-w-4xl flex-wrap h-auto gap-1">
             <TabsTrigger value="users">
               <Users className="w-4 h-4 mr-2" />
               Usuários
@@ -123,6 +124,10 @@ const Admin = () => {
             <TabsTrigger value="videos">
               <Video className="w-4 h-4 mr-2" />
               Vídeos
+            </TabsTrigger>
+            <TabsTrigger value="partners">
+              <Building2 className="w-4 h-4 mr-2" />
+              Parceiros
             </TabsTrigger>
           </TabsList>
 
@@ -255,6 +260,10 @@ const Admin = () => {
 
           <TabsContent value="videos">
             <TutorialVideosManager />
+          </TabsContent>
+
+          <TabsContent value="partners">
+            <PartnersManager />
           </TabsContent>
         </Tabs>
 
