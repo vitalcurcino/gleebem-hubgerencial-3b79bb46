@@ -5,7 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RegistrationData } from "../PublicRegistrationWizard";
-import { formatCPF, formatPhone, formatDate, isValidCPF, isValidDate, isValidEmail, onlyDigits } from "@/lib/validations";
+import { formatCPF, formatPhone, formatDate, formatCEP, isValidCPF, isValidDate, isValidEmail, isValidCell } from "@/lib/validations";
 
 interface PublicBeneficiaryStepProps {
   data: RegistrationData;
@@ -52,6 +52,11 @@ export function PublicBeneficiaryStep({ data, onUpdate }: PublicBeneficiaryStepP
   const handlePhoneChange = (value: string) => {
     const formatted = formatPhone(value);
     onUpdate({ cellphone: formatted });
+  };
+
+  const handleCEPChange = (value: string) => {
+    const formatted = formatCEP(value);
+    onUpdate({ zipCode: formatted });
   };
 
   const handleDateChange = (value: string) => {
@@ -268,9 +273,9 @@ export function PublicBeneficiaryStep({ data, onUpdate }: PublicBeneficiaryStepP
                 <Input
                   id="zipCode"
                   value={data.zipCode}
-                  onChange={(e) => onUpdate({ zipCode: onlyDigits(e.target.value).substring(0, 8) })}
-                  placeholder="00000000"
-                  maxLength={8}
+                  onChange={(e) => handleCEPChange(e.target.value)}
+                  placeholder="00000-000"
+                  maxLength={9}
                 />
               </div>
             </div>
