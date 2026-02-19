@@ -1,138 +1,144 @@
 
-# Plano: Relatório por Formulário + Formulário de Teste com Vigência e Notificação
+# Redesign do Dialog de Novo Formulário
 
-## O Que Será Feito
+## O Que Vai Mudar
 
-### Feature 1: Relatório de Envios por Formulário ("Caixa de Envio")
+O dialog atual tem todos os campos empilhados sem hierarquia visual. O pedido tem 3 melhorias claras:
 
-Cada card de formulário no `VidaFormsManager` ganhará um botão "Relatório" que abrirá um drawer/dialog mostrando todos os cadastros vinculados àquele formulário — com status de sucesso, erro, pendente e os dados de cada beneficiário.
-
-**Como funciona:**
-- A tabela `vida_registrations` já possui a coluna `form_id` (UUID) que vincula cada registro ao formulário de origem
-- Ao clicar em "Relatório" em um card, abrirá um `Sheet` (painel lateral) filtrando `vida_registrations` pelo `form_id` do formulário selecionado
-- O painel exibirá contadores de totais no topo (Total, Pendentes, Aprovados, Negados) e uma tabela com cada cadastro
-- Cada linha exibirá: nome, CPF, ação (cadastro/cancelamento), status (visual com ícone e badge) e data de envio
-- Clicando em uma linha, abrirá o detalhamento completo igual ao `VidaRegistrationsPanel` (modal com todos os dados)
-
-**Dados disponíveis:**
-- `form_id` → já está em `vida_registrations` para formulários `/f/:slug`
-- `partner_form_id` → já está para formulários `/pf/:slug` (parceiros)
-- `status`: pendente, aprovado, negado
-- `n8n_sent` e `n8n_sent_at`: indicam se foi enviado ao n8n (fluxo de processamento)
+1. **Seleção de serviços quando não há empresa vinculada** — se o usuário escolher "Nenhuma" ou não selecionar empresa, exibe uma lista de checkboxes dos serviços disponíveis (os mesmos 8 já usados em `PartnerCompanies.tsx`)
+2. **Caixa "É cadastro de teste?"** — um toggle/card destacado que, quando ativado, revela o campo de prazo de vigência logo abaixo. Quando desativado, o prazo some
+3. **Melhoria visual geral** — organizar o dialog em seções separadas com divisórias para facilitar leitura
 
 ---
 
-### Feature 2: Formulário de Teste Genérico + Notificação de Vigência
+## Layout Proposto do Dialog
 
-**Formulário de Teste (sem empresa específica):**
-- O `VidaFormsManager` já suporta criar formulários sem empresa (opção "Nenhuma" no select)
-- Será adicionado um campo **"Prazo de Vigência"** ao dialog de criação — um date picker ou campo de número de dias
-- Ao definir X dias, o sistema calcula `expires_at = now() + X dias` e salva no `vida_forms`
-- A coluna `expires_at` já existe na tabela `vida_forms`
-
-**Notificação de Vigência:**
-- Será criada uma nova tabela `app_notifications` para armazenar alertas internos
-- Quando o formulário expirar (ou estiver prestes a expirar, ex: 1 dia antes), uma notificação será gerada
-- A notificação aparecerá como um badge no menu/aba "Formulários" no CISC, com um painel de notificações ou toast persistente no topo do `VidaFormsManager`
-- O check de expiração será feito **no frontend** ao carregar os formulários: se `expires_at` passou e `is_active = true`, exibe um alerta visual (banner amarelo) no topo do `VidaFormsManager` listando formulários expirados que precisam ser inativados manualmente
-- Também exibe um alerta preventivo para formulários que expiram nos próximos 3 dias
-
-**Abordagem de notificação (sem cron job):**
-- Ao carregar o `VidaFormsManager`, verificar quais formulários com `expires_at` já passaram e ainda estão ativos → mostrar banner de alerta com lista e botão "Inativar" direto ali
-- Verificar também formulários que expiram em até 3 dias → mostrar aviso preventivo
-- Isso é simples, não requer backend extra e funciona imediatamente
-
----
-
-## Arquivos a Serem Modificados
-
-| Arquivo | Mudança |
-|---|---|
-| `src/components/admin/VidaFormsManager.tsx` | Adicionar botão "Relatório" nos cards; adicionar campo de vigência no dialog de criação; adicionar banner de alertas de expiração |
-| `src/components/admin/FormRegistrationsSheet.tsx` | **Novo arquivo** — componente Sheet com relatório de envios filtrado por form_id |
-| `src/integrations/supabase/types.ts` | NÃO EDITAR (auto-gerado) |
-
-**Sem migrações de banco necessárias** — `expires_at` já existe em `vida_forms` e `form_id` já existe em `vida_registrations`.
+```text
+┌─────────────────────────────────────┐
+│  Novo Formulário                    │
+├─────────────────────────────────────┤
+│  Nome do Formulário *               │
+│  [___________________________]      │
+│                                     │
+│  ── Configurações ──────────────    │
+│                                     │
+│  Empresa Vinculada                  │
+│  [Selecione uma empresa...]  ▾      │
+│                                     │
+│  ↳ (se nenhuma empresa selecionada) │
+│  Serviços disponíveis neste link    │
+│  ☑ Telemedicina Básica              │
+│  ☑ Telemedicina Intermediária       │
+│  ☐ Telemedicina Premium             │
+│  ... (grid 2 colunas)               │
+│                                     │
+│  Mensagem de Boas-vindas            │
+│  [___________________________]      │
+│                                     │
+│  Tipo de Ação                       │
+│  [Cadastro ou Cancelamento]   ▾     │
+│                                     │
+│  ── Configurações avançadas ──────  │
+│                                     │
+│  ┌─ É um formulário de teste? ────┐ │
+│  │ Toggle ○──●  Sim, é teste     │ │
+│  │                                │ │
+│  │ (se sim) Prazo de Vigência     │ │
+│  │ [30] dias                      │ │
+│  │ Expira em: 21/03/2026          │ │
+│  └────────────────────────────────┘ │
+│                                     │
+│  Permitir múltiplos cadastros  ●    │
+│  Exibir seleção de serviços    ●    │
+│                                     │
+│  [Cancelar]        [Criar Form]     │
+└─────────────────────────────────────┘
+```
 
 ---
 
 ## Detalhes Técnicos
 
-### FormRegistrationsSheet (novo componente)
+### Arquivo: `src/components/admin/VidaFormsManager.tsx`
 
-```
-Props:
-  - form: VidaForm (id, name, slug)
-  - open: boolean
-  - onOpenChange: (open: boolean) => void
+**Novos estados:**
+- `selectedServices: string[]` — lista dos serviços marcados (quando sem empresa)
+- `isTestForm: boolean` — controla se o toggle "É cadastro de teste?" está ativo
 
-Query:
-  supabase
-    .from('vida_registrations')
-    .select('*')
-    .eq('form_id', form.id)
-    .order('created_at', { ascending: false })
+**Lógica:**
+- `selectedServices` só é exibido e salvo quando `companyId === ""` ou `companyId === "none"` (sem empresa)
+- Quando empresa for selecionada, a seção de serviços some (a empresa já tem os seus)
+- `isTestForm = false` → campo de vigência oculto, `validityDays` não é aplicado
+- `isTestForm = true` → campo de vigência aparece, com preview da data de expiração calculada em tempo real (ex: "Expira em: 21/03/2026")
+- Os serviços selecionados são salvos em `preset_services` (jsonb) na tabela `vida_forms` — a coluna já existe
+- `resetFormFields()` atualiza os novos estados também
+- `openEditDialog()` carrega `preset_services` do form existente
 
-UI:
-  - Sheet lateral (Sheet do Radix/shadcn)
-  - Header: nome do formulário + link
-  - 4 cards de métricas: Total, Pendentes, Aprovados, Negados
-  - Tabela: Tipo | Nome | CPF | Data | Status
-  - Clicar numa linha → Dialog de detalhes (igual VidaRegistrationsPanel)
-```
+**Importações a adicionar:**
+- `Checkbox` de `@/components/ui/checkbox`
+- `FlaskConical` (ícone de teste) de `lucide-react`
+- Constante `AVAILABLE_SERVICES` (igual à de `PartnerCompanies.tsx`)
 
-### VidaFormsManager — Vigência e Alertas
-
+**Seção de serviços (renderização condicional):**
 ```tsx
-// No dialog de criação, novo campo:
-<div className="space-y-2">
-  <Label>Prazo de vigência (dias)</Label>
-  <Input
-    type="number"
-    placeholder="Ex: 30 (deixe vazio para sem prazo)"
-    value={validityDays}
-    onChange={(e) => setValidityDays(e.target.value)}
-  />
-  <p className="text-xs text-muted-foreground">
-    Ao definir um prazo, o formulário será automaticamente expirado após X dias.
-    Você receberá um aviso para inativá-lo.
-  </p>
+{(!companyId || companyId === "none") && (
+  <div className="space-y-2">
+    <Label>Serviços disponíveis neste link</Label>
+    <p className="text-xs text-muted-foreground">
+      Como não há empresa vinculada, selecione quais serviços serão exibidos no formulário
+    </p>
+    <div className="grid grid-cols-2 gap-2 p-3 rounded-lg border bg-muted/30">
+      {AVAILABLE_SERVICES.map(s => (
+        <div key={s.key} className="flex items-center gap-2">
+          <Checkbox
+            checked={selectedServices.includes(s.key)}
+            onCheckedChange={(checked) => {
+              if (checked) setSelectedServices(prev => [...prev, s.key]);
+              else setSelectedServices(prev => prev.filter(k => k !== s.key));
+            }}
+          />
+          <label className="text-sm">{s.label}</label>
+        </div>
+      ))}
+    </div>
+  </div>
+)}
+```
+
+**Seção de teste (card com borda destacada):**
+```tsx
+<div className="rounded-lg border-2 border-dashed border-muted p-4 space-y-3">
+  <div className="flex items-center justify-between">
+    <div className="flex items-center gap-2">
+      <FlaskConical className="h-4 w-4 text-muted-foreground" />
+      <Label className="cursor-pointer">É um formulário de teste?</Label>
+    </div>
+    <Switch checked={isTestForm} onCheckedChange={setIsTestForm} />
+  </div>
+
+  {isTestForm && (
+    <div className="space-y-2 pt-2 border-t">
+      <Label>Prazo de Vigência (dias) *</Label>
+      <Input type="number" min="1" ... />
+      {validityDays && (
+        <p className="text-xs text-muted-foreground">
+          Expira em: {format(new Date(Date.now() + days * 86400000), "dd/MM/yyyy")}
+        </p>
+      )}
+    </div>
+  )}
 </div>
-
-// No handleSave:
-const expiresAt = validityDays 
-  ? new Date(Date.now() + parseInt(validityDays) * 24 * 60 * 60 * 1000).toISOString() 
-  : null;
-
-// Ao carregar formulários, filtrar alertas:
-const expiredForms = forms.filter(f => 
-  f.is_active && f.expires_at && new Date(f.expires_at) < new Date()
-);
-const expiringSoonForms = forms.filter(f => 
-  f.is_active && f.expires_at && 
-  new Date(f.expires_at) > new Date() &&
-  new Date(f.expires_at) < new Date(Date.now() + 3 * 24 * 60 * 60 * 1000)
-);
 ```
 
-### Card do Formulário — Botão de Relatório
+**No `handleSave`:** salvar `preset_services: selectedServices` junto com o `formData`. Quando `!isTestForm`, salvar `expires_at: null`.
 
-```tsx
-// Nos cards existentes, adicionar:
-<Button
-  size="sm"
-  variant="outline"
-  onClick={() => setReportForm(form)}
->
-  <BarChart2 className="h-3 w-3 mr-1" />
-  Relatório
-</Button>
-```
+**No `openEditDialog`:** checar se `form.preset_services` existe e se `form.expires_at` existe para pré-preencher `isTestForm`.
 
 ---
 
 ## Resultado Esperado
 
-1. **Relatório por formulário:** clicar em "Relatório" em qualquer card abre um painel lateral com todos os cadastros enviados via aquele link, com contadores e status individual — agindo como uma "caixa de envio" do formulário
-2. **Formulário de teste genérico:** ao criar um formulário sem empresa, pode-se definir quantos dias ele ficará ativo — o sistema calcula e salva o `expires_at`
-3. **Notificação de vigência:** ao acessar a aba Formulários, banners alertam sobre formulários já expirados (com botão "Inativar" rápido) e formulários próximos do vencimento — sem necessidade de cron job
+- Dialog mais limpo e com hierarquia visual clara
+- Serviços aparecem automaticamente quando não há empresa vinculada
+- Toggle de teste revela/oculta o campo de vigência de forma intuitiva
+- Preview da data de expiração calculada em tempo real conforme o usuário digita os dias
