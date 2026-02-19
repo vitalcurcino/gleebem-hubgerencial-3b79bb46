@@ -1,8 +1,9 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
 serve(async (req) => {
@@ -71,25 +72,96 @@ serve(async (req) => {
       });
     }
 
-    console.log('Payload validated, forwarding to n8n...');
+    // =========================================================
+    // Enrich payload with company/form metadata before sending to n8n
+    // =========================================================
+    const supabase = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    );
 
-    // Sanitize string fields to prevent injection
-    const sanitizeString = (str: string): string => {
-      if (typeof str !== 'string') return str;
-      return str.replace(/[<>]/g, '').trim().substring(0, 1000);
+    let companyName: string | null = null;
+    let companyCode: string | null = null;
+    let formName: string | null = null;
+
+    try {
+      if (payload.formId) {
+        const { data: formData } = await supabase
+          .from('vida_forms')
+          .select('name, company_name, company_id')
+          .eq('id', payload.formId)
+          .single();
+
+        if (formData) {
+          formName = formData.name;
+          if (formData.company_name) {
+            companyName = formData.company_name;
+          } else if (formData.company_id) {
+            const { data: co } = await supabase
+              .from('companies')
+              .select('name, public_code')
+              .eq('id', formData.company_id)
+              .single();
+            if (co) {
+              companyName = co.name;
+              companyCode = co.public_code;
+            }
+          }
+        }
+      } else if (payload.partnerFormId) {
+        const { data: pForm } = await supabase
+          .from('partner_forms')
+          .select('name, partner_companies(name)')
+          .eq('id', payload.partnerFormId)
+          .single();
+
+        if (pForm) {
+          formName = pForm.name;
+          const pc = pForm.partner_companies as any;
+          companyName = pc?.name || 'Empresa Parceira';
+        }
+      } else if (payload.companyCode) {
+        const { data: co } = await supabase
+          .from('companies')
+          .select('name, public_code')
+          .or(`public_code.eq.${payload.companyCode},cnpj.eq.${payload.companyCode.replace(/\D/g, '')}`)
+          .single();
+        if (co) {
+          companyName = co.name;
+          companyCode = co.public_code;
+        }
+      }
+    } catch (lookupErr) {
+      console.warn('Metadata lookup error (non-fatal):', lookupErr);
+    }
+
+    // Build enriched payload to forward to n8n
+    const enrichedPayload = {
+      ...payload,
+      // Metadata for n8n to identify the source
+      source: 'spreadsheet_import',
+      companyName: companyName || 'Empresa não identificada',
+      companyCode: companyCode || payload.companyCode || null,
+      formName: formName || 'Formulário',
+      hasFile: !!(main || cancel),
+      fileName: main?.name || cancel?.name || null,
+      fileSize: main?.size || cancel?.size || null,
+      submittedAt: new Date().toISOString(),
     };
 
-    if (payload.company?.name) payload.company.name = sanitizeString(payload.company.name);
-    if (payload.company?.cnpj) payload.company.cnpj = sanitizeString(payload.company.cnpj);
+    console.log('Enriched payload built. companyName:', companyName, 'hasFile:', enrichedPayload.hasFile);
 
     // Forward to n8n in multipart
     const outForm = new FormData();
-    outForm.append("payload", JSON.stringify(payload));
+    outForm.append("payload", JSON.stringify(enrichedPayload));
     if (main) outForm.append("file", main, main.name || "upload.bin");
     if (cancel) outForm.append("cancellation_file", cancel, cancel.name || "cancel.bin");
 
     const out = await fetch(N8N_WEBHOOK_URL, { method: "POST", body: outForm });
     const txt = await out.text().catch(() => "");
+
+    console.log('n8n response status:', out.status, 'body:', txt.slice(0, 500));
+
     if (!out.ok) {
       return new Response(
         JSON.stringify({ ok: false, error: `n8n responded ${out.status}`, details: txt.slice(0, 4000) }),
@@ -102,6 +174,7 @@ serve(async (req) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (e: any) {
+    console.error('Unexpected error:', e);
     return new Response(JSON.stringify({ ok: false, error: e?.message || String(e) }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
