@@ -1,225 +1,165 @@
 
-# Plano: Portal de Cadastro de Vidas para Clientes
+# Plano: Plataforma Multi-Tenant de Cadastro de Vidas (Portal de Parceiros)
 
-## Status: ✅ Implementado (Fase 1.1 - Formulários)
+## Visão Geral do Que Será Construído
 
-### Implementado:
-- ✅ Tabela `vida_registrations` criada
-- ✅ Tabela `vida_forms` criada (formulários gerenciáveis)
-- ✅ Edge function `public-vida-registration` atualizada
-- ✅ Página pública `/f/{slug}` para formulários
-- ✅ Wizard completo com 4 etapas
-- ✅ Múltiplos cadastros por sessão
-- ✅ Integração com n8n
-- ✅ Gerenciador de formulários `VidaFormsManager`
+Você quer transformar o portal de cadastro em uma plataforma onde **empresas parceiras** (distribuidores, revendedores) possam:
 
-### Pendente (Fase 2):
-- ⏳ Adicionar VidaFormsManager ao painel admin
-- ⏳ Painel de aprovação no admin
-- ⏳ Notificações internas
+1. Ter acesso a um portal próprio e personalizado
+2. Dentro desse portal, cadastrar as **empresas clientes delas** e gerar links de cadastro para cada uma
+3. Seus colaboradores continuam gerenciando tudo por cima (aprovações, formulários, etc.)
 
-## Visão Geral
-Transformar o formulário interno existente em um portal público de cadastro de vidas, permitindo que clientes (empresas parceiras) acessem via link ou código e façam o cadastro/cancelamento de seus colaboradores.
+---
 
-## Arquitetura Proposta
+## Arquitetura da Solução
 
 ```text
-+-------------------+     +-------------------+     +-------------------+
-|   Link Público    |     |   Identificação   |     |   Formulário de   |
-|  /cadastro-vidas  | --> |   da Empresa      | --> |   Cadastro        |
-|  ?empresa=ABC123  |     |   (CNPJ/Código)   |     |   de Vida         |
-+-------------------+     +-------------------+     +-------------------+
-                                                            |
-                                                            v
-                                                    +-------------------+
-                                                    | Salva no Banco +  |
-                                                    | Envia n8n +       |
-                                                    | Status: Pendente  |
-                                                    +-------------------+
+GLEEBEM (seu time)
+└── Gerencia parceiros, aprova cadastros, supervisiona tudo
+
+PARCEIRO (ex: distribuidora de benefícios)
+└── Acessa o Portal do Parceiro via login próprio
+└── Cria e gerencia suas empresas clientes
+└── Gera links de cadastro para cada cliente
+└── Acompanha o status dos cadastros dos seus clientes
+
+EMPRESA CLIENTE DO PARCEIRO
+└── Recebe o link → preenche o cadastro de vidas
+└── Cadastros entram como "pendente" → aprovação do seu time
 ```
 
 ---
 
-## Funcionalidades
+## O Que Será Criado
 
-### 1. Acesso ao Formulário
-- **Rota pública**: `/cadastro-vidas` (não requer login)
-- **Duas formas de identificar a empresa**:
-  - Via query param: `/cadastro-vidas?empresa=ABC123` (link compartilhável)
-  - Via campo de busca: digitar CNPJ ou código da empresa
+### 1. Novas Tabelas no Banco de Dados
 
-### 2. Fluxo do Formulário para Clientes
-**Etapa 1 - Identificação da Empresa**
-- Campo para CNPJ ou código (se não veio pela URL)
-- Valida se empresa existe e está ativa
-- Exibe nome da empresa e serviços contratados
-- Mensagem personalizada: "Olá, Parceiro [Nome Empresa]!"
+**`partner_users`** — Usuários que representam parceiros no sistema
+```
+- id, email, name, company_name (empresa do parceiro), is_active
+- created_at, created_by (quem do seu time criou)
+```
 
-**Etapa 2 - Ação Desejada**
-- Cadastrar Novo Usuário
-- Cancelar Usuário Existente
+**`partner_companies`** — Empresas clientes gerenciadas pelos parceiros
+```
+- id, partner_user_id (FK), name, cnpj, contact_name, contact_email
+- services (JSONB — quais serviços contrataram)
+- is_active, created_at
+```
 
-**Etapa 3 - Dados do Beneficiário**
-- Nome completo, CPF, Data de nascimento
-- Nome da mãe, Sexo, Celular, E-mail
-- Endereço completo
-- Tipo: Titular ou Dependente (se dependente, pede CPF do titular)
+**`partner_forms`** — Formulários de cadastro gerados pelos parceiros para seus clientes
+```
+- id, partner_user_id, partner_company_id, slug (único)
+- welcome_message, is_active, expires_at, created_at
+```
 
-**Etapa 4 - Serviços**
-- Exibe automaticamente os serviços contratados pela empresa
-- Permite escolher "Plano Completo" ou serviços específicos
+Os cadastros submetidos continuam indo para `vida_registrations`, mas com `partner_user_id` preenchido para rastreabilidade.
 
-**Etapa 5 - Confirmação**
-- Resumo do cadastro
-- Opção: "Deseja cadastrar outra pessoa?" ou "Finalizar"
+### 2. Sistema de Autenticação para Parceiros
 
-### 3. Múltiplos Cadastros por Sessão
-- Após confirmar um cadastro, pergunta se quer adicionar mais
-- Lista de cadastros pendentes na sessão
-- Pode finalizar todos de uma vez ou um por um
+- Nova rota `/partner/login` — Login exclusivo para parceiros (email + senha)
+- Ao logar, o parceiro é redirecionado para o **Portal do Parceiro**
+- Não compartilha login com o hub interno
+- Seu time cria as contas dos parceiros manualmente pelo admin
 
-### 4. Armazenamento e Fluxo de Aprovação
-**Nova tabela: `vida_registrations`**
-- Campos: id, company_id, tipo (cadastro/cancelamento), dados do beneficiário, status (pendente/aprovado/negado), created_at, approved_at, approved_by, observações
+### 3. Portal do Parceiro (`/partner/dashboard`)
 
-**Status possíveis:**
-- `pendente` - Aguardando aprovação interna
-- `aprovado` - Processado com sucesso
-- `negado` - Rejeitado (com motivo)
+Uma interface separada e limpa (sem misturar com o hub gerencial) com:
 
-**Ações automáticas ao criar registro:**
-1. Salva no banco com status "pendente"
-2. Envia para n8n (webhook atual)
-3. Notifica time interno
+- **Visão Geral**: Quantas empresas clientes cadastradas, quantos cadastros de vidas submetidos, quantos aprovados/pendentes
+- **Minhas Empresas**: Lista das empresas clientes do parceiro com botão "Gerar Link de Cadastro"
+- **Links Gerados**: Lista de formulários ativos com opção de copiar link, ver status, desativar
+- **Histórico de Cadastros**: Todos os cadastros submetidos pelas empresas clientes desse parceiro
 
-### 5. Painel de Aprovação (Interno)
-- Nova aba no admin ou CISC
-- Lista cadastros pendentes por empresa
-- Botões: Aprovar / Negar (com motivo)
-- Filtros: por empresa, data, status
+### 4. Gerenciamento de Parceiros no Admin (Hub Interno)
+
+Nova aba na tela de Admin:
+
+- **Criar Parceiro**: Nome, email, empresa, senha provisória
+- **Lista de Parceiros**: Ver todos os parceiros ativos/inativos
+- **Visão por Parceiro**: Ver as empresas e cadastros de cada um
+- Quando criar um parceiro, o sistema gera as credenciais de acesso
+
+### 5. Separação Limpa no Hub
+
+O hub atual (CISC → Formulários → VidaRegistrationsPanel) continua existindo e mostra **tudo**: cadastros do parceiro + cadastros diretos. Pode filtrar por origem (direto / parceiro X).
+
+---
+
+## Fluxo Completo
+
+```text
+1. Seu time cria um "Parceiro" no Admin
+   → Sistema gera login (email + senha provisória)
+   → Parceiro recebe credenciais por e-mail (futuro)
+
+2. Parceiro loga em /partner/login
+   → Acessa o Portal do Parceiro
+
+3. Parceiro cadastra as empresas clientes dele
+   → Nome, CNPJ, contato, serviços contratados
+
+4. Para cada empresa cliente, parceiro gera um link de cadastro
+   → Link único tipo: gleebem-hubgerencial.lovable.app/f/XXXXXXXX
+   → Parceiro envia o link para o RH da empresa cliente
+
+5. RH da empresa cliente preenche o formulário de cadastro das vidas
+   → Cadastros entram como "Pendente"
+   → Aparece no hub do seu time para aprovação
+
+6. Seu time aprova/nega
+   → Status atualiza no portal do parceiro também
+```
 
 ---
 
 ## Detalhes Técnicos
 
-### Novo Componente
-`src/components/public/PublicRegistrationWizard.tsx`
+### Autenticação de Parceiros
+- Usar o sistema de autenticação existente (Supabase Auth)
+- Diferenciar parceiros por uma nova role `partner` na tabela `user_roles`
+- A tabela `partner_users` armazena perfil estendido do parceiro (empresa, etc.)
+- RLS: Parceiros só veem dados das suas próprias empresas e formulários
 
-### Nova Rota
-`/cadastro-vidas` - Página pública sem autenticação
+### Políticas de Segurança (RLS)
+- `partner_companies`: parceiro só acessa suas próprias empresas (`partner_user_id = auth.uid()`)
+- `partner_forms`: parceiro só acessa seus próprios formulários
+- `vida_registrations`: parceiro vê apenas registros com `partner_user_id = auth.uid()`
+- Admins e colaboradores veem tudo
 
-### Nova Tabela (banco de dados)
-```sql
-CREATE TABLE vida_registrations (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  company_id UUID REFERENCES companies(id),
-  company_code TEXT,
-  company_name TEXT,
-  
-  -- Tipo de ação
-  action_type TEXT NOT NULL CHECK (action_type IN ('cadastro', 'cancelamento')),
-  registration_type TEXT CHECK (registration_type IN ('individual', 'importacao')),
-  
-  -- Dados do beneficiário
-  full_name TEXT,
-  cpf TEXT,
-  birth_date DATE,
-  mother_name TEXT,
-  gender TEXT,
-  cellphone TEXT,
-  email TEXT,
-  address TEXT,
-  neighborhood TEXT,
-  city TEXT,
-  state TEXT,
-  zip_code TEXT,
-  holder_type TEXT CHECK (holder_type IN ('titular', 'dependente')),
-  holder_cpf TEXT,
-  
-  -- Serviços
-  service_type TEXT,
-  selected_services JSONB DEFAULT '[]',
-  observations TEXT,
-  
-  -- Arquivo (para importação em massa)
-  file_url TEXT,
-  file_name TEXT,
-  
-  -- Status e aprovação
-  status TEXT NOT NULL DEFAULT 'pendente' CHECK (status IN ('pendente', 'aprovado', 'negado')),
-  rejection_reason TEXT,
-  approved_at TIMESTAMPTZ,
-  approved_by UUID,
-  
-  -- Metadados
-  session_id UUID,
-  ip_address TEXT,
-  user_agent TEXT,
-  n8n_sent BOOLEAN DEFAULT false,
-  n8n_sent_at TIMESTAMPTZ,
-  
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-
--- RLS: Sem autenticação para INSERT (público)
--- Admins e colaboradores podem ver/gerenciar todos
-```
-
-### Nova Edge Function
-`supabase/functions/public-vida-registration/index.ts`
-- Aceita cadastros sem autenticação (valida código da empresa)
-- Salva no banco
-- Encaminha para n8n
-- Retorna confirmação
-
-### Componentes a Criar
-1. `src/pages/PublicCadastroVidas.tsx` - Página pública
-2. `src/components/public/PublicRegistrationWizard.tsx` - Wizard adaptado
-3. `src/components/public/CompanyIdentification.tsx` - Identificação da empresa
-4. `src/components/public/BeneficiaryForm.tsx` - Dados do beneficiário
-5. `src/components/public/SessionSummary.tsx` - Lista de cadastros da sessão
-6. `src/components/admin/VidaRegistrationsApproval.tsx` - Painel de aprovação
+### Mudanças na Edge Function `public-vida-registration`
+- Ao receber um formulário com `partner_form_id`, busca o parceiro e salva `partner_user_id` no registro
 
 ---
 
-## Diferenças do Formulário Atual (Interno) vs Novo (Público)
+## Arquivos a Criar/Modificar
 
-| Aspecto | Interno (atual) | Público (novo) |
-|---------|-----------------|----------------|
-| Autenticação | Requer login | Não requer |
-| Identificação | Via perfil logado | Via CNPJ/código |
-| Múltiplos cadastros | Um por vez | Vários na sessão |
-| Status | Enviado direto | Pendente aprovação |
-| Armazenamento | Só n8n | Banco + n8n |
-| Design | Tema padrão | Personalizado por empresa |
+**Novos:**
+- `src/pages/PartnerLogin.tsx` — Tela de login dos parceiros
+- `src/pages/PartnerDashboard.tsx` — Portal principal do parceiro
+- `src/components/partner/PartnerCompanies.tsx` — Lista de empresas do parceiro
+- `src/components/partner/PartnerForms.tsx` — Links de cadastro gerados
+- `src/components/partner/PartnerRegistrations.tsx` — Histórico de cadastros
+- `src/components/admin/PartnersManager.tsx` — Gerenciamento de parceiros no admin
 
----
+**Modificados:**
+- `src/App.tsx` — Novas rotas `/partner/login` e `/partner/dashboard`
+- `src/pages/Admin.tsx` — Nova aba "Parceiros"
+- `supabase/functions/public-vida-registration/index.ts` — Suporte a `partner_form_id`
 
-## Melhorias Inspiradas no JotForm
-
-1. **Mensagem de boas-vindas personalizada**
-   - "Olá, Parceiro TopConta! Vamos aproveitar esse benefício?"
-
-2. **Indicador de tempo estimado**
-   - "É bem rápido, separe 40 segundos para cada cadastro"
-
-3. **Navegação por páginas** (bottom tabs)
-   - Indicador visual de progresso
-
-4. **Workflow de aprovação**
-   - Igual ao JotForm: "Aguardando", "Aprovado", "Em Andamento"
-
-5. **Histórico de envios por empresa**
-   - Lista com status e data
+**Banco de dados (migrações):**
+- Criar tabela `partner_users`
+- Criar tabela `partner_companies`
+- Criar tabela `partner_forms`
+- Adicionar coluna `partner_user_id` em `vida_registrations`
+- Adicionar role `partner` no enum `app_role`
+- Criar políticas RLS para todas as novas tabelas
 
 ---
 
-## Benefícios
+## O Que NÃO Muda
 
-- Substitui JotForm (economia de custo)
-- Dados centralizados no sistema
-- Controle de aprovação interno
-- Histórico completo por empresa
-- Relatórios de cadastros
-- Experiência personalizada por parceiro
+- O fluxo atual de cadastro direto pelo seu time continua igual
+- O wizard de cadastro público (`/f/SLUG`) continua o mesmo
+- O painel de aprovações no CISC continua igual (só ganha filtro por parceiro)
+- O hub gerencial não fica mais sujo — o portal do parceiro é totalmente separado
