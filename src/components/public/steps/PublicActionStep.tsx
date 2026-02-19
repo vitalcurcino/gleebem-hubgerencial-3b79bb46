@@ -1,4 +1,4 @@
-import { UserPlus, UserMinus } from "lucide-react";
+import { UserPlus, UserMinus, Upload } from "lucide-react";
 import { RegistrationData } from "../PublicRegistrationWizard";
 
 interface PublicActionStepProps {
@@ -18,6 +18,7 @@ export function PublicActionStep({ data, onUpdate }: PublicActionStepProps) {
         </p>
       </div>
 
+      {/* Tipo de Ação */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <button
           type="button"
@@ -63,6 +64,46 @@ export function PublicActionStep({ data, onUpdate }: PublicActionStepProps) {
           </div>
         </button>
       </div>
+
+      {/* Tipo de cadastro: individual vs importação */}
+      {data.actionType === 'cadastro' && (
+        <div className="mt-6">
+          <p className="text-sm font-medium text-foreground mb-3 text-center">Como deseja cadastrar?</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => onUpdate({ registrationType: 'individual' })}
+              className={`p-4 rounded-lg border-2 transition-all flex flex-col items-center gap-2 ${
+                data.registrationType === 'individual'
+                  ? 'border-primary bg-primary/10 text-primary'
+                  : 'border-border hover:border-primary/50 text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              <UserPlus className="h-5 w-5" />
+              <div className="text-center">
+                <p className="font-medium text-sm">Cadastro Individual</p>
+                <p className="text-xs text-muted-foreground mt-0.5">Um beneficiário por vez</p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onUpdate({ registrationType: 'importacao' })}
+              className={`p-4 rounded-lg border-2 transition-all flex flex-col items-center gap-2 ${
+                data.registrationType === 'importacao'
+                  ? 'border-primary bg-primary/10 text-primary'
+                  : 'border-border hover:border-primary/50 text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              <Upload className="h-5 w-5" />
+              <div className="text-center">
+                <p className="font-medium text-sm">Importar Planilha</p>
+                <p className="text-xs text-muted-foreground mt-0.5">Vários de uma vez</p>
+              </div>
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

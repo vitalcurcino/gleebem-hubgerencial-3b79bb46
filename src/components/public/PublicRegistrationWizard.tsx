@@ -1,6 +1,6 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowLeft, ArrowRight, Check, Plus, List, Clock, Send, Loader2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Plus, List, Clock, Send, Loader2, Upload, FileSpreadsheet, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { WizardCard } from "@/components/ui/wizard-card";
@@ -41,6 +41,8 @@ interface VidaForm {
   preset_services: any[] | null;
   is_active: boolean | null;
   expires_at: string | null;
+  // For partner forms
+  _partnerFormId?: string;
 }
 
 export interface RegistrationData {
@@ -84,6 +86,9 @@ const STEPS = [
   { id: 'confirmation', title: 'Confirmar', icon: Send },
 ];
 
+const ALLOWED_EXTENSIONS = ['.csv', '.xls', '.xlsx'];
+const MODEL_URL = 'https://docs.google.com/spreadsheets/d/1wYqFpOd0mIkBlUZfLGBJ1sSDFTlrjFH1/export?format=xlsx';
+
 const emptyRegistration: RegistrationData = {
   actionType: 'cadastro',
   registrationType: 'individual',
@@ -114,11 +119,24 @@ export function PublicRegistrationWizard({ company, form, onReset }: PublicRegis
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showSummary, setShowSummary] = useState(false);
 
+  // File import state
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   const progress = ((currentStep + 1) / STEPS.length) * 100;
+
+  const isImportMode = formData.registrationType === 'importacao' && formData.actionType === 'cadastro';
 
   const updateFormData = useCallback((updates: Partial<RegistrationData>) => {
     setFormData(prev => ({ ...prev, ...updates }));
   }, []);
+
+  // When switching away from import mode, clear file
+  const handleUpdate = useCallback((updates: Partial<RegistrationData>) => {
+    if (updates.registrationType === 'individual') setSelectedFile(null);
+    updateFormData(updates);
+  }, [updateFormData]);
 
   const handleNext = () => {
     if (currentStep < STEPS.length - 1) {
@@ -140,6 +158,7 @@ export function PublicRegistrationWizard({ company, form, onReset }: PublicRegis
     };
     setPendingRegistrations(prev => [...prev, newReg]);
     setFormData(emptyRegistration);
+    setSelectedFile(null);
     setCurrentStep(0);
     toast.success("Cadastro adicionado à sessão!");
   };
@@ -148,59 +167,119 @@ export function PublicRegistrationWizard({ company, form, onReset }: PublicRegis
     setPendingRegistrations(prev => prev.filter(r => r.id !== id));
   };
 
-  const handleSubmitAll = async () => {
-    // Adicionar registro atual se houver dados
-    const registrationsToSubmit = [...pendingRegistrations];
-    if (formData.fullName && formData.cpf) {
-      registrationsToSubmit.push({
-        ...formData,
-        id: crypto.randomUUID(),
-        status: 'pending',
-      });
-    }
+  // File drag/drop handlers
+  const handleFileDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer.files[0];
+    if (file) validateAndSetFile(file);
+  };
 
-    if (registrationsToSubmit.length === 0) {
-      toast.error("Nenhum cadastro para enviar");
+  const validateAndSetFile = (file: File) => {
+    const ext = '.' + file.name.split('.').pop()?.toLowerCase();
+    if (!ALLOWED_EXTENSIONS.includes(ext)) {
+      toast.error("Formato não suportado. Use .xls, .xlsx ou .csv.");
       return;
     }
+    setSelectedFile(file);
+  };
 
+  const handleSubmitAll = async () => {
     setIsSubmitting(true);
-    
+
     try {
-      const response = await supabase.functions.invoke('public-vida-registration', {
-        body: {
-          companyCode: company?.public_code || company?.cnpj || form?.company_id,
-          formId: form?.id,
-          sessionId,
-          registrations: registrationsToSubmit.map(r => ({
-            actionType: r.actionType,
-            registrationType: r.registrationType,
-            fullName: r.fullName,
-            cpf: r.cpf,
-            birthDate: r.birthDate,
-            motherName: r.motherName,
-            gender: r.gender,
-            cellphone: r.cellphone,
-            email: r.email,
-            address: r.address,
-            neighborhood: r.neighborhood,
-            city: r.city,
-            state: r.state,
-            zipCode: r.zipCode,
-            holderType: r.holderType,
-            holderCpf: r.holderCpf,
-            serviceType: r.serviceType,
-            selectedServices: r.selectedServices,
-            observations: r.observations,
-          })),
-        },
-      });
+      // Import mode: send file via multipart/form-data
+      if (isImportMode && selectedFile) {
+        const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
+        const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+
+        const payload: any = { sessionId };
+        if (form?._partnerFormId) {
+          payload.partnerFormId = form._partnerFormId;
+        } else if (form?.id) {
+          payload.formId = form.id;
+        } else {
+          payload.companyCode = company?.public_code || company?.cnpj;
+        }
+        payload.registrations = [];
+
+        const fd = new FormData();
+        fd.append("payload", JSON.stringify(payload));
+        fd.append("file", selectedFile);
+
+        const resp = await fetch(`${SUPABASE_URL}/functions/v1/upload-and-forward`, {
+          method: "POST",
+          headers: { apikey: SUPABASE_ANON_KEY },
+          body: fd,
+        });
+
+        const result = await resp.json();
+        if (!resp.ok || !result.ok) throw new Error(result.error || "Erro ao enviar planilha");
+
+        toast.success("Planilha enviada com sucesso! Os cadastros serão processados em breve.");
+        setShowSummary(true);
+        setPendingRegistrations([]);
+        setSelectedFile(null);
+        setFormData(emptyRegistration);
+        return;
+      }
+
+      // Individual mode
+      const registrationsToSubmit = [...pendingRegistrations];
+      if (formData.fullName && formData.cpf) {
+        registrationsToSubmit.push({
+          ...formData,
+          id: crypto.randomUUID(),
+          status: 'pending',
+        });
+      }
+
+      if (registrationsToSubmit.length === 0) {
+        toast.error("Nenhum cadastro para enviar");
+        return;
+      }
+
+      const body: any = {
+        sessionId,
+        registrations: registrationsToSubmit.map(r => ({
+          actionType: r.actionType,
+          registrationType: r.registrationType,
+          fullName: r.fullName,
+          cpf: r.cpf,
+          birthDate: r.birthDate,
+          motherName: r.motherName,
+          gender: r.gender,
+          cellphone: r.cellphone,
+          email: r.email,
+          address: r.address,
+          neighborhood: r.neighborhood,
+          city: r.city,
+          state: r.state,
+          zipCode: r.zipCode,
+          holderType: r.holderType,
+          holderCpf: r.holderCpf,
+          serviceType: r.serviceType,
+          selectedServices: r.selectedServices,
+          observations: r.observations,
+        })),
+      };
+
+      // Use partnerFormId (for /pf/:slug) or formId (for /f/:slug) or companyCode
+      if (form?._partnerFormId) {
+        body.partnerFormId = form._partnerFormId;
+      } else if (form?.id) {
+        body.formId = form.id;
+        body.companyCode = company?.public_code || company?.cnpj || form?.company_id;
+      } else {
+        body.companyCode = company?.public_code || company?.cnpj;
+      }
+
+      const response = await supabase.functions.invoke('public-vida-registration', { body });
 
       if (response.error) throw response.error;
 
       const data = response.data;
-      
-      // Atualizar status dos registros
+
       const updatedRegs = registrationsToSubmit.map((reg, idx) => ({
         ...reg,
         status: data.results[idx]?.success ? 'submitted' : 'error',
@@ -210,7 +289,7 @@ export function PublicRegistrationWizard({ company, form, onReset }: PublicRegis
       setPendingRegistrations(updatedRegs);
       setFormData(emptyRegistration);
       setShowSummary(true);
-      
+
       toast.success(`${data.summary.success} cadastro(s) enviado(s) com sucesso!`);
     } catch (err: any) {
       console.error('Submit error:', err);
@@ -223,6 +302,7 @@ export function PublicRegistrationWizard({ company, form, onReset }: PublicRegis
   const handleStartNew = () => {
     setPendingRegistrations([]);
     setFormData(emptyRegistration);
+    setSelectedFile(null);
     setCurrentStep(0);
     setShowSummary(false);
   };
@@ -238,9 +318,6 @@ export function PublicRegistrationWizard({ company, form, onReset }: PublicRegis
     company.services_plano_odontologico && 'Plano Odontológico',
     company.services_checkup_medico_anual && 'Checkup Médico Anual',
   ].filter(Boolean) as string[] : (form?.preset_services as string[] || []);
-  
-  // Identificador para a edge function
-  const companyIdentifier = company?.public_code || company?.cnpj || form?.company_id;
 
   if (showSummary) {
     return (
@@ -253,6 +330,9 @@ export function PublicRegistrationWizard({ company, form, onReset }: PublicRegis
       />
     );
   }
+
+  // Determine if Next button should be enabled on step 0 for import mode
+  const canProceedStep0 = currentStep === 0 && isImportMode;
 
   return (
     <div className="max-w-xl mx-auto">
@@ -282,54 +362,56 @@ export function PublicRegistrationWizard({ company, form, onReset }: PublicRegis
         )}
       </motion.div>
 
-      {/* Progress Steps */}
-      <div className="mb-8">
-        <div className="flex justify-between items-center mb-4">
-          {STEPS.map((step, idx) => {
-            const StepIcon = step.icon;
-            const isCompleted = idx < currentStep;
-            const isCurrent = idx === currentStep;
-            
-            return (
-              <div key={step.id} className="flex flex-col items-center flex-1">
-                <div className="relative">
-                  <motion.div
-                    className={`w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center transition-all duration-300 ${
-                      isCompleted
-                        ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/30'
-                        : isCurrent
-                        ? 'bg-primary/20 border-2 border-primary text-primary'
-                        : 'bg-muted text-muted-foreground'
-                    }`}
-                    animate={isCurrent ? { scale: [1, 1.05, 1] } : {}}
-                    transition={{ duration: 1, repeat: Infinity }}
-                  >
-                    {isCompleted ? (
-                      <Check className="h-5 w-5" />
-                    ) : (
-                      <StepIcon className="h-4 w-4 sm:h-5 sm:w-5" />
-                    )}
-                  </motion.div>
-                  {idx < STEPS.length - 1 && (
-                    <div 
-                      className={`absolute top-1/2 left-full w-full h-0.5 -translate-y-1/2 transition-colors duration-300 ${
-                        isCompleted ? 'bg-primary' : 'bg-border'
+      {/* Progress Steps — hide steps 2-4 when in import mode on step 0 */}
+      {!isImportMode && (
+        <div className="mb-8">
+          <div className="flex justify-between items-center mb-4">
+            {STEPS.map((step, idx) => {
+              const StepIcon = step.icon;
+              const isCompleted = idx < currentStep;
+              const isCurrent = idx === currentStep;
+
+              return (
+                <div key={step.id} className="flex flex-col items-center flex-1">
+                  <div className="relative">
+                    <motion.div
+                      className={`w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center transition-all duration-300 ${
+                        isCompleted
+                          ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/30'
+                          : isCurrent
+                          ? 'bg-primary/20 border-2 border-primary text-primary'
+                          : 'bg-muted text-muted-foreground'
                       }`}
-                      style={{ width: 'calc(100% - 3rem)' }}
-                    />
-                  )}
+                      animate={isCurrent ? { scale: [1, 1.05, 1] } : {}}
+                      transition={{ duration: 1, repeat: Infinity }}
+                    >
+                      {isCompleted ? (
+                        <Check className="h-5 w-5" />
+                      ) : (
+                        <StepIcon className="h-4 w-4 sm:h-5 sm:w-5" />
+                      )}
+                    </motion.div>
+                    {idx < STEPS.length - 1 && (
+                      <div
+                        className={`absolute top-1/2 left-full w-full h-0.5 -translate-y-1/2 transition-colors duration-300 ${
+                          isCompleted ? 'bg-primary' : 'bg-border'
+                        }`}
+                        style={{ width: 'calc(100% - 3rem)' }}
+                      />
+                    )}
+                  </div>
+                  <span className={`text-xs mt-2 font-medium hidden sm:block ${
+                    isCurrent ? 'text-primary' : 'text-muted-foreground'
+                  }`}>
+                    {step.title}
+                  </span>
                 </div>
-                <span className={`text-xs mt-2 font-medium hidden sm:block ${
-                  isCurrent ? 'text-primary' : 'text-muted-foreground'
-                }`}>
-                  {step.title}
-                </span>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
+          <Progress value={progress} className="h-1.5 bg-muted" />
         </div>
-        <Progress value={progress} className="h-1.5 bg-muted" />
-      </div>
+      )}
 
       {/* Pending Registrations Indicator */}
       {pendingRegistrations.length > 0 && (
@@ -353,14 +435,14 @@ export function PublicRegistrationWizard({ company, form, onReset }: PublicRegis
       )}
 
       {/* Step Content Card */}
-      <motion.div 
+      <motion.div
         className="bg-card rounded-2xl shadow-xl border border-border/50 overflow-hidden"
         layout
       >
         <div className="p-6 sm:p-8">
           <AnimatePresence mode="wait">
             <motion.div
-              key={currentStep}
+              key={`${currentStep}-${isImportMode}`}
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -20 }}
@@ -369,23 +451,88 @@ export function PublicRegistrationWizard({ company, form, onReset }: PublicRegis
               {currentStep === 0 && (
                 <PublicActionStep
                   data={formData}
-                  onUpdate={updateFormData}
+                  onUpdate={handleUpdate}
                 />
               )}
-              {currentStep === 1 && (
+
+              {/* Import mode: show file uploader instead of steps 1-3 */}
+              {isImportMode && currentStep === 0 && (
+                <div className="mt-6 space-y-4">
+                  <div
+                    onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+                    onDragLeave={() => setIsDragging(false)}
+                    onDrop={handleFileDrop}
+                    onClick={() => fileInputRef.current?.click()}
+                    className={`border-2 border-dashed rounded-xl p-8 flex flex-col items-center gap-3 cursor-pointer transition-all ${
+                      isDragging
+                        ? 'border-primary bg-primary/10'
+                        : selectedFile
+                        ? 'border-primary bg-primary/5'
+                        : 'border-border hover:border-primary/50 hover:bg-muted/30'
+                    }`}
+                  >
+                    {selectedFile ? (
+                      <>
+                        <FileSpreadsheet className="h-10 w-10 text-primary" />
+                        <p className="font-medium text-foreground">{selectedFile.name}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {(selectedFile.size / 1024).toFixed(1)} KB
+                        </p>
+                        <button
+                          type="button"
+                          onClick={(e) => { e.stopPropagation(); setSelectedFile(null); }}
+                          className="flex items-center gap-1 text-xs text-destructive hover:underline"
+                        >
+                          <X className="h-3 w-3" />
+                          Remover arquivo
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <Upload className="h-10 w-10 text-muted-foreground" />
+                        <p className="font-medium text-foreground">Arraste ou clique para selecionar</p>
+                        <p className="text-xs text-muted-foreground">Formatos aceitos: .xls, .xlsx, .csv</p>
+                      </>
+                    )}
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept=".csv,.xls,.xlsx"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) validateAndSetFile(f);
+                      }}
+                    />
+                  </div>
+                  <p className="text-center text-xs text-muted-foreground">
+                    Não tem o modelo?{" "}
+                    <a
+                      href={MODEL_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-primary hover:underline"
+                    >
+                      Baixar planilha modelo
+                    </a>
+                  </p>
+                </div>
+              )}
+
+              {!isImportMode && currentStep === 1 && (
                 <PublicBeneficiaryStep
                   data={formData}
                   onUpdate={updateFormData}
                 />
               )}
-              {currentStep === 2 && (
+              {!isImportMode && currentStep === 2 && (
                 <PublicServicesStep
                   data={formData}
                   onUpdate={updateFormData}
                   availableServices={companyServices}
                 />
               )}
-              {currentStep === 3 && (
+              {!isImportMode && currentStep === 3 && (
                 <PublicConfirmationStep
                   data={formData}
                   companyName={company?.name || form?.company_name || ''}
@@ -408,7 +555,26 @@ export function PublicRegistrationWizard({ company, form, onReset }: PublicRegis
           </Button>
 
           <div className="flex gap-2">
-            {currentStep === STEPS.length - 1 ? (
+            {/* Import mode: show send button directly on step 0 */}
+            {isImportMode ? (
+              <Button
+                onClick={handleSubmitAll}
+                disabled={isSubmitting || !selectedFile}
+                className="gap-2 bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 shadow-lg shadow-primary/25"
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>Enviando...</span>
+                  </>
+                ) : (
+                  <>
+                    <Send className="h-4 w-4" />
+                    <span>Enviar Planilha</span>
+                  </>
+                )}
+              </Button>
+            ) : currentStep === STEPS.length - 1 ? (
               <>
                 <Button
                   variant="outline"
@@ -438,7 +604,7 @@ export function PublicRegistrationWizard({ company, form, onReset }: PublicRegis
                 </Button>
               </>
             ) : (
-              <Button 
+              <Button
                 onClick={handleNext}
                 className="gap-2 bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 shadow-lg shadow-primary/25"
               >

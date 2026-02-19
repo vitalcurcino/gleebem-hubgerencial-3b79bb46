@@ -80,6 +80,13 @@ export const isValidCell = (v = "") => {
   return d.length >= 10 && d.length <= 11;
 };
 
+// Formata CEP: 00000-000
+export const formatCEP = (value = "") => {
+  const digits = onlyDigits(value);
+  if (digits.length <= 5) return digits;
+  return `${digits.slice(0, 5)}-${digits.slice(5, 8)}`;
+};
+
 // Upload de arquivo
 const ACCEPTED_TYPES = [".csv", ".xls", ".xlsx"];
 export const isAllowedFileType = (file: File) => 

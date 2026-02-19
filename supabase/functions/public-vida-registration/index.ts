@@ -74,8 +74,10 @@ serve(async (req) => {
       resolvedSource = 'partner';
       
       const partnerCompany = pFormData.partner_companies as any;
+      // company_id must be null for partner registrations — partner_company_id is tracked separately
+      // using pFormData.partner_company_id as company_id would violate the FK to the `companies` table
       company = { 
-        id: pFormData.partner_company_id, 
+        id: null, 
         name: partnerCompany?.name || 'Empresa Parceira', 
         public_code: null, 
         cnpj: partnerCompany?.cnpj || null 
