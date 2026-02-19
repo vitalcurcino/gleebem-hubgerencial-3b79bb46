@@ -1,144 +1,162 @@
 
-# Redesign do Dialog de Novo Formulário
+# Correção do Fluxo de Importação por Planilha
 
-## O Que Vai Mudar
+## Problema 1: Tela de Confirmação Antes do Resumo
 
-O dialog atual tem todos os campos empilhados sem hierarquia visual. O pedido tem 3 melhorias claras:
+**Causa raiz:** No modo `isImportMode`, o botão "Enviar Planilha" chama diretamente `handleSubmitAll`, que executa o upload e salta para `setShowSummary(true)`. A `PublicConfirmationStep` (step 3) só renderiza quando `!isImportMode`. Não há etapa de revisão antes do envio.
 
-1. **Seleção de serviços quando não há empresa vinculada** — se o usuário escolher "Nenhuma" ou não selecionar empresa, exibe uma lista de checkboxes dos serviços disponíveis (os mesmos 8 já usados em `PartnerCompanies.tsx`)
-2. **Caixa "É cadastro de teste?"** — um toggle/card destacado que, quando ativado, revela o campo de prazo de vigência logo abaixo. Quando desativado, o prazo some
-3. **Melhoria visual geral** — organizar o dialog em seções separadas com divisórias para facilitar leitura
+**Solução:** Inserir uma etapa de confirmação específica para o modo planilha. Quando o arquivo estiver selecionado, o botão mostra "Revisar" em vez de "Enviar". Ao clicar em "Revisar", exibe uma tela de confirmação mostrando: nome do arquivo, tamanho, empresa de destino e formulário. Só então o botão "Confirmar e Enviar" executa o `handleSubmitAll`. Isso replica o mesmo padrão do fluxo individual (step 3 = confirmação → envio).
 
 ---
 
-## Layout Proposto do Dialog
+## Problema 2: Planilha Não Aparece na Aba de Cadastros
 
-```text
-┌─────────────────────────────────────┐
-│  Novo Formulário                    │
-├─────────────────────────────────────┤
-│  Nome do Formulário *               │
-│  [___________________________]      │
-│                                     │
-│  ── Configurações ──────────────    │
-│                                     │
-│  Empresa Vinculada                  │
-│  [Selecione uma empresa...]  ▾      │
-│                                     │
-│  ↳ (se nenhuma empresa selecionada) │
-│  Serviços disponíveis neste link    │
-│  ☑ Telemedicina Básica              │
-│  ☑ Telemedicina Intermediária       │
-│  ☐ Telemedicina Premium             │
-│  ... (grid 2 colunas)               │
-│                                     │
-│  Mensagem de Boas-vindas            │
-│  [___________________________]      │
-│                                     │
-│  Tipo de Ação                       │
-│  [Cadastro ou Cancelamento]   ▾     │
-│                                     │
-│  ── Configurações avançadas ──────  │
-│                                     │
-│  ┌─ É um formulário de teste? ────┐ │
-│  │ Toggle ○──●  Sim, é teste     │ │
-│  │                                │ │
-│  │ (se sim) Prazo de Vigência     │ │
-│  │ [30] dias                      │ │
-│  │ Expira em: 21/03/2026          │ │
-│  └────────────────────────────────┘ │
-│                                     │
-│  Permitir múltiplos cadastros  ●    │
-│  Exibir seleção de serviços    ●    │
-│                                     │
-│  [Cancelar]        [Criar Form]     │
-└─────────────────────────────────────┘
-```
+**Causa raiz:** O `upload-and-forward` apenas repassa o arquivo para o n8n via multipart. Ele não insere nada na tabela `vida_registrations`. Portanto, o painel `VidaRegistrationsPanel` (aba Cadastros) e o `FormRegistrationsSheet` (Relatório) ficam vazios para submissões por planilha.
+
+**Solução em 3 partes:**
+
+### Parte A — Criar bucket de storage e salvar o arquivo
+- Criar o bucket `spreadsheet-imports` (privado) no storage
+- No `upload-and-forward`, antes de repassar ao n8n, fazer upload do arquivo para o bucket usando o service role key
+- Gerar URL assinada temporária ou usar o path interno
+
+### Parte B — Inserir linha na `vida_registrations` para rastrear o lote
+- Após salvar o arquivo, inserir **um registro único** na tabela `vida_registrations` com:
+  - `registration_type: 'importacao'`
+  - `action_type: 'cadastro'`
+  - `full_name: '[Importação] Nome do arquivo'`
+  - `file_name: nome do arquivo`
+  - `file_url: path do storage`
+  - `form_id` ou `partner_form_id` (conforme o caso)
+  - `company_name`, `company_id` (resolvidos)
+  - `status: 'pendente'`
+  - `source: 'spreadsheet_import'`
+- Isso faz com que o lote apareça na aba Cadastros para aprovação
+
+### Parte C — Botão de download na VidaRegistrationsPanel
+- No dialog de detalhes do cadastro, quando `registration_type === 'importacao'` e há `file_url`, exibir um botão "Baixar Planilha"
+- Gerar uma URL assinada do storage e abrir em nova aba
+
+---
+
+## Arquivos a Modificar
+
+| Arquivo | Mudança |
+|---|---|
+| `supabase/functions/upload-and-forward/index.ts` | Fazer upload para storage + inserir linha em `vida_registrations` |
+| `src/components/public/PublicRegistrationWizard.tsx` | Adicionar tela de confirmação antes do envio no modo planilha |
+| `src/components/cisc/VidaRegistrationsPanel.tsx` | Mostrar badge "Importação" e botão "Baixar Planilha" quando `registration_type = 'importacao'` |
+| Migration SQL | Criar bucket `spreadsheet-imports` via migration |
 
 ---
 
 ## Detalhes Técnicos
 
-### Arquivo: `src/components/admin/VidaFormsManager.tsx`
+### Fluxo novo (modo planilha)
 
-**Novos estados:**
-- `selectedServices: string[]` — lista dos serviços marcados (quando sem empresa)
-- `isTestForm: boolean` — controla se o toggle "É cadastro de teste?" está ativo
+```text
+Step 0: Selecionar ação + tipo = Importação
+↓ (upload da planilha no mesmo step)
+Arquivo selecionado → botão "Revisar" ativo
+↓
+[NOVO] Tela de confirmação (showImportConfirm = true)
+  - Exibe: arquivo, empresa, formulário
+  - Botão "Confirmar e Enviar" → handleSubmitAll()
+↓
+upload-and-forward Edge Function:
+  1. Resolve empresa/formulário (já existe)
+  2. Faz upload do arquivo para storage bucket (NOVO)
+  3. Insere linha em vida_registrations com file_url (NOVO)
+  4. Encaminha para n8n (já existe)
+↓
+setShowSummary(true)
+```
 
-**Lógica:**
-- `selectedServices` só é exibido e salvo quando `companyId === ""` ou `companyId === "none"` (sem empresa)
-- Quando empresa for selecionada, a seção de serviços some (a empresa já tem os seus)
-- `isTestForm = false` → campo de vigência oculto, `validityDays` não é aplicado
-- `isTestForm = true` → campo de vigência aparece, com preview da data de expiração calculada em tempo real (ex: "Expira em: 21/03/2026")
-- Os serviços selecionados são salvos em `preset_services` (jsonb) na tabela `vida_forms` — a coluna já existe
-- `resetFormFields()` atualiza os novos estados também
-- `openEditDialog()` carrega `preset_services` do form existente
+### Tela de confirmação de planilha (novo estado)
 
-**Importações a adicionar:**
-- `Checkbox` de `@/components/ui/checkbox`
-- `FlaskConical` (ícone de teste) de `lucide-react`
-- Constante `AVAILABLE_SERVICES` (igual à de `PartnerCompanies.tsx`)
+No `PublicRegistrationWizard`, adicionar estado `showImportConfirm: boolean`. Quando `isImportMode && selectedFile`:
+- Botão passa a ser "Revisar" (não executa envio)
+- Ao clicar, `setShowImportConfirm(true)` que renderiza uma tela sobrepondo o wizard com:
+  - Ícone de planilha grande
+  - Nome e tamanho do arquivo
+  - Empresa de destino
+  - Formulário
+  - Botão "Voltar" e "Confirmar e Enviar"
 
-**Seção de serviços (renderização condicional):**
+### Edge Function — upload para storage e insert
+
+```typescript
+// Após resolver companyName/formName:
+
+// 1. Upload para storage
+const fileBuffer = await main.arrayBuffer();
+const filePath = `${Date.now()}-${main.name}`;
+const { data: uploadData, error: uploadError } = await supabase
+  .storage
+  .from('spreadsheet-imports')
+  .upload(filePath, fileBuffer, {
+    contentType: main.type || 'application/octet-stream',
+    upsert: false
+  });
+
+const storagePath = uploadData?.path || null;
+
+// 2. Inserir linha de rastreamento em vida_registrations
+const trackingRecord = {
+  company_id: resolvedCompanyId,
+  company_name: companyName || 'Empresa não identificada',
+  action_type: 'cadastro',
+  registration_type: 'importacao',
+  full_name: `[Planilha] ${main.name}`,
+  file_name: main.name,
+  file_url: storagePath,
+  form_id: payload.formId || null,
+  partner_form_id: payload.partnerFormId || null,
+  source: 'spreadsheet_import',
+  status: 'pendente',
+  session_id: payload.sessionId || crypto.randomUUID(),
+  n8n_sent: false,
+};
+await supabase.from('vida_registrations').insert(trackingRecord);
+```
+
+### VidaRegistrationsPanel — download de planilha
+
+No dialog de detalhes, adicionar campo `file_url` ao tipo `Registration` e:
 ```tsx
-{(!companyId || companyId === "none") && (
-  <div className="space-y-2">
-    <Label>Serviços disponíveis neste link</Label>
-    <p className="text-xs text-muted-foreground">
-      Como não há empresa vinculada, selecione quais serviços serão exibidos no formulário
-    </p>
-    <div className="grid grid-cols-2 gap-2 p-3 rounded-lg border bg-muted/30">
-      {AVAILABLE_SERVICES.map(s => (
-        <div key={s.key} className="flex items-center gap-2">
-          <Checkbox
-            checked={selectedServices.includes(s.key)}
-            onCheckedChange={(checked) => {
-              if (checked) setSelectedServices(prev => [...prev, s.key]);
-              else setSelectedServices(prev => prev.filter(k => k !== s.key));
-            }}
-          />
-          <label className="text-sm">{s.label}</label>
-        </div>
-      ))}
-    </div>
-  </div>
+{reg.registration_type === 'importacao' && reg.file_url && (
+  <Button size="sm" variant="outline" onClick={async () => {
+    const { data } = await supabase.storage
+      .from('spreadsheet-imports')
+      .createSignedUrl(reg.file_url, 300); // 5 min
+    if (data?.signedUrl) window.open(data.signedUrl, '_blank');
+  }}>
+    <Download className="h-4 w-4 mr-2" />
+    Baixar Planilha
+  </Button>
 )}
 ```
 
-**Seção de teste (card com borda destacada):**
-```tsx
-<div className="rounded-lg border-2 border-dashed border-muted p-4 space-y-3">
-  <div className="flex items-center justify-between">
-    <div className="flex items-center gap-2">
-      <FlaskConical className="h-4 w-4 text-muted-foreground" />
-      <Label className="cursor-pointer">É um formulário de teste?</Label>
-    </div>
-    <Switch checked={isTestForm} onCheckedChange={setIsTestForm} />
-  </div>
+### Migration SQL necessária
 
-  {isTestForm && (
-    <div className="space-y-2 pt-2 border-t">
-      <Label>Prazo de Vigência (dias) *</Label>
-      <Input type="number" min="1" ... />
-      {validityDays && (
-        <p className="text-xs text-muted-foreground">
-          Expira em: {format(new Date(Date.now() + days * 86400000), "dd/MM/yyyy")}
-        </p>
-      )}
-    </div>
-  )}
-</div>
+```sql
+-- Criar bucket de storage para planilhas importadas
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('spreadsheet-imports', 'spreadsheet-imports', false)
+ON CONFLICT (id) DO NOTHING;
+
+-- RLS: service role pode inserir (via edge function com service key)
+-- Admins autenticados podem ler
+CREATE POLICY "Admins can read spreadsheets"
+  ON storage.objects FOR SELECT
+  USING (bucket_id = 'spreadsheet-imports' AND auth.role() = 'authenticated');
 ```
-
-**No `handleSave`:** salvar `preset_services: selectedServices` junto com o `formData`. Quando `!isTestForm`, salvar `expires_at: null`.
-
-**No `openEditDialog`:** checar se `form.preset_services` existe e se `form.expires_at` existe para pré-preencher `isTestForm`.
 
 ---
 
 ## Resultado Esperado
 
-- Dialog mais limpo e com hierarquia visual clara
-- Serviços aparecem automaticamente quando não há empresa vinculada
-- Toggle de teste revela/oculta o campo de vigência de forma intuitiva
-- Preview da data de expiração calculada em tempo real conforme o usuário digita os dias
+1. Modo planilha exibe tela de confirmação mostrando arquivo + empresa antes de enviar (igual ao fluxo individual)
+2. Cada importação por planilha gera uma linha na aba "Cadastros" com tipo "Importação", status "Pendente" e o nome do arquivo
+3. O agente pode abrir o detalhe dessa linha e clicar em "Baixar Planilha" para acessar o arquivo original enviado pelo parceiro
+4. O `FormRegistrationsSheet` (Relatório por formulário) também exibirá essas importações no total de envios
