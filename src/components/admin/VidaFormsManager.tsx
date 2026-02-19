@@ -9,10 +9,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { toast } from "sonner";
-import { Plus, Link2, Copy, Trash2, Edit, ExternalLink, Loader2 } from "lucide-react";
-import { format } from "date-fns";
+import { Plus, Link2, Copy, Trash2, Edit, ExternalLink, Loader2, BarChart2, AlertTriangle, Clock } from "lucide-react";
+import { format, formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { FormRegistrationsSheet } from "./FormRegistrationsSheet";
 
 interface VidaForm {
   id: string;
@@ -41,7 +43,9 @@ export function VidaFormsManager() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingForm, setEditingForm] = useState<VidaForm | null>(null);
   const [saving, setSaving] = useState(false);
-  
+  const [reportForm, setReportForm] = useState<VidaForm | null>(null);
+  const [reportSheetOpen, setReportSheetOpen] = useState(false);
+
   // Form fields
   const [name, setName] = useState("");
   const [companyId, setCompanyId] = useState<string>("");
@@ -49,6 +53,7 @@ export function VidaFormsManager() {
   const [allowMultiple, setAllowMultiple] = useState(true);
   const [showServices, setShowServices] = useState(true);
   const [actionType, setActionType] = useState("ambos");
+  const [validityDays, setValidityDays] = useState<string>("");
 
   useEffect(() => {
     loadData();
@@ -73,7 +78,6 @@ export function VidaFormsManager() {
   };
 
   const generateSlug = () => {
-    // Generate a numeric ID similar to JotForm (9-12 digits)
     const timestamp = Date.now().toString().slice(-6);
     const random = Math.floor(Math.random() * 1000000).toString().padStart(6, '0');
     return timestamp + random;
@@ -86,6 +90,7 @@ export function VidaFormsManager() {
     setAllowMultiple(true);
     setShowServices(true);
     setActionType("ambos");
+    setValidityDays("");
     setEditingForm(null);
   };
 
@@ -102,6 +107,7 @@ export function VidaFormsManager() {
     setAllowMultiple(form.allow_multiple_registrations ?? true);
     setShowServices(form.show_services_selection ?? true);
     setActionType(form.default_action_type || "ambos");
+    setValidityDays(""); // don't pre-fill days on edit, expires_at already set
     setDialogOpen(true);
   };
 
@@ -114,7 +120,11 @@ export function VidaFormsManager() {
     setSaving(true);
     try {
       const selectedCompany = companyId && companyId !== "none" ? companies.find(c => c.id === companyId) : null;
-      
+
+      const expiresAt = validityDays && validityDays.trim() !== ""
+        ? new Date(Date.now() + parseInt(validityDays) * 24 * 60 * 60 * 1000).toISOString()
+        : editingForm?.expires_at ?? null;
+
       const formData = {
         name: name.trim(),
         company_id: selectedCompany?.id || null,
@@ -123,6 +133,7 @@ export function VidaFormsManager() {
         allow_multiple_registrations: allowMultiple,
         show_services_selection: showServices,
         default_action_type: actionType,
+        expires_at: expiresAt,
       };
 
       if (editingForm) {
@@ -148,9 +159,9 @@ export function VidaFormsManager() {
       setDialogOpen(false);
       resetFormFields();
       loadData();
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Save error:', err);
-      toast.error(err.message || "Erro ao salvar");
+      toast.error((err as Error).message || "Erro ao salvar");
     } finally {
       setSaving(false);
     }
@@ -188,7 +199,11 @@ export function VidaFormsManager() {
     }
   };
 
-  // Domínio publicado para links profissionais
+  const handleOpenReport = (form: VidaForm) => {
+    setReportForm(form);
+    setReportSheetOpen(true);
+  };
+
   const PUBLISHED_DOMAIN = 'https://gleebem-hubgerencial.lovable.app';
 
   const copyLink = (slug: string) => {
@@ -198,6 +213,18 @@ export function VidaFormsManager() {
   };
 
   const getFormUrl = (slug: string) => `${PUBLISHED_DOMAIN}/f/${slug}`;
+
+  // Expiry alerts
+  const now = new Date();
+  const threeDaysLater = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+  const expiredForms = forms.filter(f =>
+    f.is_active && f.expires_at && new Date(f.expires_at) < now
+  );
+  const expiringSoonForms = forms.filter(f =>
+    f.is_active && f.expires_at &&
+    new Date(f.expires_at) > now &&
+    new Date(f.expires_at) < threeDaysLater
+  );
 
   if (loading) {
     return (
@@ -209,6 +236,51 @@ export function VidaFormsManager() {
 
   return (
     <div className="space-y-6">
+      {/* Expiry Alerts */}
+      {expiredForms.length > 0 && (
+        <Alert className="border-destructive/50 bg-destructive/5">
+          <AlertTriangle className="h-4 w-4 text-destructive" />
+          <AlertDescription>
+            <p className="font-semibold text-destructive mb-2">
+              {expiredForms.length} formulário(s) expirado(s) — ainda ativo(s)
+            </p>
+            <div className="space-y-1">
+              {expiredForms.map(f => (
+                <div key={f.id} className="flex items-center justify-between">
+                  <span className="text-sm">
+                    <strong>{f.name}</strong> — expirou {formatDistanceToNow(new Date(f.expires_at!), { locale: ptBR, addSuffix: true })}
+                  </span>
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    className="h-6 text-xs px-2"
+                    onClick={() => handleToggleActive(f)}
+                  >
+                    Inativar
+                  </Button>
+                </div>
+              ))}
+            </div>
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {expiringSoonForms.length > 0 && (
+        <Alert>
+          <Clock className="h-4 w-4" />
+          <AlertDescription>
+            <p className="font-semibold mb-1">
+              {expiringSoonForms.length} formulário(s) vence(m) em breve
+            </p>
+            {expiringSoonForms.map(f => (
+              <p key={f.id} className="text-sm">
+                <strong>{f.name}</strong> — vence {formatDistanceToNow(new Date(f.expires_at!), { locale: ptBR, addSuffix: true })}
+              </p>
+            ))}
+          </AlertDescription>
+        </Alert>
+      )}
+
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-2xl font-bold">Formulários de Cadastro</h2>
@@ -242,7 +314,7 @@ export function VidaFormsManager() {
                     <SelectValue placeholder="Selecione uma empresa (opcional)" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="none">Nenhuma (genérico)</SelectItem>
+                    <SelectItem value="none">Nenhuma (genérico / teste)</SelectItem>
                     {companies.map(c => (
                       <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
                     ))}
@@ -272,6 +344,22 @@ export function VidaFormsManager() {
                     <SelectItem value="cancelamento">Apenas Cancelamento</SelectItem>
                   </SelectContent>
                 </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Prazo de Vigência (dias)</Label>
+                <Input
+                  type="number"
+                  min="1"
+                  placeholder="Ex: 30 (deixe vazio para sem prazo)"
+                  value={validityDays}
+                  onChange={(e) => setValidityDays(e.target.value)}
+                />
+                <p className="text-xs text-muted-foreground">
+                  {editingForm?.expires_at
+                    ? `Expiração atual: ${format(new Date(editingForm.expires_at), "dd/MM/yyyy", { locale: ptBR })}. Preencha para redefini-la.`
+                    : "Ao definir um prazo, você receberá um aviso ao expirar para inativar o formulário."}
+                </p>
               </div>
 
               <div className="flex items-center justify-between">
@@ -309,55 +397,83 @@ export function VidaFormsManager() {
         </Card>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {forms.map(form => (
-            <Card key={form.id} className={!form.is_active ? "opacity-60" : ""}>
-              <CardHeader className="pb-3">
-                <div className="flex items-start justify-between">
-                  <div>
-                    <CardTitle className="text-lg">{form.name}</CardTitle>
-                    <CardDescription>
-                      {form.company_name || "Sem empresa vinculada"}
-                    </CardDescription>
+          {forms.map(form => {
+            const isExpired = form.expires_at && new Date(form.expires_at) < now;
+            const isExpiringSoon = !isExpired && form.expires_at && new Date(form.expires_at) < threeDaysLater;
+
+            return (
+              <Card key={form.id} className={!form.is_active ? "opacity-60" : ""}>
+                <CardHeader className="pb-3">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <CardTitle className="text-lg">{form.name}</CardTitle>
+                      <CardDescription>
+                        {form.company_name || "Formulário genérico / teste"}
+                      </CardDescription>
+                    </div>
+                    <div className="flex flex-col gap-1 items-end">
+                      <Badge variant={form.is_active ? "default" : "secondary"}>
+                        {form.is_active ? "Ativo" : "Inativo"}
+                      </Badge>
+                      {isExpired && (
+                        <Badge variant="destructive" className="text-xs">Expirado</Badge>
+                      )}
+                      {isExpiringSoon && (
+                        <Badge variant="secondary" className="text-xs">Vence em breve</Badge>
+                      )}
+                    </div>
                   </div>
-                  <Badge variant={form.is_active ? "default" : "secondary"}>
-                    {form.is_active ? "Ativo" : "Inativo"}
-                  </Badge>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="flex items-center gap-2 p-2 bg-muted rounded-md">
-                  <code className="text-xs flex-1 truncate">/f/{form.slug}</code>
-                  <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => copyLink(form.slug)}>
-                    <Copy className="h-3 w-3" />
-                  </Button>
-                  <Button size="icon" variant="ghost" className="h-6 w-6" asChild>
-                    <a href={getFormUrl(form.slug)} target="_blank" rel="noopener noreferrer">
-                      <ExternalLink className="h-3 w-3" />
-                    </a>
-                  </Button>
-                </div>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <div className="flex items-center gap-2 p-2 bg-muted rounded-md">
+                    <code className="text-xs flex-1 truncate">/f/{form.slug}</code>
+                    <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => copyLink(form.slug)}>
+                      <Copy className="h-3 w-3" />
+                    </Button>
+                    <Button size="icon" variant="ghost" className="h-6 w-6" asChild>
+                      <a href={getFormUrl(form.slug)} target="_blank" rel="noopener noreferrer">
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    </Button>
+                  </div>
 
-                <p className="text-xs text-muted-foreground">
-                  Criado em {format(new Date(form.created_at), "dd/MM/yyyy", { locale: ptBR })}
-                </p>
+                  <div className="text-xs text-muted-foreground space-y-0.5">
+                    <p>Criado em {format(new Date(form.created_at), "dd/MM/yyyy", { locale: ptBR })}</p>
+                    {form.expires_at && (
+                      <p className={isExpired ? "text-destructive font-medium" : isExpiringSoon ? "text-muted-foreground font-medium" : ""}>
+                        {isExpired ? "⚠ Expirou" : "Expira"} em {format(new Date(form.expires_at), "dd/MM/yyyy", { locale: ptBR })}
+                      </p>
+                    )}
+                  </div>
 
-                <div className="flex items-center gap-2 pt-2 border-t">
-                  <Button size="sm" variant="outline" onClick={() => openEditDialog(form)}>
-                    <Edit className="h-3 w-3 mr-1" />
-                    Editar
-                  </Button>
-                  <Button size="sm" variant="outline" onClick={() => handleToggleActive(form)}>
-                    {form.is_active ? "Desativar" : "Ativar"}
-                  </Button>
-                  <Button size="sm" variant="ghost" className="text-destructive ml-auto" onClick={() => handleDelete(form)}>
-                    <Trash2 className="h-3 w-3" />
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t">
+                    <Button size="sm" variant="outline" onClick={() => handleOpenReport(form)}>
+                      <BarChart2 className="h-3 w-3 mr-1" />
+                      Relatório
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={() => openEditDialog(form)}>
+                      <Edit className="h-3 w-3 mr-1" />
+                      Editar
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={() => handleToggleActive(form)}>
+                      {form.is_active ? "Desativar" : "Ativar"}
+                    </Button>
+                    <Button size="sm" variant="ghost" className="text-destructive ml-auto" onClick={() => handleDelete(form)}>
+                      <Trash2 className="h-3 w-3" />
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
         </div>
       )}
+
+      <FormRegistrationsSheet
+        form={reportForm}
+        open={reportSheetOpen}
+        onOpenChange={setReportSheetOpen}
+      />
     </div>
   );
 }
