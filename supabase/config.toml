@@ -1,7 +1,7 @@
 project_id = "fglfcsgfekhruaiybelw"
 
 [functions.upload-and-forward]
-verify_jwt = true
+verify_jwt = false
 
 [functions.webhooks-gleebem-rfms]
 verify_jwt = false
