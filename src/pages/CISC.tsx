@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { DashboardSidebar } from "@/components/DashboardSidebar";
 import { Input } from "@/components/ui/input";
-import { Search, BarChart3, List, Filter, AlertCircle, CheckCircle2, Clock, Users, Activity, Link2, FileCheck } from "lucide-react";
+import { Search, BarChart3, List, Filter, AlertCircle, CheckCircle2, Clock, Users, Activity, Link2, FileCheck, Handshake } from "lucide-react";
 import { CompanyCard } from "@/components/cisc/CompanyCard";
 import { CISCDashboard } from "@/components/cisc/CISCDashboard";
 import { RFMSAnalysis } from "@/components/cisc/RFMSAnalysis";
@@ -13,6 +13,7 @@ import { BulkContactDialog } from "@/components/cisc/BulkContactDialog";
 import { V3Panel } from "@/components/cisc/V3Panel";
 import { VidaFormsManager } from "@/components/admin/VidaFormsManager";
 import { VidaRegistrationsPanel } from "@/components/cisc/VidaRegistrationsPanel";
+import { PartnersManager } from "@/components/admin/PartnersManager";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -173,7 +174,7 @@ export default function CISC() {
           </div>
 
           <Tabs defaultValue="companies" className="space-y-6">
-            <TabsList className="grid w-full max-w-6xl grid-cols-7">
+            <TabsList className="flex w-full max-w-6xl flex-wrap h-auto gap-1">
               <TabsTrigger value="companies" className="gap-2">
                 <List className="h-4 w-4" />
                 Empresas
@@ -201,6 +202,10 @@ export default function CISC() {
               <TabsTrigger value="cadastros" className="gap-2">
                 <FileCheck className="h-4 w-4" />
                 Cadastros
+              </TabsTrigger>
+              <TabsTrigger value="parceiros" className="gap-2">
+                <Handshake className="h-4 w-4" />
+                Parceiros
               </TabsTrigger>
             </TabsList>
 
@@ -308,6 +313,10 @@ export default function CISC() {
 
             <TabsContent value="cadastros" className="space-y-6">
               <VidaRegistrationsPanel />
+            </TabsContent>
+
+            <TabsContent value="parceiros" className="space-y-6">
+              <PartnersManager />
             </TabsContent>
           </Tabs>
 
