@@ -1,107 +1,86 @@
 
-# Plano de Melhoria: Formulário de Parceiro e Formulários de Cadastro
+# Plan: Partner Services Selection, Mandatory Fields, and Spreadsheet Import Fix
 
-## Diagnóstico do Erro Principal
+## Three Problems to Solve
 
-O log do servidor confirma o erro exato:
-```
-Insert error: { code: "23503",
-  details: 'Key (company_id)=(b3c5513d-...) is not present in table "companies".'
-}
-```
+### Problem 1 — Partner company registration: no service selection
+The `PartnerCompanies.tsx` dialog has no field for selecting services. The `partner_companies` table already has a `services` jsonb column (currently unused). When generating a link for a company, the `preset_services` of the created `partner_form` is always empty `[]` — so the registration wizard shows no services to the beneficiary.
 
-O `PartnerFormPage.tsx` é um formulário completamente diferente e separado do `PublicRegistrationWizard`. Ele tem sua própria lógica de submissão e passa o `partner_company_id` (ID da tabela `partner_companies`) como `company_id` no registro, violando a FK que aponta para a tabela `companies`.
+### Problem 2 — Email and phone are not mandatory
+In `PublicBeneficiaryStep.tsx`, `Celular` and `E-mail` are labeled without `*` and have no required validation. The Next/Submit buttons can proceed without these fields.
 
-**Causa raiz:** A edge function monta `company = { id: pFormData.partner_company_id, ... }` e depois salva `company_id: company.id` na tabela `vida_registrations`. Como `partner_company_id` não é um ID válido em `companies`, o banco rejeita o insert.
+### Problem 3 — Spreadsheet import fails for public users
+`upload-and-forward/index.ts` requires a valid JWT `Authorization` header (lines 17–41). It calls `supabase.auth.getUser()` and returns `401` if missing/invalid. Public form users are not logged in, so the request always fails with a 401/auth error.
 
-**Solução:** Passar `company_id: null` para registros de parceiros (já que a empresa parceira está rastreada em `partner_company_id`).
+Additionally, the validation on line 87–98 requires `desiredAction` and `registrationType` fields in the payload — but the public wizard sends `sessionId`, `partnerFormId`/`formId`, and an empty `registrations` array instead. This causes a 400 "Missing required fields" error even if auth were bypassed.
 
 ---
 
-## O Que Será Feito
+## Changes to Implement
 
-### 1. Correção do Erro (Edge Function)
+### 1. `src/components/partner/PartnerCompanies.tsx`
+- Add a service selection section to the company create/edit dialog using checkboxes
+- Define the list of available services (same 8 services as the `companies` table flags)
+- Save selected services to the `services` jsonb column on `partner_companies`
+- When generating a new link via `generateLinkMutation`, pass `preset_services: company.services` so the `partner_form` knows which services to show
+- Display the selected services as badges in the company table row
+- Update the `PartnerCompany` type to include `services: string[]`
+- Update `defaultForm` to include `services: []`
 
-**Arquivo:** `supabase/functions/public-vida-registration/index.ts`
-
-Quando o source é `partner`, definir `company.id = null` para evitar a violação de FK. O vínculo com a empresa parceira já é mantido pelos campos `partner_company_id`, `partner_user_id` e `partner_form_id`.
-
+**Service list to use:**
 ```
-// Antes:
-company = { id: pFormData.partner_company_id, ... }
-
-// Depois:
-company = { id: null, name: partnerCompany?.name, ... }
+Telemedicina Básica, Telemedicina Intermediária, Telemedicina Premium,
+Rede Saúde Familiar, Seguro AP, Plano Funeral, Plano Odontológico, Checkup Médico Anual
 ```
 
-### 2. Substituir o PartnerFormPage pelo PublicRegistrationWizard
+### 2. `src/components/public/steps/PublicBeneficiaryStep.tsx`
+- Add `*` required indicator to `Celular` and `E-mail` labels
+- Add inline validation: cellphone must be non-empty and a valid cell (`isValidCell`)
+- `PublicRegistrationWizard` already controls the "Next" button — add `email` and `cellphone` to the canProceed check for step 1 (beneficiary step)
 
-**Arquivo:** `src/pages/PartnerFormPage.tsx`
+### 3. `src/components/public/PublicRegistrationWizard.tsx`
+- On step 1 (beneficiary), add to the "can proceed" guard: `formData.email` non-empty + valid + `formData.cellphone` non-empty + valid (for `actionType === 'cadastro'`)
 
-O formulário do parceiro (`/pf/:slug`) atualmente usa um formulário simples caseiro sem máscaras, sem importação por planilha, e sem o wizard de 4 etapas que existe no formulário da Gleebem (`/f/:slug`). 
+### 4. `supabase/functions/upload-and-forward/index.ts` — Root cause fix
+The function needs to work for **public** (unauthenticated) callers. The fix:
+- Remove the mandatory JWT authentication block (lines 15–42)
+- Instead, add a lightweight check: if the request has an `Authorization: Bearer <token>` header, validate it (for internal/authenticated uploads); otherwise allow through for public form submissions
+- Remove the strict `desiredAction`/`registrationType` field requirement that doesn't apply to public uploads — instead only check that a `payload` field exists and is valid JSON
+- The function already forwards everything to n8n, so the validation should be minimal: just ensure the file and payload are present
 
-A solução é fazer o `PartnerFormPage` usar exatamente o mesmo componente `PublicRegistrationWizard` que o `PublicFormPage` usa. Para isso:
-- Buscar o `partner_form` e montar um objeto compatível com `VidaForm`
-- Buscar a `partner_company` e montar um objeto compatível com `Company` (com serviços padrão)
-- Passar `partnerFormId` para a edge function via `form.id` mas usando a prop correta
-
-**Abordagem:** Adaptar o `PublicRegistrationWizard` para aceitar um `partnerFormId` extra opcional e passá-lo na submissão, ou criar um wrapper no `PartnerFormPage` que monta os dados corretamente para o wizard existente.
-
-### 3. Adicionar Importação por Planilha ao Fluxo Público
-
-**Arquivos afetados:**
-- `src/components/public/steps/PublicActionStep.tsx` — adicionar seleção de tipo de cadastro (individual vs. importação)  
-- `src/components/public/PublicRegistrationWizard.tsx` — adicionar lógica de upload de arquivo
-
-A importação por planilha já existe no wizard interno (`RegistrationTypeStep.tsx`). O mesmo padrão será aplicado ao wizard público:
-- Na etapa 1 (Ação), adicionar seleção de "Cadastro Individual" vs. "Importar Planilha"
-- Quando "Importar Planilha" selecionado: mostrar área de upload drag-and-drop com link para o modelo
-- Ao submeter, enviar o arquivo junto com o payload para a edge function
-
-### 4. Adicionar Máscaras em TODOS os Campos do PublicBeneficiaryStep
-
-**Arquivo:** `src/components/public/steps/PublicBeneficiaryStep.tsx`
-
-Os utilitários de formatação já existem em `src/lib/validations.ts`. Aplicar:
-- `formatCPF()` no campo CPF (já aplicado parcialmente, verificar)
-- `formatPhone()` no campo Celular
-- `formatDate()` no campo Data de Nascimento
-- `formatCEP()` ou máscara `00000-000` no campo CEP
-- Validação de e-mail com feedback visual
-- Validação de CPF com feedback visual
-
-### 5. Máscara de CEP (Adição à validações)
-
-**Arquivo:** `src/lib/validations.ts`
-
-Adicionar função `formatCEP`:
-```ts
-export const formatCEP = (value = "") => {
-  const digits = onlyDigits(value);
-  if (digits.length <= 5) return digits;
-  return `${digits.slice(0, 5)}-${digits.slice(5, 8)}`;
-};
-```
+**Alternative approach (safer):** Since the public form submits to `upload-and-forward` which then forwards to n8n, we can make auth **optional** — skip auth validation when the payload contains `partnerFormId` or `formId` (public registration markers), but keep auth required for internal submissions. The simplest clean solution: remove auth entirely from this function since n8n handles the actual processing, and n8n uses its own webhook secret for security.
 
 ---
 
-## Arquivos que Serão Modificados
+## Files to Edit
 
-| Arquivo | Mudança |
+| File | Change |
 |---|---|
-| `supabase/functions/public-vida-registration/index.ts` | Corrigir `company_id = null` para source parceiro |
-| `src/pages/PartnerFormPage.tsx` | Reescrever para usar `PublicRegistrationWizard` |
-| `src/components/public/PublicRegistrationWizard.tsx` | Adicionar suporte a `partnerFormId` + importação por planilha |
-| `src/components/public/steps/PublicActionStep.tsx` | Adicionar escolha individual vs. importação |
-| `src/components/public/steps/PublicBeneficiaryStep.tsx` | Completar máscaras (CEP) e validações |
-| `src/lib/validations.ts` | Adicionar `formatCEP` |
+| `src/components/partner/PartnerCompanies.tsx` | Add service multi-select checkboxes to company dialog; pass services to generated link |
+| `src/components/public/steps/PublicBeneficiaryStep.tsx` | Mark email + cellphone as required with `*`; add cellphone validation |
+| `src/components/public/PublicRegistrationWizard.tsx` | Add email + cellphone to step 1 "can proceed" guard |
+| `supabase/functions/upload-and-forward/index.ts` | Remove mandatory auth + relax required-field validation for public uploads |
 
 ---
 
-## Resultado Esperado
+## Data Flow After Fix
 
-- `/pf/:slug` (formulário de parceiro) terá a mesma experiência do `/f/:slug` com wizard de 4 etapas, múltiplos cadastros, máscaras e importação
-- Erro de FK corrigido — registros de parceiros não tentarão vincular a `companies`
-- Todos os campos com máscaras funcionando: CPF (`000.000.000-00`), celular (`00 00000-0000`), data (`DD/MM/AAAA`), CEP (`00000-000`)
-- Validação de e-mail com feedback
-- Opção de importar planilha em ambos os formulários públicos
+**Partner service selection:**
+```
+Partner creates company → selects services (checkboxes) → saved to partner_companies.services
+Partner clicks "Novo Link" → partner_form created with preset_services = company.services
+Beneficiary opens /pf/:slug → wizard shows services from preset_services
+```
+
+**Spreadsheet import (public):**
+```
+User selects file → PublicRegistrationWizard sends multipart to upload-and-forward
+upload-and-forward (no auth required) → validates payload JSON exists → forwards to n8n
+n8n processes spreadsheet → creates registrations
+```
+
+**Mandatory email/phone:**
+```
+Step 1 (Dados): Celular * and E-mail * marked required
+"Próximo" button disabled until both fields are non-empty and valid
+```
