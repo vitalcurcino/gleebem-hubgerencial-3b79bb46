@@ -869,6 +869,149 @@ export type Database = {
           },
         ]
       }
+      partner_companies: {
+        Row: {
+          cnpj: string | null
+          contact_email: string | null
+          contact_name: string | null
+          contact_phone: string | null
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          notes: string | null
+          partner_user_id: string
+          services: Json | null
+          updated_at: string
+        }
+        Insert: {
+          cnpj?: string | null
+          contact_email?: string | null
+          contact_name?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          notes?: string | null
+          partner_user_id: string
+          services?: Json | null
+          updated_at?: string
+        }
+        Update: {
+          cnpj?: string | null
+          contact_email?: string | null
+          contact_name?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          notes?: string | null
+          partner_user_id?: string
+          services?: Json | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      partner_forms: {
+        Row: {
+          allow_multiple_registrations: boolean | null
+          created_at: string
+          default_action_type: string | null
+          expires_at: string | null
+          id: string
+          is_active: boolean | null
+          name: string
+          partner_company_id: string | null
+          partner_user_id: string
+          preset_services: Json | null
+          show_services_selection: boolean | null
+          slug: string
+          updated_at: string
+          welcome_message: string | null
+        }
+        Insert: {
+          allow_multiple_registrations?: boolean | null
+          created_at?: string
+          default_action_type?: string | null
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          name: string
+          partner_company_id?: string | null
+          partner_user_id: string
+          preset_services?: Json | null
+          show_services_selection?: boolean | null
+          slug: string
+          updated_at?: string
+          welcome_message?: string | null
+        }
+        Update: {
+          allow_multiple_registrations?: boolean | null
+          created_at?: string
+          default_action_type?: string | null
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          partner_company_id?: string | null
+          partner_user_id?: string
+          preset_services?: Json | null
+          show_services_selection?: boolean | null
+          slug?: string
+          updated_at?: string
+          welcome_message?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_forms_partner_company_id_fkey"
+            columns: ["partner_company_id"]
+            isOneToOne: false
+            referencedRelation: "partner_companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      partner_users: {
+        Row: {
+          company_name: string | null
+          created_at: string
+          created_by: string | null
+          email: string
+          id: string
+          is_active: boolean
+          name: string | null
+          phone: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          company_name?: string | null
+          created_at?: string
+          created_by?: string | null
+          email: string
+          id?: string
+          is_active?: boolean
+          name?: string | null
+          phone?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          company_name?: string | null
+          created_at?: string
+          created_by?: string | null
+          email?: string
+          id?: string
+          is_active?: boolean
+          name?: string | null
+          phone?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       pdi_authorized_managers: {
         Row: {
           created_at: string
@@ -1765,11 +1908,15 @@ export type Database = {
           n8n_sent_at: string | null
           neighborhood: string | null
           observations: string | null
+          partner_company_id: string | null
+          partner_form_id: string | null
+          partner_user_id: string | null
           registration_type: string | null
           rejection_reason: string | null
           selected_services: Json | null
           service_type: string | null
           session_id: string | null
+          source: string | null
           state: string | null
           status: string
           updated_at: string
@@ -1804,11 +1951,15 @@ export type Database = {
           n8n_sent_at?: string | null
           neighborhood?: string | null
           observations?: string | null
+          partner_company_id?: string | null
+          partner_form_id?: string | null
+          partner_user_id?: string | null
           registration_type?: string | null
           rejection_reason?: string | null
           selected_services?: Json | null
           service_type?: string | null
           session_id?: string | null
+          source?: string | null
           state?: string | null
           status?: string
           updated_at?: string
@@ -1843,11 +1994,15 @@ export type Database = {
           n8n_sent_at?: string | null
           neighborhood?: string | null
           observations?: string | null
+          partner_company_id?: string | null
+          partner_form_id?: string | null
+          partner_user_id?: string | null
           registration_type?: string | null
           rejection_reason?: string | null
           selected_services?: Json | null
           service_type?: string | null
           session_id?: string | null
+          source?: string | null
           state?: string | null
           status?: string
           updated_at?: string
@@ -1867,6 +2022,20 @@ export type Database = {
             columns: ["form_id"]
             isOneToOne: false
             referencedRelation: "vida_forms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vida_registrations_partner_company_id_fkey"
+            columns: ["partner_company_id"]
+            isOneToOne: false
+            referencedRelation: "partner_companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vida_registrations_partner_form_id_fkey"
+            columns: ["partner_form_id"]
+            isOneToOne: false
+            referencedRelation: "partner_forms"
             referencedColumns: ["id"]
           },
         ]
@@ -1985,6 +2154,7 @@ export type Database = {
       }
       generate_company_public_code: { Args: never; Returns: string }
       generate_form_slug: { Args: never; Returns: string }
+      generate_partner_form_slug: { Args: never; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -2023,7 +2193,7 @@ export type Database = {
       unaccent: { Args: { "": string }; Returns: string }
     }
     Enums: {
-      app_role: "admin" | "user" | "colaborador"
+      app_role: "admin" | "user" | "colaborador" | "partner"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -2151,7 +2321,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "user", "colaborador"],
+      app_role: ["admin", "user", "colaborador", "partner"],
     },
   },
 } as const
