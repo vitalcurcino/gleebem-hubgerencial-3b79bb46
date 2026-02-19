@@ -4,17 +4,30 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
-import { Plus, Link2, Copy, Trash2, Edit, ExternalLink, Loader2, BarChart2, AlertTriangle, Clock } from "lucide-react";
+import { Plus, Link2, Copy, Trash2, Edit, ExternalLink, Loader2, BarChart2, AlertTriangle, Clock, FlaskConical } from "lucide-react";
 import { format, formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { FormRegistrationsSheet } from "./FormRegistrationsSheet";
+
+const AVAILABLE_SERVICES = [
+  { key: 'Telemedicina Básica', label: 'Telemedicina Básica' },
+  { key: 'Telemedicina Intermediária', label: 'Telemedicina Intermediária' },
+  { key: 'Telemedicina Premium', label: 'Telemedicina Premium' },
+  { key: 'Rede Saúde Familiar', label: 'Rede Saúde Familiar' },
+  { key: 'Seguro AP', label: 'Seguro AP' },
+  { key: 'Plano Funeral', label: 'Plano Funeral' },
+  { key: 'Plano Odontológico', label: 'Plano Odontológico' },
+  { key: 'Checkup Médico Anual', label: 'Checkup Médico Anual' },
+];
 
 interface VidaForm {
   id: string;
@@ -54,6 +67,8 @@ export function VidaFormsManager() {
   const [showServices, setShowServices] = useState(true);
   const [actionType, setActionType] = useState("ambos");
   const [validityDays, setValidityDays] = useState<string>("");
+  const [selectedServices, setSelectedServices] = useState<string[]>([]);
+  const [isTestForm, setIsTestForm] = useState(false);
 
   useEffect(() => {
     loadData();
@@ -91,6 +106,8 @@ export function VidaFormsManager() {
     setShowServices(true);
     setActionType("ambos");
     setValidityDays("");
+    setSelectedServices([]);
+    setIsTestForm(false);
     setEditingForm(null);
   };
 
@@ -102,12 +119,17 @@ export function VidaFormsManager() {
   const openEditDialog = (form: VidaForm) => {
     setEditingForm(form);
     setName(form.name);
-    setCompanyId(form.company_id || "");
+    setCompanyId(form.company_id || "none");
     setWelcomeMessage(form.welcome_message || "");
     setAllowMultiple(form.allow_multiple_registrations ?? true);
     setShowServices(form.show_services_selection ?? true);
     setActionType(form.default_action_type || "ambos");
-    setValidityDays(""); // don't pre-fill days on edit, expires_at already set
+    setValidityDays("");
+    // Load preset_services if form has them
+    const preset = (form as any).preset_services;
+    setSelectedServices(Array.isArray(preset) ? preset : []);
+    // Pre-fill isTestForm if form has an expiry
+    setIsTestForm(!!form.expires_at);
     setDialogOpen(true);
   };
 
@@ -116,14 +138,23 @@ export function VidaFormsManager() {
       toast.error("Nome do formulário é obrigatório");
       return;
     }
+    if (isTestForm && (!validityDays || parseInt(validityDays) < 1)) {
+      if (!editingForm?.expires_at) {
+        toast.error("Defina o prazo de vigência para formulários de teste");
+        return;
+      }
+    }
 
     setSaving(true);
     try {
       const selectedCompany = companyId && companyId !== "none" ? companies.find(c => c.id === companyId) : null;
+      const noCompany = !companyId || companyId === "none";
 
-      const expiresAt = validityDays && validityDays.trim() !== ""
-        ? new Date(Date.now() + parseInt(validityDays) * 24 * 60 * 60 * 1000).toISOString()
-        : editingForm?.expires_at ?? null;
+      const expiresAt = isTestForm
+        ? (validityDays && validityDays.trim() !== ""
+            ? new Date(Date.now() + parseInt(validityDays) * 24 * 60 * 60 * 1000).toISOString()
+            : editingForm?.expires_at ?? null)
+        : null;
 
       const formData = {
         name: name.trim(),
@@ -134,6 +165,7 @@ export function VidaFormsManager() {
         show_services_selection: showServices,
         default_action_type: actionType,
         expires_at: expiresAt,
+        preset_services: noCompany ? selectedServices : [],
       };
 
       if (editingForm) {
@@ -293,11 +325,13 @@ export function VidaFormsManager() {
               Novo Formulário
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-lg">
+          <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>{editingForm ? "Editar Formulário" : "Novo Formulário"}</DialogTitle>
             </DialogHeader>
-            <div className="space-y-4 py-4">
+            <div className="space-y-5 py-2">
+
+              {/* Nome */}
               <div className="space-y-2">
                 <Label>Nome do Formulário *</Label>
                 <Input
@@ -307,9 +341,13 @@ export function VidaFormsManager() {
                 />
               </div>
 
+              <Separator />
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Configurações</p>
+
+              {/* Empresa */}
               <div className="space-y-2">
                 <Label>Empresa Vinculada</Label>
-                <Select value={companyId} onValueChange={setCompanyId}>
+                <Select value={companyId || "none"} onValueChange={setCompanyId}>
                   <SelectTrigger>
                     <SelectValue placeholder="Selecione uma empresa (opcional)" />
                   </SelectTrigger>
@@ -322,6 +360,32 @@ export function VidaFormsManager() {
                 </Select>
               </div>
 
+              {/* Serviços — só aparece quando sem empresa */}
+              {(!companyId || companyId === "none") && (
+                <div className="space-y-2">
+                  <Label>Serviços disponíveis neste link</Label>
+                  <p className="text-xs text-muted-foreground">
+                    Como não há empresa vinculada, selecione quais serviços serão exibidos no formulário
+                  </p>
+                  <div className="grid grid-cols-2 gap-2 p-3 rounded-lg border bg-muted/30">
+                    {AVAILABLE_SERVICES.map(s => (
+                      <div key={s.key} className="flex items-center gap-2">
+                        <Checkbox
+                          id={`svc-${s.key}`}
+                          checked={selectedServices.includes(s.key)}
+                          onCheckedChange={(checked) => {
+                            if (checked) setSelectedServices(prev => [...prev, s.key]);
+                            else setSelectedServices(prev => prev.filter(k => k !== s.key));
+                          }}
+                        />
+                        <label htmlFor={`svc-${s.key}`} className="text-sm cursor-pointer">{s.label}</label>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Mensagem de boas-vindas */}
               <div className="space-y-2">
                 <Label>Mensagem de Boas-vindas</Label>
                 <Textarea
@@ -332,6 +396,7 @@ export function VidaFormsManager() {
                 />
               </div>
 
+              {/* Tipo de Ação */}
               <div className="space-y-2">
                 <Label>Tipo de Ação</Label>
                 <Select value={actionType} onValueChange={setActionType}>
@@ -346,22 +411,44 @@ export function VidaFormsManager() {
                 </Select>
               </div>
 
-              <div className="space-y-2">
-                <Label>Prazo de Vigência (dias)</Label>
-                <Input
-                  type="number"
-                  min="1"
-                  placeholder="Ex: 30 (deixe vazio para sem prazo)"
-                  value={validityDays}
-                  onChange={(e) => setValidityDays(e.target.value)}
-                />
-                <p className="text-xs text-muted-foreground">
-                  {editingForm?.expires_at
-                    ? `Expiração atual: ${format(new Date(editingForm.expires_at), "dd/MM/yyyy", { locale: ptBR })}. Preencha para redefini-la.`
-                    : "Ao definir um prazo, você receberá um aviso ao expirar para inativar o formulário."}
-                </p>
+              <Separator />
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Configurações avançadas</p>
+
+              {/* Card de formulário de teste */}
+              <div className="rounded-lg border-2 border-dashed border-muted p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <FlaskConical className="h-4 w-4 text-muted-foreground" />
+                    <Label className="cursor-pointer">É um formulário de teste?</Label>
+                  </div>
+                  <Switch checked={isTestForm} onCheckedChange={setIsTestForm} />
+                </div>
+
+                {isTestForm && (
+                  <div className="space-y-2 pt-2 border-t">
+                    <Label>Prazo de Vigência (dias) *</Label>
+                    <Input
+                      type="number"
+                      min="1"
+                      placeholder="Ex: 30"
+                      value={validityDays}
+                      onChange={(e) => setValidityDays(e.target.value)}
+                    />
+                    {validityDays && parseInt(validityDays) > 0 && (
+                      <p className="text-xs text-muted-foreground">
+                        Expira em: {format(new Date(Date.now() + parseInt(validityDays) * 24 * 60 * 60 * 1000), "dd/MM/yyyy", { locale: ptBR })}
+                      </p>
+                    )}
+                    {!validityDays && editingForm?.expires_at && (
+                      <p className="text-xs text-muted-foreground">
+                        Expiração atual: {format(new Date(editingForm.expires_at), "dd/MM/yyyy", { locale: ptBR })}. Preencha para redefini-la.
+                      </p>
+                    )}
+                  </div>
+                )}
               </div>
 
+              {/* Toggles */}
               <div className="flex items-center justify-between">
                 <Label>Permitir múltiplos cadastros por sessão</Label>
                 <Switch checked={allowMultiple} onCheckedChange={setAllowMultiple} />
@@ -373,7 +460,7 @@ export function VidaFormsManager() {
               </div>
             </div>
 
-            <div className="flex justify-end gap-2">
+            <div className="flex justify-end gap-2 pt-2">
               <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancelar</Button>
               <Button onClick={handleSave} disabled={saving}>
                 {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
