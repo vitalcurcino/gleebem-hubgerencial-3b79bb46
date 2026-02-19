@@ -57,12 +57,15 @@ Deno.serve(async (req) => {
 
     console.log('Admin user verified:', user.id)
 
-    const { action, email, password, role, userId, name, companyId } = await req.json()
+    const { action, email, password, role, roles, userId, name, companyId } = await req.json()
+    // Support both `role` (string) and `roles` (array), defaulting to 'user'
+    const resolvedRole = role || (roles && roles[0]) || 'user'
 
     console.log('Action received:', action)
 
     switch (action) {
-      case 'create': {
+      case 'create':
+      case 'create-user': {
         console.log('Creating user with email:', email)
         
         const { data: newUser, error: createError } = await supabase.auth.admin.createUser({
@@ -99,7 +102,7 @@ Deno.serve(async (req) => {
         // Atribuir role ao usuário
         const { error: roleError } = await supabase.rpc('assign_role_admin', {
           _target: newUser.user.id,
-          _role: role || 'user',
+          _role: resolvedRole,
           _by: newUser.user.id,
         })
 
