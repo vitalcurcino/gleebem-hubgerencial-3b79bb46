@@ -1,86 +1,138 @@
 
-# Plan: Partner Services Selection, Mandatory Fields, and Spreadsheet Import Fix
+# Plano: Relatório por Formulário + Formulário de Teste com Vigência e Notificação
 
-## Three Problems to Solve
+## O Que Será Feito
 
-### Problem 1 — Partner company registration: no service selection
-The `PartnerCompanies.tsx` dialog has no field for selecting services. The `partner_companies` table already has a `services` jsonb column (currently unused). When generating a link for a company, the `preset_services` of the created `partner_form` is always empty `[]` — so the registration wizard shows no services to the beneficiary.
+### Feature 1: Relatório de Envios por Formulário ("Caixa de Envio")
 
-### Problem 2 — Email and phone are not mandatory
-In `PublicBeneficiaryStep.tsx`, `Celular` and `E-mail` are labeled without `*` and have no required validation. The Next/Submit buttons can proceed without these fields.
+Cada card de formulário no `VidaFormsManager` ganhará um botão "Relatório" que abrirá um drawer/dialog mostrando todos os cadastros vinculados àquele formulário — com status de sucesso, erro, pendente e os dados de cada beneficiário.
 
-### Problem 3 — Spreadsheet import fails for public users
-`upload-and-forward/index.ts` requires a valid JWT `Authorization` header (lines 17–41). It calls `supabase.auth.getUser()` and returns `401` if missing/invalid. Public form users are not logged in, so the request always fails with a 401/auth error.
+**Como funciona:**
+- A tabela `vida_registrations` já possui a coluna `form_id` (UUID) que vincula cada registro ao formulário de origem
+- Ao clicar em "Relatório" em um card, abrirá um `Sheet` (painel lateral) filtrando `vida_registrations` pelo `form_id` do formulário selecionado
+- O painel exibirá contadores de totais no topo (Total, Pendentes, Aprovados, Negados) e uma tabela com cada cadastro
+- Cada linha exibirá: nome, CPF, ação (cadastro/cancelamento), status (visual com ícone e badge) e data de envio
+- Clicando em uma linha, abrirá o detalhamento completo igual ao `VidaRegistrationsPanel` (modal com todos os dados)
 
-Additionally, the validation on line 87–98 requires `desiredAction` and `registrationType` fields in the payload — but the public wizard sends `sessionId`, `partnerFormId`/`formId`, and an empty `registrations` array instead. This causes a 400 "Missing required fields" error even if auth were bypassed.
-
----
-
-## Changes to Implement
-
-### 1. `src/components/partner/PartnerCompanies.tsx`
-- Add a service selection section to the company create/edit dialog using checkboxes
-- Define the list of available services (same 8 services as the `companies` table flags)
-- Save selected services to the `services` jsonb column on `partner_companies`
-- When generating a new link via `generateLinkMutation`, pass `preset_services: company.services` so the `partner_form` knows which services to show
-- Display the selected services as badges in the company table row
-- Update the `PartnerCompany` type to include `services: string[]`
-- Update `defaultForm` to include `services: []`
-
-**Service list to use:**
-```
-Telemedicina Básica, Telemedicina Intermediária, Telemedicina Premium,
-Rede Saúde Familiar, Seguro AP, Plano Funeral, Plano Odontológico, Checkup Médico Anual
-```
-
-### 2. `src/components/public/steps/PublicBeneficiaryStep.tsx`
-- Add `*` required indicator to `Celular` and `E-mail` labels
-- Add inline validation: cellphone must be non-empty and a valid cell (`isValidCell`)
-- `PublicRegistrationWizard` already controls the "Next" button — add `email` and `cellphone` to the canProceed check for step 1 (beneficiary step)
-
-### 3. `src/components/public/PublicRegistrationWizard.tsx`
-- On step 1 (beneficiary), add to the "can proceed" guard: `formData.email` non-empty + valid + `formData.cellphone` non-empty + valid (for `actionType === 'cadastro'`)
-
-### 4. `supabase/functions/upload-and-forward/index.ts` — Root cause fix
-The function needs to work for **public** (unauthenticated) callers. The fix:
-- Remove the mandatory JWT authentication block (lines 15–42)
-- Instead, add a lightweight check: if the request has an `Authorization: Bearer <token>` header, validate it (for internal/authenticated uploads); otherwise allow through for public form submissions
-- Remove the strict `desiredAction`/`registrationType` field requirement that doesn't apply to public uploads — instead only check that a `payload` field exists and is valid JSON
-- The function already forwards everything to n8n, so the validation should be minimal: just ensure the file and payload are present
-
-**Alternative approach (safer):** Since the public form submits to `upload-and-forward` which then forwards to n8n, we can make auth **optional** — skip auth validation when the payload contains `partnerFormId` or `formId` (public registration markers), but keep auth required for internal submissions. The simplest clean solution: remove auth entirely from this function since n8n handles the actual processing, and n8n uses its own webhook secret for security.
+**Dados disponíveis:**
+- `form_id` → já está em `vida_registrations` para formulários `/f/:slug`
+- `partner_form_id` → já está para formulários `/pf/:slug` (parceiros)
+- `status`: pendente, aprovado, negado
+- `n8n_sent` e `n8n_sent_at`: indicam se foi enviado ao n8n (fluxo de processamento)
 
 ---
 
-## Files to Edit
+### Feature 2: Formulário de Teste Genérico + Notificação de Vigência
 
-| File | Change |
+**Formulário de Teste (sem empresa específica):**
+- O `VidaFormsManager` já suporta criar formulários sem empresa (opção "Nenhuma" no select)
+- Será adicionado um campo **"Prazo de Vigência"** ao dialog de criação — um date picker ou campo de número de dias
+- Ao definir X dias, o sistema calcula `expires_at = now() + X dias` e salva no `vida_forms`
+- A coluna `expires_at` já existe na tabela `vida_forms`
+
+**Notificação de Vigência:**
+- Será criada uma nova tabela `app_notifications` para armazenar alertas internos
+- Quando o formulário expirar (ou estiver prestes a expirar, ex: 1 dia antes), uma notificação será gerada
+- A notificação aparecerá como um badge no menu/aba "Formulários" no CISC, com um painel de notificações ou toast persistente no topo do `VidaFormsManager`
+- O check de expiração será feito **no frontend** ao carregar os formulários: se `expires_at` passou e `is_active = true`, exibe um alerta visual (banner amarelo) no topo do `VidaFormsManager` listando formulários expirados que precisam ser inativados manualmente
+- Também exibe um alerta preventivo para formulários que expiram nos próximos 3 dias
+
+**Abordagem de notificação (sem cron job):**
+- Ao carregar o `VidaFormsManager`, verificar quais formulários com `expires_at` já passaram e ainda estão ativos → mostrar banner de alerta com lista e botão "Inativar" direto ali
+- Verificar também formulários que expiram em até 3 dias → mostrar aviso preventivo
+- Isso é simples, não requer backend extra e funciona imediatamente
+
+---
+
+## Arquivos a Serem Modificados
+
+| Arquivo | Mudança |
 |---|---|
-| `src/components/partner/PartnerCompanies.tsx` | Add service multi-select checkboxes to company dialog; pass services to generated link |
-| `src/components/public/steps/PublicBeneficiaryStep.tsx` | Mark email + cellphone as required with `*`; add cellphone validation |
-| `src/components/public/PublicRegistrationWizard.tsx` | Add email + cellphone to step 1 "can proceed" guard |
-| `supabase/functions/upload-and-forward/index.ts` | Remove mandatory auth + relax required-field validation for public uploads |
+| `src/components/admin/VidaFormsManager.tsx` | Adicionar botão "Relatório" nos cards; adicionar campo de vigência no dialog de criação; adicionar banner de alertas de expiração |
+| `src/components/admin/FormRegistrationsSheet.tsx` | **Novo arquivo** — componente Sheet com relatório de envios filtrado por form_id |
+| `src/integrations/supabase/types.ts` | NÃO EDITAR (auto-gerado) |
+
+**Sem migrações de banco necessárias** — `expires_at` já existe em `vida_forms` e `form_id` já existe em `vida_registrations`.
 
 ---
 
-## Data Flow After Fix
+## Detalhes Técnicos
 
-**Partner service selection:**
+### FormRegistrationsSheet (novo componente)
+
 ```
-Partner creates company → selects services (checkboxes) → saved to partner_companies.services
-Partner clicks "Novo Link" → partner_form created with preset_services = company.services
-Beneficiary opens /pf/:slug → wizard shows services from preset_services
+Props:
+  - form: VidaForm (id, name, slug)
+  - open: boolean
+  - onOpenChange: (open: boolean) => void
+
+Query:
+  supabase
+    .from('vida_registrations')
+    .select('*')
+    .eq('form_id', form.id)
+    .order('created_at', { ascending: false })
+
+UI:
+  - Sheet lateral (Sheet do Radix/shadcn)
+  - Header: nome do formulário + link
+  - 4 cards de métricas: Total, Pendentes, Aprovados, Negados
+  - Tabela: Tipo | Nome | CPF | Data | Status
+  - Clicar numa linha → Dialog de detalhes (igual VidaRegistrationsPanel)
 ```
 
-**Spreadsheet import (public):**
-```
-User selects file → PublicRegistrationWizard sends multipart to upload-and-forward
-upload-and-forward (no auth required) → validates payload JSON exists → forwards to n8n
-n8n processes spreadsheet → creates registrations
+### VidaFormsManager — Vigência e Alertas
+
+```tsx
+// No dialog de criação, novo campo:
+<div className="space-y-2">
+  <Label>Prazo de vigência (dias)</Label>
+  <Input
+    type="number"
+    placeholder="Ex: 30 (deixe vazio para sem prazo)"
+    value={validityDays}
+    onChange={(e) => setValidityDays(e.target.value)}
+  />
+  <p className="text-xs text-muted-foreground">
+    Ao definir um prazo, o formulário será automaticamente expirado após X dias.
+    Você receberá um aviso para inativá-lo.
+  </p>
+</div>
+
+// No handleSave:
+const expiresAt = validityDays 
+  ? new Date(Date.now() + parseInt(validityDays) * 24 * 60 * 60 * 1000).toISOString() 
+  : null;
+
+// Ao carregar formulários, filtrar alertas:
+const expiredForms = forms.filter(f => 
+  f.is_active && f.expires_at && new Date(f.expires_at) < new Date()
+);
+const expiringSoonForms = forms.filter(f => 
+  f.is_active && f.expires_at && 
+  new Date(f.expires_at) > new Date() &&
+  new Date(f.expires_at) < new Date(Date.now() + 3 * 24 * 60 * 60 * 1000)
+);
 ```
 
-**Mandatory email/phone:**
+### Card do Formulário — Botão de Relatório
+
+```tsx
+// Nos cards existentes, adicionar:
+<Button
+  size="sm"
+  variant="outline"
+  onClick={() => setReportForm(form)}
+>
+  <BarChart2 className="h-3 w-3 mr-1" />
+  Relatório
+</Button>
 ```
-Step 1 (Dados): Celular * and E-mail * marked required
-"Próximo" button disabled until both fields are non-empty and valid
-```
+
+---
+
+## Resultado Esperado
+
+1. **Relatório por formulário:** clicar em "Relatório" em qualquer card abre um painel lateral com todos os cadastros enviados via aquele link, com contadores e status individual — agindo como uma "caixa de envio" do formulário
+2. **Formulário de teste genérico:** ao criar um formulário sem empresa, pode-se definir quantos dias ele ficará ativo — o sistema calcula e salva o `expires_at`
+3. **Notificação de vigência:** ao acessar a aba Formulários, banners alertam sobre formulários já expirados (com botão "Inativar" rápido) e formulários próximos do vencimento — sem necessidade de cron job
