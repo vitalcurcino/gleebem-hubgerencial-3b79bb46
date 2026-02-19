@@ -191,9 +191,11 @@ export function PublicRegistrationWizard({ company, form, onReset }: PublicRegis
       // Import mode: send file via multipart/form-data
       if (isImportMode && selectedFile) {
         const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
-        const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+        const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY;
 
-        const payload: any = { sessionId };
+        if (!SUPABASE_URL) throw new Error("Configuração de servidor não encontrada");
+
+        const payload: Record<string, unknown> = { sessionId };
         if (form?._partnerFormId) {
           payload.partnerFormId = form._partnerFormId;
         } else if (form?.id) {
@@ -205,15 +207,30 @@ export function PublicRegistrationWizard({ company, form, onReset }: PublicRegis
 
         const fd = new FormData();
         fd.append("payload", JSON.stringify(payload));
-        fd.append("file", selectedFile);
+        fd.append("file", selectedFile, selectedFile.name);
+
+        const headers: Record<string, string> = {};
+        if (SUPABASE_ANON_KEY) headers["apikey"] = SUPABASE_ANON_KEY;
 
         const resp = await fetch(`${SUPABASE_URL}/functions/v1/upload-and-forward`, {
           method: "POST",
-          headers: { apikey: SUPABASE_ANON_KEY },
+          headers,
           body: fd,
         });
 
-        const result = await resp.json();
+        let result: { ok: boolean; error?: string } = { ok: false };
+        const contentType = resp.headers.get("content-type") || "";
+        if (contentType.includes("application/json")) {
+          result = await resp.json();
+        } else {
+          const text = await resp.text();
+          if (resp.ok) {
+            result = { ok: true };
+          } else {
+            throw new Error(`Erro do servidor (${resp.status}): ${text.slice(0, 200)}`);
+          }
+        }
+
         if (!resp.ok || !result.ok) throw new Error(result.error || "Erro ao enviar planilha");
 
         toast.success("Planilha enviada com sucesso! Os cadastros serão processados em breve.");
@@ -291,9 +308,10 @@ export function PublicRegistrationWizard({ company, form, onReset }: PublicRegis
       setShowSummary(true);
 
       toast.success(`${data.summary.success} cadastro(s) enviado(s) com sucesso!`);
-    } catch (err: any) {
-      console.error('Submit error:', err);
-      toast.error("Erro ao enviar cadastros. Tente novamente.");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.error('Submit error:', msg, err);
+      toast.error(`Erro ao enviar: ${msg.slice(0, 120)}`);
     } finally {
       setIsSubmitting(false);
     }
