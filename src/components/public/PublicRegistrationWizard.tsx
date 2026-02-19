@@ -118,6 +118,7 @@ export function PublicRegistrationWizard({ company, form, onReset }: PublicRegis
   const [sessionId] = useState(() => crypto.randomUUID());
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showSummary, setShowSummary] = useState(false);
+  const [showImportConfirm, setShowImportConfirm] = useState(false);
 
   // File import state
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -323,6 +324,7 @@ export function PublicRegistrationWizard({ company, form, onReset }: PublicRegis
     setSelectedFile(null);
     setCurrentStep(0);
     setShowSummary(false);
+    setShowImportConfirm(false);
   };
 
   // Obter serviços contratados da empresa
@@ -346,6 +348,101 @@ export function PublicRegistrationWizard({ company, form, onReset }: PublicRegis
         onStartNew={handleStartNew}
         onReset={onReset}
       />
+    );
+  }
+
+  // Import confirmation screen
+  if (showImportConfirm && selectedFile) {
+    const companyDisplayName = company?.name || form?.company_name || 'Empresa';
+    const formDisplayName = form?.name || 'Formulário';
+    return (
+      <div className="max-w-xl mx-auto">
+        <motion.div
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="text-center mb-8"
+        >
+          <div className="inline-flex items-center gap-2 px-4 py-2 bg-primary/10 rounded-full text-primary text-sm font-medium mb-4">
+            <FileSpreadsheet className="h-4 w-4" />
+            Confirmar envio
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-foreground mb-2">
+            Tudo certo?
+          </h1>
+          <p className="text-muted-foreground">
+            Revise os dados antes de enviar a planilha
+          </p>
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, scale: 0.97 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="bg-card rounded-2xl shadow-xl border border-border/50 overflow-hidden"
+        >
+          <div className="p-6 sm:p-8 space-y-4">
+            {/* File info */}
+            <div className="flex items-center gap-4 p-4 bg-primary/5 rounded-xl border border-primary/20">
+              <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
+                <FileSpreadsheet className="h-6 w-6 text-primary" />
+              </div>
+              <div className="min-w-0">
+                <p className="font-semibold text-foreground truncate">{selectedFile.name}</p>
+                <p className="text-sm text-muted-foreground">{(selectedFile.size / 1024).toFixed(1)} KB</p>
+              </div>
+            </div>
+
+            {/* Destination */}
+            <div className="space-y-2">
+              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Destino</p>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="p-3 bg-muted/50 rounded-lg">
+                  <p className="text-xs text-muted-foreground">Empresa</p>
+                  <p className="font-medium text-foreground text-sm">{companyDisplayName}</p>
+                </div>
+                {form && (
+                  <div className="p-3 bg-muted/50 rounded-lg">
+                    <p className="text-xs text-muted-foreground">Formulário</p>
+                    <p className="font-medium text-foreground text-sm truncate">{formDisplayName}</p>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="p-3 bg-muted border border-border rounded-lg text-sm text-muted-foreground">
+              Os cadastros serão processados em breve após o envio.
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between p-4 sm:p-6 bg-muted/30 border-t border-border/50">
+            <Button
+              variant="ghost"
+              onClick={() => setShowImportConfirm(false)}
+              className="gap-2"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              <span>Voltar</span>
+            </Button>
+
+            <Button
+              onClick={handleSubmitAll}
+              disabled={isSubmitting}
+              className="gap-2 bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 shadow-lg shadow-primary/25"
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>Enviando...</span>
+                </>
+              ) : (
+                <>
+                  <Send className="h-4 w-4" />
+                  <span>Confirmar e Enviar</span>
+                </>
+              )}
+            </Button>
+          </div>
+        </motion.div>
+      </div>
     );
   }
 
@@ -573,24 +670,15 @@ export function PublicRegistrationWizard({ company, form, onReset }: PublicRegis
           </Button>
 
           <div className="flex gap-2">
-            {/* Import mode: show send button directly on step 0 */}
+            {/* Import mode: go to confirmation screen first */}
             {isImportMode ? (
               <Button
-                onClick={handleSubmitAll}
-                disabled={isSubmitting || !selectedFile}
+                onClick={() => setShowImportConfirm(true)}
+                disabled={!selectedFile}
                 className="gap-2 bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 shadow-lg shadow-primary/25"
               >
-                {isSubmitting ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    <span>Enviando...</span>
-                  </>
-                ) : (
-                  <>
-                    <Send className="h-4 w-4" />
-                    <span>Enviar Planilha</span>
-                  </>
-                )}
+                <FileSpreadsheet className="h-4 w-4" />
+                <span>Revisar e Enviar</span>
               </Button>
             ) : currentStep === STEPS.length - 1 ? (
               <>
