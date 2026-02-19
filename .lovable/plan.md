@@ -1,165 +1,107 @@
 
-# Plano: Plataforma Multi-Tenant de Cadastro de Vidas (Portal de Parceiros)
+# Plano de Melhoria: Formulário de Parceiro e Formulários de Cadastro
 
-## Visão Geral do Que Será Construído
+## Diagnóstico do Erro Principal
 
-Você quer transformar o portal de cadastro em uma plataforma onde **empresas parceiras** (distribuidores, revendedores) possam:
+O log do servidor confirma o erro exato:
+```
+Insert error: { code: "23503",
+  details: 'Key (company_id)=(b3c5513d-...) is not present in table "companies".'
+}
+```
 
-1. Ter acesso a um portal próprio e personalizado
-2. Dentro desse portal, cadastrar as **empresas clientes delas** e gerar links de cadastro para cada uma
-3. Seus colaboradores continuam gerenciando tudo por cima (aprovações, formulários, etc.)
+O `PartnerFormPage.tsx` é um formulário completamente diferente e separado do `PublicRegistrationWizard`. Ele tem sua própria lógica de submissão e passa o `partner_company_id` (ID da tabela `partner_companies`) como `company_id` no registro, violando a FK que aponta para a tabela `companies`.
+
+**Causa raiz:** A edge function monta `company = { id: pFormData.partner_company_id, ... }` e depois salva `company_id: company.id` na tabela `vida_registrations`. Como `partner_company_id` não é um ID válido em `companies`, o banco rejeita o insert.
+
+**Solução:** Passar `company_id: null` para registros de parceiros (já que a empresa parceira está rastreada em `partner_company_id`).
 
 ---
 
-## Arquitetura da Solução
+## O Que Será Feito
 
-```text
-GLEEBEM (seu time)
-└── Gerencia parceiros, aprova cadastros, supervisiona tudo
+### 1. Correção do Erro (Edge Function)
 
-PARCEIRO (ex: distribuidora de benefícios)
-└── Acessa o Portal do Parceiro via login próprio
-└── Cria e gerencia suas empresas clientes
-└── Gera links de cadastro para cada cliente
-└── Acompanha o status dos cadastros dos seus clientes
+**Arquivo:** `supabase/functions/public-vida-registration/index.ts`
 
-EMPRESA CLIENTE DO PARCEIRO
-└── Recebe o link → preenche o cadastro de vidas
-└── Cadastros entram como "pendente" → aprovação do seu time
+Quando o source é `partner`, definir `company.id = null` para evitar a violação de FK. O vínculo com a empresa parceira já é mantido pelos campos `partner_company_id`, `partner_user_id` e `partner_form_id`.
+
+```
+// Antes:
+company = { id: pFormData.partner_company_id, ... }
+
+// Depois:
+company = { id: null, name: partnerCompany?.name, ... }
 ```
 
----
+### 2. Substituir o PartnerFormPage pelo PublicRegistrationWizard
 
-## O Que Será Criado
+**Arquivo:** `src/pages/PartnerFormPage.tsx`
 
-### 1. Novas Tabelas no Banco de Dados
+O formulário do parceiro (`/pf/:slug`) atualmente usa um formulário simples caseiro sem máscaras, sem importação por planilha, e sem o wizard de 4 etapas que existe no formulário da Gleebem (`/f/:slug`). 
 
-**`partner_users`** — Usuários que representam parceiros no sistema
-```
-- id, email, name, company_name (empresa do parceiro), is_active
-- created_at, created_by (quem do seu time criou)
-```
+A solução é fazer o `PartnerFormPage` usar exatamente o mesmo componente `PublicRegistrationWizard` que o `PublicFormPage` usa. Para isso:
+- Buscar o `partner_form` e montar um objeto compatível com `VidaForm`
+- Buscar a `partner_company` e montar um objeto compatível com `Company` (com serviços padrão)
+- Passar `partnerFormId` para a edge function via `form.id` mas usando a prop correta
 
-**`partner_companies`** — Empresas clientes gerenciadas pelos parceiros
-```
-- id, partner_user_id (FK), name, cnpj, contact_name, contact_email
-- services (JSONB — quais serviços contrataram)
-- is_active, created_at
-```
+**Abordagem:** Adaptar o `PublicRegistrationWizard` para aceitar um `partnerFormId` extra opcional e passá-lo na submissão, ou criar um wrapper no `PartnerFormPage` que monta os dados corretamente para o wizard existente.
 
-**`partner_forms`** — Formulários de cadastro gerados pelos parceiros para seus clientes
-```
-- id, partner_user_id, partner_company_id, slug (único)
-- welcome_message, is_active, expires_at, created_at
-```
+### 3. Adicionar Importação por Planilha ao Fluxo Público
 
-Os cadastros submetidos continuam indo para `vida_registrations`, mas com `partner_user_id` preenchido para rastreabilidade.
+**Arquivos afetados:**
+- `src/components/public/steps/PublicActionStep.tsx` — adicionar seleção de tipo de cadastro (individual vs. importação)  
+- `src/components/public/PublicRegistrationWizard.tsx` — adicionar lógica de upload de arquivo
 
-### 2. Sistema de Autenticação para Parceiros
+A importação por planilha já existe no wizard interno (`RegistrationTypeStep.tsx`). O mesmo padrão será aplicado ao wizard público:
+- Na etapa 1 (Ação), adicionar seleção de "Cadastro Individual" vs. "Importar Planilha"
+- Quando "Importar Planilha" selecionado: mostrar área de upload drag-and-drop com link para o modelo
+- Ao submeter, enviar o arquivo junto com o payload para a edge function
 
-- Nova rota `/partner/login` — Login exclusivo para parceiros (email + senha)
-- Ao logar, o parceiro é redirecionado para o **Portal do Parceiro**
-- Não compartilha login com o hub interno
-- Seu time cria as contas dos parceiros manualmente pelo admin
+### 4. Adicionar Máscaras em TODOS os Campos do PublicBeneficiaryStep
 
-### 3. Portal do Parceiro (`/partner/dashboard`)
+**Arquivo:** `src/components/public/steps/PublicBeneficiaryStep.tsx`
 
-Uma interface separada e limpa (sem misturar com o hub gerencial) com:
+Os utilitários de formatação já existem em `src/lib/validations.ts`. Aplicar:
+- `formatCPF()` no campo CPF (já aplicado parcialmente, verificar)
+- `formatPhone()` no campo Celular
+- `formatDate()` no campo Data de Nascimento
+- `formatCEP()` ou máscara `00000-000` no campo CEP
+- Validação de e-mail com feedback visual
+- Validação de CPF com feedback visual
 
-- **Visão Geral**: Quantas empresas clientes cadastradas, quantos cadastros de vidas submetidos, quantos aprovados/pendentes
-- **Minhas Empresas**: Lista das empresas clientes do parceiro com botão "Gerar Link de Cadastro"
-- **Links Gerados**: Lista de formulários ativos com opção de copiar link, ver status, desativar
-- **Histórico de Cadastros**: Todos os cadastros submetidos pelas empresas clientes desse parceiro
+### 5. Máscara de CEP (Adição à validações)
 
-### 4. Gerenciamento de Parceiros no Admin (Hub Interno)
+**Arquivo:** `src/lib/validations.ts`
 
-Nova aba na tela de Admin:
-
-- **Criar Parceiro**: Nome, email, empresa, senha provisória
-- **Lista de Parceiros**: Ver todos os parceiros ativos/inativos
-- **Visão por Parceiro**: Ver as empresas e cadastros de cada um
-- Quando criar um parceiro, o sistema gera as credenciais de acesso
-
-### 5. Separação Limpa no Hub
-
-O hub atual (CISC → Formulários → VidaRegistrationsPanel) continua existindo e mostra **tudo**: cadastros do parceiro + cadastros diretos. Pode filtrar por origem (direto / parceiro X).
-
----
-
-## Fluxo Completo
-
-```text
-1. Seu time cria um "Parceiro" no Admin
-   → Sistema gera login (email + senha provisória)
-   → Parceiro recebe credenciais por e-mail (futuro)
-
-2. Parceiro loga em /partner/login
-   → Acessa o Portal do Parceiro
-
-3. Parceiro cadastra as empresas clientes dele
-   → Nome, CNPJ, contato, serviços contratados
-
-4. Para cada empresa cliente, parceiro gera um link de cadastro
-   → Link único tipo: gleebem-hubgerencial.lovable.app/f/XXXXXXXX
-   → Parceiro envia o link para o RH da empresa cliente
-
-5. RH da empresa cliente preenche o formulário de cadastro das vidas
-   → Cadastros entram como "Pendente"
-   → Aparece no hub do seu time para aprovação
-
-6. Seu time aprova/nega
-   → Status atualiza no portal do parceiro também
+Adicionar função `formatCEP`:
+```ts
+export const formatCEP = (value = "") => {
+  const digits = onlyDigits(value);
+  if (digits.length <= 5) return digits;
+  return `${digits.slice(0, 5)}-${digits.slice(5, 8)}`;
+};
 ```
 
 ---
 
-## Detalhes Técnicos
+## Arquivos que Serão Modificados
 
-### Autenticação de Parceiros
-- Usar o sistema de autenticação existente (Supabase Auth)
-- Diferenciar parceiros por uma nova role `partner` na tabela `user_roles`
-- A tabela `partner_users` armazena perfil estendido do parceiro (empresa, etc.)
-- RLS: Parceiros só veem dados das suas próprias empresas e formulários
-
-### Políticas de Segurança (RLS)
-- `partner_companies`: parceiro só acessa suas próprias empresas (`partner_user_id = auth.uid()`)
-- `partner_forms`: parceiro só acessa seus próprios formulários
-- `vida_registrations`: parceiro vê apenas registros com `partner_user_id = auth.uid()`
-- Admins e colaboradores veem tudo
-
-### Mudanças na Edge Function `public-vida-registration`
-- Ao receber um formulário com `partner_form_id`, busca o parceiro e salva `partner_user_id` no registro
+| Arquivo | Mudança |
+|---|---|
+| `supabase/functions/public-vida-registration/index.ts` | Corrigir `company_id = null` para source parceiro |
+| `src/pages/PartnerFormPage.tsx` | Reescrever para usar `PublicRegistrationWizard` |
+| `src/components/public/PublicRegistrationWizard.tsx` | Adicionar suporte a `partnerFormId` + importação por planilha |
+| `src/components/public/steps/PublicActionStep.tsx` | Adicionar escolha individual vs. importação |
+| `src/components/public/steps/PublicBeneficiaryStep.tsx` | Completar máscaras (CEP) e validações |
+| `src/lib/validations.ts` | Adicionar `formatCEP` |
 
 ---
 
-## Arquivos a Criar/Modificar
+## Resultado Esperado
 
-**Novos:**
-- `src/pages/PartnerLogin.tsx` — Tela de login dos parceiros
-- `src/pages/PartnerDashboard.tsx` — Portal principal do parceiro
-- `src/components/partner/PartnerCompanies.tsx` — Lista de empresas do parceiro
-- `src/components/partner/PartnerForms.tsx` — Links de cadastro gerados
-- `src/components/partner/PartnerRegistrations.tsx` — Histórico de cadastros
-- `src/components/admin/PartnersManager.tsx` — Gerenciamento de parceiros no admin
-
-**Modificados:**
-- `src/App.tsx` — Novas rotas `/partner/login` e `/partner/dashboard`
-- `src/pages/Admin.tsx` — Nova aba "Parceiros"
-- `supabase/functions/public-vida-registration/index.ts` — Suporte a `partner_form_id`
-
-**Banco de dados (migrações):**
-- Criar tabela `partner_users`
-- Criar tabela `partner_companies`
-- Criar tabela `partner_forms`
-- Adicionar coluna `partner_user_id` em `vida_registrations`
-- Adicionar role `partner` no enum `app_role`
-- Criar políticas RLS para todas as novas tabelas
-
----
-
-## O Que NÃO Muda
-
-- O fluxo atual de cadastro direto pelo seu time continua igual
-- O wizard de cadastro público (`/f/SLUG`) continua o mesmo
-- O painel de aprovações no CISC continua igual (só ganha filtro por parceiro)
-- O hub gerencial não fica mais sujo — o portal do parceiro é totalmente separado
+- `/pf/:slug` (formulário de parceiro) terá a mesma experiência do `/f/:slug` com wizard de 4 etapas, múltiplos cadastros, máscaras e importação
+- Erro de FK corrigido — registros de parceiros não tentarão vincular a `companies`
+- Todos os campos com máscaras funcionando: CPF (`000.000.000-00`), celular (`00 00000-0000`), data (`DD/MM/AAAA`), CEP (`00000-000`)
+- Validação de e-mail com feedback
+- Opção de importar planilha em ambos os formulários públicos
