@@ -606,6 +606,12 @@ export function PublicRegistrationWizard({ company, form, onReset }: PublicRegis
             ) : (
               <Button
                 onClick={handleNext}
+                disabled={
+                  // On beneficiary step, require email + cellphone for individual cadastro
+                  currentStep === 1 &&
+                  formData.actionType === 'cadastro' &&
+                  (!formData.email || !formData.cellphone)
+                }
                 className="gap-2 bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 shadow-lg shadow-primary/25"
               >
                 <span>Próximo</span>

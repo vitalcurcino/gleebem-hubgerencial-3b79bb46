@@ -4,8 +4,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Plus, Building2, Link2, Pencil, Copy, CheckCircle2 } from "lucide-react";
@@ -14,6 +15,17 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
 const PROD_URL = "https://gleebem-hubgerencial.lovable.app";
+
+const AVAILABLE_SERVICES = [
+  { key: 'Telemedicina Básica', label: 'Telemedicina Básica' },
+  { key: 'Telemedicina Intermediária', label: 'Telemedicina Intermediária' },
+  { key: 'Telemedicina Premium', label: 'Telemedicina Premium' },
+  { key: 'Rede Saúde Familiar', label: 'Rede Saúde Familiar' },
+  { key: 'Seguro AP', label: 'Seguro AP' },
+  { key: 'Plano Funeral', label: 'Plano Funeral' },
+  { key: 'Plano Odontológico', label: 'Plano Odontológico' },
+  { key: 'Checkup Médico Anual', label: 'Checkup Médico Anual' },
+];
 
 type PartnerCompany = {
   id: string;
@@ -24,6 +36,7 @@ type PartnerCompany = {
   contact_phone: string | null;
   is_active: boolean;
   created_at: string;
+  services: string[] | null;
 };
 
 type PartnerForm = {
@@ -40,6 +53,7 @@ const defaultForm = {
   contact_name: "",
   contact_email: "",
   contact_phone: "",
+  services: [] as string[],
 };
 
 export function PartnerCompanies({ userId }: { userId: string }) {
@@ -59,7 +73,10 @@ export function PartnerCompanies({ userId }: { userId: string }) {
         .eq("partner_user_id", userId)
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return data as PartnerCompany[];
+      return data.map(c => ({
+        ...c,
+        services: Array.isArray(c.services) ? c.services as string[] : [],
+      })) as PartnerCompany[];
     },
   });
 
@@ -77,16 +94,24 @@ export function PartnerCompanies({ userId }: { userId: string }) {
 
   const saveMutation = useMutation({
     mutationFn: async (data: typeof defaultForm) => {
+      const payload = {
+        name: data.name,
+        cnpj: data.cnpj || null,
+        contact_name: data.contact_name || null,
+        contact_email: data.contact_email || null,
+        contact_phone: data.contact_phone || null,
+        services: data.services,
+      };
       if (editingCompany) {
         const { error } = await supabase
           .from("partner_companies")
-          .update({ ...data, updated_at: new Date().toISOString() })
+          .update({ ...payload, updated_at: new Date().toISOString() })
           .eq("id", editingCompany.id);
         if (error) throw error;
       } else {
         const { error } = await supabase
           .from("partner_companies")
-          .insert({ ...data, partner_user_id: userId });
+          .insert({ ...payload, partner_user_id: userId });
         if (error) throw error;
       }
     },
@@ -102,6 +127,7 @@ export function PartnerCompanies({ userId }: { userId: string }) {
 
   const generateLinkMutation = useMutation({
     mutationFn: async (company: PartnerCompany) => {
+      setGeneratingLinkFor(company.id);
       const slug = Math.random().toString(36).substring(2, 10);
       const { data, error } = await supabase
         .from("partner_forms")
@@ -111,6 +137,8 @@ export function PartnerCompanies({ userId }: { userId: string }) {
           slug,
           name: `Cadastro - ${company.name}`,
           welcome_message: `Olá! Bem-vindo ao cadastro de benefícios de ${company.name}.`,
+          preset_services: company.services || [],
+          show_services_selection: (company.services || []).length === 0,
         })
         .select()
         .single();
@@ -124,7 +152,10 @@ export function PartnerCompanies({ userId }: { userId: string }) {
       toast.success("Link gerado e copiado!");
       setGeneratingLinkFor(null);
     },
-    onError: (e: any) => toast.error(e.message || "Erro ao gerar link"),
+    onError: (e: any) => {
+      toast.error(e.message || "Erro ao gerar link");
+      setGeneratingLinkFor(null);
+    },
   });
 
   const openEdit = (company: PartnerCompany) => {
@@ -135,6 +166,7 @@ export function PartnerCompanies({ userId }: { userId: string }) {
       contact_name: company.contact_name || "",
       contact_email: company.contact_email || "",
       contact_phone: company.contact_phone || "",
+      services: company.services || [],
     });
     setDialogOpen(true);
   };
@@ -148,6 +180,15 @@ export function PartnerCompanies({ userId }: { userId: string }) {
 
   const getCompanyForms = (companyId: string) =>
     forms?.filter(f => f.partner_company_id === companyId && f.is_active) || [];
+
+  const toggleService = (serviceKey: string) => {
+    setFormData(prev => ({
+      ...prev,
+      services: prev.services.includes(serviceKey)
+        ? prev.services.filter(s => s !== serviceKey)
+        : [...prev.services, serviceKey],
+    }));
+  };
 
   return (
     <div className="space-y-4">
@@ -183,8 +224,8 @@ export function PartnerCompanies({ userId }: { userId: string }) {
               <TableRow>
                 <TableHead>Empresa</TableHead>
                 <TableHead className="hidden md:table-cell">Contato</TableHead>
+                <TableHead className="hidden lg:table-cell">Serviços</TableHead>
                 <TableHead>Links Ativos</TableHead>
-                <TableHead className="hidden md:table-cell">Cadastrada em</TableHead>
                 <TableHead className="text-right">Ações</TableHead>
               </TableRow>
             </TableHeader>
@@ -205,6 +246,24 @@ export function PartnerCompanies({ userId }: { userId: string }) {
                       <div className="text-sm">
                         <p>{company.contact_name || "-"}</p>
                         <p className="text-muted-foreground">{company.contact_email || ""}</p>
+                      </div>
+                    </TableCell>
+                    <TableCell className="hidden lg:table-cell">
+                      <div className="flex flex-wrap gap-1">
+                        {(company.services || []).length === 0 ? (
+                          <span className="text-xs text-muted-foreground">Todos</span>
+                        ) : (
+                          (company.services || []).slice(0, 2).map(s => (
+                            <Badge key={s} variant="secondary" className="text-xs">
+                              {s}
+                            </Badge>
+                          ))
+                        )}
+                        {(company.services || []).length > 2 && (
+                          <Badge variant="outline" className="text-xs">
+                            +{(company.services || []).length - 2}
+                          </Badge>
+                        )}
                       </div>
                     </TableCell>
                     <TableCell>
@@ -233,9 +292,6 @@ export function PartnerCompanies({ userId }: { userId: string }) {
                           ))
                         )}
                       </div>
-                    </TableCell>
-                    <TableCell className="hidden md:table-cell text-sm text-muted-foreground">
-                      {format(new Date(company.created_at), "dd/MM/yyyy", { locale: ptBR })}
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-1">
@@ -266,7 +322,7 @@ export function PartnerCompanies({ userId }: { userId: string }) {
       )}
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editingCompany ? "Editar Empresa" : "Nova Empresa Cliente"}</DialogTitle>
           </DialogHeader>
@@ -311,6 +367,38 @@ export function PartnerCompanies({ userId }: { userId: string }) {
                 onChange={(e) => setFormData(p => ({ ...p, contact_phone: e.target.value }))}
                 placeholder="(00) 00000-0000"
               />
+            </div>
+
+            {/* Serviços */}
+            <div className="space-y-3">
+              <div>
+                <Label>Serviços Contratados</Label>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Selecione os serviços disponíveis para esta empresa. Se nenhum for selecionado, todos serão exibidos.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 gap-2 p-3 rounded-lg border bg-muted/30">
+                {AVAILABLE_SERVICES.map((service) => (
+                  <div key={service.key} className="flex items-center gap-2">
+                    <Checkbox
+                      id={`service-${service.key}`}
+                      checked={formData.services.includes(service.key)}
+                      onCheckedChange={() => toggleService(service.key)}
+                    />
+                    <label
+                      htmlFor={`service-${service.key}`}
+                      className="text-sm cursor-pointer"
+                    >
+                      {service.label}
+                    </label>
+                  </div>
+                ))}
+              </div>
+              {formData.services.length > 0 && (
+                <p className="text-xs text-primary font-medium">
+                  {formData.services.length} serviço(s) selecionado(s)
+                </p>
+              )}
             </div>
           </div>
           <DialogFooter>
