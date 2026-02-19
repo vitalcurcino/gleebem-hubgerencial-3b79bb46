@@ -74,15 +74,34 @@ Deno.serve(async (req) => {
           email_confirm: true,
         })
 
+        let userId: string
+
         if (createError) {
-          console.error('Error creating user:', createError)
-          return new Response(
-            JSON.stringify({ error: createError.message }),
-            { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-          )
+          // If email already exists, look up the existing user
+          if (createError.code === 'email_exists') {
+            console.log('Email already exists, looking up existing user...')
+            const { data: { users }, error: listError } = await supabase.auth.admin.listUsers()
+            const existingUser = users?.find(u => u.email === email)
+            if (listError || !existingUser) {
+              return new Response(
+                JSON.stringify({ error: 'Este email já está cadastrado no sistema.' }),
+                { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+              )
+            }
+            userId = existingUser.id
+            console.log('Found existing user:', userId)
+          } else {
+            console.error('Error creating user:', createError)
+            return new Response(
+              JSON.stringify({ error: createError.message }),
+              { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+            )
+          }
+        } else {
+          userId = newUser.user.id
         }
 
-        console.log('User created, updating profile...')
+        console.log('User resolved, updating profile...')
 
         // Atualizar perfil com nome e empresa
         const { error: profileError } = await supabase
@@ -91,7 +110,7 @@ Deno.serve(async (req) => {
             name: name,
             company_id: companyId 
           })
-          .eq('id', newUser.user.id)
+          .eq('id', userId)
 
         if (profileError) {
           console.error('Error updating profile:', profileError)
@@ -101,9 +120,9 @@ Deno.serve(async (req) => {
 
         // Atribuir role ao usuário
         const { error: roleError } = await supabase.rpc('assign_role_admin', {
-          _target: newUser.user.id,
+          _target: userId,
           _role: resolvedRole,
-          _by: newUser.user.id,
+          _by: userId,
         })
 
         if (roleError) {
@@ -114,12 +133,13 @@ Deno.serve(async (req) => {
           )
         }
 
-        console.log('User created successfully:', newUser.user.id)
+        console.log('User resolved successfully:', userId)
         return new Response(
-          JSON.stringify({ user: newUser.user }),
+          JSON.stringify({ user: { id: userId } }),
           { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         )
       }
+
 
       case 'assign-role': {
         const { error: roleError } = await supabase.rpc('assign_role_admin', {
