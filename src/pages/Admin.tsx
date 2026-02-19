@@ -125,10 +125,6 @@ const Admin = () => {
               <Video className="w-4 h-4 mr-2" />
               Vídeos
             </TabsTrigger>
-            <TabsTrigger value="partners">
-              <Building2 className="w-4 h-4 mr-2" />
-              Parceiros
-            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="users" className="space-y-6">
@@ -260,10 +256,6 @@ const Admin = () => {
 
           <TabsContent value="videos">
             <TutorialVideosManager />
-          </TabsContent>
-
-          <TabsContent value="partners">
-            <PartnersManager />
           </TabsContent>
         </Tabs>
 
