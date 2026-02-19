@@ -194,7 +194,7 @@ export function PublicBeneficiaryStep({ data, onUpdate }: PublicBeneficiaryStepP
             </div>
 
             <div>
-              <Label htmlFor="cellphone">Celular</Label>
+              <Label htmlFor="cellphone">Celular *</Label>
               <Input
                 id="cellphone"
                 value={data.cellphone}
@@ -202,10 +202,13 @@ export function PublicBeneficiaryStep({ data, onUpdate }: PublicBeneficiaryStepP
                 placeholder="00 00000-0000"
                 maxLength={13}
               />
+              {data.cellphone && !isValidCell(data.cellphone) && (
+                <p className="text-xs text-destructive mt-1">Celular inválido</p>
+              )}
             </div>
 
             <div className="sm:col-span-2">
-              <Label htmlFor="email">E-mail</Label>
+              <Label htmlFor="email">E-mail *</Label>
               <Input
                 id="email"
                 type="email"
