@@ -66,7 +66,7 @@ export function VidaRegistrationsPanel() {
   const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
   const [rejectionReason, setRejectionReason] = useState("");
 
-  const { data: registrations, isLoading } = useQuery({
+  const { data: registrations, isLoading, error: queryError } = useQuery({
     queryKey: ["vida-registrations", statusFilter],
     queryFn: async () => {
       let query = supabase
@@ -79,7 +79,11 @@ export function VidaRegistrationsPanel() {
       }
 
       const { data, error } = await query;
-      if (error) throw error;
+      if (error) {
+        console.error("vida_registrations query error:", error);
+        throw error;
+      }
+      console.log("vida_registrations data:", data?.length, "records");
       return data as Registration[];
     },
   });
@@ -229,6 +233,10 @@ export function VidaRegistrationsPanel() {
           {/* Table */}
           {isLoading ? (
             <div className="text-center py-8 text-muted-foreground">Carregando...</div>
+          ) : queryError ? (
+            <div className="text-center py-8 text-destructive text-sm">
+              Erro ao carregar cadastros: {(queryError as any)?.message || String(queryError)}
+            </div>
           ) : filteredRegistrations?.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
               Nenhum cadastro encontrado
