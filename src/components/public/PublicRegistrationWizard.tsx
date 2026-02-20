@@ -1,4 +1,5 @@
 import { useState, useCallback, useRef } from "react";
+import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowLeft, ArrowRight, Check, Plus, List, Clock, Send, Loader2, Upload, FileSpreadsheet, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -117,8 +118,8 @@ export function PublicRegistrationWizard({ company, form, onReset }: PublicRegis
   const [pendingRegistrations, setPendingRegistrations] = useState<PendingRegistration[]>([]);
   const [sessionId] = useState(() => crypto.randomUUID());
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [showSummary, setShowSummary] = useState(false);
-  const [showImportConfirm, setShowImportConfirm] = useState(false);
+  type WizardScreen = 'wizard' | 'import-confirm' | 'summary';
+  const [currentScreen, setCurrentScreen] = useState<WizardScreen>('wizard');
 
   // File import state
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -235,7 +236,7 @@ export function PublicRegistrationWizard({ company, form, onReset }: PublicRegis
         if (!resp.ok || !result.ok) throw new Error(result.error || "Erro ao enviar planilha");
 
         toast.success("Planilha enviada com sucesso! Os cadastros serão processados em breve.");
-        setShowSummary(true);
+        setCurrentScreen('summary');
         setPendingRegistrations([]);
         setSelectedFile(null);
         setFormData(emptyRegistration);
@@ -306,7 +307,7 @@ export function PublicRegistrationWizard({ company, form, onReset }: PublicRegis
 
       setPendingRegistrations(updatedRegs);
       setFormData(emptyRegistration);
-      setShowSummary(true);
+      setCurrentScreen('summary');
 
       toast.success(`${data.summary.success} cadastro(s) enviado(s) com sucesso!`);
     } catch (err: unknown) {
@@ -323,8 +324,7 @@ export function PublicRegistrationWizard({ company, form, onReset }: PublicRegis
     setFormData(emptyRegistration);
     setSelectedFile(null);
     setCurrentStep(0);
-    setShowSummary(false);
-    setShowImportConfirm(false);
+    setCurrentScreen('wizard');
   };
 
   // Obter serviços contratados da empresa
@@ -339,7 +339,7 @@ export function PublicRegistrationWizard({ company, form, onReset }: PublicRegis
     company.services_checkup_medico_anual && 'Checkup Médico Anual',
   ].filter(Boolean) as string[] : (form?.preset_services as string[] || []);
 
-  if (showSummary) {
+  if (currentScreen === 'summary') {
     return (
       <SessionSummary
         company={company}
@@ -352,7 +352,7 @@ export function PublicRegistrationWizard({ company, form, onReset }: PublicRegis
   }
 
   // Import confirmation screen
-  if (showImportConfirm && selectedFile) {
+  if (currentScreen === 'import-confirm' && selectedFile) {
     const companyDisplayName = company?.name || form?.company_name || 'Empresa';
     const formDisplayName = form?.name || 'Formulário';
     return (
@@ -416,7 +416,7 @@ export function PublicRegistrationWizard({ company, form, onReset }: PublicRegis
           <div className="flex items-center justify-between p-4 sm:p-6 bg-muted/30 border-t border-border/50">
             <Button
               variant="ghost"
-              onClick={() => setShowImportConfirm(false)}
+              onClick={() => setCurrentScreen('wizard')}
               className="gap-2"
             >
               <ArrowLeft className="h-4 w-4" />
@@ -543,7 +543,7 @@ export function PublicRegistrationWizard({ company, form, onReset }: PublicRegis
               cadastro(s) prontos para enviar
             </span>
           </div>
-          <Button variant="ghost" size="sm" onClick={() => setShowSummary(true)} className="text-primary hover:text-primary/80">
+          <Button variant="ghost" size="sm" onClick={() => setCurrentScreen('summary')} className="text-primary hover:text-primary/80">
             Ver lista
           </Button>
         </motion.div>
@@ -673,9 +673,14 @@ export function PublicRegistrationWizard({ company, form, onReset }: PublicRegis
             {/* Import mode: go to confirmation screen first */}
             {isImportMode ? (
               <Button
-                onClick={() => setShowImportConfirm(true)}
-                disabled={!selectedFile}
-                className="gap-2 bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 shadow-lg shadow-primary/25"
+                onClick={() => setCurrentScreen('import-confirm')}
+                disabled={!selectedFile || isSubmitting}
+                className={cn(
+                  "gap-2 shadow-lg",
+                  selectedFile
+                    ? "bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 shadow-primary/25"
+                    : "bg-muted text-muted-foreground cursor-not-allowed"
+                )}
               >
                 <FileSpreadsheet className="h-4 w-4" />
                 <span>Revisar e Enviar</span>
