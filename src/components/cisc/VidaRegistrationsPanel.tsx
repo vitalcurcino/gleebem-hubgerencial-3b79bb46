@@ -36,7 +36,9 @@ import {
   Eye,
   UserPlus,
   UserMinus,
-  Building2
+  Building2,
+  FileSpreadsheet,
+  Download,
 } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -45,6 +47,7 @@ import { toast } from "sonner";
 type Registration = {
   id: string;
   action_type: string;
+  registration_type: string | null;
   full_name: string | null;
   cpf: string | null;
   company_name: string | null;
@@ -56,6 +59,8 @@ type Registration = {
   holder_type: string | null;
   selected_services: any;
   rejection_reason: string | null;
+  file_name: string | null;
+  file_url: string | null;
 };
 
 export function VidaRegistrationsPanel() {
@@ -256,19 +261,28 @@ export function VidaRegistrationsPanel() {
                 </TableHeader>
                 <TableBody>
                   {filteredRegistrations?.map((reg) => (
-                    <TableRow key={reg.id}>
+                    <TableRow key={reg.id} className={reg.registration_type === 'importacao' ? 'bg-muted/30' : ''}>
                       <TableCell>
-                        {reg.action_type === "cadastro" ? (
+                        {reg.registration_type === 'importacao' ? (
+                          <FileSpreadsheet className="h-4 w-4 text-primary" />
+                        ) : reg.action_type === "cadastro" ? (
                           <UserPlus className="h-4 w-4 text-green-500" />
                         ) : (
                           <UserMinus className="h-4 w-4 text-destructive" />
                         )}
                       </TableCell>
                       <TableCell>
-                        <div>
-                          <p className="font-medium">{reg.full_name || "-"}</p>
-                          <p className="text-xs text-muted-foreground">{reg.cpf}</p>
-                        </div>
+                        {reg.registration_type === 'importacao' ? (
+                          <div>
+                            <p className="font-medium text-primary">Importação por planilha</p>
+                            <p className="text-xs text-muted-foreground truncate max-w-[180px]">{reg.file_name || '-'}</p>
+                          </div>
+                        ) : (
+                          <div>
+                            <p className="font-medium">{reg.full_name || "-"}</p>
+                            <p className="text-xs text-muted-foreground">{reg.cpf}</p>
+                          </div>
+                        )}
                       </TableCell>
                       <TableCell className="hidden md:table-cell">
                         <div className="flex items-center gap-2">
@@ -322,46 +336,94 @@ export function VidaRegistrationsPanel() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4 text-sm">
-                <div>
-                  <p className="text-muted-foreground">Nome</p>
-                  <p className="font-medium">{selectedRegistration.full_name || "-"}</p>
+              {/* Import-specific view */}
+              {selectedRegistration.registration_type === 'importacao' ? (
+                <div className="space-y-4">
+                  <div className="p-4 rounded-lg border bg-muted/30 flex flex-col gap-3">
+                    <div className="flex items-center gap-3">
+                      <FileSpreadsheet className="h-8 w-8 text-primary shrink-0" />
+                      <div className="min-w-0">
+                        <p className="font-medium text-sm truncate">{selectedRegistration.file_name || 'Planilha importada'}</p>
+                        <p className="text-xs text-muted-foreground">Importação por planilha</p>
+                      </div>
+                    </div>
+                    {selectedRegistration.file_url && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="w-full gap-2"
+                        onClick={async () => {
+                          const { data } = await supabase.storage
+                            .from('spreadsheet-imports')
+                            .createSignedUrl(selectedRegistration.file_url!, 60);
+                          if (data?.signedUrl) {
+                            window.open(data.signedUrl, '_blank');
+                          } else {
+                            toast.error('Não foi possível gerar o link de download');
+                          }
+                        }}
+                      >
+                        <Download className="h-4 w-4" />
+                        Baixar planilha
+                      </Button>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-2 gap-4 text-sm">
+                    <div>
+                      <p className="text-muted-foreground">Empresa</p>
+                      <p className="font-medium">{selectedRegistration.company_name || "-"}</p>
+                    </div>
+                    <div>
+                      <p className="text-muted-foreground">Criado em</p>
+                      <p className="font-medium">
+                        {format(new Date(selectedRegistration.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}
+                      </p>
+                    </div>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-muted-foreground">CPF</p>
-                  <p className="font-medium">{selectedRegistration.cpf || "-"}</p>
+              ) : (
+                /* Regular registration view */
+                <div className="grid grid-cols-2 gap-4 text-sm">
+                  <div>
+                    <p className="text-muted-foreground">Nome</p>
+                    <p className="font-medium">{selectedRegistration.full_name || "-"}</p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground">CPF</p>
+                    <p className="font-medium">{selectedRegistration.cpf || "-"}</p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground">Empresa</p>
+                    <p className="font-medium">{selectedRegistration.company_name || "-"}</p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground">Tipo</p>
+                    <p className="font-medium capitalize">{selectedRegistration.holder_type || "-"}</p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground">Celular</p>
+                    <p className="font-medium">{selectedRegistration.cellphone || "-"}</p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground">E-mail</p>
+                    <p className="font-medium">{selectedRegistration.email || "-"}</p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground">Data Nascimento</p>
+                    <p className="font-medium">
+                      {selectedRegistration.birth_date 
+                        ? format(new Date(selectedRegistration.birth_date), "dd/MM/yyyy")
+                        : "-"}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground">Criado em</p>
+                    <p className="font-medium">
+                      {format(new Date(selectedRegistration.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-muted-foreground">Empresa</p>
-                  <p className="font-medium">{selectedRegistration.company_name || "-"}</p>
-                </div>
-                <div>
-                  <p className="text-muted-foreground">Tipo</p>
-                  <p className="font-medium capitalize">{selectedRegistration.holder_type || "-"}</p>
-                </div>
-                <div>
-                  <p className="text-muted-foreground">Celular</p>
-                  <p className="font-medium">{selectedRegistration.cellphone || "-"}</p>
-                </div>
-                <div>
-                  <p className="text-muted-foreground">E-mail</p>
-                  <p className="font-medium">{selectedRegistration.email || "-"}</p>
-                </div>
-                <div>
-                  <p className="text-muted-foreground">Data Nascimento</p>
-                  <p className="font-medium">
-                    {selectedRegistration.birth_date 
-                      ? format(new Date(selectedRegistration.birth_date), "dd/MM/yyyy")
-                      : "-"}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-muted-foreground">Criado em</p>
-                  <p className="font-medium">
-                    {format(new Date(selectedRegistration.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}
-                  </p>
-                </div>
-              </div>
+              )}
 
               {selectedRegistration.selected_services && 
                Array.isArray(selectedRegistration.selected_services) &&
