@@ -151,6 +151,40 @@ serve(async (req) => {
 
     console.log('Enriched payload built. companyName:', companyName, 'hasFile:', enrichedPayload.hasFile);
 
+    // =========================================================
+    // Save spreadsheet import record to vida_registrations
+    // =========================================================
+    if (main) {
+      try {
+        // Resolve form_id and company metadata
+        let formId: string | null = payload.formId || null;
+        let partnerFormId: string | null = payload.partnerFormId || null;
+
+        const { error: insertErr } = await supabase
+          .from('vida_registrations')
+          .insert({
+            action_type: 'cadastro',
+            registration_type: 'importacao',
+            company_name: companyName || 'Empresa não identificada',
+            company_code: companyCode || payload.companyCode || null,
+            form_id: formId,
+            partner_form_id: partnerFormId,
+            file_name: main.name,
+            status: 'pendente',
+            source: 'spreadsheet_import',
+            session_id: payload.sessionId || null,
+          });
+
+        if (insertErr) {
+          console.warn('vida_registrations insert warning (non-fatal):', insertErr.message);
+        } else {
+          console.log('vida_registrations record created for spreadsheet import');
+        }
+      } catch (dbErr) {
+        console.warn('vida_registrations insert error (non-fatal):', dbErr);
+      }
+    }
+
     // Forward to n8n in multipart
     const outForm = new FormData();
     outForm.append("payload", JSON.stringify(enrichedPayload));
