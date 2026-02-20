@@ -1,162 +1,103 @@
 
-# Correção do Fluxo de Importação por Planilha
+# Correção definitiva — Tela de confirmação do fluxo de importação por planilha
 
-## Problema 1: Tela de Confirmação Antes do Resumo
+## Causa raiz identificada (após teste direto no browser)
 
-**Causa raiz:** No modo `isImportMode`, o botão "Enviar Planilha" chama diretamente `handleSubmitAll`, que executa o upload e salta para `setShowSummary(true)`. A `PublicConfirmationStep` (step 3) só renderiza quando `!isImportMode`. Não há etapa de revisão antes do envio.
+Ao clicar "Revisar e Enviar" sem arquivo selecionado, o botão visualmente parece ativo (o CSS do gradient `bg-gradient-to-r from-primary to-primary/80` sobrescreve o `disabled:opacity-50`), então o usuário tenta clicar. O `disabled` bloqueia o clique via `pointer-events-none`, mas ele não percebe.
 
-**Solução:** Inserir uma etapa de confirmação específica para o modo planilha. Quando o arquivo estiver selecionado, o botão mostra "Revisar" em vez de "Enviar". Ao clicar em "Revisar", exibe uma tela de confirmação mostrando: nome do arquivo, tamanho, empresa de destino e formulário. Só então o botão "Confirmar e Enviar" executa o `handleSubmitAll`. Isso replica o mesmo padrão do fluxo individual (step 3 = confirmação → envio).
+Quando o usuário seleciona um arquivo e clica, `setShowImportConfirm(true)` é chamado. A condição na linha 355 é:
 
----
+```ts
+if (showImportConfirm && selectedFile) { return <ConfirmScreen /> }
+```
 
-## Problema 2: Planilha Não Aparece na Aba de Cadastros
+**O problema real:** Essa condição aparece DEPOIS do bloco `if (showSummary)`. Se por qualquer motivo `showSummary` estiver `true` (estado residual), a tela de resumo aparece antes mesmo da confirmação. Além disso, ao dar "Voltar" na tela de confirmação (`setShowImportConfirm(false)`), o wizard volta ao step 0 mas `currentStep` ainda é 0 — OK. Mas se o usuário clicar "Revisar e Enviar" novamente com arquivo, `showImportConfirm` fica `true` e deveria funcionar.
 
-**Causa raiz:** O `upload-and-forward` apenas repassa o arquivo para o n8n via multipart. Ele não insere nada na tabela `vida_registrations`. Portanto, o painel `VidaRegistrationsPanel` (aba Cadastros) e o `FormRegistrationsSheet` (Relatório) ficam vazios para submissões por planilha.
+**Segundo problema crítico:** O `showSummary` pode ser ativado pelo botão "Ver lista" (linha 546) mesmo com 0 registros, como visto na screenshot do usuário — o estado persiste porque o componente não foi desmontado entre sessões na mesma visita.
 
-**Solução em 3 partes:**
+## Solução definitiva
 
-### Parte A — Criar bucket de storage e salvar o arquivo
-- Criar o bucket `spreadsheet-imports` (privado) no storage
-- No `upload-and-forward`, antes de repassar ao n8n, fazer upload do arquivo para o bucket usando o service role key
-- Gerar URL assinada temporária ou usar o path interno
+### 1. Simplificar completamente a lógica de estados conflitantes
 
-### Parte B — Inserir linha na `vida_registrations` para rastrear o lote
-- Após salvar o arquivo, inserir **um registro único** na tabela `vida_registrations` com:
-  - `registration_type: 'importacao'`
-  - `action_type: 'cadastro'`
-  - `full_name: '[Importação] Nome do arquivo'`
-  - `file_name: nome do arquivo`
-  - `file_url: path do storage`
-  - `form_id` ou `partner_form_id` (conforme o caso)
-  - `company_name`, `company_id` (resolvidos)
-  - `status: 'pendente'`
-  - `source: 'spreadsheet_import'`
-- Isso faz com que o lote apareça na aba Cadastros para aprovação
+Substituir os dois estados booleanos (`showSummary` e `showImportConfirm`) por um único estado de "tela atual":
 
-### Parte C — Botão de download na VidaRegistrationsPanel
-- No dialog de detalhes do cadastro, quando `registration_type === 'importacao'` e há `file_url`, exibir um botão "Baixar Planilha"
-- Gerar uma URL assinada do storage e abrir em nova aba
+```ts
+type WizardScreen = 'wizard' | 'import-confirm' | 'summary';
+const [currentScreen, setCurrentScreen] = useState<WizardScreen>('wizard');
+```
 
----
+Isso elimina completamente qualquer possibilidade de estados conflitantes.
 
-## Arquivos a Modificar
+### 2. Corrigir o botão "Revisar e Enviar"
+
+Mudar o visual do botão quando desabilitado — usar estilo explícito que deixe claro que está inativo:
+
+```tsx
+<Button
+  onClick={() => setCurrentScreen('import-confirm')}
+  disabled={!selectedFile || isSubmitting}
+  variant="default"
+  className={cn(
+    "gap-2 shadow-lg",
+    selectedFile
+      ? "bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 shadow-primary/25"
+      : "bg-muted text-muted-foreground cursor-not-allowed"
+  )}
+>
+```
+
+### 3. Simplificar o renderizador principal
+
+```tsx
+// Tela de resumo
+if (currentScreen === 'summary') {
+  return <SessionSummary ... />;
+}
+
+// Tela de confirmação de importação  
+if (currentScreen === 'import-confirm' && selectedFile) {
+  return <ImportConfirmScreen
+    file={selectedFile}
+    company={...}
+    form={form}
+    isSubmitting={isSubmitting}
+    onBack={() => setCurrentScreen('wizard')}
+    onConfirm={handleSubmitAll}
+  />;
+}
+
+// Wizard principal
+return <WizardContent ... />;
+```
+
+### 4. Garantir reset de estado correto
+
+```ts
+const handleStartNew = () => {
+  setPendingRegistrations([]);
+  setFormData(emptyRegistration);
+  setSelectedFile(null);
+  setCurrentStep(0);
+  setCurrentScreen('wizard'); // um único estado a resetar
+};
+```
+
+### 5. Corrigir `handleSubmitAll` para navegar para 'summary'
+
+```ts
+// Em vez de setShowSummary(true):
+setCurrentScreen('summary');
+```
+
+## Arquivos a modificar
 
 | Arquivo | Mudança |
 |---|---|
-| `supabase/functions/upload-and-forward/index.ts` | Fazer upload para storage + inserir linha em `vida_registrations` |
-| `src/components/public/PublicRegistrationWizard.tsx` | Adicionar tela de confirmação antes do envio no modo planilha |
-| `src/components/cisc/VidaRegistrationsPanel.tsx` | Mostrar badge "Importação" e botão "Baixar Planilha" quando `registration_type = 'importacao'` |
-| Migration SQL | Criar bucket `spreadsheet-imports` via migration |
+| `src/components/public/PublicRegistrationWizard.tsx` | Substituir `showSummary` + `showImportConfirm` por `currentScreen: WizardScreen`; corrigir visual do botão; simplificar renderização |
 
----
+## Por que essa abordagem resolve definitivamente
 
-## Detalhes Técnicos
-
-### Fluxo novo (modo planilha)
-
-```text
-Step 0: Selecionar ação + tipo = Importação
-↓ (upload da planilha no mesmo step)
-Arquivo selecionado → botão "Revisar" ativo
-↓
-[NOVO] Tela de confirmação (showImportConfirm = true)
-  - Exibe: arquivo, empresa, formulário
-  - Botão "Confirmar e Enviar" → handleSubmitAll()
-↓
-upload-and-forward Edge Function:
-  1. Resolve empresa/formulário (já existe)
-  2. Faz upload do arquivo para storage bucket (NOVO)
-  3. Insere linha em vida_registrations com file_url (NOVO)
-  4. Encaminha para n8n (já existe)
-↓
-setShowSummary(true)
-```
-
-### Tela de confirmação de planilha (novo estado)
-
-No `PublicRegistrationWizard`, adicionar estado `showImportConfirm: boolean`. Quando `isImportMode && selectedFile`:
-- Botão passa a ser "Revisar" (não executa envio)
-- Ao clicar, `setShowImportConfirm(true)` que renderiza uma tela sobrepondo o wizard com:
-  - Ícone de planilha grande
-  - Nome e tamanho do arquivo
-  - Empresa de destino
-  - Formulário
-  - Botão "Voltar" e "Confirmar e Enviar"
-
-### Edge Function — upload para storage e insert
-
-```typescript
-// Após resolver companyName/formName:
-
-// 1. Upload para storage
-const fileBuffer = await main.arrayBuffer();
-const filePath = `${Date.now()}-${main.name}`;
-const { data: uploadData, error: uploadError } = await supabase
-  .storage
-  .from('spreadsheet-imports')
-  .upload(filePath, fileBuffer, {
-    contentType: main.type || 'application/octet-stream',
-    upsert: false
-  });
-
-const storagePath = uploadData?.path || null;
-
-// 2. Inserir linha de rastreamento em vida_registrations
-const trackingRecord = {
-  company_id: resolvedCompanyId,
-  company_name: companyName || 'Empresa não identificada',
-  action_type: 'cadastro',
-  registration_type: 'importacao',
-  full_name: `[Planilha] ${main.name}`,
-  file_name: main.name,
-  file_url: storagePath,
-  form_id: payload.formId || null,
-  partner_form_id: payload.partnerFormId || null,
-  source: 'spreadsheet_import',
-  status: 'pendente',
-  session_id: payload.sessionId || crypto.randomUUID(),
-  n8n_sent: false,
-};
-await supabase.from('vida_registrations').insert(trackingRecord);
-```
-
-### VidaRegistrationsPanel — download de planilha
-
-No dialog de detalhes, adicionar campo `file_url` ao tipo `Registration` e:
-```tsx
-{reg.registration_type === 'importacao' && reg.file_url && (
-  <Button size="sm" variant="outline" onClick={async () => {
-    const { data } = await supabase.storage
-      .from('spreadsheet-imports')
-      .createSignedUrl(reg.file_url, 300); // 5 min
-    if (data?.signedUrl) window.open(data.signedUrl, '_blank');
-  }}>
-    <Download className="h-4 w-4 mr-2" />
-    Baixar Planilha
-  </Button>
-)}
-```
-
-### Migration SQL necessária
-
-```sql
--- Criar bucket de storage para planilhas importadas
-INSERT INTO storage.buckets (id, name, public)
-VALUES ('spreadsheet-imports', 'spreadsheet-imports', false)
-ON CONFLICT (id) DO NOTHING;
-
--- RLS: service role pode inserir (via edge function com service key)
--- Admins autenticados podem ler
-CREATE POLICY "Admins can read spreadsheets"
-  ON storage.objects FOR SELECT
-  USING (bucket_id = 'spreadsheet-imports' AND auth.role() = 'authenticated');
-```
-
----
-
-## Resultado Esperado
-
-1. Modo planilha exibe tela de confirmação mostrando arquivo + empresa antes de enviar (igual ao fluxo individual)
-2. Cada importação por planilha gera uma linha na aba "Cadastros" com tipo "Importação", status "Pendente" e o nome do arquivo
-3. O agente pode abrir o detalhe dessa linha e clicar em "Baixar Planilha" para acessar o arquivo original enviado pelo parceiro
-4. O `FormRegistrationsSheet` (Relatório por formulário) também exibirá essas importações no total de envios
+- Estado único elimina condições de corrida e estados conflitantes
+- Não é possível ter `summary` e `import-confirm` ativos simultaneamente
+- O reset é atômico — um único `setCurrentScreen('wizard')` limpa tudo
+- O botão "Revisar e Enviar" fica visivelmente cinza/desabilitado quando não há arquivo
