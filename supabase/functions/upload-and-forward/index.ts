@@ -152,13 +152,40 @@ serve(async (req) => {
     console.log('Enriched payload built. companyName:', companyName, 'hasFile:', enrichedPayload.hasFile);
 
     // =========================================================
-    // Save spreadsheet import record to vida_registrations
+    // Upload file to storage + Save record to vida_registrations
     // =========================================================
     if (main) {
       try {
-        // Resolve form_id and company metadata
         let formId: string | null = payload.formId || null;
         let partnerFormId: string | null = payload.partnerFormId || null;
+        let storedFileUrl: string | null = null;
+        let storedFilePath: string | null = null;
+
+        // Upload file to storage bucket
+        try {
+          const fileBytes = await main.arrayBuffer();
+          const timestamp = Date.now();
+          const safeName = main.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+          const storagePath = `imports/${timestamp}_${safeName}`;
+
+          const { data: uploadData, error: uploadErr } = await supabase.storage
+            .from('spreadsheet-imports')
+            .upload(storagePath, fileBytes, {
+              contentType: main.type || 'application/octet-stream',
+              upsert: false,
+            });
+
+          if (uploadErr) {
+            console.warn('Storage upload warning (non-fatal):', uploadErr.message);
+          } else {
+            storedFilePath = uploadData?.path || storagePath;
+            // Get public URL (bucket is private, so we store the path for signed URL generation later)
+            storedFileUrl = storedFilePath;
+            console.log('File uploaded to storage:', storedFilePath);
+          }
+        } catch (uploadException) {
+          console.warn('Storage upload exception (non-fatal):', uploadException);
+        }
 
         const { error: insertErr } = await supabase
           .from('vida_registrations')
@@ -170,6 +197,7 @@ serve(async (req) => {
             form_id: formId,
             partner_form_id: partnerFormId,
             file_name: main.name,
+            file_url: storedFileUrl, // storage path for signed URL generation
             status: 'pendente',
             source: 'spreadsheet_import',
             session_id: payload.sessionId || null,
