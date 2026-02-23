@@ -1,103 +1,82 @@
 
-# Correção definitiva — Tela de confirmação do fluxo de importação por planilha
 
-## Causa raiz identificada (após teste direto no browser)
+# Plan: Corrigir modelo RFMS — SQL + UI
 
-Ao clicar "Revisar e Enviar" sem arquivo selecionado, o botão visualmente parece ativo (o CSS do gradient `bg-gradient-to-r from-primary to-primary/80` sobrescreve o `disabled:opacity-50`), então o usuário tenta clicar. O `disabled` bloqueia o clique via `pointer-events-none`, mas ele não percebe.
+## Context
 
-Quando o usuário seleciona um arquivo e clica, `setShowImportConfirm(true)` é chamado. A condição na linha 355 é:
+The current `rfms_enriched` view (latest migration `20260114132227`) was simplified and lost the adimplencia and vidas CTEs that existed in the original `20251230154542` migration. The `AdminRFMS.tsx` page reads from `rfms_analyses` directly instead of `rfms_enriched`, and displays raw webhook R/F/M values.
 
-```ts
-if (showImportConfirm && selectedFile) { return <ConfirmScreen /> }
+## Changes
+
+### 1. SQL Migration — Rebuild `rfms_enriched` view
+
+Drop and recreate the view with all enrichments:
+
+**CTEs to include:**
+- `last_batch` — latest generated_at
+- `empresas_com_cobranca` — companies with revenue (existing filter logic)
+- `adimplencia` — last 3 months payment data from `revenue_by_client`, threshold changed from `0.7` to `0.85`
+- `vidas_atual` — current month lives from `company_lives_monthly`
+- `vidas_anterior` — previous month lives
+- `vidas_tres_meses_atras` — lives from 3 periods ago (new CTE using third-most-recent `mes_referencia`)
+- `vidas_comparativo` — computes `perdendo_vidas` (current vs previous) and `perdendo_vidas_acumulado` (current < 3-months-ago * 0.85)
+- `cs_contato` — last CS contact data
+
+**New computed fields:**
+- `s_score`: based on sinistralidade thresholds (NULL→3, ≤70→5, ≤85→4, ≤100→3, ≤120→2, >120→1)
+- `rfms_score_total`: `r_corrigido + COALESCE(f, 3) + m_enriquecido + s_score`
+- `m_enriquecido`: uses `perdendo_vidas_acumulado` instead of `perdendo_vidas` for penalty
+- `rfm_enriquecido`: concatenation of corrected R, F, M_enriched scores
+- Restore: `taxa_pagamento`, `inadimplente`, `perdendo_vidas`, `variacao_vidas`, `perdendo_vidas_acumulado`
+
+Also recreate dependent views (`rfv_matrix_from_pipeline_v1`, `rfv_matrix_segment_breakdown_v1`) and the `rfv_cell_clients` function since they depend on `rfms_enriched` indirectly via the same base tables — these keep existing logic but add `empresas_com_cobranca` filter.
+
+### 2. UI — `AdminRFMS.tsx` — Switch data source to `rfms_enriched`
+
+**`loadAnalyses`**: Change from `rfms_analyses` to `rfms_enriched` view.
+
+**Interface `RFMSAnalysis`**: Add fields:
+- `r_corrigido`, `m_enriquecido`, `rfm_enriquecido`, `s_score`, `rfms_score_total`
+- `inadimplente`, `taxa_pagamento`, `perdendo_vidas`, `variacao_vidas`, `perdendo_vidas_acumulado`
+
+**Table columns**: Replace displayed values:
+- "R" column → `row.r_corrigido` instead of `row.r`
+- "M" column → `row.m_enriquecido` instead of `row.m`
+- "RFM" column → `row.rfm_enriquecido` instead of `row.rfm`
+- Add "S" column after M showing `row.s_score`
+- Add "Score RFMS" column showing `row.rfms_score_total`
+- Default sort by `rfms_score_total` descending
+
+**Drawer (detail sheet)**: 
+- Replace generic R/F/M labels with enriched values and clear labels:
+  - "R corrigido", "F", "M enriquecido", "S score", "Score Total RFMS"
+- Add new section "Alertas de Saude Financeira":
+  - Inadimplente: badge red/green
+  - Taxa Pagamento: percentage
+  - Perdendo Vidas: badge red/green
+  - Variacao Vidas: percentage
+  - Perdendo Vidas Acumulado (3m): badge red/green
+
+### Files to modify
+- **New migration SQL** — recreate `rfms_enriched` with full CTEs + S score + acumulado
+- **`src/pages/AdminRFMS.tsx`** — switch data source, update interface, table columns, drawer
+
+### Technical detail: S Score mapping
+
+```text
+sinistralidade IS NULL → 3 (neutro)
+sinistralidade ≤ 70   → 5
+sinistralidade ≤ 85   → 4
+sinistralidade ≤ 100  → 3
+sinistralidade ≤ 120  → 2
+sinistralidade > 120  → 1
 ```
 
-**O problema real:** Essa condição aparece DEPOIS do bloco `if (showSummary)`. Se por qualquer motivo `showSummary` estiver `true` (estado residual), a tela de resumo aparece antes mesmo da confirmação. Além disso, ao dar "Voltar" na tela de confirmação (`setShowImportConfirm(false)`), o wizard volta ao step 0 mas `currentStep` ainda é 0 — OK. Mas se o usuário clicar "Revisar e Enviar" novamente com arquivo, `showImportConfirm` fica `true` e deveria funcionar.
+### Technical detail: perdendo_vidas_acumulado
 
-**Segundo problema crítico:** O `showSummary` pode ser ativado pelo botão "Ver lista" (linha 546) mesmo com 0 registros, como visto na screenshot do usuário — o estado persiste porque o componente não foi desmontado entre sessões na mesma visita.
-
-## Solução definitiva
-
-### 1. Simplificar completamente a lógica de estados conflitantes
-
-Substituir os dois estados booleanos (`showSummary` e `showImportConfirm`) por um único estado de "tela atual":
-
-```ts
-type WizardScreen = 'wizard' | 'import-confirm' | 'summary';
-const [currentScreen, setCurrentScreen] = useState<WizardScreen>('wizard');
+```sql
+-- New CTE: vidas_tres_meses_atras
+-- Gets the mes_referencia that is 2 positions before the max
+-- Then checks: current vidas < that period's vidas * 0.85
 ```
 
-Isso elimina completamente qualquer possibilidade de estados conflitantes.
-
-### 2. Corrigir o botão "Revisar e Enviar"
-
-Mudar o visual do botão quando desabilitado — usar estilo explícito que deixe claro que está inativo:
-
-```tsx
-<Button
-  onClick={() => setCurrentScreen('import-confirm')}
-  disabled={!selectedFile || isSubmitting}
-  variant="default"
-  className={cn(
-    "gap-2 shadow-lg",
-    selectedFile
-      ? "bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 shadow-primary/25"
-      : "bg-muted text-muted-foreground cursor-not-allowed"
-  )}
->
-```
-
-### 3. Simplificar o renderizador principal
-
-```tsx
-// Tela de resumo
-if (currentScreen === 'summary') {
-  return <SessionSummary ... />;
-}
-
-// Tela de confirmação de importação  
-if (currentScreen === 'import-confirm' && selectedFile) {
-  return <ImportConfirmScreen
-    file={selectedFile}
-    company={...}
-    form={form}
-    isSubmitting={isSubmitting}
-    onBack={() => setCurrentScreen('wizard')}
-    onConfirm={handleSubmitAll}
-  />;
-}
-
-// Wizard principal
-return <WizardContent ... />;
-```
-
-### 4. Garantir reset de estado correto
-
-```ts
-const handleStartNew = () => {
-  setPendingRegistrations([]);
-  setFormData(emptyRegistration);
-  setSelectedFile(null);
-  setCurrentStep(0);
-  setCurrentScreen('wizard'); // um único estado a resetar
-};
-```
-
-### 5. Corrigir `handleSubmitAll` para navegar para 'summary'
-
-```ts
-// Em vez de setShowSummary(true):
-setCurrentScreen('summary');
-```
-
-## Arquivos a modificar
-
-| Arquivo | Mudança |
-|---|---|
-| `src/components/public/PublicRegistrationWizard.tsx` | Substituir `showSummary` + `showImportConfirm` por `currentScreen: WizardScreen`; corrigir visual do botão; simplificar renderização |
-
-## Por que essa abordagem resolve definitivamente
-
-- Estado único elimina condições de corrida e estados conflitantes
-- Não é possível ter `summary` e `import-confirm` ativos simultaneamente
-- O reset é atômico — um único `setCurrentScreen('wizard')` limpa tudo
-- O botão "Revisar e Enviar" fica visivelmente cinza/desabilitado quando não há arquivo
