@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { Loader2, Edit, Save, X, History, MessageSquare, TrendingUp, TrendingDown, Flag, DollarSign, Users, User, ChevronDown, ChevronUp, Info, Calendar, CalendarDays } from "lucide-react";
+import { Loader2, Edit, Save, X, History, MessageSquare, TrendingUp, TrendingDown, Flag, DollarSign, Users, User, ChevronDown, ChevronUp, Info, Calendar, CalendarDays, Lock } from "lucide-react";
 import { PDIGoalHistoryDialog } from "./PDIGoalHistoryDialog";
 import { PDIEditGoalDialog } from "./PDIEditGoalDialog";
 import { TimeInput } from "./TimeInput";
@@ -36,6 +36,7 @@ interface Goal {
   counts_for_flag?: boolean;
   only_counts_after_100?: boolean;
   custom_bonus_tiers?: any[] | null;
+  blocked_by_goal_id?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -458,10 +459,14 @@ function GoalCard({
   const progressFlag = getProgressFlag(Math.min(progress, 100)); // Flag still caps at 100%
   const bonusInfo = getBonusPercentage(progress, goal.custom_bonus_tiers);
   
+  // Check if blocked by another goal
+  const blockingGoal = goal.blocked_by_goal_id ? allGoals.find(g => g.id === goal.blocked_by_goal_id) : null;
+  const isBlocked = blockingGoal ? calculateGoalProgress(blockingGoal) < 100 : false;
+  
   // For individual/quarterly goals, calculate bonus per goal
   // If only_counts_after_100, bonus is 0 until progress >= 100%
   const meetsThreshold = goal.only_counts_after_100 ? progress >= 100 : true;
-  const calculatedBonus = hasBonus && !isWeighted && meetsThreshold
+  const calculatedBonus = hasBonus && !isWeighted && meetsThreshold && !isBlocked
     ? isQuarterly 
       ? (goal.bonus_value ?? 0) 
       : goal.bonus_type === "cheio"
@@ -536,6 +541,16 @@ function GoalCard({
                   Tabela personalizada
                 </Badge>
               )}
+              {goal.blocked_by_goal_id && (() => {
+                const blockingGoal = allGoals.find(g => g.id === goal.blocked_by_goal_id);
+                const blockingMet = blockingGoal ? calculateGoalProgress(blockingGoal) >= 100 : true;
+                return (
+                  <Badge className={`text-xs flex items-center gap-1 ${blockingMet ? 'bg-green-500/10 text-green-600 border-green-500/20' : 'bg-red-500/10 text-red-600 border-red-500/20'}`}>
+                    <Lock className="h-3 w-3" />
+                    {blockingMet ? 'Desbloqueada' : `Trava: ${blockingGoal?.title || 'Meta'}`}
+                  </Badge>
+                );
+              })()}
               {goal.category && (
                 <Badge variant="outline" className="text-xs">
                   {goal.category}
