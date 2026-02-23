@@ -33,6 +33,7 @@ interface Goal {
   bonus_type?: string;
   goal_order?: number;
   counts_for_flag?: boolean;
+  only_counts_after_100?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -481,7 +482,9 @@ function GoalCard({
   const bonusInfo = getBonusPercentage(progress);
   
   // For individual/quarterly goals, calculate bonus per goal
-  const calculatedBonus = hasBonus && !isWeighted
+  // If only_counts_after_100, bonus is 0 until progress >= 100%
+  const meetsThreshold = goal.only_counts_after_100 ? progress >= 100 : true;
+  const calculatedBonus = hasBonus && !isWeighted && meetsThreshold
     ? isQuarterly 
       ? (goal.bonus_value ?? 0) 
       : goal.bonus_type === "cheio"
@@ -544,6 +547,11 @@ function GoalCard({
               {goal.bonus_type === "cheio" && (
                 <Badge className="text-xs bg-amber-500/10 text-amber-600 border-amber-500/20">
                   Valor Cheio
+                </Badge>
+              )}
+              {goal.only_counts_after_100 && (
+                <Badge className="text-xs bg-orange-500/10 text-orange-600 border-orange-500/20">
+                  Só após 100%
                 </Badge>
               )}
               {goal.category && (

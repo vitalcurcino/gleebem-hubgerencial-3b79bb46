@@ -1129,6 +1129,7 @@ export type Database = {
           goal_type: string
           id: string
           manager_notes: string | null
+          only_counts_after_100: boolean
           period_reference: string
           period_type: string
           status: string
@@ -1154,6 +1155,7 @@ export type Database = {
           goal_type?: string
           id?: string
           manager_notes?: string | null
+          only_counts_after_100?: boolean
           period_reference: string
           period_type?: string
           status?: string
@@ -1179,6 +1181,7 @@ export type Database = {
           goal_type?: string
           id?: string
           manager_notes?: string | null
+          only_counts_after_100?: boolean
           period_reference?: string
           period_type?: string
           status?: string

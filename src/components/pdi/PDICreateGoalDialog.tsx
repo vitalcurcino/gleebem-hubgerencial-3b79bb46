@@ -53,6 +53,7 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
     bonus_type: "tabela" as "tabela" | "cheio",
     goal_order: 1,
     counts_for_flag: false,
+    only_counts_after_100: false,
     manager_notes: "",
   });
   
@@ -113,6 +114,7 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
           bonus_type: form.bonus_type,
           goal_order: form.goal_order,
           counts_for_flag: form.counts_for_flag,
+          only_counts_after_100: form.only_counts_after_100,
           manager_notes: form.manager_notes || null,
           created_by: userId,
           current_value: 0,
@@ -149,6 +151,7 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
             bonus_type: form.bonus_type,
             goal_order: form.goal_order,
             counts_for_flag: form.counts_for_flag,
+            only_counts_after_100: form.only_counts_after_100,
             manager_notes: form.manager_notes || null,
             created_by: userId,
             current_value: 0,
@@ -181,6 +184,7 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
         bonus_type: "tabela",
         goal_order: 1,
         counts_for_flag: false,
+        only_counts_after_100: false,
         manager_notes: "",
       });
       setEmployeeBonuses({});
@@ -672,6 +676,21 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
                   Se marcada, afeta a flag do colaborador
                 </p>
               </div>
+            </div>
+
+            <div className="mt-3">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={form.only_counts_after_100}
+                  onChange={(e) => setForm({ ...form, only_counts_after_100: e.target.checked })}
+                  className="h-4 w-4 rounded border-input"
+                />
+                <span className="text-sm font-medium">Só conta após 100%</span>
+              </label>
+              <p className="text-xs text-muted-foreground mt-1">
+                A bonificação só será calculada após atingir 100% da meta
+              </p>
             </div>
           </div>
 
