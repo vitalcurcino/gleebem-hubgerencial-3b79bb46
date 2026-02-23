@@ -11,6 +11,7 @@ import { Loader2, Edit, Save, X, History, MessageSquare, TrendingUp, TrendingDow
 import { PDIGoalHistoryDialog } from "./PDIGoalHistoryDialog";
 import { PDIEditGoalDialog } from "./PDIEditGoalDialog";
 import { TimeInput } from "./TimeInput";
+import { getBonusPctFromTiers, tiersToDisplayFormat } from "./BonusTiersEditor";
 
 interface Goal {
   id: string;
@@ -34,6 +35,7 @@ interface Goal {
   goal_order?: number;
   counts_for_flag?: boolean;
   only_counts_after_100?: boolean;
+  custom_bonus_tiers?: any[] | null;
   created_at: string;
   updated_at: string;
 }
@@ -125,27 +127,11 @@ export function PDIGoalsList({ goals, employees, loading, onRefresh, isManager, 
     }
   };
 
-  // Calculate bonus percentage based on achievement tiers
-  const getBonusPercentage = (progress: number) => {
-    if (progress >= 200) return { pct: 200, label: "200%", color: "text-emerald-600" };
-    if (progress >= 150) return { pct: 150, label: "150%", color: "text-emerald-600" };
-    if (progress >= 120) return { pct: 120, label: "120%", color: "text-emerald-500" };
-    if (progress >= 100) return { pct: 100, label: "100%", color: "text-green-500" };
-    if (progress >= 86) return { pct: 80, label: "80%", color: "text-yellow-500" };
-    if (progress >= 71) return { pct: 50, label: "50%", color: "text-orange-500" };
-    return { pct: 0, label: "0%", color: "text-red-500" };
+  // Calculate bonus percentage based on achievement tiers (uses custom tiers if available on goal)
+  const getBonusPercentage = (progress: number, customTiers?: any[] | null) => {
+    return getBonusPctFromTiers(progress, customTiers);
   };
 
-  // Bonus tiers for the collapsible table
-  const bonusTiers = [
-    { range: "0% - 70%", bonus: "0%", highlight: false },
-    { range: "71% - 85%", bonus: "50%", highlight: false },
-    { range: "86% - 99%", bonus: "80%", highlight: false },
-    { range: "100% - 119%", bonus: "100%", highlight: false },
-    { range: "120% - 149%", bonus: "120%", highlight: false },
-    { range: "150% - 199%", bonus: "150%", highlight: false },
-    { range: "≥200%", bonus: "200%", highlight: false },
-  ];
 
   const getPeriodLabel = (type: string, reference: string) => {
     if (type === "trimestral") {
@@ -394,19 +380,10 @@ interface GoalCardProps {
   getStatusBadge: (status: string) => JSX.Element;
   getPeriodLabel: (type: string, reference: string) => string;
   getProgressFlag: (progress: number) => { color: string; bg: string; label: string; tooltip: string };
-  getBonusPercentage: (progress: number) => { pct: number; label: string; color: string };
+  getBonusPercentage: (progress: number, customTiers?: any[] | null) => { pct: number; label: string; color: string };
 }
 
-// Bonus tiers for the collapsible table
-const bonusTiers = [
-  { min: 0, max: 70, range: "0% - 70%", bonus: "0%", bonusPct: 0 },
-  { min: 71, max: 85, range: "71% - 85%", bonus: "50%", bonusPct: 50 },
-  { min: 86, max: 99, range: "86% - 99%", bonus: "80%", bonusPct: 80 },
-  { min: 100, max: 119, range: "100% - 119%", bonus: "100%", bonusPct: 100 },
-  { min: 120, max: 149, range: "120% - 149%", bonus: "120%", bonusPct: 120 },
-  { min: 150, max: 199, range: "150% - 199%", bonus: "150%", bonusPct: 150 },
-  { min: 200, max: Infinity, range: "≥200%", bonus: "200%", bonusPct: 200 },
-];
+// Default bonus tiers removed - now using BonusTiersEditor shared module
 
 // Helper to calculate progress for a goal
 function calculateGoalProgress(goal: Goal): number {
@@ -471,7 +448,7 @@ function GoalCard({
       return acc + (gProgress * (g.weight / (totalWeight || 1)));
     }, 0);
     const totalBonus = weightedGoalsInPeriod.reduce((acc, g) => acc + (g.bonus_value ?? 0), 0);
-    const bonusPctInfo = getBonusPercentage(weightedProgress);
+    const bonusPctInfo = getBonusPercentage(weightedProgress, goal.custom_bonus_tiers);
     const calculatedBonus = (totalBonus * bonusPctInfo.pct) / 100;
     
     weightedBonusInfo = { totalBonus, weightedProgress, calculatedBonus, bonusPct: bonusPctInfo.pct };
@@ -479,7 +456,7 @@ function GoalCard({
 
   const isEditing = editingId === goal.id;
   const progressFlag = getProgressFlag(Math.min(progress, 100)); // Flag still caps at 100%
-  const bonusInfo = getBonusPercentage(progress);
+  const bonusInfo = getBonusPercentage(progress, goal.custom_bonus_tiers);
   
   // For individual/quarterly goals, calculate bonus per goal
   // If only_counts_after_100, bonus is 0 until progress >= 100%
@@ -552,6 +529,11 @@ function GoalCard({
               {goal.only_counts_after_100 && (
                 <Badge className="text-xs bg-orange-500/10 text-orange-600 border-orange-500/20">
                   Só após 100%
+                </Badge>
+              )}
+              {goal.custom_bonus_tiers && (
+                <Badge className="text-xs bg-blue-500/10 text-blue-600 border-blue-500/20">
+                  Tabela personalizada
                 </Badge>
               )}
               {goal.category && (
@@ -713,11 +695,12 @@ function GoalCard({
           
           const bonusColors = getBonusSectionColors();
           
-          // Get current tier for highlighting (use weighted progress for weighted goals)
-          const tierProgress = isWeighted ? weightedBonusInfo.weightedProgress : progress;
-          const currentTierIndex = bonusTiers.findIndex(
-            tier => tierProgress >= tier.min && tierProgress < tier.max + 1
-          );
+           // Get current tier for highlighting (use weighted progress for weighted goals)
+           const tierProgress = isWeighted ? weightedBonusInfo.weightedProgress : progress;
+           const goalBonusTiers = tiersToDisplayFormat(goal.custom_bonus_tiers);
+           const currentTierIndex = goalBonusTiers.findIndex(
+             tier => tierProgress >= tier.min && tierProgress < tier.max + 1
+           );
           
           return (
             <div className={`${bonusColors.bg} rounded-lg border ${bonusColors.border} overflow-hidden`}>
@@ -750,7 +733,7 @@ function GoalCard({
                         // First weighted goal shows the consolidated bonus info
                         <>
                           <div className="flex items-center gap-2 justify-end">
-                            <span className={`text-xs font-medium px-2 py-0.5 rounded-full bg-background ${getBonusPercentage(weightedBonusInfo.weightedProgress).color}`}>
+                            <span className={`text-xs font-medium px-2 py-0.5 rounded-full bg-background ${getBonusPercentage(weightedBonusInfo.weightedProgress, goal.custom_bonus_tiers).color}`}>
                               {weightedBonusInfo.bonusPct}% do valor
                             </span>
                             <span className={`text-sm font-bold ${bonusColors.value}`}>
@@ -816,7 +799,7 @@ function GoalCard({
                             </tr>
                           </thead>
                         <tbody>
-                          {bonusTiers.map((tier, index) => {
+                          {goalBonusTiers.map((tier, index) => {
                             const isCurrentTier = index === currentTierIndex;
                             // For weighted goals, use total bonus; for individual, use goal bonus
                             const bonusBase = isWeighted ? weightedBonusInfo.totalBonus : (goal.bonus_value ?? 0);

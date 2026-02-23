@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { BonusTiersEditor, BonusTier } from "./BonusTiersEditor";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -54,6 +55,7 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
     goal_order: 1,
     counts_for_flag: false,
     only_counts_after_100: false,
+    custom_bonus_tiers: null as BonusTier[] | null,
     manager_notes: "",
   });
   
@@ -115,6 +117,7 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
           goal_order: form.goal_order,
           counts_for_flag: form.counts_for_flag,
           only_counts_after_100: form.only_counts_after_100,
+          custom_bonus_tiers: form.custom_bonus_tiers as any,
           manager_notes: form.manager_notes || null,
           created_by: userId,
           current_value: 0,
@@ -152,6 +155,7 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
             goal_order: form.goal_order,
             counts_for_flag: form.counts_for_flag,
             only_counts_after_100: form.only_counts_after_100,
+            custom_bonus_tiers: form.custom_bonus_tiers as any,
             manager_notes: form.manager_notes || null,
             created_by: userId,
             current_value: 0,
@@ -185,6 +189,7 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
         goal_order: 1,
         counts_for_flag: false,
         only_counts_after_100: false,
+        custom_bonus_tiers: null,
         manager_notes: "",
       });
       setEmployeeBonuses({});
@@ -625,19 +630,10 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
             )}
             
             {form.bonus_type === "tabela" && (
-              <>
-                <p className="text-xs text-muted-foreground mt-2">
-                  O valor será pago proporcionalmente ao % de atingimento:
-                </p>
-                <div className="grid grid-cols-3 gap-1 text-xs mt-1">
-                  <span className="text-red-500">0-70%: 0%</span>
-                  <span className="text-orange-500">71-85%: 50%</span>
-                  <span className="text-yellow-500">86-99%: 80%</span>
-                  <span className="text-green-500">100-119%: 100%</span>
-                  <span className="text-emerald-500">120-149%: 120%</span>
-                  <span className="text-emerald-600">≥150%: 150%</span>
-                </div>
-              </>
+              <BonusTiersEditor
+                tiers={form.custom_bonus_tiers}
+                onChange={(tiers) => setForm({ ...form, custom_bonus_tiers: tiers })}
+              />
             )}
           </div>
 
