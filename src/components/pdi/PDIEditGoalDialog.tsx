@@ -48,6 +48,7 @@ interface Goal {
   counts_for_flag?: boolean;
   only_counts_after_100?: boolean;
   custom_bonus_tiers?: any[] | null;
+  blocked_by_goal_id?: string | null;
 }
 
 interface PDIEditGoalDialogProps {
@@ -79,8 +80,10 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
     counts_for_flag: false,
     only_counts_after_100: false,
     custom_bonus_tiers: null as BonusTier[] | null,
+    blocked_by_goal_id: null as string | null,
     manager_notes: "",
   });
+  const [siblingGoals, setSiblingGoals] = useState<{ id: string; title: string }[]>([]);
 
   useEffect(() => {
     if (goal) {
@@ -101,8 +104,18 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
         counts_for_flag: goal.counts_for_flag || false,
         only_counts_after_100: goal.only_counts_after_100 || false,
         custom_bonus_tiers: goal.custom_bonus_tiers || null,
+        blocked_by_goal_id: goal.blocked_by_goal_id || null,
         manager_notes: goal.manager_notes || "",
       });
+
+      // Fetch sibling goals (same employee, same period) for the blocker selector
+      supabase
+        .from("pdi_goals")
+        .select("id, title")
+        .eq("employee_email", goal.employee_email)
+        .eq("period_reference", goal.period_reference)
+        .neq("id", goal.id)
+        .then(({ data }) => setSiblingGoals(data || []));
     }
   }, [goal]);
 
@@ -134,6 +147,7 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
       counts_for_flag: form.counts_for_flag,
       only_counts_after_100: form.only_counts_after_100,
       custom_bonus_tiers: form.custom_bonus_tiers as any,
+      blocked_by_goal_id: form.blocked_by_goal_id || null,
       manager_notes: form.manager_notes || null,
     };
 
@@ -512,6 +526,30 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
                   A bonificação só será calculada após atingir 100% da meta
                 </p>
               </div>
+
+              {/* Blocked by goal selector */}
+              {siblingGoals.length > 0 && (
+                <div className="mt-3">
+                  <Label className="text-xs text-muted-foreground">🔒 Trava: só ganha se outra meta for batida</Label>
+                  <Select 
+                    value={form.blocked_by_goal_id || "__none__"} 
+                    onValueChange={(v) => setForm({ ...form, blocked_by_goal_id: v === "__none__" ? null : v })}
+                  >
+                    <SelectTrigger className="mt-1">
+                      <SelectValue placeholder="Sem trava" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="__none__">Sem trava</SelectItem>
+                      {siblingGoals.map((g) => (
+                        <SelectItem key={g.id} value={g.id}>{g.title}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    O bônus só será pago se a meta selecionada atingir 100%
+                  </p>
+                </div>
+              )}
             </div>
 
             <div>

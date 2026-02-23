@@ -1114,6 +1114,7 @@ export type Database = {
       }
       pdi_goals: {
         Row: {
+          blocked_by_goal_id: string | null
           bonus_type: string
           bonus_value: number | null
           category: string | null
@@ -1141,6 +1142,7 @@ export type Database = {
           weight: number
         }
         Insert: {
+          blocked_by_goal_id?: string | null
           bonus_type?: string
           bonus_value?: number | null
           category?: string | null
@@ -1168,6 +1170,7 @@ export type Database = {
           weight?: number
         }
         Update: {
+          blocked_by_goal_id?: string | null
           bonus_type?: string
           bonus_value?: number | null
           category?: string | null
@@ -1195,6 +1198,13 @@ export type Database = {
           weight?: number
         }
         Relationships: [
+          {
+            foreignKeyName: "pdi_goals_blocked_by_goal_id_fkey"
+            columns: ["blocked_by_goal_id"]
+            isOneToOne: false
+            referencedRelation: "pdi_goals"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "pdi_goals_employee_id_fkey"
             columns: ["employee_id"]
