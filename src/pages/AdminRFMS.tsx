@@ -50,6 +50,20 @@ interface RFMSAnalysis {
   rfm: string | null;
   recency_dias: number | null;
   
+  // Campos enriquecidos
+  r_corrigido: number | null;
+  m_enriquecido: number | null;
+  rfm_enriquecido: string | null;
+  s_score: number | null;
+  rfms_score_total: number | null;
+  
+  // Alertas de saúde financeira
+  inadimplente: boolean | null;
+  taxa_pagamento: number | null;
+  perdendo_vidas: boolean | null;
+  variacao_vidas: number | null;
+  perdendo_vidas_acumulado: boolean | null;
+  
   // Métricas operacionais/comerciais
   freq30d: number | null;
   sinistralidade30: number | null;
@@ -68,6 +82,11 @@ interface RFMSAnalysis {
   faturas_pagas_mes: number | null;
   pagante: boolean | null;
   needs_ids: boolean | null;
+
+  // From enriched view
+  receita_bruta_mensal: number | null;
+  vidas: number | null;
+  ticket: number | null;
 }
 
 interface SegmentData {
@@ -191,10 +210,9 @@ const AdminRFMS = () => {
   const loadAnalyses = async () => {
     try {
       const { data, error } = await supabase
-        .from("rfms_analyses")
+        .from("rfms_enriched" as any)
         .select("*")
-        .neq("pagamento_status_mes", "SEM_COBRANCA")
-        .order("generated_at", { ascending: false });
+        .order("rfms_score_total", { ascending: false });
 
       if (error) throw error;
 
@@ -841,199 +859,64 @@ const AdminRFMS = () => {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Data</TableHead>
-                    <TableHead>Cliente</TableHead>
                     <TableHead>Empresa</TableHead>
-                    <TableHead>Status</TableHead>
                     <TableHead>RFM</TableHead>
                     <TableHead>R</TableHead>
                     <TableHead>F</TableHead>
                     <TableHead>M</TableHead>
+                    <TableHead>S</TableHead>
+                    <TableHead>Score RFMS</TableHead>
                     <TableHead>Segmento</TableHead>
-                    <TableHead>Prioridade</TableHead>
-                    <TableHead>Vidas Ativas</TableHead>
-                    <TableHead>Freq. 30d</TableHead>
                     <TableHead>Sinistr. %</TableHead>
-                    <TableHead>CSAT</TableHead>
-                    <TableHead>Esp. Principal</TableHead>
-                    <TableHead>Mês Ref.</TableHead>
-                    <TableHead>Status Pag.</TableHead>
-                    <TableHead>Valor Total</TableHead>
-                    <TableHead>Valor Pago</TableHead>
-                    <TableHead>Em Aberto</TableHead>
-                    <TableHead>Pagante</TableHead>
+                    <TableHead>Vidas</TableHead>
+                    <TableHead>Inadimpl.</TableHead>
+                    <TableHead>Perd. Vidas</TableHead>
                     <TableHead className="w-[100px]">Ações</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {filteredAnalyses.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={22} className="text-center text-muted-foreground">
+                      <TableCell colSpan={13} className="text-center text-muted-foreground">
                         Nenhum registro encontrado
                       </TableCell>
                     </TableRow>
                   ) : (
-                    filteredAnalyses.map((row) => (
-                      <TableRow
-                        key={row.id}
-                        className="hover:bg-muted/50"
-                      >
-                        <TableCell
-                          className="cursor-pointer"
-                          onClick={() => {
-                            setSelectedRow(row);
-                            setIsDrawerOpen(true);
-                          }}
-                        >
-                          {row.generated_at ? new Date(row.generated_at).toLocaleDateString("pt-BR") : "-"}
-                        </TableCell>
-                        <TableCell
-                          className="cursor-pointer"
-                          onClick={() => {
-                            setSelectedRow(row);
-                            setIsDrawerOpen(true);
-                          }}
-                        >{row.customer_id || "-"}</TableCell>
-                        <TableCell
-                          className="cursor-pointer"
-                          onClick={() => {
-                            setSelectedRow(row);
-                            setIsDrawerOpen(true);
-                          }}
-                        >{row.empresa || "-"}</TableCell>
-                        <TableCell
-                          className="cursor-pointer"
-                          onClick={() => {
-                            setSelectedRow(row);
-                            setIsDrawerOpen(true);
-                          }}
-                        >{row.status || "-"}</TableCell>
-                        <TableCell
-                          className="cursor-pointer"
-                          onClick={() => {
-                            setSelectedRow(row);
-                            setIsDrawerOpen(true);
-                          }}
-                        >{row.rfm || "-"}</TableCell>
-                        <TableCell
-                          className="cursor-pointer"
-                          onClick={() => {
-                            setSelectedRow(row);
-                            setIsDrawerOpen(true);
-                          }}
-                        >{row.r ?? "-"}</TableCell>
-                        <TableCell
-                          className="cursor-pointer"
-                          onClick={() => {
-                            setSelectedRow(row);
-                            setIsDrawerOpen(true);
-                          }}
-                        >{row.f ?? "-"}</TableCell>
-                        <TableCell
-                          className="cursor-pointer"
-                          onClick={() => {
-                            setSelectedRow(row);
-                            setIsDrawerOpen(true);
-                          }}
-                        >{row.m ?? "-"}</TableCell>
-                        <TableCell
-                          className="cursor-pointer"
-                          onClick={() => {
-                            setSelectedRow(row);
-                            setIsDrawerOpen(true);
-                          }}
-                        >{row.segment || "-"}</TableCell>
-                        <TableCell
-                          className="cursor-pointer"
-                          onClick={() => {
-                            setSelectedRow(row);
-                            setIsDrawerOpen(true);
-                          }}
-                        >{row.prioridade_int ?? "-"}</TableCell>
-                        <TableCell
-                          className="cursor-pointer"
-                          onClick={() => {
-                            setSelectedRow(row);
-                            setIsDrawerOpen(true);
-                          }}
-                        >{row.vidas_ativas ?? "-"}</TableCell>
-                        <TableCell
-                          className="cursor-pointer"
-                          onClick={() => {
-                            setSelectedRow(row);
-                            setIsDrawerOpen(true);
-                          }}
-                        >{row.freq30d ?? "-"}</TableCell>
-                        <TableCell
-                          className="cursor-pointer"
-                          onClick={() => {
-                            setSelectedRow(row);
-                            setIsDrawerOpen(true);
-                          }}
-                        >{row.sinistralidade != null ? `${row.sinistralidade.toFixed(1)}%` : "-"}</TableCell>
-                        <TableCell
-                          className="cursor-pointer"
-                          onClick={() => {
-                            setSelectedRow(row);
-                            setIsDrawerOpen(true);
-                          }}
-                        >{row.csat_medio != null ? row.csat_medio.toFixed(2) : "-"}</TableCell>
-                        <TableCell
-                          className="cursor-pointer"
-                          onClick={() => {
-                            setSelectedRow(row);
-                            setIsDrawerOpen(true);
-                          }}
-                        >{row.especialidade_principal || "-"}</TableCell>
-                        <TableCell
-                          className="cursor-pointer"
-                          onClick={() => {
-                            setSelectedRow(row);
-                            setIsDrawerOpen(true);
-                          }}
-                        >{row.mes_referencia || "-"}</TableCell>
-                        <TableCell
-                          className="cursor-pointer"
-                          onClick={() => {
-                            setSelectedRow(row);
-                            setIsDrawerOpen(true);
-                          }}
-                        >{row.pagamento_status_mes || "-"}</TableCell>
-                        <TableCell
-                          className="cursor-pointer"
-                          onClick={() => {
-                            setSelectedRow(row);
-                            setIsDrawerOpen(true);
-                          }}
-                        >{row.valor_total_mes != null ? `R$ ${row.valor_total_mes.toFixed(2)}` : "-"}</TableCell>
-                        <TableCell
-                          className="cursor-pointer"
-                          onClick={() => {
-                            setSelectedRow(row);
-                            setIsDrawerOpen(true);
-                          }}
-                        >{row.valor_pago_mes != null ? `R$ ${row.valor_pago_mes.toFixed(2)}` : "-"}</TableCell>
-                        <TableCell
-                          className="cursor-pointer"
-                          onClick={() => {
-                            setSelectedRow(row);
-                            setIsDrawerOpen(true);
-                          }}
-                        >{row.valor_em_aberto_mes != null ? `R$ ${row.valor_em_aberto_mes.toFixed(2)}` : "-"}</TableCell>
-                        <TableCell
-                          className="cursor-pointer"
-                          onClick={() => {
-                            setSelectedRow(row);
-                            setIsDrawerOpen(true);
-                          }}
-                        >{row.pagante ? "Sim" : "Não"}</TableCell>
+                    filteredAnalyses.map((row) => {
+                      const openDrawer = () => { setSelectedRow(row); setIsDrawerOpen(true); };
+                      const sinColor = row.sinistralidade == null ? '' : row.sinistralidade <= 70 ? 'text-green-600' : row.sinistralidade <= 100 ? 'text-amber-600' : 'text-red-600';
+                      return (
+                      <TableRow key={row.id} className="hover:bg-muted/50 cursor-pointer" onClick={openDrawer}>
+                        <TableCell className="font-medium">{row.empresa || row.customer_id || "-"}</TableCell>
+                        <TableCell>{row.rfm_enriquecido || row.rfm || "-"}</TableCell>
+                        <TableCell className="text-center">{row.r_corrigido ?? row.r ?? "-"}</TableCell>
+                        <TableCell className="text-center">{row.f ?? "-"}</TableCell>
+                        <TableCell className="text-center">{row.m_enriquecido ?? row.m ?? "-"}</TableCell>
+                        <TableCell className="text-center">{row.s_score ?? "-"}</TableCell>
+                        <TableCell className="text-center font-semibold">{row.rfms_score_total ?? "-"}</TableCell>
+                        <TableCell>{row.segment || "-"}</TableCell>
+                        <TableCell className={sinColor}>{row.sinistralidade != null ? `${row.sinistralidade.toFixed(1)}%` : "-"}</TableCell>
+                        <TableCell className="text-center">{row.vidas ?? row.vidas_ativas ?? "-"}</TableCell>
                         <TableCell>
-                          <div className="flex gap-1">
+                          {row.inadimplente != null && (
+                            <Badge className={row.inadimplente ? "bg-red-100 text-red-700" : "bg-green-100 text-green-700"} variant="outline">
+                              {row.inadimplente ? "Sim" : "Não"}
+                            </Badge>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          {row.perdendo_vidas_acumulado != null && (
+                            <Badge className={row.perdendo_vidas_acumulado ? "bg-red-100 text-red-700" : "bg-green-100 text-green-700"} variant="outline">
+                              {row.perdendo_vidas_acumulado ? "Sim" : "Não"}
+                            </Badge>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex gap-1" onClick={(e) => e.stopPropagation()}>
                             <Button
                               variant="ghost"
                               size="icon"
-                              onClick={(e) => {
-                                e.stopPropagation();
+                              onClick={() => {
                                 if (confirm(`Deseja excluir a análise do cliente ${row.customer_id}?`)) {
                                   deleteAnalysis(row.id);
                                 }
@@ -1043,23 +926,11 @@ const AdminRFMS = () => {
                             >
                               <Trash2 className="h-4 w-4" />
                             </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                deleteClienteFromAnalyses(row.customer_id!);
-                              }}
-                              className="h-8 px-2 text-xs text-orange-600 hover:text-orange-700 hover:bg-orange-50"
-                              title="Excluir todas as análises deste cliente"
-                            >
-                              <Trash2 className="h-3 w-3 mr-1" />
-                              Cliente
-                            </Button>
                           </div>
                         </TableCell>
                       </TableRow>
-                    ))
+                      );
+                    })
                   )}
                 </TableBody>
               </Table>
@@ -1116,13 +987,13 @@ const AdminRFMS = () => {
                   </div>
 
                   <div>
-                    <Label className="font-semibold">RFM:</Label>
-                    <p className="text-sm text-muted-foreground">{selectedRow.rfm || "-"}</p>
+                    <Label className="font-semibold">RFM Enriquecido:</Label>
+                    <p className="text-sm text-muted-foreground">{selectedRow.rfm_enriquecido || selectedRow.rfm || "-"}</p>
                   </div>
 
                   <div>
-                    <Label className="font-semibold">Score R:</Label>
-                    <p className="text-sm text-muted-foreground">{selectedRow.r ?? "-"}</p>
+                    <Label className="font-semibold">R corrigido:</Label>
+                    <p className="text-sm text-muted-foreground">{selectedRow.r_corrigido ?? selectedRow.r ?? "-"}</p>
                   </div>
 
                   <div>
@@ -1131,8 +1002,18 @@ const AdminRFMS = () => {
                   </div>
 
                   <div>
-                    <Label className="font-semibold">Score M:</Label>
-                    <p className="text-sm text-muted-foreground">{selectedRow.m ?? "-"}</p>
+                    <Label className="font-semibold">M enriquecido:</Label>
+                    <p className="text-sm text-muted-foreground">{selectedRow.m_enriquecido ?? selectedRow.m ?? "-"}</p>
+                  </div>
+
+                  <div>
+                    <Label className="font-semibold">S score:</Label>
+                    <p className="text-sm text-muted-foreground">{selectedRow.s_score ?? "-"}</p>
+                  </div>
+
+                  <div>
+                    <Label className="font-semibold">Score Total RFMS:</Label>
+                    <p className="text-lg font-bold">{selectedRow.rfms_score_total ?? "-"}</p>
                   </div>
 
                   <div>
@@ -1230,6 +1111,43 @@ const AdminRFMS = () => {
                   <div>
                     <Label className="font-semibold">Needs IDs:</Label>
                     <p className="text-sm text-muted-foreground">{selectedRow.needs_ids ? "Sim" : "Não"}</p>
+                  </div>
+                </div>
+
+                {/* Alertas de Saúde Financeira */}
+                <div className="mt-6 p-4 border rounded-lg bg-muted/30">
+                  <h4 className="font-semibold text-sm mb-3">Alertas de Saúde Financeira</h4>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm">Inadimplente</span>
+                      <Badge className={selectedRow.inadimplente ? "bg-red-100 text-red-700" : "bg-green-100 text-green-700"} variant="outline">
+                        {selectedRow.inadimplente ? "Sim" : "Não"}
+                      </Badge>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm">Taxa Pagamento</span>
+                      <span className="text-sm font-medium">
+                        {selectedRow.taxa_pagamento != null ? `${(selectedRow.taxa_pagamento * 100).toFixed(1)}%` : "-"}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm">Perdendo Vidas</span>
+                      <Badge className={selectedRow.perdendo_vidas ? "bg-red-100 text-red-700" : "bg-green-100 text-green-700"} variant="outline">
+                        {selectedRow.perdendo_vidas ? "Sim" : "Não"}
+                      </Badge>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm">Variação Vidas</span>
+                      <span className={`text-sm font-medium ${selectedRow.variacao_vidas != null && selectedRow.variacao_vidas < 0 ? 'text-red-600' : 'text-green-600'}`}>
+                        {selectedRow.variacao_vidas != null ? `${selectedRow.variacao_vidas > 0 ? '+' : ''}${selectedRow.variacao_vidas}%` : "-"}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between col-span-2">
+                      <span className="text-sm">Perdendo Vidas Acumulado (3m)</span>
+                      <Badge className={selectedRow.perdendo_vidas_acumulado ? "bg-red-100 text-red-700" : "bg-green-100 text-green-700"} variant="outline">
+                        {selectedRow.perdendo_vidas_acumulado ? "Sim" : "Não"}
+                      </Badge>
+                    </div>
                   </div>
                 </div>
 

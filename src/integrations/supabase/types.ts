@@ -2083,16 +2083,25 @@ export type Database = {
           f: number | null
           generated_at: string | null
           id: string | null
+          inadimplente: boolean | null
           last_contact_date: string | null
           m: number | null
+          m_enriquecido: number | null
+          perdendo_vidas: boolean | null
+          perdendo_vidas_acumulado: boolean | null
           r_corrigido: number | null
           r_original: number | null
           receita_bruta_mensal: number | null
           recency_days: number | null
           recency_dias: number | null
+          rfm_enriquecido: string | null
+          rfms_score_total: number | null
+          s_score: number | null
           segment: string | null
           sinistralidade: number | null
+          taxa_pagamento: number | null
           ticket: number | null
+          variacao_vidas: number | null
           vidas: number | null
         }
         Relationships: []
