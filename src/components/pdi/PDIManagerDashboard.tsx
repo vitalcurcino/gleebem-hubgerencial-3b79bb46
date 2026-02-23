@@ -7,7 +7,7 @@ import { PDICreateGoalDialog } from "./PDICreateGoalDialog";
 import { PDIManagersManager } from "./PDIManagersManager";
 import { PDIEmployeesManager } from "./PDIEmployeesManager";
 import { Button } from "@/components/ui/button";
-import { Plus, Users, Target, BarChart3, DollarSign, ChevronDown, ChevronUp, Flag, Filter, Calendar, User } from "lucide-react";
+import { Plus, Users, Target, BarChart3, DollarSign, ChevronDown, ChevronUp, Flag, Filter, Calendar, User, CalendarDays } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -126,6 +126,13 @@ const calculateProgress = (goal: Goal) => {
     : 0;
 };
 
+const formatPeriodLabel = (period: string, periodType: string) => {
+  if (periodType === "trimestral") return period;
+  const [year, month] = period.split("-");
+  const months = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+  return `${months[parseInt(month) - 1]}/${year}`;
+};
+
 export function PDIManagerDashboard({ isAdmin, userId, userEmail }: PDIManagerDashboardProps) {
   const { toast } = useToast();
   const [goals, setGoals] = useState<Goal[]>([]);
@@ -136,6 +143,7 @@ export function PDIManagerDashboard({ isAdmin, userId, userEmail }: PDIManagerDa
   const [selectedPeriod, setSelectedPeriod] = useState<string>("all");
   const [selectedEmployee, setSelectedEmployee] = useState<string>("all");
   const [bonusSummaryOpen, setBonusSummaryOpen] = useState(true);
+  const [expandedEmployees, setExpandedEmployees] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     loadData();
@@ -200,8 +208,14 @@ export function PDIManagerDashboard({ isAdmin, userId, userEmail }: PDIManagerDa
       goalsByPeriod[key].push(goal);
     });
 
+    // Monthly breakdown data
+    const monthlyBreakdown: { period: string; periodType: string; currentBonus: number; potentialBonus: number; flagStatus: "green" | "yellow" | "red" | "none"; flagProgress: number }[] = [];
+
     // Process each period
-    Object.values(goalsByPeriod).forEach(periodGoals => {
+    Object.entries(goalsByPeriod).forEach(([periodKey, periodGoals]) => {
+      let periodCurrentBonus = 0;
+      let periodPotentialBonus = 0;
+
       const weightedGoals = periodGoals.filter(g => g.goal_type === "weighted" && (g.bonus_value ?? 0) > 0);
       const individualGoals = periodGoals.filter(g => g.goal_type !== "weighted" && (g.bonus_value ?? 0) > 0);
 
@@ -213,16 +227,17 @@ export function PDIManagerDashboard({ isAdmin, userId, userEmail }: PDIManagerDa
           return acc + (progress * (g.weight / totalWeight));
         }, 0);
         
-        // Sum all bonus values for weighted goals in this period
         const periodBonusTotal = weightedGoals.reduce((acc, g) => acc + (g.bonus_value ?? 0), 0);
         totalPotentialBonus += periodBonusTotal;
+        periodPotentialBonus += periodBonusTotal;
         goalsWithBonus += weightedGoals.length;
         
-        // Use the bonus_type from the first weighted goal (they should be consistent)
         const bonusType = weightedGoals[0].bonus_type;
         const isQuarterly = weightedGoals[0].period_type === "trimestral";
         const bonusPct = getBonusPercentage(weightedProgress, isQuarterly, bonusType);
-        totalCurrentBonus += (periodBonusTotal * bonusPct) / 100;
+        const bonus = (periodBonusTotal * bonusPct) / 100;
+        totalCurrentBonus += bonus;
+        periodCurrentBonus += bonus;
       }
 
       // For individual goals: calculate bonus per goal as before
@@ -230,13 +245,32 @@ export function PDIManagerDashboard({ isAdmin, userId, userEmail }: PDIManagerDa
         const bonusValue = goal.bonus_value ?? 0;
         goalsWithBonus++;
         totalPotentialBonus += bonusValue;
+        periodPotentialBonus += bonusValue;
         
         const progress = calculateProgress(goal);
         const isQuarterly = goal.period_type === "trimestral";
         const bonusPct = getBonusPercentage(progress, isQuarterly, goal.bonus_type);
-        totalCurrentBonus += (bonusValue * bonusPct) / 100;
+        const bonus = (bonusValue * bonusPct) / 100;
+        totalCurrentBonus += bonus;
+        periodCurrentBonus += bonus;
+      });
+
+      // Flag for this period
+      const periodFlagInfo = calculateEmployeeFlag(periodGoals);
+      const periodType = periodGoals[0]?.period_type || "mensal";
+
+      monthlyBreakdown.push({
+        period: periodKey,
+        periodType,
+        currentBonus: periodCurrentBonus,
+        potentialBonus: periodPotentialBonus,
+        flagStatus: periodFlagInfo.status,
+        flagProgress: periodFlagInfo.progress,
       });
     });
+
+    // Sort monthly breakdown
+    monthlyBreakdown.sort((a, b) => a.period.localeCompare(b.period));
 
     const avgProgress = employeeGoals.length > 0
       ? employeeGoals.reduce((acc, g) => acc + calculateProgress(g), 0) / employeeGoals.length
@@ -255,6 +289,7 @@ export function PDIManagerDashboard({ isAdmin, userId, userEmail }: PDIManagerDa
       achievementRate: totalPotentialBonus > 0 ? (totalCurrentBonus / totalPotentialBonus) * 100 : 0,
       flagStatus: flagInfo.status,
       flagProgress: flagInfo.progress,
+      monthlyBreakdown,
     };
   }).filter(s => s.goalsCount > 0).sort((a, b) => b.totalCurrentBonus - a.totalCurrentBonus);
 
@@ -347,12 +382,25 @@ export function PDIManagerDashboard({ isAdmin, userId, userEmail }: PDIManagerDa
             <CollapsibleContent>
               <CardContent className="pt-0">
                 <div className="space-y-3">
-                  {bonusSummaryByEmployee.map(({ employee, goalsCount, goalsWithBonus, totalPotentialBonus, totalCurrentBonus, avgProgress, achievementRate, flagStatus, flagProgress }) => (
+                  {bonusSummaryByEmployee.map(({ employee, goalsCount, goalsWithBonus, totalPotentialBonus, totalCurrentBonus, avgProgress, achievementRate, flagStatus, flagProgress, monthlyBreakdown }) => {
+                    const isExpanded = expandedEmployees.has(employee.id);
+                    const toggleExpanded = () => {
+                      setExpandedEmployees(prev => {
+                        const next = new Set(prev);
+                        if (next.has(employee.id)) next.delete(employee.id);
+                        else next.add(employee.id);
+                        return next;
+                      });
+                    };
+                    return (
                     <div 
                       key={employee.id} 
-                      className="p-4 bg-muted/30 rounded-lg border hover:bg-muted/50 transition-colors"
+                      className="bg-muted/30 rounded-lg border hover:bg-muted/50 transition-colors"
                     >
-                      <div className="flex items-start justify-between gap-4">
+                      <div 
+                        className="p-4 cursor-pointer flex items-start justify-between gap-4"
+                        onClick={toggleExpanded}
+                      >
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2">
                             {flagStatus !== "none" && (
@@ -373,6 +421,7 @@ export function PDIManagerDashboard({ isAdmin, userId, userEmail }: PDIManagerDa
                             {employee.role && (
                               <span className="text-xs text-muted-foreground">({employee.role})</span>
                             )}
+                            {isExpanded ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
                           </div>
                           <p className="text-xs text-muted-foreground mt-1">
                             {goalsCount} meta{goalsCount !== 1 ? 's' : ''} • {goalsWithBonus} com bonificação
@@ -405,8 +454,49 @@ export function PDIManagerDashboard({ isAdmin, userId, userEmail }: PDIManagerDa
                           </p>
                         </div>
                       </div>
+                      {isExpanded && monthlyBreakdown.length > 0 && (
+                        <div className="px-4 pb-4 pt-0 border-t border-border/50">
+                          <div className="grid gap-2 mt-3">
+                            {monthlyBreakdown.map((mb) => (
+                              <div key={mb.period} className="flex items-center justify-between gap-3 text-sm py-1.5 px-3 rounded bg-background/50">
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <CalendarDays className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                                  <span className="font-medium text-xs">
+                                    {formatPeriodLabel(mb.period, mb.periodType)}
+                                  </span>
+                                  {mb.flagStatus !== "none" && (
+                                    <div className={`flex items-center gap-1 px-1.5 py-0.5 rounded-full ${
+                                      mb.flagStatus === "green" ? "bg-green-500/10" : 
+                                      mb.flagStatus === "yellow" ? "bg-yellow-500/10" : "bg-red-500/10"
+                                    }`}>
+                                      <Flag className={`h-2.5 w-2.5 ${
+                                        mb.flagStatus === "green" ? "text-green-500" : 
+                                        mb.flagStatus === "yellow" ? "text-yellow-500" : "text-red-500"
+                                      }`} />
+                                      <span className={`text-[10px] font-medium ${
+                                        mb.flagStatus === "green" ? "text-green-600" : 
+                                        mb.flagStatus === "yellow" ? "text-yellow-600" : "text-red-600"
+                                      }`}>
+                                        {mb.flagProgress.toFixed(0)}%
+                                      </span>
+                                    </div>
+                                  )}
+                                </div>
+                                <div className="flex items-center gap-3 shrink-0">
+                                  <span className="text-xs font-bold text-green-600">
+                                    {mb.currentBonus.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                                  </span>
+                                  <span className="text-[10px] text-muted-foreground">
+                                    / {mb.potentialBonus.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                                  </span>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
-                  ))}
+                  );})}
                 </div>
               </CardContent>
             </CollapsibleContent>
