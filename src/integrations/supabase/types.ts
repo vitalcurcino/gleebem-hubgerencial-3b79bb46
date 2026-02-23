@@ -1121,6 +1121,7 @@ export type Database = {
           created_at: string
           created_by: string
           current_value: number
+          custom_bonus_tiers: Json | null
           description: string | null
           direction: string
           employee_email: string
@@ -1147,6 +1148,7 @@ export type Database = {
           created_at?: string
           created_by: string
           current_value?: number
+          custom_bonus_tiers?: Json | null
           description?: string | null
           direction?: string
           employee_email: string
@@ -1173,6 +1175,7 @@ export type Database = {
           created_at?: string
           created_by?: string
           current_value?: number
+          custom_bonus_tiers?: Json | null
           description?: string | null
           direction?: string
           employee_email?: string
