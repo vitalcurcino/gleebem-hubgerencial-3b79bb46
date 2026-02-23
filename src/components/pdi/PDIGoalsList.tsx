@@ -480,7 +480,18 @@ function GoalCard({
         <div className="flex items-start justify-between gap-4">
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <CardTitle className="text-base">{goal.title}</CardTitle>
+              <CardTitle className="text-base flex items-center gap-1.5">
+                {goal.title}
+                {goal.blocked_by_goal_id && (() => {
+                  const bg = allGoals.find(g => g.id === goal.blocked_by_goal_id);
+                  const met = bg ? calculateGoalProgress(bg) >= 100 : true;
+                  return (
+                    <span title={met ? `Desbloqueada (${bg?.title} atingida)` : `Trava: precisa bater "${bg?.title || 'meta'}"`}>
+                      <Lock className={`h-3.5 w-3.5 ${met ? 'text-green-500' : 'text-red-500'}`} />
+                    </span>
+                  );
+                })()}
+              </CardTitle>
               {getStatusBadge(goal.status)}
               {/* Goal Type Badge */}
               {/* Period Type Badge */}
@@ -541,16 +552,6 @@ function GoalCard({
                   Tabela personalizada
                 </Badge>
               )}
-              {goal.blocked_by_goal_id && (() => {
-                const blockingGoal = allGoals.find(g => g.id === goal.blocked_by_goal_id);
-                const blockingMet = blockingGoal ? calculateGoalProgress(blockingGoal) >= 100 : true;
-                return (
-                  <Badge className={`text-xs flex items-center gap-1 ${blockingMet ? 'bg-green-500/10 text-green-600 border-green-500/20' : 'bg-red-500/10 text-red-600 border-red-500/20'}`}>
-                    <Lock className="h-3 w-3" />
-                    {blockingMet ? 'Desbloqueada' : `Trava: ${blockingGoal?.title || 'Meta'}`}
-                  </Badge>
-                );
-              })()}
               {goal.category && (
                 <Badge variant="outline" className="text-xs">
                   {goal.category}
