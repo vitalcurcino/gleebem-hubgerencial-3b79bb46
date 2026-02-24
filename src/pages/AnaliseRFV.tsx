@@ -91,17 +91,17 @@ const AnaliseRFV = () => {
   const loadData = async () => {
     try {
       const { data, error } = await supabase
-        .from("rfms_analyses")
+        .from("rfms_enriched" as any)
         .select("*")
         .order("generated_at", { ascending: false });
 
       if (error) throw error;
 
-      const analyses = data || [];
+      const analyses = (data as any[]) || [];
       
       // Calcular métricas
       const uniqueClients = new Set(analyses.map(a => a.customer_id));
-      const totalValor = analyses.reduce((sum, a) => sum + (a.valor_total_mes || 0), 0);
+      const totalValor = analyses.reduce((sum, a) => sum + (a.receita_bruta_mensal || 0), 0);
       const uniqueSegments = new Set(analyses.map(a => a.segment).filter(Boolean));
 
       setMetrics({
@@ -119,7 +119,7 @@ const AnaliseRFV = () => {
           segmentCount[seg] = { count: 0, totalValor: 0 };
         }
         segmentCount[seg].count++;
-        segmentCount[seg].totalValor += (a.valor_total_mes || 0);
+        segmentCount[seg].totalValor += (a.receita_bruta_mensal || 0);
       });
 
       const segmentsData: SegmentData[] = Object.entries(segmentCount).map(([nome, data]) => {
@@ -136,13 +136,13 @@ const AnaliseRFV = () => {
 
       setSegments(segmentsData);
 
-      // Calcular matriz RFV 5x5
+      // Calcular matriz RFV 5x5 usando scores corrigidos
       const matrixData: MatrixCell[] = [];
       for (let r = 1; r <= 5; r++) {
         for (let fm = 1; fm <= 5; fm++) {
           const cellData = analyses.filter(a => {
-            const rScore = a.r || 0;
-            const fmScore = Math.min(5, Math.ceil(((a.f || 0) + (a.m || 0)) / 2));
+            const rScore = a.r_corrigido || 0;
+            const fmScore = Math.min(5, Math.ceil(((a.f || 0) + (a.m_enriquecido || 0)) / 2));
             return rScore === r && fmScore === fm;
           });
 
@@ -154,7 +154,7 @@ const AnaliseRFV = () => {
             fm,
             cluster,
             count: cellData.length,
-            percentual: (cellData.length / analyses.length) * 100,
+            percentual: analyses.length > 0 ? (cellData.length / analyses.length) * 100 : 0,
             bgClass,
             clientes: cellData.slice(0, 5).map(c => c.customer_id || "N/A"),
           });

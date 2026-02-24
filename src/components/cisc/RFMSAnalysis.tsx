@@ -76,6 +76,7 @@ interface MatrixCell {
   r: number;
   fm: number;
   total: number;
+  count: number;
   pct: number;
 }
 
@@ -363,7 +364,16 @@ export const RFMSAnalysis = () => {
       
       if (error) throw error;
       
-      setMatrixData((data as any) || []);
+      // Map 'count' from view to 'total' used by frontend
+      const mapped = (data as any)?.map((item: any) => ({
+        r: item.r,
+        fm: item.fm,
+        total: item.count || 0,
+        count: item.count || 0,
+        pct: item.pct || 0,
+      })) || [];
+      
+      setMatrixData(mapped);
     } catch (error) {
       console.error('Erro ao carregar matriz RFV:', error);
       toast.error('Erro ao carregar matriz RFV');
@@ -382,7 +392,7 @@ export const RFMSAnalysis = () => {
       (data as any)?.forEach((item: any) => {
         const key = `${item.r}-${item.fm}`;
         if (!breakdown[key]) breakdown[key] = {};
-        breakdown[key][item.segment] = item.qtd;
+        breakdown[key][item.segment] = item.count || 0;
       });
       
       setSegmentBreakdown(breakdown);
