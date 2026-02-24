@@ -2140,19 +2140,16 @@ export type Database = {
       }
       rfv_matrix_from_pipeline_v1: {
         Row: {
+          count: number | null
           fm: number | null
-          generated_at: string | null
-          pct: number | null
           r: number | null
-          total: number | null
         }
         Relationships: []
       }
       rfv_matrix_segment_breakdown_v1: {
         Row: {
+          count: number | null
           fm: number | null
-          generated_at: string | null
-          qtd: number | null
           r: number | null
           segment: string | null
         }
