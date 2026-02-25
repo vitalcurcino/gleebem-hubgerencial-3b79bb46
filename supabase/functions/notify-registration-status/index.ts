@@ -75,7 +75,7 @@ serve(async (req) => {
       });
     }
 
-    // Fetch company email
+    // Fetch company email - try by company_id first, then fallback to company_name
     let companyEmail: string | null = null;
     if (reg.company_id) {
       const { data: company } = await adminClient
@@ -85,6 +85,18 @@ serve(async (req) => {
         .single();
       if (company?.email) {
         companyEmail = company.email;
+      }
+    }
+    // Fallback: search by company_name if no email found yet
+    if (!companyEmail && reg.company_name) {
+      const { data: companyByName } = await adminClient
+        .from("companies")
+        .select("email")
+        .ilike("name", reg.company_name)
+        .limit(1)
+        .maybeSingle();
+      if (companyByName?.email) {
+        companyEmail = companyByName.email;
       }
     }
 
