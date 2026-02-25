@@ -5,6 +5,37 @@ import { supabase } from "@/integrations/supabase/client";
 import { DashboardSidebar } from "@/components/DashboardSidebar";
 import { Input } from "@/components/ui/input";
 import { Search, BarChart3, List, Filter, AlertCircle, CheckCircle2, Clock, Users, Activity, Link2, FileCheck, Handshake } from "lucide-react";
+
+const CadastroVidasSubTabs = () => {
+  const [subTab, setSubTab] = useState("v3");
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-2 border-b pb-3">
+        {[
+          { value: "v3", label: "Painel V3", icon: Activity },
+          { value: "forms", label: "Formulários", icon: Link2 },
+          { value: "cadastros", label: "Cadastros", icon: FileCheck },
+          { value: "parceiros", label: "Parceiros", icon: Handshake },
+        ].map((tab) => (
+          <Button
+            key={tab.value}
+            variant={subTab === tab.value ? "default" : "outline"}
+            size="sm"
+            className="gap-2"
+            onClick={() => setSubTab(tab.value)}
+          >
+            <tab.icon className="h-4 w-4" />
+            {tab.label}
+          </Button>
+        ))}
+      </div>
+      {subTab === "v3" && <V3Panel />}
+      {subTab === "forms" && <VidaFormsManager />}
+      {subTab === "cadastros" && <VidaRegistrationsPanel />}
+      {subTab === "parceiros" && <PartnersManager />}
+    </div>
+  );
+};
 import { CompanyCard } from "@/components/cisc/CompanyCard";
 import { CISCDashboard } from "@/components/cisc/CISCDashboard";
 import { RFMSAnalysis } from "@/components/cisc/RFMSAnalysis";
@@ -173,8 +204,8 @@ export default function CISC() {
             </p>
           </div>
 
-          <Tabs defaultValue="companies" className="space-y-6">
-            <TabsList className="flex w-full max-w-6xl flex-wrap h-auto gap-1">
+           <Tabs defaultValue="companies" className="space-y-6">
+            <TabsList className="flex w-full max-w-4xl flex-wrap h-auto gap-1">
               <TabsTrigger value="companies" className="gap-2">
                 <List className="h-4 w-4" />
                 Empresas
@@ -191,21 +222,9 @@ export default function CISC() {
                 <Filter className="h-4 w-4" />
                 RFMS
               </TabsTrigger>
-              <TabsTrigger value="v3" className="gap-2">
-                <Activity className="h-4 w-4" />
-                V3
-              </TabsTrigger>
-              <TabsTrigger value="forms" className="gap-2">
-                <Link2 className="h-4 w-4" />
-                Formulários
-              </TabsTrigger>
-              <TabsTrigger value="cadastros" className="gap-2">
-                <FileCheck className="h-4 w-4" />
-                Cadastros
-              </TabsTrigger>
-              <TabsTrigger value="parceiros" className="gap-2">
-                <Handshake className="h-4 w-4" />
-                Parceiros
+              <TabsTrigger value="cadastro-vidas" className="gap-2">
+                <Users className="h-4 w-4" />
+                Cadastro de Vidas
               </TabsTrigger>
             </TabsList>
 
@@ -303,20 +322,8 @@ export default function CISC() {
               <RFMSAnalysis />
             </TabsContent>
 
-            <TabsContent value="v3" className="space-y-6">
-              <V3Panel />
-            </TabsContent>
-
-            <TabsContent value="forms" className="space-y-6">
-              <VidaFormsManager />
-            </TabsContent>
-
-            <TabsContent value="cadastros" className="space-y-6">
-              <VidaRegistrationsPanel />
-            </TabsContent>
-
-            <TabsContent value="parceiros" className="space-y-6">
-              <PartnersManager />
+            <TabsContent value="cadastro-vidas" className="space-y-6">
+              <CadastroVidasSubTabs />
             </TabsContent>
           </Tabs>
 
