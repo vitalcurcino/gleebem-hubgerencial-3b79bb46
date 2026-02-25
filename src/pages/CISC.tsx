@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useRegistrationNotifications } from "@/hooks/useRegistrationNotifications";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -58,6 +59,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export default function CISC() {
+  useRegistrationNotifications(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [npsFilter, setNpsFilter] = useState<string>("all");
@@ -100,6 +102,7 @@ export default function CISC() {
       }
       setHasAccess(true);
     };
+
     checkAccess();
   }, [navigate, toast]);
   const {
