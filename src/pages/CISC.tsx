@@ -4,7 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { DashboardSidebar } from "@/components/DashboardSidebar";
 import { Input } from "@/components/ui/input";
-import { Search, BarChart3, List, Filter, AlertCircle, CheckCircle2, Clock, Users, Activity, Link2, FileCheck, Handshake } from "lucide-react";
+import { Search, BarChart3, List, Filter, AlertCircle, CheckCircle2, Clock, Users, Activity, Link2, FileCheck, Handshake, Settings } from "lucide-react";
+import { AgentMetricsDashboard } from "@/components/cisc/AgentMetricsDashboard";
+import { SLAConfigPanel } from "@/components/cisc/SLAConfigPanel";
 
 const CadastroVidasSubTabs = () => {
   const [subTab, setSubTab] = useState("v3");
@@ -16,6 +18,8 @@ const CadastroVidasSubTabs = () => {
           { value: "forms", label: "Formulários", icon: Link2 },
           { value: "cadastros", label: "Cadastros", icon: FileCheck },
           { value: "parceiros", label: "Parceiros", icon: Handshake },
+          { value: "metricas", label: "Métricas", icon: BarChart3 },
+          { value: "config", label: "Configurações", icon: Settings },
         ].map((tab) => (
           <Button
             key={tab.value}
@@ -33,6 +37,8 @@ const CadastroVidasSubTabs = () => {
       {subTab === "forms" && <VidaFormsManager />}
       {subTab === "cadastros" && <VidaRegistrationsPanel />}
       {subTab === "parceiros" && <PartnersManager />}
+      {subTab === "metricas" && <AgentMetricsDashboard />}
+      {subTab === "config" && <SLAConfigPanel />}
     </div>
   );
 };
