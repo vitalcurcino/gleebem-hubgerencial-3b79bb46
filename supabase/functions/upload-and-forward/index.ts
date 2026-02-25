@@ -223,13 +223,12 @@ serve(async (req) => {
       }
     }
 
-    // Forward to n8n in multipart
-    const outForm = new FormData();
-    outForm.append("payload", JSON.stringify(enrichedPayload));
-    if (main) outForm.append("file", main, main.name || "upload.bin");
-    if (cancel) outForm.append("cancellation_file", cancel, cancel.name || "cancel.bin");
-
-    const out = await fetch(N8N_WEBHOOK_URL, { method: "POST", body: outForm });
+    // Forward to n8n as JSON (file is already in Supabase storage)
+    const out = await fetch(N8N_WEBHOOK_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ payload: enrichedPayload }),
+    });
     const txt = await out.text().catch(() => "");
 
     console.log('n8n response status:', out.status, 'body:', txt.slice(0, 500));
