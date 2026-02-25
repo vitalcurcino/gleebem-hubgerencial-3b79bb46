@@ -10,6 +10,7 @@ import { formatCPF, formatPhone, formatDate, formatCEP, isValidCPF, isValidDate,
 interface PublicBeneficiaryStepProps {
   data: RegistrationData;
   onUpdate: (updates: Partial<RegistrationData>) => void;
+  requireMotherName?: boolean;
 }
 
 const STATES = [
@@ -18,7 +19,7 @@ const STATES = [
   'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'
 ];
 
-export function PublicBeneficiaryStep({ data, onUpdate }: PublicBeneficiaryStepProps) {
+export function PublicBeneficiaryStep({ data, onUpdate, requireMotherName = false }: PublicBeneficiaryStepProps) {
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const validateField = (field: string, value: string) => {
@@ -170,15 +171,20 @@ export function PublicBeneficiaryStep({ data, onUpdate }: PublicBeneficiaryStepP
       {!isCancellation && (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="sm:col-span-2">
-              <Label htmlFor="motherName">Nome da Mãe</Label>
-              <Input
-                id="motherName"
-                value={data.motherName}
-                onChange={(e) => onUpdate({ motherName: e.target.value })}
-                placeholder="Nome completo da mãe"
-              />
-            </div>
+            {requireMotherName && (
+              <div className="sm:col-span-2">
+                <Label htmlFor="motherName">Nome da Mãe *</Label>
+                <Input
+                  id="motherName"
+                  value={data.motherName}
+                  onChange={(e) => onUpdate({ motherName: e.target.value })}
+                  placeholder="Nome completo da mãe"
+                />
+                {requireMotherName && !data.motherName.trim() && (
+                  <p className="text-xs text-muted-foreground mt-1">Obrigatório para plano odontológico</p>
+                )}
+              </div>
+            )}
 
             <div>
               <Label htmlFor="gender">Sexo</Label>
