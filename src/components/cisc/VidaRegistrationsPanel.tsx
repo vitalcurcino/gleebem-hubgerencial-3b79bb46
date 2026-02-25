@@ -132,6 +132,16 @@ export function VidaRegistrationsPanel() {
 
   const slaTarget = slaConfig?.sla_target_minutes || 120;
 
+  const notifyRegistrationStatus = async (registrationId: string, status: string, rejectionReason?: string) => {
+    try {
+      await supabase.functions.invoke("notify-registration-status", {
+        body: { registrationId, status, rejectionReason },
+      });
+    } catch (err) {
+      console.warn("Failed to send notification:", err);
+    }
+  };
+
   const approveMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
@@ -142,6 +152,8 @@ export function VidaRegistrationsPanel() {
         })
         .eq("id", id);
       if (error) throw error;
+      // Fire-and-forget notification
+      notifyRegistrationStatus(id, "aprovado");
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["vida-registrations"] });
@@ -163,6 +175,8 @@ export function VidaRegistrationsPanel() {
         })
         .eq("id", id);
       if (error) throw error;
+      // Fire-and-forget notification
+      notifyRegistrationStatus(id, "negado", reason);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["vida-registrations"] });
