@@ -100,6 +100,13 @@ serve(async (req) => {
       }
     }
 
+    // Format date to Brazilian format
+    const formatDateBR = (isoDate: string | null) => {
+      if (!isoDate) return null;
+      const d = new Date(isoDate);
+      return d.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    };
+
     // Build payload for n8n
     const n8nPayload = {
       registrationId: reg.id,
@@ -109,7 +116,7 @@ serve(async (req) => {
       beneficiaryName: reg.full_name || "Não informado",
       beneficiaryEmail: reg.email || null,
       rejectionReason: rejectionReason || reg.rejection_reason || null,
-      approvedAt: reg.approved_at || null,
+      approvedAt: formatDateBR(reg.approved_at),
       actionType: reg.action_type || "cadastro",
     };
 
