@@ -155,61 +155,51 @@ serve(async (req) => {
     // Upload file to storage + Save record to vida_registrations
     // =========================================================
     if (main) {
-      try {
-        let formId: string | null = payload.formId || null;
-        let partnerFormId: string | null = payload.partnerFormId || null;
-        let storedFileUrl: string | null = null;
-        let storedFilePath: string | null = null;
+      // Read file bytes immediately (must happen before any other read of the File object)
+      const fileBytes = new Uint8Array(await main.arrayBuffer());
+      const timestamp = Date.now();
+      const safeName = main.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const storagePath = `imports/${timestamp}_${safeName}`;
+      let storedFilePath: string | null = null;
 
-        // Upload file to storage bucket
-        try {
-          const fileBytes = await main.arrayBuffer();
-          const timestamp = Date.now();
-          const safeName = main.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-          const storagePath = `imports/${timestamp}_${safeName}`;
+      // Upload file to storage bucket using service_role (bypasses RLS)
+      const { data: uploadData, error: uploadErr } = await supabase.storage
+        .from('spreadsheet-imports')
+        .upload(storagePath, fileBytes, {
+          contentType: main.type || 'application/octet-stream',
+          upsert: false,
+        });
 
-          const { data: uploadData, error: uploadErr } = await supabase.storage
-            .from('spreadsheet-imports')
-            .upload(storagePath, fileBytes, {
-              contentType: main.type || 'application/octet-stream',
-              upsert: false,
-            });
+      if (uploadErr) {
+        console.error('Storage upload error:', uploadErr.message);
+      } else {
+        storedFilePath = uploadData?.path || storagePath;
+        console.log('File uploaded to storage:', storedFilePath);
+      }
 
-          if (uploadErr) {
-            console.warn('Storage upload warning (non-fatal):', uploadErr.message);
-          } else {
-            storedFilePath = uploadData?.path || storagePath;
-            // Get public URL (bucket is private, so we store the path for signed URL generation later)
-            storedFileUrl = storedFilePath;
-            console.log('File uploaded to storage:', storedFilePath);
-          }
-        } catch (uploadException) {
-          console.warn('Storage upload exception (non-fatal):', uploadException);
-        }
+      const formId: string | null = payload.formId || null;
+      const partnerFormId: string | null = payload.partnerFormId || null;
 
-        const { error: insertErr } = await supabase
-          .from('vida_registrations')
-          .insert({
-            action_type: 'cadastro',
-            registration_type: 'importacao',
-            company_name: companyName || 'Empresa não identificada',
-            company_code: companyCode || payload.companyCode || null,
-            form_id: formId,
-            partner_form_id: partnerFormId,
-            file_name: main.name,
-            file_url: storedFileUrl, // storage path for signed URL generation
-            status: 'pendente',
-            source: 'spreadsheet_import',
-            session_id: payload.sessionId || null,
-          });
+      const { error: insertErr } = await supabase
+        .from('vida_registrations')
+        .insert({
+          action_type: 'cadastro',
+          registration_type: 'importacao',
+          company_name: companyName || 'Empresa não identificada',
+          company_code: companyCode || payload.companyCode || null,
+          form_id: formId,
+          partner_form_id: partnerFormId,
+          file_name: main.name,
+          file_url: storedFilePath, // storage path for signed URL generation
+          status: 'pendente',
+          source: 'spreadsheet_import',
+          session_id: payload.sessionId || null,
+        });
 
-        if (insertErr) {
-          console.warn('vida_registrations insert warning (non-fatal):', insertErr.message);
-        } else {
-          console.log('vida_registrations record created for spreadsheet import');
-        }
-      } catch (dbErr) {
-        console.warn('vida_registrations insert error (non-fatal):', dbErr);
+      if (insertErr) {
+        console.error('vida_registrations insert error:', insertErr.message);
+      } else {
+        console.log('vida_registrations record created for spreadsheet import');
       }
     }
 

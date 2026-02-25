@@ -347,25 +347,39 @@ export function VidaRegistrationsPanel() {
                         <p className="text-xs text-muted-foreground">Importação por planilha</p>
                       </div>
                     </div>
-                    {selectedRegistration.file_url && (
+                    {selectedRegistration.file_url ? (
                       <Button
                         variant="outline"
                         size="sm"
                         className="w-full gap-2"
                         onClick={async () => {
-                          const { data } = await supabase.storage
-                            .from('spreadsheet-imports')
-                            .createSignedUrl(selectedRegistration.file_url!, 60);
-                          if (data?.signedUrl) {
-                            window.open(data.signedUrl, '_blank');
-                          } else {
-                            toast.error('Não foi possível gerar o link de download');
+                          try {
+                            const { data, error } = await supabase.storage
+                              .from('spreadsheet-imports')
+                              .createSignedUrl(selectedRegistration.file_url!, 300);
+                            if (error) {
+                              console.error('Signed URL error:', error);
+                              toast.error('Erro ao gerar link: ' + error.message);
+                              return;
+                            }
+                            if (data?.signedUrl) {
+                              window.open(data.signedUrl, '_blank');
+                            } else {
+                              toast.error('Não foi possível gerar o link de download');
+                            }
+                          } catch (err: any) {
+                            console.error('Download error:', err);
+                            toast.error('Erro ao baixar: ' + (err.message || 'erro desconhecido'));
                           }
                         }}
                       >
                         <Download className="h-4 w-4" />
                         Baixar planilha
                       </Button>
+                    ) : (
+                      <p className="text-xs text-muted-foreground italic">
+                        Arquivo não disponível para download (upload anterior não foi salvo)
+                      </p>
                     )}
                   </div>
                   <div className="grid grid-cols-2 gap-4 text-sm">
