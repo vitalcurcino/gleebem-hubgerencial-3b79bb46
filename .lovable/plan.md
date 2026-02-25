@@ -1,82 +1,116 @@
 
 
-# Plan: Corrigir modelo RFMS — SQL + UI
+# Plano: Sistema de SLA e Distribuição de Cadastros
 
-## Context
+## Resumo
 
-The current `rfms_enriched` view (latest migration `20260114132227`) was simplified and lost the adimplencia and vidas CTEs that existed in the original `20251230154542` migration. The `AdminRFMS.tsx` page reads from `rfms_analyses` directly instead of `rfms_enriched`, and displays raw webhook R/F/M values.
+Criar um sistema completo de SLA para cadastros de vidas, com:
+1. Configuração de horário comercial pelo admin
+2. Auto-distribuição round-robin dos cadastros entre agentes (colaboradores)
+3. Dashboard de métricas por agente
 
-## Changes
+---
 
-### 1. SQL Migration — Rebuild `rfms_enriched` view
+## 1. Alterações no Banco de Dados
 
-Drop and recreate the view with all enrichments:
+### Tabela `sla_business_hours`
+Configuração do horário comercial definido pelo admin.
 
-**CTEs to include:**
-- `last_batch` — latest generated_at
-- `empresas_com_cobranca` — companies with revenue (existing filter logic)
-- `adimplencia` — last 3 months payment data from `revenue_by_client`, threshold changed from `0.7` to `0.85`
-- `vidas_atual` — current month lives from `company_lives_monthly`
-- `vidas_anterior` — previous month lives
-- `vidas_tres_meses_atras` — lives from 3 periods ago (new CTE using third-most-recent `mes_referencia`)
-- `vidas_comparativo` — computes `perdendo_vidas` (current vs previous) and `perdendo_vidas_acumulado` (current < 3-months-ago * 0.85)
-- `cs_contato` — last CS contact data
+| Coluna | Tipo | Descrição |
+|--------|------|-----------|
+| id | uuid PK | |
+| start_time | time | Ex: 08:00 |
+| end_time | time | Ex: 18:00 |
+| working_days | int[] | Dias úteis (1=seg, 5=sex) |
+| sla_target_minutes | int | Meta de SLA em minutos (ex: 120) |
+| updated_by | uuid | Quem alterou |
+| updated_at | timestamptz | |
 
-**New computed fields:**
-- `s_score`: based on sinistralidade thresholds (NULL→3, ≤70→5, ≤85→4, ≤100→3, ≤120→2, >120→1)
-- `rfms_score_total`: `r_corrigido + COALESCE(f, 3) + m_enriquecido + s_score`
-- `m_enriquecido`: uses `perdendo_vidas_acumulado` instead of `perdendo_vidas` for penalty
-- `rfm_enriquecido`: concatenation of corrected R, F, M_enriched scores
-- Restore: `taxa_pagamento`, `inadimplente`, `perdendo_vidas`, `variacao_vidas`, `perdendo_vidas_acumulado`
+RLS: somente admin lê/escreve.
 
-Also recreate dependent views (`rfv_matrix_from_pipeline_v1`, `rfv_matrix_segment_breakdown_v1`) and the `rfv_cell_clients` function since they depend on `rfms_enriched` indirectly via the same base tables — these keep existing logic but add `empresas_com_cobranca` filter.
+### Novas colunas em `vida_registrations`
 
-### 2. UI — `AdminRFMS.tsx` — Switch data source to `rfms_enriched`
+| Coluna | Tipo | Descrição |
+|--------|------|-----------|
+| assigned_to | uuid | Agente responsável |
+| assigned_at | timestamptz | Quando foi atribuído |
+| resolved_at | timestamptz | Quando foi aprovado/negado |
+| sla_minutes | int | SLA calculado em minutos úteis |
 
-**`loadAnalyses`**: Change from `rfms_analyses` to `rfms_enriched` view.
+### Função SQL `calculate_business_minutes`
+Função que recebe dois timestamps e calcula os minutos úteis entre eles (respeitando horário comercial e dias úteis da config).
 
-**Interface `RFMSAnalysis`**: Add fields:
-- `r_corrigido`, `m_enriquecido`, `rfm_enriquecido`, `s_score`, `rfms_score_total`
-- `inadimplente`, `taxa_pagamento`, `perdendo_vidas`, `variacao_vidas`, `perdendo_vidas_acumulado`
+### Trigger `on_registration_resolve`
+Quando `status` muda de `pendente` para `aprovado`/`negado`, calcula o SLA em minutos úteis e preenche `resolved_at` e `sla_minutes`.
 
-**Table columns**: Replace displayed values:
-- "R" column → `row.r_corrigido` instead of `row.r`
-- "M" column → `row.m_enriquecido` instead of `row.m`
-- "RFM" column → `row.rfm_enriquecido` instead of `row.rfm`
-- Add "S" column after M showing `row.s_score`
-- Add "Score RFMS" column showing `row.rfms_score_total`
-- Default sort by `rfms_score_total` descending
+### Função SQL `assign_registration_round_robin`
+Trigger no INSERT de `vida_registrations`: busca os colaboradores ativos, verifica quem tem menos cadastros pendentes, e atribui `assigned_to` automaticamente (round-robin equilibrado).
 
-**Drawer (detail sheet)**: 
-- Replace generic R/F/M labels with enriched values and clear labels:
-  - "R corrigido", "F", "M enriquecido", "S score", "Score Total RFMS"
-- Add new section "Alertas de Saude Financeira":
-  - Inadimplente: badge red/green
-  - Taxa Pagamento: percentage
-  - Perdendo Vidas: badge red/green
-  - Variacao Vidas: percentage
-  - Perdendo Vidas Acumulado (3m): badge red/green
+---
 
-### Files to modify
-- **New migration SQL** — recreate `rfms_enriched` with full CTEs + S score + acumulado
-- **`src/pages/AdminRFMS.tsx`** — switch data source, update interface, table columns, drawer
+## 2. Frontend — Configuração de SLA (Admin)
 
-### Technical detail: S Score mapping
+Novo componente dentro da aba **Cadastro de Vidas** (sub-aba "Configurações" ou ícone de engrenagem):
+- Campos para definir hora início, hora fim, dias úteis
+- Campo para meta de SLA (em minutos)
+- Botão salvar
 
+---
+
+## 3. Frontend — Distribuição e Métricas
+
+### Na tabela de cadastros (`VidaRegistrationsPanel`)
+- Coluna "Agente" mostrando o nome do colaborador atribuído
+- Badge de SLA (verde se dentro da meta, vermelho se estourado)
+
+### Novo componente `AgentMetricsDashboard`
+Dashboard com cards por agente mostrando:
+- Total de cadastros atribuídos
+- Aprovados / Negados
+- SLA médio (minutos)
+- Breakdown por tipo (planilha vs individual)
+- Filtro por período
+
+---
+
+## 4. Detalhes Técnicos
+
+### Round-Robin
 ```text
-sinistralidade IS NULL → 3 (neutro)
-sinistralidade ≤ 70   → 5
-sinistralidade ≤ 85   → 4
-sinistralidade ≤ 100  → 3
-sinistralidade ≤ 120  → 2
-sinistralidade > 120  → 1
+INSERT vida_registrations
+       │
+       ▼
+  Trigger: assign_registration_round_robin()
+       │
+       ├─ Busca colaboradores ativos (user_roles.role = 'colaborador')
+       ├─ Conta pendentes por agente
+       └─ Atribui ao com menos pendentes
 ```
 
-### Technical detail: perdendo_vidas_acumulado
-
-```sql
--- New CTE: vidas_tres_meses_atras
--- Gets the mes_referencia that is 2 positions before the max
--- Then checks: current vidas < that period's vidas * 0.85
+### Cálculo de SLA
+```text
+UPDATE vida_registrations SET status = 'aprovado'/'negado'
+       │
+       ▼
+  Trigger: on_registration_resolve()
+       │
+       ├─ Lê sla_business_hours config
+       ├─ Calcula minutos úteis entre created_at e NOW()
+       └─ SET resolved_at = NOW(), sla_minutes = X
 ```
+
+### Agentes atuais (colaboradores)
+6 colaboradores já cadastrados: André, Cris, Henrique, Icaro, Rebeca, Rodrigo.
+
+---
+
+## 5. Arquivos a criar/modificar
+
+| Arquivo | Ação |
+|---------|------|
+| Migração SQL | Criar tabela, colunas, triggers, funções |
+| `src/components/cisc/SLAConfigPanel.tsx` | Novo — config de horário comercial |
+| `src/components/cisc/AgentMetricsDashboard.tsx` | Novo — métricas por agente |
+| `src/components/cisc/VidaRegistrationsPanel.tsx` | Adicionar coluna agente + badge SLA |
+| `src/pages/CISC.tsx` | Adicionar sub-aba de config/métricas |
 
