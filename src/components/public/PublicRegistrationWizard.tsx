@@ -339,6 +339,10 @@ export function PublicRegistrationWizard({ company, form, onReset }: PublicRegis
     company.services_checkup_medico_anual && 'Checkup Médico Anual',
   ].filter(Boolean) as string[] : (form?.preset_services as string[] || []);
 
+  const hasOdonto = company
+    ? !!company.services_plano_odontologico
+    : (form?.preset_services as string[] || []).some(s => /odonto/i.test(s));
+
   if (currentScreen === 'summary') {
     return (
       <SessionSummary
@@ -638,6 +642,7 @@ export function PublicRegistrationWizard({ company, form, onReset }: PublicRegis
                 <PublicBeneficiaryStep
                   data={formData}
                   onUpdate={updateFormData}
+                  requireMotherName={hasOdonto}
                 />
               )}
               {!isImportMode && currentStep === 2 && (
@@ -721,7 +726,7 @@ export function PublicRegistrationWizard({ company, form, onReset }: PublicRegis
                   // On beneficiary step, require email + cellphone for individual cadastro
                   currentStep === 1 &&
                   formData.actionType === 'cadastro' &&
-                  (!formData.email || !formData.cellphone)
+                  (!formData.email || !formData.cellphone || (hasOdonto && !formData.motherName.trim()))
                 }
                 className="gap-2 bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 shadow-lg shadow-primary/25"
               >
