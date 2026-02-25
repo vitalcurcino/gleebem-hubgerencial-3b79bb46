@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Users, Clock, FileSpreadsheet, UserPlus, Timer } from "lucide-react";
+import { Users, FileSpreadsheet, UserPlus, Timer, Clock } from "lucide-react";
 import { subDays, startOfMonth, endOfMonth, subMonths } from "date-fns";
 
 type AgentMetrics = {
@@ -17,13 +17,6 @@ type AgentMetrics = {
   sla_avg: number | null;
   planilha: number;
   individual: number;
-};
-
-type RegRecord = {
-  assigned_to: string | null;
-  status: string;
-  registration_type: string | null;
-  sla_minutes: number | null;
 };
 
 const PERIOD_OPTIONS = [
@@ -73,14 +66,14 @@ export function AgentMetricsDashboard() {
     queryFn: async () => {
       const range = getDateRange(period);
 
-      const { data: roles } = await supabase
-        .from("user_roles")
-        .select("user_id")
-        .eq("role", "colaborador");
+      // Fetch agents from sla_registration_agents
+      const { data: agentRows } = await (supabase as any)
+        .from("sla_registration_agents")
+        .select("user_id, is_active");
 
-      if (!roles || roles.length === 0) return [];
+      if (!agentRows || agentRows.length === 0) return [];
 
-      const userIds = roles.map((r) => r.user_id);
+      const userIds = agentRows.map((r: any) => r.user_id);
 
       const { data: profiles } = await supabase
         .from("profiles")
@@ -100,13 +93,13 @@ export function AgentMetricsDashboard() {
       if (range.to) query = query.lte("created_at", range.to);
 
       const { data: registrations } = await query;
-      const regs = (registrations || []) as RegRecord[];
+      const regs = (registrations || []) as any[];
 
       const agentMap = new Map<string, AgentMetrics>();
-      for (const uid of userIds) {
-        agentMap.set(uid, {
-          user_id: uid,
-          name: profileMap.get(uid) || "Sem nome",
+      for (const row of agentRows) {
+        agentMap.set(row.user_id, {
+          user_id: row.user_id,
+          name: profileMap.get(row.user_id) || "Sem nome",
           total: 0,
           aprovados: 0,
           negados: 0,
@@ -178,7 +171,9 @@ export function AgentMetricsDashboard() {
       {isLoading ? (
         <div className="text-center py-8 text-muted-foreground">Carregando métricas...</div>
       ) : !metrics || metrics.length === 0 ? (
-        <div className="text-center py-8 text-muted-foreground">Nenhum agente encontrado</div>
+        <div className="text-center py-8 text-muted-foreground">
+          Nenhum agente de cadastro configurado. Vá em Configurações para ativar agentes.
+        </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {metrics.map((agent) => (
