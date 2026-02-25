@@ -1,116 +1,142 @@
 
 
-# Plano: Sistema de SLA e Distribuição de Cadastros
+# Plano: SLA Avançado — Agentes Específicos, Horários por Dia e Feriados
 
-## Resumo
+## Situação Atual
 
-Criar um sistema completo de SLA para cadastros de vidas, com:
-1. Configuração de horário comercial pelo admin
-2. Auto-distribuição round-robin dos cadastros entre agentes (colaboradores)
-3. Dashboard de métricas por agente
+A migração anterior **falhou** — as tabelas `sla_business_hours` e as colunas extras em `vida_registrations` não existem no banco. A função `on_registration_resolve` existe mas está órfã (sem tabela para referenciar). Preciso criar tudo do zero, já incorporando os 3 requisitos novos.
 
 ---
 
-## 1. Alterações no Banco de Dados
+## 1. Banco de Dados — Novas Tabelas e Colunas
 
 ### Tabela `sla_business_hours`
-Configuração do horário comercial definido pelo admin.
+Configuração geral + horários **por dia da semana**.
 
 | Coluna | Tipo | Descrição |
 |--------|------|-----------|
 | id | uuid PK | |
-| start_time | time | Ex: 08:00 |
-| end_time | time | Ex: 18:00 |
-| working_days | int[] | Dias úteis (1=seg, 5=sex) |
-| sla_target_minutes | int | Meta de SLA em minutos (ex: 120) |
-| updated_by | uuid | Quem alterou |
+| sla_target_minutes | int | Meta de SLA (ex: 120) |
+| day_schedules | jsonb | Horário por dia: `[{day:1,start:"08:00",end:"18:00"},{day:5,start:"08:00",end:"17:00"}]` |
+| updated_by | uuid | |
 | updated_at | timestamptz | |
 
-RLS: somente admin lê/escreve.
+Formato de `day_schedules`:
+```text
+[
+  { "day": 1, "start": "08:00", "end": "18:00" },   // Seg
+  { "day": 2, "start": "08:00", "end": "18:00" },   // Ter
+  { "day": 3, "start": "08:00", "end": "18:00" },   // Qua
+  { "day": 4, "start": "08:00", "end": "18:00" },   // Qui
+  { "day": 5, "start": "08:00", "end": "17:00" },   // Sex (sai mais cedo)
+]
+```
+Dias que não estão na lista = não são úteis.
 
-### Novas colunas em `vida_registrations`
+### Tabela `sla_holidays`
+Feriados que devem ser excluídos do cálculo de SLA.
 
 | Coluna | Tipo | Descrição |
 |--------|------|-----------|
-| assigned_to | uuid | Agente responsável |
-| assigned_at | timestamptz | Quando foi atribuído |
-| resolved_at | timestamptz | Quando foi aprovado/negado |
-| sla_minutes | int | SLA calculado em minutos úteis |
+| id | uuid PK | |
+| holiday_date | date UNIQUE | Data do feriado |
+| name | text | Ex: "Natal", "Carnaval" |
+| created_by | uuid | |
+| created_at | timestamptz | |
 
-### Função SQL `calculate_business_minutes`
-Função que recebe dois timestamps e calcula os minutos úteis entre eles (respeitando horário comercial e dias úteis da config).
+### Tabela `sla_registration_agents`
+Define quais colaboradores são agentes de cadastro (em vez de usar todos os colaboradores).
 
-### Trigger `on_registration_resolve`
-Quando `status` muda de `pendente` para `aprovado`/`negado`, calcula o SLA em minutos úteis e preenche `resolved_at` e `sla_minutes`.
+| Coluna | Tipo | Descrição |
+|--------|------|-----------|
+| id | uuid PK | |
+| user_id | uuid UNIQUE | Referência ao perfil do colaborador |
+| is_active | boolean | Pode ser desativado sem deletar |
+| created_at | timestamptz | |
 
-### Função SQL `assign_registration_round_robin`
-Trigger no INSERT de `vida_registrations`: busca os colaboradores ativos, verifica quem tem menos cadastros pendentes, e atribui `assigned_to` automaticamente (round-robin equilibrado).
+### Colunas novas em `vida_registrations`
 
----
+| Coluna | Tipo |
+|--------|------|
+| assigned_to | uuid |
+| assigned_at | timestamptz |
+| resolved_at | timestamptz |
+| sla_minutes | int |
 
-## 2. Frontend — Configuração de SLA (Admin)
+### Funções SQL
 
-Novo componente dentro da aba **Cadastro de Vidas** (sub-aba "Configurações" ou ícone de engrenagem):
-- Campos para definir hora início, hora fim, dias úteis
-- Campo para meta de SLA (em minutos)
-- Botão salvar
+- **`calculate_business_minutes(start, end)`** — recalculada para ler `day_schedules` (horário por dia) e excluir datas da tabela `sla_holidays`.
+- **`assign_registration_round_robin()`** — trigger no INSERT de `vida_registrations`: busca agentes de `sla_registration_agents` (is_active=true), atribui ao com menos pendentes.
+- **`on_registration_resolve()`** — já existe, será recriada para usar a nova `calculate_business_minutes`.
 
----
-
-## 3. Frontend — Distribuição e Métricas
-
-### Na tabela de cadastros (`VidaRegistrationsPanel`)
-- Coluna "Agente" mostrando o nome do colaborador atribuído
-- Badge de SLA (verde se dentro da meta, vermelho se estourado)
-
-### Novo componente `AgentMetricsDashboard`
-Dashboard com cards por agente mostrando:
-- Total de cadastros atribuídos
-- Aprovados / Negados
-- SLA médio (minutos)
-- Breakdown por tipo (planilha vs individual)
-- Filtro por período
+### RLS
+- `sla_business_hours`: admin lê/escreve
+- `sla_holidays`: admin lê/escreve
+- `sla_registration_agents`: admin lê/escreve; colaboradores podem ler
 
 ---
 
-## 4. Detalhes Técnicos
+## 2. Frontend — `SLAConfigPanel.tsx` (Reescrita)
 
-### Round-Robin
+Três seções dentro do painel de configurações:
+
+### Seção "Horário Comercial por Dia"
+- Grid com 7 dias da semana
+- Cada dia tem: checkbox (ativo/inativo) + campo hora início + campo hora fim
+- Ex: Sexta com "08:00 → 17:00", Sábado desmarcado
+
+### Seção "Feriados"
+- Lista de feriados cadastrados (data + nome)
+- Botão "Adicionar feriado" com date picker + campo nome
+- Botão de deletar em cada feriado
+
+### Seção "Meta de SLA"
+- Campo numérico para minutos (já existe)
+
+### Seção "Agentes de Cadastro"
+- Lista dos 6 colaboradores com checkbox para ativar/desativar como agente
+- Mostra nome e email de cada um
+- Apenas os marcados receberão cadastros pelo round-robin
+
+---
+
+## 3. Frontend — `AgentMetricsDashboard.tsx`
+
+Ajuste para buscar agentes de `sla_registration_agents` em vez de `user_roles.role = 'colaborador'`.
+
+---
+
+## 4. Fluxo de Distribuição Atualizado
+
 ```text
 INSERT vida_registrations
        │
        ▼
   Trigger: assign_registration_round_robin()
        │
-       ├─ Busca colaboradores ativos (user_roles.role = 'colaborador')
+       ├─ Busca sla_registration_agents WHERE is_active = true
        ├─ Conta pendentes por agente
        └─ Atribui ao com menos pendentes
 ```
 
-### Cálculo de SLA
-```text
-UPDATE vida_registrations SET status = 'aprovado'/'negado'
-       │
-       ▼
-  Trigger: on_registration_resolve()
-       │
-       ├─ Lê sla_business_hours config
-       ├─ Calcula minutos úteis entre created_at e NOW()
-       └─ SET resolved_at = NOW(), sla_minutes = X
-```
+## 5. Cálculo de SLA Atualizado
 
-### Agentes atuais (colaboradores)
-6 colaboradores já cadastrados: André, Cris, Henrique, Icaro, Rebeca, Rodrigo.
+```text
+Para cada dia entre start e end:
+  1. É feriado? (sla_holidays) → pula
+  2. Tem schedule para esse dia da semana? (day_schedules) → não → pula
+  3. Calcula minutos úteis naquele dia respeitando horário específico
+  4. Soma tudo
+```
 
 ---
 
-## 5. Arquivos a criar/modificar
+## 6. Arquivos a Criar/Modificar
 
 | Arquivo | Ação |
 |---------|------|
-| Migração SQL | Criar tabela, colunas, triggers, funções |
-| `src/components/cisc/SLAConfigPanel.tsx` | Novo — config de horário comercial |
-| `src/components/cisc/AgentMetricsDashboard.tsx` | Novo — métricas por agente |
-| `src/components/cisc/VidaRegistrationsPanel.tsx` | Adicionar coluna agente + badge SLA |
-| `src/pages/CISC.tsx` | Adicionar sub-aba de config/métricas |
+| Migração SQL | Criar 3 tabelas, colunas, triggers, funções, seed |
+| `src/components/cisc/SLAConfigPanel.tsx` | Reescrever — horários por dia, feriados, agentes |
+| `src/components/cisc/AgentMetricsDashboard.tsx` | Ajustar query de agentes |
+| `src/components/cisc/VidaRegistrationsPanel.tsx` | Manter coluna agente + badge SLA |
 
