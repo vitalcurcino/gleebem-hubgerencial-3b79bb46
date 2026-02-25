@@ -200,12 +200,26 @@ serve(async (req) => {
         continue;
       }
 
+      // Resolve assigned agent for n8n routing
+      let assignedAgent: { userId: string; name: string | null; email: string | null } | null = null;
+      if (insertedReg?.assigned_to) {
+        const { data: agentProfile } = await supabase
+          .from('profiles')
+          .select('id, name, email')
+          .eq('id', insertedReg.assigned_to)
+          .single();
+        if (agentProfile) {
+          assignedAgent = { userId: agentProfile.id, name: agentProfile.name, email: agentProfile.email };
+        }
+      }
+
       // Enviar para n8n (se configurado)
       if (N8N_WEBHOOK_URL) {
         try {
           const n8nPayload = {
             source: 'public_registration',
             registration_id: insertedReg.id,
+            assignedAgent,
             company: {
               id: company.id,
               name: company.name,

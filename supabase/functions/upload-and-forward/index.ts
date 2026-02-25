@@ -180,7 +180,7 @@ serve(async (req) => {
       const formId: string | null = payload.formId || null;
       const partnerFormId: string | null = payload.partnerFormId || null;
 
-      const { error: insertErr } = await supabase
+      const { data: insertedReg, error: insertErr } = await supabase
         .from('vida_registrations')
         .insert({
           action_type: 'cadastro',
@@ -194,12 +194,32 @@ serve(async (req) => {
           status: 'pendente',
           source: 'spreadsheet_import',
           session_id: payload.sessionId || null,
-        });
+        })
+        .select('id, assigned_to')
+        .single();
 
       if (insertErr) {
         console.error('vida_registrations insert error:', insertErr.message);
       } else {
         console.log('vida_registrations record created for spreadsheet import');
+
+        // Resolve assigned agent profile for n8n routing
+        if (insertedReg?.assigned_to) {
+          const { data: agentProfile } = await supabase
+            .from('profiles')
+            .select('id, name, email')
+            .eq('id', insertedReg.assigned_to)
+            .single();
+
+          if (agentProfile) {
+            enrichedPayload.assignedAgent = {
+              userId: agentProfile.id,
+              name: agentProfile.name,
+              email: agentProfile.email,
+            };
+            console.log('Assigned agent:', agentProfile.name);
+          }
+        }
       }
     }
 
