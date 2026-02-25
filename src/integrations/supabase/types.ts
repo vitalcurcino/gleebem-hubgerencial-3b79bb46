@@ -1663,6 +1663,75 @@ export type Database = {
         }
         Relationships: []
       }
+      sla_business_hours: {
+        Row: {
+          day_schedules: Json
+          id: string
+          sla_target_minutes: number
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          day_schedules?: Json
+          id?: string
+          sla_target_minutes?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          day_schedules?: Json
+          id?: string
+          sla_target_minutes?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      sla_holidays: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          holiday_date: string
+          id: string
+          name: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          holiday_date: string
+          id?: string
+          name: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          holiday_date?: string
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
+      sla_registration_agents: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          user_id?: string
+        }
+        Relationships: []
+      }
       tutorial_videos: {
         Row: {
           created_at: string
@@ -1901,6 +1970,8 @@ export type Database = {
           address: string | null
           approved_at: string | null
           approved_by: string | null
+          assigned_at: string | null
+          assigned_to: string | null
           birth_date: string | null
           cellphone: string | null
           city: string | null
@@ -1929,9 +2000,11 @@ export type Database = {
           partner_user_id: string | null
           registration_type: string | null
           rejection_reason: string | null
+          resolved_at: string | null
           selected_services: Json | null
           service_type: string | null
           session_id: string | null
+          sla_minutes: number | null
           source: string | null
           state: string | null
           status: string
@@ -1944,6 +2017,8 @@ export type Database = {
           address?: string | null
           approved_at?: string | null
           approved_by?: string | null
+          assigned_at?: string | null
+          assigned_to?: string | null
           birth_date?: string | null
           cellphone?: string | null
           city?: string | null
@@ -1972,9 +2047,11 @@ export type Database = {
           partner_user_id?: string | null
           registration_type?: string | null
           rejection_reason?: string | null
+          resolved_at?: string | null
           selected_services?: Json | null
           service_type?: string | null
           session_id?: string | null
+          sla_minutes?: number | null
           source?: string | null
           state?: string | null
           status?: string
@@ -1987,6 +2064,8 @@ export type Database = {
           address?: string | null
           approved_at?: string | null
           approved_by?: string | null
+          assigned_at?: string | null
+          assigned_to?: string | null
           birth_date?: string | null
           cellphone?: string | null
           city?: string | null
@@ -2015,9 +2094,11 @@ export type Database = {
           partner_user_id?: string | null
           registration_type?: string | null
           rejection_reason?: string | null
+          resolved_at?: string | null
           selected_services?: Json | null
           service_type?: string | null
           session_id?: string | null
+          sla_minutes?: number | null
           source?: string | null
           state?: string | null
           status?: string
@@ -2173,6 +2254,10 @@ export type Database = {
           _target: string
         }
         Returns: undefined
+      }
+      calculate_business_minutes: {
+        Args: { p_end: string; p_start: string }
+        Returns: number
       }
       generate_company_public_code: { Args: never; Returns: string }
       generate_form_slug: { Args: never; Returns: string }
