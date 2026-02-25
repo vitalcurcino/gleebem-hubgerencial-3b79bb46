@@ -39,6 +39,8 @@ import {
   Building2,
   FileSpreadsheet,
   Download,
+  Timer,
+  User,
 } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -61,6 +63,10 @@ type Registration = {
   rejection_reason: string | null;
   file_name: string | null;
   file_url: string | null;
+  assigned_to: string | null;
+  assigned_at: string | null;
+  resolved_at: string | null;
+  sla_minutes: number | null;
 };
 
 export function VidaRegistrationsPanel() {
@@ -70,6 +76,19 @@ export function VidaRegistrationsPanel() {
   const [selectedRegistration, setSelectedRegistration] = useState<Registration | null>(null);
   const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
   const [rejectionReason, setRejectionReason] = useState("");
+
+  const { data: slaConfig } = useQuery({
+    queryKey: ["sla-config"],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any)
+        .from("sla_business_hours")
+        .select("sla_target_minutes")
+        .limit(1)
+        .single();
+      if (error) throw error;
+      return data as { sla_target_minutes: number };
+    },
+  });
 
   const { data: registrations, isLoading, error: queryError } = useQuery({
     queryKey: ["vida-registrations", statusFilter],
@@ -88,10 +107,30 @@ export function VidaRegistrationsPanel() {
         console.error("vida_registrations query error:", error);
         throw error;
       }
-      console.log("vida_registrations data:", data?.length, "records");
-      return data as Registration[];
+      return data as unknown as Registration[];
     },
   });
+
+  // Get agent names for assigned_to UUIDs
+  const agentIds = [...new Set(registrations?.map(r => r.assigned_to).filter(Boolean) || [])];
+  const { data: agentProfiles } = useQuery({
+    queryKey: ["agent-profiles", agentIds],
+    queryFn: async () => {
+      if (agentIds.length === 0) return [];
+      const { data } = await supabase
+        .from("profiles")
+        .select("id, name, email")
+        .in("id", agentIds as string[]);
+      return data || [];
+    },
+    enabled: agentIds.length > 0,
+  });
+
+  const agentNameMap = new Map(
+    agentProfiles?.map((p) => [p.id, p.name || p.email || "—"]) || []
+  );
+
+  const slaTarget = slaConfig?.sla_target_minutes || 120;
 
   const approveMutation = useMutation({
     mutationFn: async (id: string) => {
@@ -254,8 +293,10 @@ export function VidaRegistrationsPanel() {
                     <TableHead>Tipo</TableHead>
                     <TableHead>Nome</TableHead>
                     <TableHead className="hidden md:table-cell">Empresa</TableHead>
+                    <TableHead className="hidden md:table-cell">Agente</TableHead>
                     <TableHead className="hidden md:table-cell">Data</TableHead>
                     <TableHead>Status</TableHead>
+                    <TableHead className="hidden lg:table-cell">SLA</TableHead>
                     <TableHead className="text-right">Ações</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -291,9 +332,28 @@ export function VidaRegistrationsPanel() {
                         </div>
                       </TableCell>
                       <TableCell className="hidden md:table-cell">
+                        <div className="flex items-center gap-1">
+                          <User className="h-3 w-3 text-muted-foreground" />
+                          <span className="text-sm">{reg.assigned_to ? agentNameMap.get(reg.assigned_to) || "—" : "—"}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="hidden md:table-cell">
                         {format(new Date(reg.created_at), "dd/MM/yy HH:mm", { locale: ptBR })}
                       </TableCell>
                       <TableCell>{getStatusBadge(reg.status)}</TableCell>
+                      <TableCell className="hidden lg:table-cell">
+                        {reg.sla_minutes != null ? (
+                          <Badge variant={reg.sla_minutes <= slaTarget ? "default" : "destructive"}>
+                            {reg.sla_minutes < 60
+                              ? `${reg.sla_minutes}min`
+                              : `${Math.floor(reg.sla_minutes / 60)}h${reg.sla_minutes % 60 > 0 ? ` ${reg.sla_minutes % 60}m` : ""}`}
+                          </Badge>
+                        ) : reg.status === "pendente" ? (
+                          <span className="text-xs text-muted-foreground">—</span>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">—</span>
+                        )}
+                      </TableCell>
                       <TableCell className="text-right">
                         <Button
                           variant="ghost"
