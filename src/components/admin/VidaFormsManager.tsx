@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
-import { Plus, Link2, Copy, Trash2, Edit, ExternalLink, Loader2, BarChart2, AlertTriangle, Clock, FlaskConical } from "lucide-react";
+import { Plus, Link2, Copy, Trash2, Edit, ExternalLink, Loader2, BarChart2, AlertTriangle, Clock, FlaskConical, Building2 } from "lucide-react";
 import { format, formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { FormRegistrationsSheet } from "./FormRegistrationsSheet";
@@ -69,6 +69,42 @@ export function VidaFormsManager() {
   const [validityDays, setValidityDays] = useState<string>("");
   const [selectedServices, setSelectedServices] = useState<string[]>([]);
   const [isTestForm, setIsTestForm] = useState(false);
+  const [newCompanyDialogOpen, setNewCompanyDialogOpen] = useState(false);
+  const [newCompanyName, setNewCompanyName] = useState("");
+  const [newCompanyCnpj, setNewCompanyCnpj] = useState("");
+  const [creatingCompany, setCreatingCompany] = useState(false);
+
+  const handleQuickCreateCompany = async () => {
+    if (!newCompanyName.trim()) {
+      toast.error("Nome da empresa é obrigatório");
+      return;
+    }
+    setCreatingCompany(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) { toast.error("Não autenticado"); return; }
+
+      const { data, error } = await supabase
+        .from('companies')
+        .insert({ name: newCompanyName.trim(), cnpj: newCompanyCnpj.trim() || null, user_id: user.id })
+        .select('id, name')
+        .single();
+
+      if (error) throw error;
+
+      setCompanies(prev => [...prev, data].sort((a, b) => a.name.localeCompare(b.name)));
+      setCompanyId(data.id);
+      setNewCompanyDialogOpen(false);
+      setNewCompanyName("");
+      setNewCompanyCnpj("");
+      toast.success(`Empresa "${data.name}" criada!`);
+    } catch (err: any) {
+      console.error(err);
+      toast.error(err.message || "Erro ao criar empresa");
+    } finally {
+      setCreatingCompany(false);
+    }
+  };
 
   useEffect(() => {
     loadData();
@@ -347,17 +383,56 @@ export function VidaFormsManager() {
               {/* Empresa */}
               <div className="space-y-2">
                 <Label>Empresa Vinculada</Label>
-                <Select value={companyId || "none"} onValueChange={setCompanyId}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Selecione uma empresa (opcional)" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">Nenhuma (genérico / teste)</SelectItem>
-                    {companies.map(c => (
-                      <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <div className="flex gap-2">
+                  <Select value={companyId || "none"} onValueChange={setCompanyId}>
+                    <SelectTrigger className="flex-1">
+                      <SelectValue placeholder="Selecione uma empresa (opcional)" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">Nenhuma (genérico / teste)</SelectItem>
+                      {companies.map(c => (
+                        <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Dialog open={newCompanyDialogOpen} onOpenChange={setNewCompanyDialogOpen}>
+                    <DialogTrigger asChild>
+                      <Button type="button" variant="outline" size="icon" title="Criar nova empresa">
+                        <Building2 className="h-4 w-4" />
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent className="max-w-sm">
+                      <DialogHeader>
+                        <DialogTitle>Nova Empresa</DialogTitle>
+                      </DialogHeader>
+                      <div className="space-y-3">
+                        <div className="space-y-1">
+                          <Label>Nome da Empresa *</Label>
+                          <Input
+                            placeholder="Ex: Empresa ABC"
+                            value={newCompanyName}
+                            onChange={(e) => setNewCompanyName(e.target.value)}
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <Label>CNPJ (opcional)</Label>
+                          <Input
+                            placeholder="00.000.000/0000-00"
+                            value={newCompanyCnpj}
+                            onChange={(e) => setNewCompanyCnpj(e.target.value)}
+                          />
+                        </div>
+                        <Button
+                          className="w-full"
+                          onClick={handleQuickCreateCompany}
+                          disabled={creatingCompany || !newCompanyName.trim()}
+                        >
+                          {creatingCompany ? "Criando..." : "Criar Empresa"}
+                        </Button>
+                      </div>
+                    </DialogContent>
+                  </Dialog>
+                </div>
               </div>
 
               {/* Serviços — só aparece quando sem empresa */}
