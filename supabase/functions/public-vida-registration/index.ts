@@ -158,7 +158,9 @@ serve(async (req) => {
         registration_type: reg.registrationType || 'individual',
         full_name: sanitize(reg.fullName),
         cpf: sanitize(reg.cpf)?.replace(/\D/g, ''),
-        birth_date: reg.birthDate || null,
+        birth_date: reg.birthDate
+          ? reg.birthDate.replace(/^(\d{2})\/(\d{2})\/(\d{4})$/, '$3-$2-$1')
+          : null,
         mother_name: sanitize(reg.motherName),
         gender: sanitize(reg.gender),
         cellphone: sanitize(reg.cellphone)?.replace(/\D/g, ''),
