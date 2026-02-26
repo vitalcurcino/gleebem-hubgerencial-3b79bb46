@@ -67,6 +67,12 @@ type Registration = {
   assigned_at: string | null;
   resolved_at: string | null;
   sla_minutes: number | null;
+  mother_name: string | null;
+  address: string | null;
+  neighborhood: string | null;
+  city: string | null;
+  state: string | null;
+  zip_code: string | null;
 };
 
 export function VidaRegistrationsPanel() {
@@ -510,6 +516,25 @@ export function VidaRegistrationsPanel() {
                       {format(new Date(selectedRegistration.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}
                     </p>
                   </div>
+                  {selectedRegistration.mother_name && (
+                    <div className="col-span-2">
+                      <p className="text-muted-foreground">Nome da Mãe</p>
+                      <p className="font-medium">{selectedRegistration.mother_name}</p>
+                    </div>
+                  )}
+                  {(selectedRegistration.address || selectedRegistration.neighborhood || selectedRegistration.city || selectedRegistration.state || selectedRegistration.zip_code) && (
+                    <div className="col-span-2 pt-2 border-t">
+                      <p className="text-muted-foreground mb-1">Endereço</p>
+                      <p className="font-medium">
+                        {[
+                          selectedRegistration.address,
+                          selectedRegistration.neighborhood,
+                          [selectedRegistration.city, selectedRegistration.state].filter(Boolean).join(' - '),
+                          selectedRegistration.zip_code && `CEP: ${selectedRegistration.zip_code}`
+                        ].filter(Boolean).join(', ')}
+                      </p>
+                    </div>
+                  )}
                 </div>
               )}
 
