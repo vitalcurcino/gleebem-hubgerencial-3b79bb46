@@ -72,7 +72,64 @@ export function VidaFormsManager() {
   const [newCompanyDialogOpen, setNewCompanyDialogOpen] = useState(false);
   const [newCompanyName, setNewCompanyName] = useState("");
   const [newCompanyCnpj, setNewCompanyCnpj] = useState("");
+  const [newCompanyEmail, setNewCompanyEmail] = useState("");
+  const [newCompanyPhone, setNewCompanyPhone] = useState("");
+  const [newCompanyServices, setNewCompanyServices] = useState<Record<string, boolean>>({
+    services_telemedicina_basica: false,
+    services_telemedicina_intermediaria: false,
+    services_telemedicina_premium: false,
+    services_rede_saude_familiar: false,
+    services_seguro_ap: false,
+    services_seguro_plano_funeral: false,
+    services_plano_odontologico: false,
+    services_checkup_medico_anual: false,
+  });
   const [creatingCompany, setCreatingCompany] = useState(false);
+
+  const SERVICE_FLAGS = [
+    { key: 'services_telemedicina_basica', label: 'Telemedicina Básica' },
+    { key: 'services_telemedicina_intermediaria', label: 'Telemedicina Intermediária' },
+    { key: 'services_telemedicina_premium', label: 'Telemedicina Premium' },
+    { key: 'services_rede_saude_familiar', label: 'Rede Saúde Familiar' },
+    { key: 'services_seguro_ap', label: 'Seguro AP' },
+    { key: 'services_seguro_plano_funeral', label: 'Seguro Plano Funeral' },
+    { key: 'services_plano_odontologico', label: 'Plano Odontológico' },
+    { key: 'services_checkup_medico_anual', label: 'Checkup Médico Anual' },
+  ];
+
+  const resetNewCompanyForm = () => {
+    setNewCompanyName("");
+    setNewCompanyCnpj("");
+    setNewCompanyEmail("");
+    setNewCompanyPhone("");
+    setNewCompanyServices({
+      services_telemedicina_basica: false,
+      services_telemedicina_intermediaria: false,
+      services_telemedicina_premium: false,
+      services_rede_saude_familiar: false,
+      services_seguro_ap: false,
+      services_seguro_plano_funeral: false,
+      services_plano_odontologico: false,
+      services_checkup_medico_anual: false,
+    });
+  };
+
+  const formatCNPJ = (value: string) => {
+    const digits = value.replace(/\D/g, '');
+    return digits
+      .replace(/(\d{2})(\d)/, '$1.$2')
+      .replace(/(\d{3})(\d)/, '$1.$2')
+      .replace(/(\d{3})(\d)/, '$1/$2')
+      .replace(/(\d{4})(\d)/, '$1-$2')
+      .slice(0, 18);
+  };
+
+  const formatPhone = (value: string) => {
+    const digits = value.replace(/\D/g, '');
+    if (digits.length <= 2) return digits.length ? `(${digits}` : '';
+    if (digits.length <= 7) return `(${digits.slice(0, 2)}) ${digits.slice(2)}`;
+    return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7, 11)}`;
+  };
 
   const handleQuickCreateCompany = async () => {
     if (!newCompanyName.trim()) {
@@ -86,7 +143,14 @@ export function VidaFormsManager() {
 
       const { data, error } = await supabase
         .from('companies')
-        .insert({ name: newCompanyName.trim(), cnpj: newCompanyCnpj.trim() || null, user_id: user.id })
+        .insert({
+          name: newCompanyName.trim(),
+          cnpj: newCompanyCnpj.trim() || null,
+          email: newCompanyEmail.trim() || null,
+          phone: newCompanyPhone.trim() || null,
+          user_id: user.id,
+          ...newCompanyServices,
+        })
         .select('id, name')
         .single();
 
@@ -95,8 +159,7 @@ export function VidaFormsManager() {
       setCompanies(prev => [...prev, data].sort((a, b) => a.name.localeCompare(b.name)));
       setCompanyId(data.id);
       setNewCompanyDialogOpen(false);
-      setNewCompanyName("");
-      setNewCompanyCnpj("");
+      resetNewCompanyForm();
       toast.success(`Empresa "${data.name}" criada!`);
     } catch (err: any) {
       console.error(err);
@@ -401,11 +464,11 @@ export function VidaFormsManager() {
                         <Building2 className="h-4 w-4" />
                       </Button>
                     </DialogTrigger>
-                    <DialogContent className="max-w-sm">
+                    <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto">
                       <DialogHeader>
                         <DialogTitle>Nova Empresa</DialogTitle>
                       </DialogHeader>
-                      <div className="space-y-3">
+                      <div className="space-y-4">
                         <div className="space-y-1">
                           <Label>Nome da Empresa *</Label>
                           <Input
@@ -415,20 +478,63 @@ export function VidaFormsManager() {
                           />
                         </div>
                         <div className="space-y-1">
-                          <Label>CNPJ (opcional)</Label>
+                          <Label>CNPJ</Label>
                           <Input
                             placeholder="00.000.000/0000-00"
                             value={newCompanyCnpj}
-                            onChange={(e) => setNewCompanyCnpj(e.target.value)}
+                            onChange={(e) => setNewCompanyCnpj(formatCNPJ(e.target.value))}
                           />
                         </div>
-                        <Button
-                          className="w-full"
-                          onClick={handleQuickCreateCompany}
-                          disabled={creatingCompany || !newCompanyName.trim()}
-                        >
-                          {creatingCompany ? "Criando..." : "Criar Empresa"}
-                        </Button>
+                        <div className="space-y-1">
+                          <Label>E-mail</Label>
+                          <Input
+                            type="email"
+                            placeholder="contato@empresa.com"
+                            value={newCompanyEmail}
+                            onChange={(e) => setNewCompanyEmail(e.target.value)}
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <Label>Telefone</Label>
+                          <Input
+                            placeholder="(11) 98765-4321"
+                            value={newCompanyPhone}
+                            onChange={(e) => setNewCompanyPhone(formatPhone(e.target.value))}
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Serviços Contratados</Label>
+                          <div className="space-y-2 border rounded-lg p-3">
+                            {SERVICE_FLAGS.map(s => (
+                              <div key={s.key} className="flex items-center gap-2">
+                                <Checkbox
+                                  id={`new-co-${s.key}`}
+                                  checked={newCompanyServices[s.key]}
+                                  onCheckedChange={(checked) =>
+                                    setNewCompanyServices(prev => ({ ...prev, [s.key]: !!checked }))
+                                  }
+                                />
+                                <label htmlFor={`new-co-${s.key}`} className="text-sm cursor-pointer">{s.label}</label>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                        <div className="flex gap-2 pt-2">
+                          <Button
+                            variant="outline"
+                            className="flex-1"
+                            onClick={() => { setNewCompanyDialogOpen(false); resetNewCompanyForm(); }}
+                          >
+                            Cancelar
+                          </Button>
+                          <Button
+                            className="flex-1"
+                            onClick={handleQuickCreateCompany}
+                            disabled={creatingCompany || !newCompanyName.trim()}
+                          >
+                            {creatingCompany ? "Criando..." : "Criar Empresa"}
+                          </Button>
+                        </div>
                       </div>
                     </DialogContent>
                   </Dialog>
