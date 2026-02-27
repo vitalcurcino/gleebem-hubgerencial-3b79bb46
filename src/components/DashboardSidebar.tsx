@@ -1,221 +1,162 @@
-import { useState, useEffect } from "react";
-import { Home, Users, List, BarChart3, Filter, Settings, Briefcase, DollarSign, ChevronLeft, ChevronRight, Menu, X, Target } from "lucide-react";
+import { type ComponentType, useEffect, useState } from "react";
+import { BarChart3, Briefcase, DollarSign, Home, Menu, MoreHorizontal, Settings, Target, Users, X } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
-import { BrandLogo } from "./BrandLogo";
-import { Button } from "./ui/button";
+import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./ui/tooltip";
 
-const menuItems = [
-  { title: "Dashboard", icon: Home, path: "/dashboard" },
-  { 
-    title: "CISC", 
-    icon: Users, 
-    path: "/cisc",
-    subItems: [
-      { title: "Empresas", icon: List, path: "/cisc/empresas" },
-      { title: "Dashboard", icon: BarChart3, path: "/cisc/dashboard" },
-      { title: "RFMS", icon: Filter, path: "/cisc/rfms" },
-    ]
-  },
-  { title: "CIC", icon: Briefcase, path: "/cic" },
-  { title: "Receita", icon: DollarSign, path: "/receita", adminOnly: true },
+type SidebarItem = {
+  title: string;
+  icon: ComponentType<{ className?: string }>;
+  path: string;
+  adminOnly?: boolean;
+};
+
+const mainItems: SidebarItem[] = [
+  { title: "Inicio", icon: Home, path: "/" },
+  { title: "CISC", icon: Users, path: "/cisc" },
+  { title: "Vendas (CIC)", icon: Briefcase, path: "/cic" },
+  { title: "Financeiro", icon: DollarSign, path: "/receita", adminOnly: true },
   { title: "PDI", icon: Target, path: "/pdi" },
-  { title: "Gestão", icon: Settings, path: "/admin" },
+  { title: "Relatorios", icon: BarChart3, path: "/relatorio-saude" }
 ];
 
-export function DashboardSidebar() {
-  const [isCollapsed, setIsCollapsed] = useState(true);
-  const [isMobileOpen, setIsMobileOpen] = useState(false);
-  const location = useLocation();
+const systemItems: SidebarItem[] = [{ title: "Gestao", icon: Settings, path: "/admin" }];
 
-  // Close mobile menu on route change
+const isPathActive = (pathname: string, itemPath: string) => {
+  if (itemPath === "/") return pathname === "/";
+  return pathname === itemPath || pathname.startsWith(`${itemPath}/`);
+};
+
+const SidebarRailItem = ({ item, pathname }: { item: SidebarItem; pathname: string }) => {
+  const isActive = isPathActive(pathname, item.path);
+
+  return (
+    <NavLink
+      to={item.path}
+      className={cn(
+        "group relative flex h-10 w-10 items-center justify-center rounded-md transition-colors",
+        isActive ? "bg-white/12 text-white" : "text-slate-300/80 hover:bg-white/10 hover:text-white"
+      )}
+      title={item.title}
+    >
+      <item.icon className="h-4 w-4" />
+    </NavLink>
+  );
+};
+
+export function DashboardSidebar() {
+  const location = useLocation();
+  const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+
   useEffect(() => {
     setIsMobileOpen(false);
   }, [location.pathname]);
 
-  // Check if CISC section should be expanded
-  const isCISCActive = location.pathname.startsWith("/cisc");
+  useEffect(() => {
+    const loadRole = async () => {
+      const {
+        data: { session }
+      } = await supabase.auth.getSession();
+
+      if (!session) {
+        setIsAdmin(false);
+        return;
+      }
+
+      const { data } = await supabase.from("user_roles").select("role").eq("user_id", session.user.id);
+      setIsAdmin(Boolean(data?.some((entry) => entry.role === "admin")));
+    };
+
+    void loadRole();
+  }, []);
+
+  const visibleMainItems = mainItems.filter((item) => !item.adminOnly || isAdmin);
+  const visibleSystemItems = systemItems.filter((item) => !item.adminOnly || isAdmin);
 
   return (
-    <TooltipProvider delayDuration={0}>
-      {/* Mobile Menu Toggle Button */}
-      <Button
-        variant="ghost"
-        size="icon"
-        className="fixed top-3 left-3 z-50 md:hidden"
-        onClick={() => setIsMobileOpen(!isMobileOpen)}
+    <>
+      <div className="hidden w-16 shrink-0 md:block" />
+
+      <button
+        type="button"
+        className="fixed left-4 top-3 z-50 rounded-md border border-slate-300 bg-white p-2 text-slate-600 shadow-sm md:hidden"
+        onClick={() => setIsMobileOpen((value) => !value)}
+        aria-label="Abrir menu lateral"
       >
         {isMobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-      </Button>
+      </button>
 
-      {/* Mobile Overlay */}
       {isMobileOpen && (
-        <div 
-          className="fixed inset-0 bg-background/80 backdrop-blur-sm z-40 md:hidden"
+        <button
+          type="button"
+          className="fixed inset-0 z-40 bg-black/50 md:hidden"
           onClick={() => setIsMobileOpen(false)}
+          aria-label="Fechar menu lateral"
         />
       )}
 
-      {/* Sidebar */}
-      <aside 
+      <aside
         className={cn(
-          "bg-card border-r border-border h-screen flex flex-col transition-all duration-300 shrink-0",
-          // Desktop: collapsed or expanded, relative positioning
-          isCollapsed ? "w-16" : "w-64",
-          // Mobile: fixed and slide in/out
-          "fixed md:sticky md:top-0 z-40",
+          "fixed inset-y-0 left-0 z-40 flex flex-col border-r border-slate-700/80 bg-[#252846] text-slate-200 transition-transform duration-300",
+          "w-16 md:w-16",
           isMobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
         )}
       >
-        {/* Header with Logo */}
-        <div className={cn(
-          "border-b border-border flex items-center",
-          isCollapsed ? "p-3 justify-center" : "p-4"
-        )}>
-          {isCollapsed ? (
-            <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
-              <span className="text-primary font-bold text-lg">G</span>
-            </div>
-          ) : (
-            <BrandLogo />
-          )}
+        <div className="flex h-14 items-center justify-center border-b border-slate-700/70">
+          <div className="flex h-8 w-8 items-center justify-center rounded bg-emerald-500 font-bold text-white">G</div>
         </div>
 
-        {/* Toggle Button - Desktop only */}
-        <Button
-          variant="ghost"
-          size="icon"
-          className="hidden md:flex absolute -right-3 top-20 h-6 w-6 rounded-full border border-border bg-card shadow-sm hover:bg-muted"
-          onClick={() => setIsCollapsed(!isCollapsed)}
-        >
-          {isCollapsed ? (
-            <ChevronRight className="h-3 w-3" />
-          ) : (
-            <ChevronLeft className="h-3 w-3" />
-          )}
-        </Button>
-        
-        <nav className={cn(
-          "flex-1 py-4 space-y-1 overflow-y-auto",
-          isCollapsed ? "px-2" : "px-3"
-        )}>
-          {menuItems.map((item) => (
-            <div key={item.path}>
-              {isCollapsed ? (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <NavLink
-                      to={item.path}
-                      end={!item.subItems}
-                      className={({ isActive }) =>
-                        cn(
-                          "flex items-center justify-center p-3 rounded-xl transition-colors",
-                          isActive
-                            ? "bg-primary/10 text-primary"
-                            : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                        )
-                      }
-                    >
-                      <item.icon className="h-5 w-5" />
-                    </NavLink>
-                  </TooltipTrigger>
-                  <TooltipContent side="right" className="font-medium">
-                    {item.title}
-                  </TooltipContent>
-                </Tooltip>
-              ) : (
-                <>
-                  <NavLink
-                    to={item.path}
-                    end={!item.subItems}
-                    className={({ isActive }) =>
-                      cn(
-                        "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors",
-                        isActive
-                          ? "bg-primary/10 text-primary"
-                          : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                      )
-                    }
-                  >
-                    <item.icon className="h-5 w-5 shrink-0" />
-                    <span className="truncate">{item.title}</span>
-                  </NavLink>
-                  
-                  {item.subItems && isCISCActive && (
-                    <div className="ml-3 mt-1 space-y-0.5">
-                      {item.subItems.map((subItem) => (
-                        <NavLink
-                          key={subItem.path}
-                          to={subItem.path}
-                          className={({ isActive }) =>
-                            cn(
-                              "flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors",
-                              isActive
-                                ? "bg-primary/10 text-primary font-medium"
-                                : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                            )
-                          }
-                        >
-                          <subItem.icon className="h-4 w-4 shrink-0" />
-                          <span className="truncate">{subItem.title}</span>
-                        </NavLink>
-                      ))}
-                    </div>
-                  )}
-                </>
-              )}
-              
-              {/* Collapsed state: show sub-items as separate icons */}
-              {isCollapsed && item.subItems && isCISCActive && (
-                <div className="mt-1 space-y-1">
-                  {item.subItems.map((subItem) => (
-                    <Tooltip key={subItem.path}>
-                      <TooltipTrigger asChild>
-                        <NavLink
-                          to={subItem.path}
-                          className={({ isActive }) =>
-                            cn(
-                              "flex items-center justify-center p-2 rounded-lg transition-colors",
-                              isActive
-                                ? "bg-primary/10 text-primary"
-                                : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                            )
-                          }
-                        >
-                          <subItem.icon className="h-4 w-4" />
-                        </NavLink>
-                      </TooltipTrigger>
-                      <TooltipContent side="right" className="font-medium">
-                        {subItem.title}
-                      </TooltipContent>
-                    </Tooltip>
-                  ))}
-                </div>
-              )}
-            </div>
-          ))}
-        </nav>
-
-        {/* Expand button at bottom for collapsed state */}
-        {isCollapsed && (
-          <div className="hidden md:block p-2 border-t border-border">
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="w-full h-10"
-                  onClick={() => setIsCollapsed(false)}
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent side="right">Expandir menu</TooltipContent>
-            </Tooltip>
+        <nav className="flex flex-1 flex-col items-center gap-2 py-4">
+          <div className="flex w-full flex-col items-center gap-2">
+            {visibleMainItems.map((item) => (
+              <SidebarRailItem key={item.path} item={item} pathname={location.pathname} />
+            ))}
           </div>
-        )}
+
+          <div className="mt-2 h-px w-8 bg-slate-600/60" />
+
+          <div className="flex w-full flex-col items-center gap-2">
+            {visibleSystemItems.map((item) => (
+              <SidebarRailItem key={item.path} item={item} pathname={location.pathname} />
+            ))}
+          </div>
+
+          <div className="mt-auto mb-3">
+            <button
+              type="button"
+              className="flex h-10 w-10 items-center justify-center rounded-md text-slate-300/80 transition hover:bg-white/10 hover:text-white"
+              aria-label="Mais opcoes"
+            >
+              <MoreHorizontal className="h-4 w-4" />
+            </button>
+          </div>
+        </nav>
       </aside>
-    </TooltipProvider>
+
+      {isMobileOpen && (
+        <aside className="fixed left-16 top-0 z-40 h-full w-64 border-r border-slate-200 bg-white p-4 md:hidden">
+          <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-slate-400">Navegacao</h2>
+          <div className="space-y-2">
+            {[...visibleMainItems, ...visibleSystemItems].map((item) => {
+              const isActive = isPathActive(location.pathname, item.path);
+              return (
+                <NavLink
+                  key={item.path}
+                  to={item.path}
+                  className={cn(
+                    "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                    isActive ? "bg-slate-900 text-white" : "text-slate-700 hover:bg-slate-100"
+                  )}
+                >
+                  <item.icon className="h-4 w-4" />
+                  {item.title}
+                </NavLink>
+              );
+            })}
+          </div>
+        </aside>
+      )}
+    </>
   );
 }

@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { DashboardSidebar } from "@/components/DashboardSidebar";
+import { Header } from "@/components/Header";
 import { Input } from "@/components/ui/input";
 import { Search, AlertCircle, CheckCircle2, Clock, Filter } from "lucide-react";
 import { CompanyCard } from "@/components/cisc/CompanyCard";
@@ -186,11 +187,12 @@ export default function CISCEmpresas() {
   ];
 
   return (
-    <div className="flex min-h-screen bg-background">
+    <div className="flex min-h-screen w-full bg-[#f6f7f9] text-slate-800 dark:bg-slate-950 dark:text-slate-100">
       <DashboardSidebar />
-
-      <main className="flex-1 p-4 md:p-8">
-        <div className="max-w-7xl mx-auto space-y-6">
+      <div className="flex-1 flex min-w-0 flex-col">
+        <Header />
+        <main className="flex-1 overflow-auto p-4 md:p-8 pb-24 md:pb-8">
+          <div className="max-w-7xl mx-auto space-y-6">
           <div className="space-y-2">
             <h1 className="text-3xl font-bold tracking-tight">Empresas</h1>
             <p className="text-muted-foreground">
@@ -293,8 +295,9 @@ export default function CISCEmpresas() {
               </p>
             </div>
           )}
-        </div>
-      </main>
+          </div>
+        </main>
+      </div>
     </div>
   );
 }

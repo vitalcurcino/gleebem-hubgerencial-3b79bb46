@@ -1,18 +1,15 @@
-import { useState, useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { PDIGoalsList } from "./PDIGoalsList";
 import { PDICreateGoalDialog } from "./PDICreateGoalDialog";
 import { PDIManagersManager } from "./PDIManagersManager";
 import { PDIEmployeesManager } from "./PDIEmployeesManager";
+import { PDIGoalsList } from "./PDIGoalsList";
 import { Button } from "@/components/ui/button";
-import { Plus, Users, Target, BarChart3, DollarSign, ChevronDown, ChevronUp, Flag, Filter, Calendar, User, CalendarDays } from "lucide-react";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Plus, Filter, CalendarDays, User, MoreHorizontal, ChevronDown } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { Progress } from "@/components/ui/progress";
+import { Checkbox } from "@/components/ui/checkbox";
 
 interface PDIManagerDashboardProps {
   isAdmin: boolean;
@@ -25,23 +22,16 @@ interface Goal {
   employee_email: string;
   employee_id: string | null;
   title: string;
-  description: string | null;
-  category: string | null;
-  goal_type?: string;
   period_type: string;
   period_reference: string;
   target_value: number;
   current_value: number;
   weight: number;
   status: string;
-  manager_notes: string | null;
   bonus_value?: number;
   bonus_type?: string;
-  goal_order?: number;
-  counts_for_flag?: boolean;
+  goal_type?: string;
   direction?: string;
-  created_at: string;
-  updated_at: string;
 }
 
 interface Employee {
@@ -53,16 +43,11 @@ interface Employee {
   department: string | null;
 }
 
-// Bonus tiers calculation
+type StatusLabel = "NO ALVO" | "SUPEROU" | "EM ANDAMENTO" | "ATENCAO" | "CRITICO";
+
 const getBonusPercentage = (progress: number, isQuarterly: boolean, bonusType?: string) => {
-  // If bonus_type is "cheio", return 100% if goal is met, 0% otherwise
-  if (bonusType === "cheio") {
-    return progress >= 100 ? 100 : 0;
-  }
-  // Quarterly goals: 100% bonus only if goal is achieved, 0% otherwise
-  if (isQuarterly) {
-    return progress >= 100 ? 100 : 0;
-  }
+  if (bonusType === "cheio") return progress >= 100 ? 100 : 0;
+  if (isQuarterly) return progress >= 100 ? 100 : 0;
   if (progress >= 200) return 200;
   if (progress >= 150) return 150;
   if (progress >= 120) return 120;
@@ -72,68 +57,65 @@ const getBonusPercentage = (progress: number, isQuarterly: boolean, bonusType?: 
   return 0;
 };
 
-// Calculate employee flag status based on weighted average of primary goals
-const getFlagStatus = (progress: number) => {
-  if (progress >= 100) return "green" as const;
-  if (progress >= 71) return "yellow" as const;
-  return "red" as const;
-};
-
-const calculateEmployeeFlag = (employeeGoals: Goal[]) => {
-  const flagGoals = employeeGoals.filter(g => g.counts_for_flag);
-  
-  if (flagGoals.length === 0) {
-    return { status: "none" as const, progress: 0 };
-  }
-  
-  if (flagGoals.length === 1) {
-    const progress = calculateProgress(flagGoals[0]);
-    return { 
-      status: getFlagStatus(progress), 
-      progress 
-    };
-  }
-  
-  // Multiple flag goals: weighted average based on weight field
-  const totalWeight = flagGoals.reduce((acc, g) => acc + g.weight, 0);
-  const weightedProgress = flagGoals.reduce((acc, g) => {
-    const progress = calculateProgress(g);
-    return acc + (progress * (g.weight / totalWeight));
-  }, 0);
-  
-  return { 
-    status: getFlagStatus(weightedProgress), 
-    progress: weightedProgress 
-  };
-};
-
-// Calculate goal progress
 const calculateProgress = (goal: Goal) => {
   const isLowerBetter = goal.direction === "lower_is_better";
-  
   if (isLowerBetter) {
-    if (goal.target_value === 0) {
-      return goal.current_value === 0 ? 100 : 0;
-    }
+    if (goal.target_value === 0) return goal.current_value === 0 ? 100 : 0;
     if (goal.current_value <= goal.target_value) {
       return 100 + ((goal.target_value - goal.current_value) / goal.target_value) * 100;
     }
     return Math.max(0, (goal.target_value / goal.current_value) * 100);
   }
-  
-  return goal.target_value > 0 
-    ? (goal.current_value / goal.target_value) * 100
-    : 0;
+  return goal.target_value > 0 ? (goal.current_value / goal.target_value) * 100 : 0;
 };
 
-const formatPeriodLabel = (period: string, periodType: string) => {
-  if (periodType === "trimestral") return period;
+const formatCurrency = (value: number) =>
+  value.toLocaleString("pt-BR", {
+    style: "currency",
+    currency: "BRL"
+  });
+
+const formatPeriodLabel = (period: string) => {
+  if (period.includes("Q")) return period;
   const [year, month] = period.split("-");
-  const months = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
-  return `${months[parseInt(month) - 1]}/${year}`;
+  const months = ["Janeiro", "Fevereiro", "Marco", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+  return `${months[parseInt(month) - 1]} ${year}`;
 };
 
-export function PDIManagerDashboard({ isAdmin, userId, userEmail }: PDIManagerDashboardProps) {
+const initialsFromName = (name: string) => {
+  const parts = name.split(" ").filter(Boolean);
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+};
+
+const avatarBgByIndex = (index: number) => {
+  const classes = ["bg-blue-100 text-blue-700", "bg-violet-100 text-violet-700", "bg-emerald-100 text-emerald-700", "bg-amber-100 text-amber-700", "bg-indigo-100 text-indigo-700"];
+  return classes[index % classes.length];
+};
+
+const statusStyle = (status: StatusLabel) => {
+  if (status === "SUPEROU") return "bg-emerald-100 text-emerald-700 border-emerald-200";
+  if (status === "NO ALVO") return "bg-green-100 text-green-700 border-green-200";
+  if (status === "EM ANDAMENTO") return "bg-blue-100 text-blue-700 border-blue-200";
+  if (status === "ATENCAO") return "bg-amber-100 text-amber-700 border-amber-200";
+  return "bg-rose-100 text-rose-700 border-rose-200";
+};
+
+const progressColor = (progress: number) => {
+  if (progress >= 100) return "#00b388";
+  if (progress >= 70) return "#f59e0b";
+  return "#ef4444";
+};
+
+const statusByProgress = (progress: number): StatusLabel => {
+  if (progress >= 110) return "SUPEROU";
+  if (progress >= 100) return "NO ALVO";
+  if (progress >= 70) return "EM ANDAMENTO";
+  if (progress >= 40) return "ATENCAO";
+  return "CRITICO";
+};
+
+export function PDIManagerDashboard({ isAdmin, userId }: PDIManagerDashboardProps) {
   const { toast } = useToast();
   const [goals, setGoals] = useState<Goal[]>([]);
   const [employees, setEmployees] = useState<Employee[]>([]);
@@ -142,394 +124,229 @@ export function PDIManagerDashboard({ isAdmin, userId, userEmail }: PDIManagerDa
   const [selectedPeriodType, setSelectedPeriodType] = useState<string>("all");
   const [selectedPeriod, setSelectedPeriod] = useState<string>("all");
   const [selectedEmployee, setSelectedEmployee] = useState<string>("all");
-  const [bonusSummaryOpen, setBonusSummaryOpen] = useState(true);
-  const [expandedEmployees, setExpandedEmployees] = useState<Set<string>>(new Set());
-
-  useEffect(() => {
-    loadData();
-  }, []);
+  const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
 
   const loadData = async () => {
     try {
       const [goalsRes, employeesRes] = await Promise.all([
         supabase.from("pdi_goals").select("*").order("created_at", { ascending: false }),
-        supabase.from("pdi_employees").select("*").eq("is_active", true).order("name"),
+        supabase.from("pdi_employees").select("*").eq("is_active", true).order("name")
       ]);
 
       if (goalsRes.error) throw goalsRes.error;
       if (employeesRes.error) throw employeesRes.error;
 
-      setGoals(goalsRes.data || []);
-      setEmployees(employeesRes.data || []);
+      setGoals((goalsRes.data || []) as Goal[]);
+      setEmployees((employeesRes.data || []) as Employee[]);
     } catch (error) {
       console.error("Error loading data:", error);
-      toast({
-        title: "Erro",
-        description: "Erro ao carregar dados",
-        variant: "destructive",
-      });
+      toast({ title: "Erro", description: "Erro ao carregar dados", variant: "destructive" });
     } finally {
       setLoading(false);
     }
   };
 
-  // Get unique periods
-  const periods = [...new Set(goals.map(g => g.period_reference))].sort().reverse();
+  useEffect(() => {
+    void loadData();
+  }, [toast]);
 
-  // Filter goals
-  const filteredGoals = goals.filter(goal => {
-    if (selectedPeriodType !== "all" && goal.period_type !== selectedPeriodType) return false;
-    if (selectedPeriod !== "all" && goal.period_reference !== selectedPeriod) return false;
-    if (selectedEmployee !== "all" && goal.employee_id !== selectedEmployee) return false;
-    return true;
-  });
+  const periods = useMemo(() => [...new Set(goals.map((g) => g.period_reference))].sort().reverse(), [goals]);
 
-  // Calculate stats
-  const uniqueEmployees = [...new Set(filteredGoals.map(g => g.employee_email))].length;
-  const completedGoals = filteredGoals.filter(g => g.status === "concluida").length;
-  const inProgressGoals = filteredGoals.filter(g => g.status === "em_andamento").length;
-  const averageProgress = filteredGoals.length > 0
-    ? filteredGoals.reduce((acc, g) => acc + (g.target_value > 0 ? (g.current_value / g.target_value) * 100 : 0), 0) / filteredGoals.length
-    : 0;
+  const filteredGoals = useMemo(
+    () =>
+      goals.filter((goal) => {
+        if (selectedPeriodType !== "all" && goal.period_type !== selectedPeriodType) return false;
+        if (selectedPeriod !== "all" && goal.period_reference !== selectedPeriod) return false;
+        if (selectedEmployee !== "all" && goal.employee_id !== selectedEmployee) return false;
+        return true;
+      }),
+    [goals, selectedPeriodType, selectedPeriod, selectedEmployee]
+  );
 
-  // Calculate bonus summary per employee
-  const bonusSummaryByEmployee = employees.map(employee => {
-    const employeeGoals = filteredGoals.filter(g => g.employee_id === employee.id);
-    
-    let totalPotentialBonus = 0;
-    let totalCurrentBonus = 0;
-    let goalsWithBonus = 0;
-    
-    // Group goals by period and type for weighted calculation
-    const goalsByPeriod: Record<string, Goal[]> = {};
-    employeeGoals.forEach(goal => {
-      const key = goal.period_reference;
-      if (!goalsByPeriod[key]) goalsByPeriod[key] = [];
-      goalsByPeriod[key].push(goal);
-    });
+  const employeeRows = useMemo(() => {
+    const matchedRows = employees
+      .map((employee) => {
+        const employeeGoals = filteredGoals.filter(
+          (goal) =>
+            goal.employee_id === employee.id ||
+            goal.employee_email?.toLowerCase() === employee.email?.toLowerCase()
+        );
+        if (employeeGoals.length === 0) return null;
 
-    // Monthly breakdown data
-    const monthlyBreakdown: { period: string; periodType: string; currentBonus: number; potentialBonus: number; flagStatus: "green" | "yellow" | "red" | "none"; flagProgress: number }[] = [];
+        const completedGoals = employeeGoals.filter((goal) => calculateProgress(goal) >= 100).length;
+        const avgProgress = employeeGoals.reduce((acc, g) => acc + calculateProgress(g), 0) / employeeGoals.length;
 
-    // Process each period
-    Object.entries(goalsByPeriod).forEach(([periodKey, periodGoals]) => {
-      let periodCurrentBonus = 0;
-      let periodPotentialBonus = 0;
+        let totalPotentialBonus = 0;
+        let totalCurrentBonus = 0;
 
-      const weightedGoals = periodGoals.filter(g => g.goal_type === "weighted" && (g.bonus_value ?? 0) > 0);
-      const individualGoals = periodGoals.filter(g => g.goal_type !== "weighted" && (g.bonus_value ?? 0) > 0);
+        const goalsByPeriod: Record<string, Goal[]> = {};
+        employeeGoals.forEach((goal) => {
+          const key = goal.period_reference;
+          if (!goalsByPeriod[key]) goalsByPeriod[key] = [];
+          goalsByPeriod[key].push(goal);
+        });
 
-      // For weighted goals: calculate weighted average progress, apply bonus once per period
-      if (weightedGoals.length > 0) {
-        const totalWeight = weightedGoals.reduce((acc, g) => acc + g.weight, 0);
-        const weightedProgress = weightedGoals.reduce((acc, g) => {
-          const progress = calculateProgress(g);
-          return acc + (progress * (g.weight / totalWeight));
-        }, 0);
-        
-        const periodBonusTotal = weightedGoals.reduce((acc, g) => acc + (g.bonus_value ?? 0), 0);
-        totalPotentialBonus += periodBonusTotal;
-        periodPotentialBonus += periodBonusTotal;
-        goalsWithBonus += weightedGoals.length;
-        
-        const bonusType = weightedGoals[0].bonus_type;
-        const isQuarterly = weightedGoals[0].period_type === "trimestral";
-        const bonusPct = getBonusPercentage(weightedProgress, isQuarterly, bonusType);
-        const bonus = (periodBonusTotal * bonusPct) / 100;
-        totalCurrentBonus += bonus;
-        periodCurrentBonus += bonus;
-      }
+        Object.values(goalsByPeriod).forEach((periodGoals) => {
+          const weightedGoals = periodGoals.filter((g) => g.goal_type === "weighted" && (g.bonus_value ?? 0) > 0);
+          const individualGoals = periodGoals.filter((g) => g.goal_type !== "weighted" && (g.bonus_value ?? 0) > 0);
 
-      // For individual goals: calculate bonus per goal as before
-      individualGoals.forEach(goal => {
+          if (weightedGoals.length > 0) {
+            const totalWeight = weightedGoals.reduce((acc, g) => acc + g.weight, 0) || 1;
+            const weightedProgress = weightedGoals.reduce((acc, g) => acc + calculateProgress(g) * (g.weight / totalWeight), 0);
+            const periodBonusTotal = weightedGoals.reduce((acc, g) => acc + (g.bonus_value ?? 0), 0);
+            totalPotentialBonus += periodBonusTotal;
+            const bonusPct = getBonusPercentage(weightedProgress, weightedGoals[0].period_type === "trimestral", weightedGoals[0].bonus_type);
+            totalCurrentBonus += (periodBonusTotal * bonusPct) / 100;
+          }
+
+          individualGoals.forEach((goal) => {
+            const bonusValue = goal.bonus_value ?? 0;
+            totalPotentialBonus += bonusValue;
+            const bonusPct = getBonusPercentage(calculateProgress(goal), goal.period_type === "trimestral", goal.bonus_type);
+            totalCurrentBonus += (bonusValue * bonusPct) / 100;
+          });
+        });
+
+        const achievedPct = totalPotentialBonus > 0 ? (totalCurrentBonus / totalPotentialBonus) * 100 : 0;
+        const status = statusByProgress(avgProgress);
+
+        return {
+          employee,
+          employeeGoals,
+          goalsCount: employeeGoals.length,
+          completedGoals,
+          avgProgress,
+          totalCurrentBonus,
+          totalPotentialBonus,
+          achievedPct,
+          status
+        };
+      });
+
+    const matchedGoalIds = new Set(
+      matchedRows
+        .filter(Boolean)
+        .flatMap((row) => row?.employeeGoals?.map((g: Goal) => g.id) || [])
+    );
+
+    const orphanGoals = filteredGoals.filter((goal) => !matchedGoalIds.has(goal.id));
+    const orphanMap = orphanGoals.reduce<Record<string, Goal[]>>((acc, goal) => {
+      const key = goal.employee_email || "sem-email";
+      if (!acc[key]) acc[key] = [];
+      acc[key].push(goal);
+      return acc;
+    }, {});
+
+    const orphanRows = Object.entries(orphanMap).map(([email, employeeGoals], idx) => {
+      const completedGoals = employeeGoals.filter((goal) => calculateProgress(goal) >= 100).length;
+      const avgProgress = employeeGoals.reduce((acc, g) => acc + calculateProgress(g), 0) / employeeGoals.length;
+      let totalPotentialBonus = 0;
+      let totalCurrentBonus = 0;
+
+      employeeGoals.forEach((goal) => {
         const bonusValue = goal.bonus_value ?? 0;
-        goalsWithBonus++;
         totalPotentialBonus += bonusValue;
-        periodPotentialBonus += bonusValue;
-        
-        const progress = calculateProgress(goal);
-        const isQuarterly = goal.period_type === "trimestral";
-        const bonusPct = getBonusPercentage(progress, isQuarterly, goal.bonus_type);
-        const bonus = (bonusValue * bonusPct) / 100;
-        totalCurrentBonus += bonus;
-        periodCurrentBonus += bonus;
+        const bonusPct = getBonusPercentage(
+          calculateProgress(goal),
+          goal.period_type === "trimestral",
+          goal.bonus_type
+        );
+        totalCurrentBonus += (bonusValue * bonusPct) / 100;
       });
 
-      // Flag for this period
-      const periodFlagInfo = calculateEmployeeFlag(periodGoals);
-      const periodType = periodGoals[0]?.period_type || "mensal";
-
-      monthlyBreakdown.push({
-        period: periodKey,
-        periodType,
-        currentBonus: periodCurrentBonus,
-        potentialBonus: periodPotentialBonus,
-        flagStatus: periodFlagInfo.status,
-        flagProgress: periodFlagInfo.progress,
-      });
+      return {
+        employee: {
+          id: `orphan-${idx}`,
+          user_id: "",
+          email,
+          name: email,
+          role: "Sem cadastro em colaboradores",
+          department: null
+        },
+        employeeGoals,
+        goalsCount: employeeGoals.length,
+        completedGoals,
+        avgProgress,
+        totalCurrentBonus,
+        totalPotentialBonus,
+        achievedPct: totalPotentialBonus > 0 ? (totalCurrentBonus / totalPotentialBonus) * 100 : 0,
+        status: statusByProgress(avgProgress) as StatusLabel
+      };
     });
 
-    // Sort monthly breakdown
-    monthlyBreakdown.sort((a, b) => a.period.localeCompare(b.period));
+    return [...matchedRows, ...orphanRows]
+      .filter(Boolean)
+      .sort((a, b) => (b?.avgProgress || 0) - (a?.avgProgress || 0)) as Array<{
+      employee: Employee;
+      employeeGoals?: Goal[];
+      goalsCount: number;
+      completedGoals: number;
+      avgProgress: number;
+      totalCurrentBonus: number;
+      totalPotentialBonus: number;
+      achievedPct: number;
+      status: StatusLabel;
+    }>;
+  }, [employees, filteredGoals]);
 
-    const avgProgress = employeeGoals.length > 0
-      ? employeeGoals.reduce((acc, g) => acc + calculateProgress(g), 0) / employeeGoals.length
-      : 0;
+  const totalCurrentBonus = employeeRows.reduce((acc, row) => acc + row.totalCurrentBonus, 0);
+  const totalPotentialBonus = employeeRows.reduce((acc, row) => acc + row.totalPotentialBonus, 0);
+  const averageProgress = filteredGoals.length > 0 ? filteredGoals.reduce((acc, g) => acc + calculateProgress(g), 0) / filteredGoals.length : 0;
+  const completedGoals = filteredGoals.filter((g) => g.status === "concluida" || calculateProgress(g) >= 100).length;
 
-    // Calculate flag status
-    const flagInfo = calculateEmployeeFlag(employeeGoals);
+  const toggleRow = (id: string, checked: boolean) => {
+    const next = new Set(selectedRows);
+    if (checked) next.add(id);
+    else next.delete(id);
+    setSelectedRows(next);
+  };
 
-    return {
-      employee,
-      goalsCount: employeeGoals.length,
-      goalsWithBonus,
-      totalPotentialBonus,
-      totalCurrentBonus,
-      avgProgress,
-      achievementRate: totalPotentialBonus > 0 ? (totalCurrentBonus / totalPotentialBonus) * 100 : 0,
-      flagStatus: flagInfo.status,
-      flagProgress: flagInfo.progress,
-      monthlyBreakdown,
-    };
-  }).filter(s => s.goalsCount > 0).sort((a, b) => b.totalCurrentBonus - a.totalCurrentBonus);
-
-  // Totals
-  const totalPotentialBonus = bonusSummaryByEmployee.reduce((acc, s) => acc + s.totalPotentialBonus, 0);
-  const totalCurrentBonus = bonusSummaryByEmployee.reduce((acc, s) => acc + s.totalCurrentBonus, 0);
+  const toggleAll = (checked: boolean) => {
+    if (checked) {
+      setSelectedRows(new Set(employeeRows.map((row) => row.employee.id)));
+    } else {
+      setSelectedRows(new Set());
+    }
+  };
 
   return (
-    <div className="space-y-6">
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-              <Users className="h-4 w-4" />
-              Colaboradores
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold">{employees.length}</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-              <Target className="h-4 w-4" />
-              Total de Metas
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold">{filteredGoals.length}</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-              <BarChart3 className="h-4 w-4" />
-              Progresso Médio
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold">{averageProgress.toFixed(0)}%</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Concluídas
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold text-green-600">{completedGoals}</p>
-            <p className="text-xs text-muted-foreground">{inProgressGoals} em andamento</p>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Bonus Summary Section */}
-      {bonusSummaryByEmployee.length > 0 && (
-        <Collapsible open={bonusSummaryOpen} onOpenChange={setBonusSummaryOpen}>
-          <Card>
-            <CollapsibleTrigger asChild>
-              <CardHeader className="cursor-pointer hover:bg-muted/50 transition-colors">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-base flex items-center gap-2">
-                    <DollarSign className="h-5 w-5 text-green-600" />
-                    Resumo de Bonificações por Colaborador
-                  </CardTitle>
-                  <div className="flex items-center gap-4">
-                    <div className="text-right">
-                      <p className="text-sm text-muted-foreground">Total Atual</p>
-                      <p className="text-lg font-bold text-green-600">
-                        {totalCurrentBonus.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm text-muted-foreground">Potencial</p>
-                      <p className="text-lg font-bold">
-                        {totalPotentialBonus.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                      </p>
-                    </div>
-                    {bonusSummaryOpen ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}
-                  </div>
-                </div>
-              </CardHeader>
-            </CollapsibleTrigger>
-            <CollapsibleContent>
-              <CardContent className="pt-0">
-                <div className="space-y-3">
-                  {bonusSummaryByEmployee.map(({ employee, goalsCount, goalsWithBonus, totalPotentialBonus, totalCurrentBonus, avgProgress, achievementRate, flagStatus, flagProgress, monthlyBreakdown }) => {
-                    const isExpanded = expandedEmployees.has(employee.id);
-                    const toggleExpanded = () => {
-                      setExpandedEmployees(prev => {
-                        const next = new Set(prev);
-                        if (next.has(employee.id)) next.delete(employee.id);
-                        else next.add(employee.id);
-                        return next;
-                      });
-                    };
-                    return (
-                    <div 
-                      key={employee.id} 
-                      className="bg-muted/30 rounded-lg border hover:bg-muted/50 transition-colors"
-                    >
-                      <div 
-                        className="p-4 cursor-pointer flex items-start justify-between gap-4"
-                        onClick={toggleExpanded}
-                      >
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2">
-                            {flagStatus !== "none" && (
-                              <div 
-                                className={`flex items-center gap-1 px-2 py-0.5 rounded-full ${
-                                  flagStatus === "green" ? "bg-green-500/10" : 
-                                  flagStatus === "yellow" ? "bg-yellow-500/10" : "bg-red-500/10"
-                                }`}
-                                title={`Flag: ${flagProgress.toFixed(0)}% das metas primárias`}
-                              >
-                                <Flag className={`h-3 w-3 ${
-                                  flagStatus === "green" ? "text-green-500" : 
-                                  flagStatus === "yellow" ? "text-yellow-500" : "text-red-500"
-                                }`} />
-                              </div>
-                            )}
-                            <p className="font-semibold truncate">{employee.name || employee.email}</p>
-                            {employee.role && (
-                              <span className="text-xs text-muted-foreground">({employee.role})</span>
-                            )}
-                            {isExpanded ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
-                          </div>
-                          <p className="text-xs text-muted-foreground mt-1">
-                            {goalsCount} meta{goalsCount !== 1 ? 's' : ''} • {goalsWithBonus} com bonificação
-                            {flagStatus !== "none" && (
-                              <span className={`ml-2 ${
-                                flagStatus === "green" ? "text-green-600" : 
-                                flagStatus === "yellow" ? "text-yellow-600" : "text-red-600"
-                              }`}>
-                                • Flag: {flagProgress.toFixed(0)}%
-                              </span>
-                            )}
-                          </p>
-                          <div className="flex items-center gap-2 mt-2">
-                            <Progress value={Math.min(avgProgress, 100)} className="h-2 flex-1" />
-                            <span className="text-xs font-medium w-12 text-right">{avgProgress.toFixed(0)}%</span>
-                          </div>
-                        </div>
-                        <div className="text-right shrink-0">
-                          <p className="text-lg font-bold text-green-600">
-                            {totalCurrentBonus.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            de {totalPotentialBonus.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                          </p>
-                          <p className={`text-xs font-medium mt-1 ${
-                            achievementRate >= 100 ? 'text-green-600' : 
-                            achievementRate >= 70 ? 'text-yellow-600' : 'text-red-600'
-                          }`}>
-                            {achievementRate.toFixed(0)}% do potencial
-                          </p>
-                        </div>
-                      </div>
-                      {isExpanded && monthlyBreakdown.length > 0 && (
-                        <div className="px-4 pb-4 pt-0 border-t border-border/50">
-                          <div className="grid gap-2 mt-3">
-                            {monthlyBreakdown.map((mb) => (
-                              <div key={mb.period} className="flex items-center justify-between gap-3 text-sm py-1.5 px-3 rounded bg-background/50">
-                                <div className="flex items-center gap-2 min-w-0">
-                                  <CalendarDays className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                                  <span className="font-medium text-xs">
-                                    {formatPeriodLabel(mb.period, mb.periodType)}
-                                  </span>
-                                  {mb.flagStatus !== "none" && (
-                                    <div className={`flex items-center gap-1 px-1.5 py-0.5 rounded-full ${
-                                      mb.flagStatus === "green" ? "bg-green-500/10" : 
-                                      mb.flagStatus === "yellow" ? "bg-yellow-500/10" : "bg-red-500/10"
-                                    }`}>
-                                      <Flag className={`h-2.5 w-2.5 ${
-                                        mb.flagStatus === "green" ? "text-green-500" : 
-                                        mb.flagStatus === "yellow" ? "text-yellow-500" : "text-red-500"
-                                      }`} />
-                                      <span className={`text-[10px] font-medium ${
-                                        mb.flagStatus === "green" ? "text-green-600" : 
-                                        mb.flagStatus === "yellow" ? "text-yellow-600" : "text-red-600"
-                                      }`}>
-                                        {mb.flagProgress.toFixed(0)}%
-                                      </span>
-                                    </div>
-                                  )}
-                                </div>
-                                <div className="flex items-center gap-3 shrink-0">
-                                  <span className="text-xs font-bold text-green-600">
-                                    {mb.currentBonus.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                                  </span>
-                                  <span className="text-[10px] text-muted-foreground">
-                                    / {mb.potentialBonus.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                                  </span>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  );})}
-                </div>
-              </CardContent>
-            </CollapsibleContent>
-          </Card>
-        </Collapsible>
-      )}
-
+    <div className="space-y-5">
       <Tabs defaultValue="goals" className="w-full">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <TabsList>
             <TabsTrigger value="goals">Metas</TabsTrigger>
             <TabsTrigger value="employees">Colaboradores</TabsTrigger>
             {isAdmin && <TabsTrigger value="managers">Gestores</TabsTrigger>}
           </TabsList>
+        </div>
 
-          <Card className="p-3 bg-muted/30 border-dashed">
-            <div className="flex items-center gap-2 mb-2">
-              <Filter className="h-4 w-4 text-muted-foreground" />
-              <span className="text-sm font-medium text-muted-foreground">Filtros</span>
+        <TabsContent value="goals" className="space-y-4 mt-4">
+          <div className="flex flex-wrap items-center gap-2 md:gap-3">
+            <div className="rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-slate-500">
+              Colaboradores <span className="ml-1 text-slate-700">{employeeRows.length}</span>
             </div>
-            <div className="flex items-end gap-4 flex-wrap">
-              <div className="flex flex-col gap-1.5">
-                <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1">
-                  <User className="h-3 w-3" />
-                  Colaborador
-                </Label>
+            <div className="rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-slate-500">
+              Total de Metas <span className="ml-1 text-slate-700">{filteredGoals.length}</span>
+            </div>
+            <div className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-emerald-600">
+              Progresso <span className="ml-1 text-emerald-700">{averageProgress.toFixed(0)}%</span>
+            </div>
+            <div className="rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-slate-500">
+              Concluidas <span className="ml-1 text-slate-700">{completedGoals}</span>
+            </div>
+          </div>
+
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 rounded-lg border border-slate-200 bg-white p-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex items-center gap-2">
+                <Filter className="h-4 w-4 text-slate-400" />
                 <Select value={selectedEmployee} onValueChange={setSelectedEmployee}>
-                  <SelectTrigger className="w-48 bg-background">
-                    <SelectValue placeholder="Selecione..." />
+                  <SelectTrigger className="h-9 w-[210px] border-none text-xs shadow-none">
+                    <SelectValue placeholder="Todos os Colaboradores" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">Todos os colaboradores</SelectItem>
-                    {employees.map(emp => (
+                    <SelectItem value="all">Todos os Colaboradores</SelectItem>
+                    {employees.map((emp) => (
                       <SelectItem key={emp.id} value={emp.id}>
                         {emp.name || emp.email}
                       </SelectItem>
@@ -538,72 +355,204 @@ export function PDIManagerDashboard({ isAdmin, userId, userEmail }: PDIManagerDa
                 </Select>
               </div>
 
-              <div className="flex flex-col gap-1.5">
-                <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1">
-                  <Target className="h-3 w-3" />
-                  Tipo de Meta
-                </Label>
-                <Select value={selectedPeriodType} onValueChange={setSelectedPeriodType}>
-                  <SelectTrigger className="w-36 bg-background">
-                    <SelectValue placeholder="Selecione..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Todos</SelectItem>
-                    <SelectItem value="mensal">Mensal</SelectItem>
-                    <SelectItem value="trimestral">Trimestral</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+              <div className="h-4 w-px bg-slate-200" />
 
-              <div className="flex flex-col gap-1.5">
-                <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1">
-                  <Calendar className="h-3 w-3" />
-                  Período
-                </Label>
+              <div className="flex items-center gap-2">
+                <CalendarDays className="h-4 w-4 text-slate-400" />
+                <span className="text-[11px] font-bold uppercase text-slate-400">Periodo:</span>
                 <Select value={selectedPeriod} onValueChange={setSelectedPeriod}>
-                  <SelectTrigger className="w-36 bg-background">
-                    <SelectValue placeholder="Selecione..." />
+                  <SelectTrigger className="h-9 w-[190px] border-none text-xs shadow-none">
+                    <SelectValue placeholder="Periodo" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">Todos</SelectItem>
-                    {periods.map(period => (
-                      <SelectItem key={period} value={period}>{period}</SelectItem>
+                    {periods.map((period) => (
+                      <SelectItem key={period} value={period}>
+                        {formatPeriodLabel(period)}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
 
-              <Button onClick={() => setCreateDialogOpen(true)} className="ml-auto">
-                <Plus className="h-4 w-4 mr-2" />
-                Nova Meta
-              </Button>
+              <Select value={selectedPeriodType} onValueChange={setSelectedPeriodType}>
+                <SelectTrigger className="h-9 w-[130px] text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todos</SelectItem>
+                  <SelectItem value="mensal">Mensal</SelectItem>
+                  <SelectItem value="trimestral">Trimestral</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
-          </Card>
-        </div>
 
-        <TabsContent value="goals">
-          <PDIGoalsList 
-            goals={filteredGoals} 
-            employees={employees}
-            loading={loading} 
-            onRefresh={loadData}
-            isManager={true}
-            userId={userId}
-          />
+            <Button onClick={() => setCreateDialogOpen(true)} className="gap-2 bg-emerald-600 hover:bg-emerald-700">
+              <Plus className="h-4 w-4" />
+              Nova Meta
+            </Button>
+          </div>
+
+          <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[980px] border-collapse">
+                <thead>
+                  <tr className="bg-slate-50 text-left text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                    <th className="w-10 px-4 py-3">
+                      <Checkbox
+                        checked={employeeRows.length > 0 && selectedRows.size === employeeRows.length}
+                        onCheckedChange={toggleAll}
+                        aria-label="Selecionar todos"
+                      />
+                    </th>
+                    <th className="px-4 py-3">Colaborador / Cargo</th>
+                    <th className="px-4 py-3">Progresso das Metas</th>
+                    <th className="px-4 py-3 text-right">Bonificacao Atual</th>
+                    <th className="px-4 py-3 text-right">Potencial</th>
+                    <th className="px-4 py-3 text-center">Status</th>
+                    <th className="w-12 px-4 py-3" />
+                  </tr>
+                </thead>
+
+                <tbody className="divide-y divide-slate-100">
+                  {loading ? (
+                    <tr>
+                      <td colSpan={7} className="px-4 py-10 text-center text-sm text-slate-500">
+                        Carregando metas...
+                      </td>
+                    </tr>
+                  ) : employeeRows.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="px-4 py-10 text-center text-sm text-slate-500">
+                        Nenhuma meta encontrada para os filtros selecionados.
+                      </td>
+                    </tr>
+                  ) : (
+                    employeeRows.map((row, index) => {
+                      const progressRounded = Math.round(row.avgProgress);
+                      const progressForRing = Math.max(0, Math.min(progressRounded, 100));
+                      const ringColor = progressColor(progressRounded);
+                      const ringDeg = (progressForRing / 100) * 360;
+
+                      return (
+                        <tr key={row.employee.id} className="group hover:bg-slate-50">
+                          <td className="px-4 py-3">
+                            <Checkbox
+                              checked={selectedRows.has(row.employee.id)}
+                              onCheckedChange={(checked) => toggleRow(row.employee.id, !!checked)}
+                              aria-label={`Selecionar ${row.employee.name || row.employee.email}`}
+                            />
+                          </td>
+
+                          <td className="px-4 py-3">
+                            <div className="flex items-center gap-3">
+                              <div className={`flex h-8 w-8 items-center justify-center rounded text-xs font-bold ${avatarBgByIndex(index)}`}>
+                                {initialsFromName(row.employee.name || row.employee.email)}
+                              </div>
+                              <div>
+                                <div className="text-sm font-semibold text-slate-800">{row.employee.name || row.employee.email}</div>
+                                <div className="text-[11px] text-slate-500">{row.employee.role || "Colaborador"}</div>
+                              </div>
+                            </div>
+                          </td>
+
+                          <td className="px-4 py-3">
+                            <div className="flex items-center gap-3">
+                              <div className="relative h-8 w-8 rounded-full" style={{ background: `conic-gradient(${ringColor} ${ringDeg}deg, #e2e8f0 ${ringDeg}deg)` }}>
+                                <div className="absolute inset-[4px] rounded-full bg-white" />
+                                <span className="absolute inset-0 flex items-center justify-center text-[10px] font-bold text-slate-700">{progressRounded}%</span>
+                              </div>
+                              <div className="w-24">
+                                <div className="h-1 overflow-hidden rounded-full bg-slate-200">
+                                  <div className="h-full" style={{ width: `${Math.min(progressRounded, 100)}%`, backgroundColor: ringColor }} />
+                                </div>
+                                <div className="mt-1 text-[10px] text-slate-400">
+                                  {row.completedGoals}/{row.goalsCount} Metas
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+
+                          <td className="px-4 py-3 text-right">
+                            <div className="text-sm font-bold text-slate-700">{formatCurrency(row.totalCurrentBonus)}</div>
+                            <div className="text-[10px] text-slate-400">{row.achievedPct.toFixed(0)}% atingido</div>
+                          </td>
+
+                          <td className="px-4 py-3 text-right">
+                            <div className="text-sm font-semibold text-slate-400">{formatCurrency(row.totalPotentialBonus)}</div>
+                          </td>
+
+                          <td className="px-4 py-3 text-center">
+                            <span className={`inline-flex rounded border px-2 py-0.5 text-[10px] font-bold uppercase ${statusStyle(row.status)}`}>
+                              {row.status}
+                            </span>
+                          </td>
+
+                          <td className="px-4 py-3 text-center">
+                            <button className="opacity-0 transition-opacity group-hover:opacity-100 text-slate-400 hover:text-slate-700">
+                              <MoreHorizontal className="h-4 w-4" />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-4 py-3">
+              <div className="text-xs text-slate-500">Exibindo {employeeRows.length} de {employees.length} colaboradores</div>
+              <div className="flex items-center gap-8">
+                <div className="text-right">
+                  <div className="text-[10px] font-bold uppercase text-slate-400">Total Pago</div>
+                  <div className="text-base font-bold text-slate-700">{formatCurrency(totalCurrentBonus)}</div>
+                </div>
+                <div className="text-right">
+                  <div className="text-[10px] font-bold uppercase text-slate-400">Total Potencial</div>
+                  <div className="text-base font-bold text-slate-500">{formatCurrency(totalPotentialBonus)}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <div className="rounded-lg border border-slate-200 bg-white p-4">
+              <h3 className="text-sm font-semibold text-slate-700">Detalhamento das Metas</h3>
+              <p className="text-xs text-slate-500 mt-1">
+                Tipos de meta, progresso individual e cadastro de metas por colaborador.
+              </p>
+            </div>
+            <PDIGoalsList
+              goals={filteredGoals}
+              employees={employees}
+              loading={loading}
+              onRefresh={loadData}
+              isManager={true}
+              userId={userId}
+            />
+          </div>
+
+          <div className="flex justify-center">
+            <button className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-emerald-600">
+              Carregar mais
+              <ChevronDown className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </TabsContent>
 
-        <TabsContent value="employees">
+        <TabsContent value="employees" className="mt-4">
           <PDIEmployeesManager />
         </TabsContent>
 
         {isAdmin && (
-          <TabsContent value="managers">
+          <TabsContent value="managers" className="mt-4">
             <PDIManagersManager />
           </TabsContent>
         )}
       </Tabs>
 
-      <PDICreateGoalDialog 
+      <PDICreateGoalDialog
         open={createDialogOpen}
         onOpenChange={setCreateDialogOpen}
         onSuccess={loadData}

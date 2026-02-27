@@ -70,14 +70,14 @@ export default function PDI() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
+      <div className="min-h-screen flex items-center justify-center bg-slate-950 text-white">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex w-full bg-background">
+    <div className="min-h-screen flex w-full bg-[#f6f7f9] text-slate-800 dark:bg-slate-950 dark:text-slate-100">
       <DashboardSidebar />
       <div className="flex-1 flex flex-col min-w-0">
         <Header />
