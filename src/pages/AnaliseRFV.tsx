@@ -2,13 +2,13 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { DashboardSidebar } from "@/components/DashboardSidebar";
+import { Header } from "@/components/Header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Search, Bell, Users, DollarSign, TrendingUp, Layers } from "lucide-react";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Users, DollarSign, TrendingUp, Layers } from "lucide-react";
 import { toast } from "sonner";
 
 interface Metrics {
@@ -199,43 +199,21 @@ const AnaliseRFV = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-zinc-50 flex items-center justify-center">
+      <div className="min-h-screen bg-slate-950 flex items-center justify-center text-white">
         <p className="text-muted-foreground">Carregando...</p>
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen bg-zinc-50">
+    <div className="flex min-h-screen w-full bg-[#f6f7f9] text-slate-800 dark:bg-slate-950 dark:text-slate-100">
       <DashboardSidebar />
       
-      <div className="flex-1 flex flex-col">
-        {/* Topbar */}
-        <header className="bg-white border-b border-zinc-200 px-6 py-4 sticky top-0 z-10">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4 flex-1 max-w-md">
-              <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
-                <Input
-                  placeholder="Buscar..."
-                  className="pl-10 bg-zinc-50 border-zinc-200"
-                />
-              </div>
-            </div>
-            
-            <div className="flex items-center gap-3">
-              <button className="p-2 hover:bg-zinc-100 rounded-lg transition-colors">
-                <Bell className="h-5 w-5 text-zinc-600" />
-              </button>
-              <Avatar>
-                <AvatarFallback className="bg-primary text-white">U</AvatarFallback>
-              </Avatar>
-            </div>
-          </div>
-        </header>
+      <div className="flex-1 flex min-w-0 flex-col">
+        <Header />
 
         {/* Main Content */}
-        <main className="flex-1 p-6">
+        <main className="flex-1 overflow-auto p-6 pb-24 md:pb-8">
           <div className="max-w-[1200px] mx-auto space-y-6">
             {/* Header */}
             <div>

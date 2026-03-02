@@ -29,21 +29,21 @@ export default function CIC() {
 
   if (loading) {
     return (
-      <div className="flex h-screen items-center justify-center">
+      <div className="flex min-h-screen items-center justify-center bg-slate-950 text-white">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
       </div>
     );
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-background">
+    <div className="flex min-h-screen w-full overflow-hidden bg-[#f6f7f9] text-slate-800 dark:bg-slate-950 dark:text-slate-100">
       <DashboardSidebar />
       
       <div className="flex-1 flex flex-col overflow-hidden">
         <Header />
         
         <main className="flex-1 overflow-y-auto">
-          <div className="container mx-auto p-6 space-y-6">
+          <div className="mx-auto w-full max-w-7xl p-6 space-y-6">
             {/* Hero Section */}
             <div className="bg-gradient-to-r from-primary/10 via-primary/5 to-background rounded-2xl p-8 border border-border/50">
               <div className="flex items-center gap-4 mb-4">

@@ -127,7 +127,7 @@ export default function RelatorioSaudeDetalhes() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-background to-muted">
+      <div className="min-h-screen bg-[#f6f7f9] text-slate-800 dark:bg-slate-950 dark:text-slate-100">
         <Header />
         <main className="container mx-auto px-4 py-8">
           <Skeleton className="h-12 w-64 mb-6" />
@@ -143,7 +143,7 @@ export default function RelatorioSaudeDetalhes() {
 
   if (error || !report) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-background to-muted">
+      <div className="min-h-screen bg-[#f6f7f9] text-slate-800 dark:bg-slate-950 dark:text-slate-100">
         <Header />
         <main className="container mx-auto px-4 py-8 flex items-center justify-center">
           <Card className="max-w-md w-full">
@@ -175,7 +175,7 @@ export default function RelatorioSaudeDetalhes() {
   const recomendacoes = report.raw?.recomendacoes || [];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background to-muted">
+    <div className="min-h-screen bg-[#f6f7f9] text-slate-800 dark:bg-slate-950 dark:text-slate-100">
       <Header />
       
       <main className="container mx-auto px-4 py-8 space-y-8">

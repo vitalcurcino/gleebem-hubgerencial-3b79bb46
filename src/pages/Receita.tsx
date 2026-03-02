@@ -53,7 +53,7 @@ export default function Receita() {
 
   if (loading) {
     return (
-      <div className="flex h-screen items-center justify-center">
+      <div className="flex min-h-screen items-center justify-center bg-slate-950 text-white">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
       </div>
     );
@@ -84,9 +84,9 @@ export default function Receita() {
   );
 
   return (
-    <div className="flex min-h-screen bg-background w-full overflow-x-hidden">
+    <div className="flex min-h-screen w-full overflow-x-hidden bg-[#f6f7f9] text-slate-800 dark:bg-slate-950 dark:text-slate-100">
       <DashboardSidebar />
-      <div className="flex-1 bg-background min-w-0">
+      <div className="flex-1 min-w-0">
         <Header />
         
         {/* Mobile with pull-to-refresh */}

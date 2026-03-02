@@ -502,14 +502,14 @@ const AdminRFMS = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-background to-muted flex items-center justify-center">
+      <div className="min-h-screen bg-slate-950 flex items-center justify-center text-white">
         <p className="text-muted-foreground">Carregando...</p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-zinc-50">
+    <div className="min-h-screen bg-[#f6f7f9] text-slate-800 dark:bg-slate-950 dark:text-slate-100">
       <Header />
       <main className="container mx-auto px-4 py-8 max-w-[1400px]">
         {/* Header */}

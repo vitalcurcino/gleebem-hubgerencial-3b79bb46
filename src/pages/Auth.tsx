@@ -48,7 +48,7 @@ const Auth = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background to-muted p-4">
+    <div className="min-h-screen flex items-center justify-center bg-[#f6f7f9] text-slate-800 dark:bg-slate-950 dark:text-slate-100 p-4">
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-4">
           <div className="flex justify-center">
@@ -94,3 +94,4 @@ const Auth = () => {
 };
 
 export default Auth;
+
