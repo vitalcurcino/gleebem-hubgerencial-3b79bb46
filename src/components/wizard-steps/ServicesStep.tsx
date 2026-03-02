@@ -16,7 +16,7 @@ export function ServicesStep({ form }: ServicesStepProps) {
   return (
     <div className="space-y-6">
       <div className="text-center mb-6">
-        <div className="mx-auto w-16 h-16 bg-[#4fb8e6] rounded-full flex items-center justify-center mb-4">
+        <div className="mx-auto w-16 h-16 bg-[#0966ff] rounded-full flex items-center justify-center mb-4">
           <AppIcon name="checklist" className="w-8 h-8 text-white" />
         </div>
         <h3 className="text-2xl font-semibold text-foreground mb-2">
@@ -42,8 +42,8 @@ export function ServicesStep({ form }: ServicesStepProps) {
                 <div className="flex items-center space-x-3 p-4 border rounded-lg hover:bg-accent transition-colors">
                   <RadioGroupItem value="plano-completo" id="plano-completo" />
                   <label htmlFor="plano-completo" className="flex items-center gap-3 cursor-pointer flex-1">
-                    <div className="w-10 h-10 bg-[#4fb8e6]/20 rounded-full flex items-center justify-center">
-                      <AppIcon name="checklist" className="w-5 h-5 text-[#4fb8e6]" />
+                    <div className="w-10 h-10 bg-[#0966ff]/20 rounded-full flex items-center justify-center">
+                      <AppIcon name="checklist" className="w-5 h-5 text-[#0966ff]" />
                     </div>
                     <div>
                       <div className="font-medium">Ativar plano completo contratado</div>
@@ -57,8 +57,8 @@ export function ServicesStep({ form }: ServicesStepProps) {
                 <div className="flex items-center space-x-3 p-4 border rounded-lg hover:bg-accent transition-colors">
                   <RadioGroupItem value="telemedicina" id="telemedicina" />
                   <label htmlFor="telemedicina" className="flex items-center gap-3 cursor-pointer flex-1">
-                    <div className="w-10 h-10 bg-[#4fb8e6]/20 rounded-full flex items-center justify-center">
-                      <AppIcon name="user" className="w-5 h-5 text-[#4fb8e6]" />
+                    <div className="w-10 h-10 bg-[#0966ff]/20 rounded-full flex items-center justify-center">
+                      <AppIcon name="user" className="w-5 h-5 text-[#0966ff]" />
                     </div>
                     <div>
                       <div className="font-medium">Ativar telemedicina específica</div>

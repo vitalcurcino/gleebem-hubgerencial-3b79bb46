@@ -46,14 +46,14 @@ const contactTypeLabels = {
 };
 
 const sentimentConfig = {
-  muito_positivo: { label: "Muito Positivo", emoji: "??", className: "bg-emerald-100 text-emerald-700 border-emerald-200" },
-  positivo: { label: "Positivo", emoji: "??", className: "bg-emerald-100 text-emerald-700 border-emerald-200" },
+  muito_positivo: { label: "Muito Positivo", emoji: "??", className: "bg-blue-100 text-blue-700 border-blue-200" },
+  positivo: { label: "Positivo", emoji: "??", className: "bg-blue-100 text-blue-700 border-blue-200" },
   neutro: { label: "Neutro", emoji: "??", className: "bg-yellow-100 text-yellow-700 border-yellow-200" },
   negativo: { label: "Negativo", emoji: "??", className: "bg-orange-100 text-orange-700 border-orange-200" },
   muito_negativo: { label: "Muito Negativo", emoji: "??", className: "bg-rose-100 text-rose-700 border-rose-200" }
 };
 
-const avatarPalette = ["bg-emerald-200", "bg-sky-200", "bg-violet-200", "bg-amber-200", "bg-rose-200", "bg-teal-200"];
+const avatarPalette = ["bg-blue-200", "bg-blue-200", "bg-violet-200", "bg-amber-200", "bg-rose-200", "bg-blue-200"];
 
 const toInitials = (name: string | null) => {
   if (!name) return "CS";
@@ -344,7 +344,7 @@ export function ContactHistory() {
                   <Button
                     key={page}
                     variant={safePage === page ? "default" : "ghost"}
-                    className={`h-7 min-w-7 px-2 text-xs ${safePage === page ? "bg-emerald-600 hover:bg-emerald-700" : ""}`}
+                    className={`h-7 min-w-7 px-2 text-xs ${safePage === page ? "bg-blue-600 hover:bg-blue-700" : ""}`}
                     onClick={() => setCurrentPage(page)}
                   >
                     {page}

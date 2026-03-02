@@ -37,12 +37,12 @@ interface SegmentBreakdown {
 const segmentsBadges: Record<string, { emoji: string; class: string }> = {
   "Alerta": { emoji: "⚠️", class: "bg-orange-100 text-orange-700" },
   "Alto Risco": { emoji: "🔥", class: "bg-red-100 text-red-700" },
-  "VIP": { emoji: "🏆", class: "bg-emerald-200 text-emerald-900" },
-  "Campeões": { emoji: "🏆", class: "bg-emerald-200 text-emerald-900" },
+  "VIP": { emoji: "🏆", class: "bg-blue-200 text-blue-900" },
+  "Campeões": { emoji: "🏆", class: "bg-blue-200 text-blue-900" },
   "Fiéis": { emoji: "💘", class: "bg-pink-100 text-pink-700" },
-  "Promissores": { emoji: "🚀", class: "bg-cyan-100 text-cyan-700" },
-  "Em Potenciais": { emoji: "🌟", class: "bg-teal-100 text-teal-700" },
-  "Novos": { emoji: "🆕", class: "bg-sky-100 text-sky-700" },
+  "Promissores": { emoji: "🚀", class: "bg-blue-100 text-blue-700" },
+  "Em Potenciais": { emoji: "🌟", class: "bg-blue-100 text-blue-700" },
+  "Novos": { emoji: "🆕", class: "bg-blue-100 text-blue-700" },
   "Hibernando": { emoji: "💤", class: "bg-zinc-100 text-zinc-700" },
 };
 

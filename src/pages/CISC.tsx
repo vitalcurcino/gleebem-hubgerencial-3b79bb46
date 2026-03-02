@@ -121,7 +121,7 @@ const getStatusLabel = (company: CompanySummary) => {
 
 const getStatusClass = (company: CompanySummary) => {
   const stage = getCompanyStage(company);
-  if (stage === "active") return "bg-emerald-50 text-emerald-700 border-emerald-100";
+  if (stage === "active") return "bg-blue-50 text-blue-700 border-blue-100";
   if (stage === "attention") return "bg-rose-50 text-rose-700 border-rose-100";
   return "bg-slate-100 text-slate-600 border-slate-200";
 };
@@ -142,8 +142,8 @@ const boardColumns = [
   {
     key: "active" as CompanyStage,
     title: "Ativos",
-    lineClass: "bg-emerald-500",
-    badgeClass: "bg-emerald-100 text-emerald-700"
+    lineClass: "bg-blue-500",
+    badgeClass: "bg-blue-100 text-blue-700"
   }
 ];
 
@@ -307,7 +307,7 @@ export default function CISC() {
                         Lista
                       </button>
                     </div>
-                    <Button className="gap-2 bg-emerald-600 text-white hover:bg-emerald-700">
+                    <Button className="gap-2 bg-blue-600 text-white hover:bg-blue-700">
                       <Plus className="h-4 w-4" />
                       Novo Contato
                     </Button>
@@ -412,7 +412,7 @@ export default function CISC() {
                                     </span>
                                   )}
                                   {company.last_nps !== null && (
-                                    <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700">
+                                    <span className="rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-medium text-blue-700">
                                       NPS {company.last_nps}
                                     </span>
                                   )}
@@ -421,7 +421,7 @@ export default function CISC() {
                                 <div className="mb-3 rounded bg-slate-100 px-2 py-2 text-xs text-slate-600">
                                   <div className="flex items-center gap-1.5">
                                     {column.key === "active" ? (
-                                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
+                                      <CheckCircle2 className="h-3.5 w-3.5 text-blue-500" />
                                     ) : column.key === "attention" ? (
                                       <AlertTriangle className="h-3.5 w-3.5 text-orange-500" />
                                     ) : (
@@ -432,12 +432,12 @@ export default function CISC() {
                                 </div>
 
                                 <div className="flex items-center justify-between border-t border-slate-200 pt-2">
-                                  <button className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-emerald-600">
+                                  <button className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-blue-600">
                                     <Star className="h-3.5 w-3.5" />
                                     NPS
                                   </button>
                                   <button
-                                    className={`inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium ${column.key === "attention" ? "bg-emerald-600 text-white hover:bg-emerald-700" : "border border-slate-300 text-slate-700 hover:bg-slate-50"}`}
+                                    className={`inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium ${column.key === "attention" ? "bg-blue-600 text-white hover:bg-blue-700" : "border border-slate-300 text-slate-700 hover:bg-slate-50"}`}
                                     onClick={(e) => {
                                       e.stopPropagation();
                                       setDirectContactCompany(company);

@@ -214,7 +214,7 @@ export function FormRegistrationsSheet({ form, open, onOpenChange }: Props) {
                 { label: "Total", value: total, className: "text-foreground" },
                 { label: "Pendentes", value: pendentes, className: "text-muted-foreground" },
                 { label: "Enviados", value: enviados, className: "text-blue-600 dark:text-blue-400" },
-                { label: "Aprovados", value: aprovados, className: "text-green-600 dark:text-green-400" },
+                { label: "Aprovados", value: aprovados, className: "text-blue-600 dark:text-blue-400" },
                 { label: "Negados", value: negados, className: "text-destructive" },
               ].map(({ label, value, className }) => (
                 <div key={label} className="text-center p-2 bg-muted rounded-md">

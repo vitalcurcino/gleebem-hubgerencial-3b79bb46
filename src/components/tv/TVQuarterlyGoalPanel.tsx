@@ -126,7 +126,7 @@ function GoalGauge({
             <stop offset="0%" stopColor="#ef4444" />
             <stop offset="35%" stopColor="#f97316" />
             <stop offset="65%" stopColor="#eab308" />
-            <stop offset="100%" stopColor="#22c55e" />
+            <stop offset="100%" stopColor="#0966ff" />
           </linearGradient>
 
           {/* Glow filter */}
@@ -178,12 +178,12 @@ function GoalGauge({
             cx={metaPoint.x}
             cy={metaPoint.y}
             r={18}
-            fill="#22c55e"
+            fill="#0966ff"
           />
           <text
             x={metaPoint.x + 28}
             y={metaPoint.y - 10}
-            fill="#22c55e"
+            fill="#0966ff"
             fontSize="20"
             fontWeight="bold"
           >
@@ -299,10 +299,10 @@ function MetaCard({
 }) {
   const colorClasses = {
     green: {
-      dot: "bg-green-500",
-      border: isActive ? "border-green-500/50" : "border-white/10",
-      bg: isActive ? "bg-green-500/10" : "bg-white/5",
-      label: isActive ? "text-green-400" : "text-white/50",
+      dot: "bg-blue-500",
+      border: isActive ? "border-blue-500/50" : "border-white/10",
+      bg: isActive ? "bg-blue-500/10" : "bg-white/5",
+      label: isActive ? "text-blue-400" : "text-white/50",
     },
     yellow: {
       dot: "bg-yellow-500",

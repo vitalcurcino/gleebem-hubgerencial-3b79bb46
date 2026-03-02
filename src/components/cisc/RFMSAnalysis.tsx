@@ -83,13 +83,13 @@ interface MatrixCell {
 const segmentsBadges = {
   "Alerta": { emoji: "⚠️", class: "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300" },
   "Alto Risco": { emoji: "🔥", class: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300" },
-  "VIP": { emoji: "🏆", class: "bg-emerald-200 text-emerald-900 dark:bg-emerald-900/30 dark:text-emerald-300" },
+  "VIP": { emoji: "🏆", class: "bg-blue-200 text-blue-900 dark:bg-blue-900/30 dark:text-blue-300" },
   "Em risco": { emoji: "💤", class: "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300" },
-  "Campeões": { emoji: "🏆", class: "bg-emerald-200 text-emerald-900 dark:bg-emerald-900/30 dark:text-emerald-300" },
+  "Campeões": { emoji: "🏆", class: "bg-blue-200 text-blue-900 dark:bg-blue-900/30 dark:text-blue-300" },
   "Fiéis": { emoji: "💘", class: "bg-pink-100 text-pink-700 dark:bg-pink-900/30 dark:text-pink-300" },
-  "Promissores": { emoji: "🚀", class: "bg-cyan-100 text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-300" },
-  "Em Potenciais": { emoji: "🌟", class: "bg-teal-100 text-teal-700 dark:bg-teal-900/30 dark:text-teal-300" },
-  "Novos": { emoji: "🆕", class: "bg-sky-100 text-sky-700 dark:bg-sky-900/30 dark:text-sky-300" },
+  "Promissores": { emoji: "🚀", class: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300" },
+  "Em Potenciais": { emoji: "🌟", class: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300" },
+  "Novos": { emoji: "🆕", class: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300" },
   "Hibernando": { emoji: "💤", class: "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300" },
   "Quase dormentes": { emoji: "🌙", class: "bg-violet-200 text-violet-800 dark:bg-violet-900/30 dark:text-violet-300" },
 };
@@ -456,11 +456,11 @@ export const RFMSAnalysis = () => {
   };
 
   const getClusterColor = (r: number, fm: number): string => {
-    if (r >= 4 && fm >= 4) return "bg-emerald-200 hover:bg-emerald-300 border-emerald-300 dark:bg-emerald-900/50 dark:hover:bg-emerald-900/70 dark:border-emerald-700";
+    if (r >= 4 && fm >= 4) return "bg-blue-200 hover:bg-blue-300 border-blue-300 dark:bg-blue-900/50 dark:hover:bg-blue-900/70 dark:border-blue-700";
     if (r >= 4 && fm >= 2) return "bg-pink-100 hover:bg-pink-200 border-pink-200 dark:bg-pink-900/50 dark:hover:bg-pink-900/70 dark:border-pink-700";
-    if (r >= 3 && fm >= 3) return "bg-cyan-100 hover:bg-cyan-200 border-cyan-200 dark:bg-cyan-900/50 dark:hover:bg-cyan-900/70 dark:border-cyan-700";
-    if (r >= 3) return "bg-teal-100 hover:bg-teal-200 border-teal-200 dark:bg-teal-900/50 dark:hover:bg-teal-900/70 dark:border-teal-700";
-    if (r >= 2 && fm >= 3) return "bg-sky-100 hover:bg-sky-200 border-sky-200 dark:bg-sky-900/50 dark:hover:bg-sky-900/70 dark:border-sky-700";
+    if (r >= 3 && fm >= 3) return "bg-blue-100 hover:bg-blue-200 border-blue-200 dark:bg-blue-900/50 dark:hover:bg-blue-900/70 dark:border-blue-700";
+    if (r >= 3) return "bg-blue-100 hover:bg-blue-200 border-blue-200 dark:bg-blue-900/50 dark:hover:bg-blue-900/70 dark:border-blue-700";
+    if (r >= 2 && fm >= 3) return "bg-blue-100 hover:bg-blue-200 border-blue-200 dark:bg-blue-900/50 dark:hover:bg-blue-900/70 dark:border-blue-700";
     if (fm >= 4) return "bg-red-100 hover:bg-red-200 border-red-200 dark:bg-red-900/50 dark:hover:bg-red-900/70 dark:border-red-700";
     if (fm >= 2) return "bg-zinc-100 hover:bg-zinc-200 border-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:border-zinc-600";
     return "bg-violet-200 hover:bg-violet-300 border-violet-300 dark:bg-violet-900/50 dark:hover:bg-violet-900/70 dark:border-violet-700";
@@ -656,7 +656,7 @@ export const RFMSAnalysis = () => {
                 <p className="text-2xl font-semibold mt-1">{metrics.avgTicket.toFixed(1)}</p>
                 <p className="text-xs text-muted-foreground">Score monetário (0-5)</p>
               </div>
-              <DollarSign className="h-8 w-8 text-emerald-600" />
+              <DollarSign className="h-8 w-8 text-blue-600" />
             </div>
           </CardContent>
         </Card>
@@ -802,20 +802,20 @@ export const RFMSAnalysis = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {/* Saudáveis */}
                   <div 
-                    className="flex items-center gap-4 p-4 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 cursor-pointer hover:bg-emerald-100 dark:hover:bg-emerald-900/30 transition-colors"
+                    className="flex items-center gap-4 p-4 rounded-xl bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 cursor-pointer hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors"
                     onClick={() => openHealthDialog("healthy")}
                   >
-                    <div className="flex-shrink-0 w-16 h-16 rounded-full bg-emerald-100 dark:bg-emerald-900/40 flex items-center justify-center">
-                      <span className="text-2xl font-bold text-emerald-700 dark:text-emerald-400">
+                    <div className="flex-shrink-0 w-16 h-16 rounded-full bg-blue-100 dark:bg-blue-900/40 flex items-center justify-center">
+                      <span className="text-2xl font-bold text-blue-700 dark:text-blue-400">
                         {healthyPct.toFixed(0)}%
                       </span>
                     </div>
                     <div className="flex-1">
                       <div className="flex items-center gap-1.5">
-                        <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400">Saudáveis</p>
+                        <p className="text-sm font-medium text-blue-700 dark:text-blue-400">Saudáveis</p>
                         <UITooltip>
                           <TooltipTrigger asChild>
-                            <HelpCircle className="h-3.5 w-3.5 text-emerald-500 cursor-help" />
+                            <HelpCircle className="h-3.5 w-3.5 text-blue-500 cursor-help" />
                           </TooltipTrigger>
                           <TooltipContent side="top" className="max-w-xs">
                             <p className="font-medium mb-1">Empresas com R ≥ 3</p>
@@ -823,10 +823,10 @@ export const RFMSAnalysis = () => {
                           </TooltipContent>
                         </UITooltip>
                       </div>
-                      <p className="text-2xl font-bold text-emerald-900 dark:text-emerald-300">{healthyCount}</p>
-                      <p className="text-xs text-emerald-600 dark:text-emerald-500">empresas em bom estado</p>
+                      <p className="text-2xl font-bold text-blue-900 dark:text-blue-300">{healthyCount}</p>
+                      <p className="text-xs text-blue-600 dark:text-blue-500">empresas em bom estado</p>
                     </div>
-                    <TrendingUp className="h-8 w-8 text-emerald-500" />
+                    <TrendingUp className="h-8 w-8 text-blue-500" />
                   </div>
 
                   {/* Em Risco */}
@@ -867,9 +867,9 @@ export const RFMSAnalysis = () => {
                     <DialogTitle className="flex items-center gap-2">
                       {healthDialogType === "healthy" ? (
                         <>
-                          <TrendingUp className="h-5 w-5 text-emerald-500" />
+                          <TrendingUp className="h-5 w-5 text-blue-500" />
                           <span>Empresas Saudáveis</span>
-                          <Badge variant="secondary" className="bg-emerald-100 text-emerald-700">{healthyCount}</Badge>
+                          <Badge variant="secondary" className="bg-blue-100 text-blue-700">{healthyCount}</Badge>
                         </>
                       ) : (
                         <>
@@ -909,7 +909,7 @@ export const RFMSAnalysis = () => {
                                   <Badge variant="outline" className={cn(
                                     "min-w-[28px]",
                                     (company.r_corrigido ?? 0) >= 3 
-                                      ? "border-emerald-500 text-emerald-700" 
+                                      ? "border-blue-500 text-blue-700" 
                                       : "border-red-500 text-red-700"
                                   )}>
                                     {company.r_corrigido ?? "-"}
@@ -943,7 +943,7 @@ export const RFMSAnalysis = () => {
               <div className="mt-4">
                 <div className="flex h-3 rounded-full overflow-hidden bg-muted">
                   <div 
-                    className="bg-emerald-500 transition-all duration-500"
+                    className="bg-blue-500 transition-all duration-500"
                     style={{ width: `${healthyPct}%` }}
                   />
                   <div 
@@ -1399,7 +1399,7 @@ export const RFMSAnalysis = () => {
                       <TableCell>{row.receita_bruta_mensal != null ? formatCurrency(row.receita_bruta_mensal) : "-"}</TableCell>
                       <TableCell>
                         {row.sinistralidade != null ? (
-                          <span className={row.sinistralidade > 100 ? "text-red-500 font-medium" : row.sinistralidade > 70 ? "text-amber-500" : "text-green-600"}>
+                          <span className={row.sinistralidade > 100 ? "text-red-500 font-medium" : row.sinistralidade > 70 ? "text-amber-500" : "text-blue-600"}>
                             {row.sinistralidade.toFixed(1)}%
                           </span>
                         ) : "-"}

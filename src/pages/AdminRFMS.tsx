@@ -116,13 +116,13 @@ interface MatrixDetail {
 const segmentsBadges = {
   "Alerta": { emoji: "⚠️", class: "bg-orange-100 text-orange-700" },
   "Alto Risco": { emoji: "🔥", class: "bg-red-100 text-red-700" },
-  "VIP": { emoji: "🏆", class: "bg-emerald-200 text-emerald-900" },
+  "VIP": { emoji: "🏆", class: "bg-blue-200 text-blue-900" },
   "Em risco": { emoji: "💤", class: "bg-zinc-100 text-zinc-700" },
-  "Campeões": { emoji: "🏆", class: "bg-emerald-200 text-emerald-900" },
+  "Campeões": { emoji: "🏆", class: "bg-blue-200 text-blue-900" },
   "Fiéis": { emoji: "💘", class: "bg-pink-100 text-pink-700" },
-  "Promissores": { emoji: "🚀", class: "bg-cyan-100 text-cyan-700" },
-  "Em Potenciais": { emoji: "🌟", class: "bg-teal-100 text-teal-700" },
-  "Novos": { emoji: "🆕", class: "bg-sky-100 text-sky-700" },
+  "Promissores": { emoji: "🚀", class: "bg-blue-100 text-blue-700" },
+  "Em Potenciais": { emoji: "🌟", class: "bg-blue-100 text-blue-700" },
+  "Novos": { emoji: "🆕", class: "bg-blue-100 text-blue-700" },
   "Hibernando": { emoji: "💤", class: "bg-zinc-100 text-zinc-700" },
   "Quase dormentes": { emoji: "🌙", class: "bg-violet-200 text-white" },
 };
@@ -436,11 +436,11 @@ const AdminRFMS = () => {
 
   const getClusterColor = (r: number, fm: number): string => {
     // Cores baseadas no posicionamento R × FM
-    if (r >= 4 && fm >= 4) return "bg-emerald-200 hover:bg-emerald-300 border-emerald-300";
+    if (r >= 4 && fm >= 4) return "bg-blue-200 hover:bg-blue-300 border-blue-300";
     if (r >= 4 && fm >= 2) return "bg-pink-100 hover:bg-pink-200 border-pink-200";
-    if (r >= 3 && fm >= 3) return "bg-cyan-100 hover:bg-cyan-200 border-cyan-200";
-    if (r >= 3) return "bg-teal-100 hover:bg-teal-200 border-teal-200";
-    if (r >= 2 && fm >= 3) return "bg-sky-100 hover:bg-sky-200 border-sky-200";
+    if (r >= 3 && fm >= 3) return "bg-blue-100 hover:bg-blue-200 border-blue-200";
+    if (r >= 3) return "bg-blue-100 hover:bg-blue-200 border-blue-200";
+    if (r >= 2 && fm >= 3) return "bg-blue-100 hover:bg-blue-200 border-blue-200";
     if (fm >= 4) return "bg-red-100 hover:bg-red-200 border-red-200";
     if (fm >= 2) return "bg-zinc-100 hover:bg-zinc-200 border-zinc-200";
     return "bg-violet-200 hover:bg-violet-300 border-violet-300";
@@ -542,7 +542,7 @@ const AdminRFMS = () => {
                   <p className="text-2xl font-semibold mt-1">{metrics.avgTicket.toFixed(1)}</p>
                   <p className="text-xs text-muted-foreground">Score monetário (0-5)</p>
                 </div>
-                <DollarSign className="h-8 w-8 text-emerald-600" />
+                <DollarSign className="h-8 w-8 text-blue-600" />
               </div>
             </CardContent>
           </Card>
@@ -884,7 +884,7 @@ const AdminRFMS = () => {
                   ) : (
                     filteredAnalyses.map((row) => {
                       const openDrawer = () => { setSelectedRow(row); setIsDrawerOpen(true); };
-                      const sinColor = row.sinistralidade == null ? '' : row.sinistralidade <= 70 ? 'text-green-600' : row.sinistralidade <= 100 ? 'text-amber-600' : 'text-red-600';
+                      const sinColor = row.sinistralidade == null ? '' : row.sinistralidade <= 70 ? 'text-blue-600' : row.sinistralidade <= 100 ? 'text-amber-600' : 'text-red-600';
                       return (
                       <TableRow key={row.id} className="hover:bg-muted/50 cursor-pointer" onClick={openDrawer}>
                         <TableCell className="font-medium">{row.empresa || row.customer_id || "-"}</TableCell>
@@ -899,14 +899,14 @@ const AdminRFMS = () => {
                         <TableCell className="text-center">{row.vidas ?? row.vidas_ativas ?? "-"}</TableCell>
                         <TableCell>
                           {row.inadimplente != null && (
-                            <Badge className={row.inadimplente ? "bg-red-100 text-red-700" : "bg-green-100 text-green-700"} variant="outline">
+                            <Badge className={row.inadimplente ? "bg-red-100 text-red-700" : "bg-blue-100 text-blue-700"} variant="outline">
                               {row.inadimplente ? "Sim" : "Não"}
                             </Badge>
                           )}
                         </TableCell>
                         <TableCell>
                           {row.perdendo_vidas_acumulado != null && (
-                            <Badge className={row.perdendo_vidas_acumulado ? "bg-red-100 text-red-700" : "bg-green-100 text-green-700"} variant="outline">
+                            <Badge className={row.perdendo_vidas_acumulado ? "bg-red-100 text-red-700" : "bg-blue-100 text-blue-700"} variant="outline">
                               {row.perdendo_vidas_acumulado ? "Sim" : "Não"}
                             </Badge>
                           )}
@@ -1120,7 +1120,7 @@ const AdminRFMS = () => {
                   <div className="grid grid-cols-2 gap-3">
                     <div className="flex items-center justify-between">
                       <span className="text-sm">Inadimplente</span>
-                      <Badge className={selectedRow.inadimplente ? "bg-red-100 text-red-700" : "bg-green-100 text-green-700"} variant="outline">
+                      <Badge className={selectedRow.inadimplente ? "bg-red-100 text-red-700" : "bg-blue-100 text-blue-700"} variant="outline">
                         {selectedRow.inadimplente ? "Sim" : "Não"}
                       </Badge>
                     </div>
@@ -1132,19 +1132,19 @@ const AdminRFMS = () => {
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="text-sm">Perdendo Vidas</span>
-                      <Badge className={selectedRow.perdendo_vidas ? "bg-red-100 text-red-700" : "bg-green-100 text-green-700"} variant="outline">
+                      <Badge className={selectedRow.perdendo_vidas ? "bg-red-100 text-red-700" : "bg-blue-100 text-blue-700"} variant="outline">
                         {selectedRow.perdendo_vidas ? "Sim" : "Não"}
                       </Badge>
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="text-sm">Variação Vidas</span>
-                      <span className={`text-sm font-medium ${selectedRow.variacao_vidas != null && selectedRow.variacao_vidas < 0 ? 'text-red-600' : 'text-green-600'}`}>
+                      <span className={`text-sm font-medium ${selectedRow.variacao_vidas != null && selectedRow.variacao_vidas < 0 ? 'text-red-600' : 'text-blue-600'}`}>
                         {selectedRow.variacao_vidas != null ? `${selectedRow.variacao_vidas > 0 ? '+' : ''}${selectedRow.variacao_vidas}%` : "-"}
                       </span>
                     </div>
                     <div className="flex items-center justify-between col-span-2">
                       <span className="text-sm">Perdendo Vidas Acumulado (3m)</span>
-                      <Badge className={selectedRow.perdendo_vidas_acumulado ? "bg-red-100 text-red-700" : "bg-green-100 text-green-700"} variant="outline">
+                      <Badge className={selectedRow.perdendo_vidas_acumulado ? "bg-red-100 text-red-700" : "bg-blue-100 text-blue-700"} variant="outline">
                         {selectedRow.perdendo_vidas_acumulado ? "Sim" : "Não"}
                       </Badge>
                     </div>

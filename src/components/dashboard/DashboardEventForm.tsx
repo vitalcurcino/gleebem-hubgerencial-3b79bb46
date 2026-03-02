@@ -57,7 +57,7 @@ const EVENT_TYPES = [
   { value: "general", label: "Geral", color: "bg-blue-500" },
   { value: "meeting", label: "Reunião", color: "bg-purple-500" },
   { value: "deadline", label: "Prazo", color: "bg-red-500" },
-  { value: "celebration", label: "Celebração", color: "bg-green-500" },
+  { value: "celebration", label: "Celebração", color: "bg-blue-500" },
   { value: "training", label: "Treinamento", color: "bg-orange-500" },
 ];
 

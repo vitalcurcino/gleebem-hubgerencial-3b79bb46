@@ -160,9 +160,9 @@ export function getBonusPctFromTiers(progress: number, customTiers: BonusTier[] 
     if (progress >= tier.min) {
       const pct = tier.bonusPct;
       let color = "text-red-500";
-      if (pct >= 150) color = "text-emerald-600";
-      else if (pct >= 120) color = "text-emerald-500";
-      else if (pct >= 100) color = "text-green-500";
+      if (pct >= 150) color = "text-blue-600";
+      else if (pct >= 120) color = "text-blue-500";
+      else if (pct >= 100) color = "text-blue-500";
       else if (pct >= 80) color = "text-yellow-500";
       else if (pct > 0) color = "text-orange-500";
       return { pct, label: `${pct}%`, color };

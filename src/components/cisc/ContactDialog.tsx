@@ -39,8 +39,8 @@ const contactTypes = [
 ];
 
 const sentimentOptions = [
-  { value: "muito_positivo", label: "Muito Positivo", emoji: "😄", color: "text-green-600" },
-  { value: "positivo", label: "Positivo", emoji: "🙂", color: "text-green-500" },
+  { value: "muito_positivo", label: "Muito Positivo", emoji: "😄", color: "text-blue-600" },
+  { value: "positivo", label: "Positivo", emoji: "🙂", color: "text-blue-500" },
   { value: "neutro", label: "Neutro", emoji: "😐", color: "text-yellow-500" },
   { value: "negativo", label: "Negativo", emoji: "😟", color: "text-orange-500" },
   { value: "muito_negativo", label: "Muito Negativo", emoji: "😢", color: "text-red-500" },

@@ -529,7 +529,7 @@ export function RegistrationWizard() {
                   <div
                     className={`flex items-center justify-center w-12 h-12 rounded-full border-2 transition-all duration-300 ${
                       isActive
-                        ? "bg-[#4fb8e6] border-transparent text-white shadow-elevated"
+                        ? "bg-[#0966ff] border-transparent text-white shadow-elevated"
                         : isCompleted
                           ? "bg-secondary border-secondary text-secondary-foreground"
                           : "bg-background border-border text-muted-foreground"
@@ -568,7 +568,7 @@ export function RegistrationWizard() {
                   type="button"
                   variant="outline"
                   onClick={goBack}
-                  className="flex items-center gap-2 border-[#4fb8e6] text-[#4fb8e6] hover:bg-[#4fb8e6] hover:text-white"
+                  className="flex items-center gap-2 border-[#0966ff] text-[#0966ff] hover:bg-[#0966ff] hover:text-white"
                 >
                   <AppIcon name="back" className="w-4 h-4" />
                   Voltar
@@ -581,7 +581,7 @@ export function RegistrationWizard() {
                 <Button
                   type="submit"
                   disabled={!canProceed() || isSubmitting}
-                  className="flex items-center gap-2 bg-[#4fb8e6] text-white hover:bg-[#4fb8e6]/80 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex items-center gap-2 bg-[#0966ff] text-white hover:bg-[#0966ff]/80 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isSubmitting ? "Enviando..." : "Enviar"}
                   <AppIcon name="success" className="w-4 h-4" />
@@ -594,7 +594,7 @@ export function RegistrationWizard() {
                     setCurrentStepIndex(0);
                     setCompletedSteps([]);
                   }}
-                  className="flex items-center gap-2 bg-[#4fb8e6] text-white hover:bg-[#4fb8e6]/80"
+                  className="flex items-center gap-2 bg-[#0966ff] text-white hover:bg-[#0966ff]/80"
                 >
                   Novo Cadastro
                   <AppIcon name="success" className="w-4 h-4" />
@@ -604,7 +604,7 @@ export function RegistrationWizard() {
                   type="button"
                   onClick={goNext}
                   disabled={!canProceed()}
-                  className="flex items-center gap-2 bg-[#4fb8e6] text-white hover:bg-[#4fb8e6]/80 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex items-center gap-2 bg-[#0966ff] text-white hover:bg-[#0966ff]/80 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Próximo
                   <AppIcon name="next" className="w-4 h-4" />

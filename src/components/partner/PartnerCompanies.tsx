@@ -283,7 +283,7 @@ export function PartnerCompanies({ userId }: { userId: string }) {
                                 onClick={() => copyLink(form.slug, form.id)}
                               >
                                 {copiedId === form.id ? (
-                                  <CheckCircle2 className="h-3 w-3 text-green-500" />
+                                  <CheckCircle2 className="h-3 w-3 text-blue-500" />
                                 ) : (
                                   <Copy className="h-3 w-3" />
                                 )}

@@ -40,15 +40,15 @@ export function TVMeetingsPanel({
 
   // Cor do progresso
   const getProgressColor = () => {
-    if (percentage >= 100) return "from-green-500 to-emerald-400";
+    if (percentage >= 100) return "from-blue-500 to-blue-400";
     if (percentage >= 50) return "from-yellow-500 to-amber-400";
-    return "from-blue-500 to-cyan-400";
+    return "from-blue-500 to-blue-400";
   };
 
   // Cor do número grande baseada no progresso (vermelho -> amarelo -> verde)
   const getNumberColor = () => {
     if (percentage >= 100) {
-      return "rgb(34, 197, 94)"; // green-500
+      return "rgb(9, 102, 255)"; // green-500
     }
     if (percentage >= 50) {
       // Amarelo para verde (50% - 100%)
@@ -107,7 +107,7 @@ export function TVMeetingsPanel({
         className="text-center mb-12 z-10"
       >
         <h1 className="text-5xl md:text-6xl lg:text-7xl font-black text-white flex items-center justify-center gap-4 flex-wrap">
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-cyan-500 to-blue-500">
+          <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-blue-500 to-blue-500">
             REUNIÕES AGENDADAS
           </span>
           <motion.span 
@@ -164,7 +164,7 @@ export function TVMeetingsPanel({
               </div>
               <div className="text-right">
                 <p className="text-white/50 text-sm font-medium uppercase tracking-wider">Meta</p>
-                <p className="text-4xl font-black text-green-400">{monthGoal}</p>
+                <p className="text-4xl font-black text-blue-400">{monthGoal}</p>
               </div>
             </div>
 
@@ -187,7 +187,7 @@ export function TVMeetingsPanel({
               className="mt-4 text-center"
             >
               {isBatida ? (
-                <div className="inline-flex items-center gap-2 bg-gradient-to-r from-green-500 via-emerald-500 to-green-600 text-black font-black text-lg px-8 py-3 rounded-full shadow-lg shadow-green-500/40">
+                <div className="inline-flex items-center gap-2 bg-gradient-to-r from-blue-500 via-blue-500 to-blue-600 text-black font-black text-lg px-8 py-3 rounded-full shadow-lg shadow-blue-500/40">
                   <span>🎯</span>
                   META BATIDA!
                   <span>🎯</span>

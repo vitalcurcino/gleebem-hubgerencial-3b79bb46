@@ -35,7 +35,7 @@ export function DashboardCalendar({ events, onDateClick }: DashboardCalendarProp
       general: "bg-blue-500",
       meeting: "bg-purple-500",
       deadline: "bg-red-500",
-      celebration: "bg-green-500",
+      celebration: "bg-blue-500",
       training: "bg-orange-500",
     };
     return colors[type] || "bg-primary";

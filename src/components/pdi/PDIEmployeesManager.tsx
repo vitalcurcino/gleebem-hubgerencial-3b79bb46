@@ -259,7 +259,7 @@ export function PDIEmployeesManager() {
                     <TableCell>{employee.department || "-"}</TableCell>
                     <TableCell>
                       {employee.is_active ? (
-                        <Badge className="bg-green-500/10 text-green-600 border-green-500/20">Ativo</Badge>
+                        <Badge className="bg-blue-500/10 text-blue-600 border-blue-500/20">Ativo</Badge>
                       ) : (
                         <Badge variant="secondary">Inativo</Badge>
                       )}

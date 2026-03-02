@@ -20,7 +20,7 @@ export function IndividualStep({ form }: IndividualStepProps) {
   return (
     <div className="space-y-6">
       <div className="text-center mb-6">
-        <div className="mx-auto w-16 h-16 bg-[#4fb8e6] rounded-full flex items-center justify-center mb-4">
+        <div className="mx-auto w-16 h-16 bg-[#0966ff] rounded-full flex items-center justify-center mb-4">
           <AppIcon name="user" className="w-8 h-8 text-white" />
         </div>
         <h3 className="text-2xl font-semibold text-foreground mb-2">
@@ -41,7 +41,7 @@ export function IndividualStep({ form }: IndividualStepProps) {
                 <FormLabel className="text-base font-medium">Nome Completo *</FormLabel>
                  <FormControl>
                    <div className="relative">
-                     <AppIcon name="user" className="absolute left-3 top-3 h-4 w-4 text-[#4fb8e6]" />
+                     <AppIcon name="user" className="absolute left-3 top-3 h-4 w-4 text-[#0966ff]" />
                      <Input placeholder="Digite o nome completo" className="pl-10" {...field} />
                    </div>
                  </FormControl>
@@ -58,7 +58,7 @@ export function IndividualStep({ form }: IndividualStepProps) {
                 <FormLabel className="text-base font-medium">CPF *</FormLabel>
                 <FormControl>
                   <div className="relative">
-                    <AppIcon name="user" className="absolute left-3 top-3 h-4 w-4 text-[#4fb8e6]" />
+                    <AppIcon name="user" className="absolute left-3 top-3 h-4 w-4 text-[#0966ff]" />
                     <Input 
                       placeholder="000.000.000-00"
                       className="pl-10"
@@ -91,7 +91,7 @@ export function IndividualStep({ form }: IndividualStepProps) {
                 <FormLabel className="text-base font-medium">Data de Nascimento *</FormLabel>
                 <FormControl>
                   <div className="relative">
-                    <AppIcon name="calendar" className="absolute left-3 top-3 h-4 w-4 text-[#4fb8e6]" />
+                    <AppIcon name="calendar" className="absolute left-3 top-3 h-4 w-4 text-[#0966ff]" />
                     <Input 
                       placeholder="DD/MM/AAAA"
                       className="pl-10"
@@ -136,7 +136,7 @@ export function IndividualStep({ form }: IndividualStepProps) {
                 <FormLabel className="text-base font-medium">Nome da Mãe</FormLabel>
                  <FormControl>
                    <div className="relative">
-                     <AppIcon name="user" className="absolute left-3 top-3 h-4 w-4 text-[#4fb8e6]" />
+                     <AppIcon name="user" className="absolute left-3 top-3 h-4 w-4 text-[#0966ff]" />
                      <Input placeholder="Digite o nome da mãe" className="pl-10" {...field} />
                    </div>
                  </FormControl>
@@ -178,7 +178,7 @@ export function IndividualStep({ form }: IndividualStepProps) {
                 <FormLabel className="text-base font-medium">Celular *</FormLabel>
                 <FormControl>
                   <div className="relative">
-                    <AppIcon name="phone" className="absolute left-3 top-3 h-4 w-4 text-[#4fb8e6]" />
+                    <AppIcon name="phone" className="absolute left-3 top-3 h-4 w-4 text-[#0966ff]" />
                     <Input 
                       placeholder="00 00000-0000"
                       className="pl-10"
@@ -209,7 +209,7 @@ export function IndividualStep({ form }: IndividualStepProps) {
                 <FormLabel className="text-base font-medium">E-mail</FormLabel>
                 <FormControl>
                   <div className="relative">
-                    <AppIcon name="mail" className="absolute left-3 top-3 h-4 w-4 text-[#4fb8e6]" />
+                    <AppIcon name="mail" className="absolute left-3 top-3 h-4 w-4 text-[#0966ff]" />
                     <Input type="email" placeholder="email@exemplo.com" className="pl-10" {...field} />
                   </div>
                 </FormControl>
@@ -221,7 +221,7 @@ export function IndividualStep({ form }: IndividualStepProps) {
 
         <div className="space-y-4">
           <h4 className="text-lg font-semibold text-foreground flex items-center gap-2">
-            <AppIcon name="address" className="w-5 h-5 text-[#4fb8e6]" />
+            <AppIcon name="address" className="w-5 h-5 text-[#0966ff]" />
             Endereço
           </h4>
           
@@ -234,7 +234,7 @@ export function IndividualStep({ form }: IndividualStepProps) {
                   <FormLabel>Logradouro</FormLabel>
                   <FormControl>
                     <div className="relative">
-                      <AppIcon name="address" className="absolute left-3 top-3 h-4 w-4 text-[#4fb8e6]" />
+                      <AppIcon name="address" className="absolute left-3 top-3 h-4 w-4 text-[#0966ff]" />
                       <Input placeholder="Rua, Avenida, etc." className="pl-10" {...field} />
                     </div>
                   </FormControl>
@@ -251,7 +251,7 @@ export function IndividualStep({ form }: IndividualStepProps) {
                   <FormLabel>Bairro</FormLabel>
                   <FormControl>
                     <div className="relative">
-                      <AppIcon name="address" className="absolute left-3 top-3 h-4 w-4 text-[#4fb8e6]" />
+                      <AppIcon name="address" className="absolute left-3 top-3 h-4 w-4 text-[#0966ff]" />
                       <Input placeholder="Digite o bairro" className="pl-10" {...field} />
                     </div>
                   </FormControl>
@@ -270,7 +270,7 @@ export function IndividualStep({ form }: IndividualStepProps) {
                   <FormLabel>Cidade</FormLabel>
                   <FormControl>
                     <div className="relative">
-                      <AppIcon name="address" className="absolute left-3 top-3 h-4 w-4 text-[#4fb8e6]" />
+                      <AppIcon name="address" className="absolute left-3 top-3 h-4 w-4 text-[#0966ff]" />
                       <Input placeholder="Digite a cidade" className="pl-10" {...field} />
                     </div>
                   </FormControl>
@@ -287,7 +287,7 @@ export function IndividualStep({ form }: IndividualStepProps) {
                   <FormLabel>Estado</FormLabel>
                   <FormControl>
                     <div className="relative">
-                      <AppIcon name="address" className="absolute left-3 top-3 h-4 w-4 text-[#4fb8e6]" />
+                      <AppIcon name="address" className="absolute left-3 top-3 h-4 w-4 text-[#0966ff]" />
                       <Input placeholder="UF" className="pl-10" {...field} />
                     </div>
                   </FormControl>
@@ -304,7 +304,7 @@ export function IndividualStep({ form }: IndividualStepProps) {
                   <FormLabel>CEP</FormLabel>
                   <FormControl>
                     <div className="relative">
-                      <AppIcon name="address" className="absolute left-3 top-3 h-4 w-4 text-[#4fb8e6]" />
+                      <AppIcon name="address" className="absolute left-3 top-3 h-4 w-4 text-[#0966ff]" />
                       <Input placeholder="00000-000" className="pl-10" {...field} />
                     </div>
                   </FormControl>
@@ -347,7 +347,7 @@ export function IndividualStep({ form }: IndividualStepProps) {
                   <FormLabel className="text-base font-medium">CPF do Titular</FormLabel>
                   <FormControl>
                     <div className="relative">
-                      <AppIcon name="user" className="absolute left-3 top-3 h-4 w-4 text-[#4fb8e6]" />
+                      <AppIcon name="user" className="absolute left-3 top-3 h-4 w-4 text-[#0966ff]" />
                       <Input 
                         placeholder="000.000.000-00"
                         className="pl-10"

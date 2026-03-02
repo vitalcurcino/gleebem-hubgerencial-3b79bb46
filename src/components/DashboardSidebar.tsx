@@ -3,6 +3,7 @@ import { BarChart3, Briefcase, DollarSign, Home, Menu, MoreHorizontal, Settings,
 import { NavLink, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
+import logoGleebemIconWhite from "@/assets/logo-gleebem-icon-white.png";
 
 type SidebarItem = {
   title: string;
@@ -103,8 +104,13 @@ export function DashboardSidebar() {
           isMobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
         )}
       >
-        <div className="flex h-14 items-center justify-center border-b border-slate-700/70">
-          <div className="flex h-8 w-8 items-center justify-center rounded bg-emerald-500 font-bold text-white">G</div>
+        <div className="flex h-14 items-center justify-center border-b border-slate-700/70 px-2">
+          <img
+            src={logoGleebemIconWhite}
+            alt="Icone Gleebem"
+            className="h-8 w-8 object-contain"
+            loading="eager"
+          />
         </div>
 
         <nav className="flex flex-1 flex-col items-center gap-2 py-4">

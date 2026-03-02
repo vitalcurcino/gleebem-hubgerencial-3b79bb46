@@ -207,7 +207,7 @@ export function ProspectingDashboard() {
       .slice(0, 5);
   }, [prospects, filteredLogs]);
 
-  const COLORS = ["hsl(var(--primary))", "#22c55e", "#f59e0b", "#ef4444", "#8b5cf6"];
+  const COLORS = ["hsl(var(--primary))", "#0966ff", "#f59e0b", "#ef4444", "#8b5cf6"];
 
   const clearFilters = () => {
     setHourFrom("all");
@@ -381,7 +381,7 @@ export function ProspectingDashboard() {
           { label: "Total Leads", value: totalProspects, icon: Target, color: "text-primary" },
           { label: "Contatados", value: contactedProspects, icon: Phone, color: "text-blue-500" },
           { label: "Atenderam", value: answeredProspects, icon: Users, color: "text-amber-500" },
-          { label: "Reuniões", value: meetingsScheduled, icon: CalendarIcon, color: "text-green-500" },
+          { label: "Reuniões", value: meetingsScheduled, icon: CalendarIcon, color: "text-blue-500" },
         ].map(kpi => (
           <Card key={kpi.label}>
             <CardContent className="p-4">
@@ -447,7 +447,7 @@ export function ProspectingDashboard() {
                 />
                 <Bar dataKey="ligacoes" name="Ligações" fill="hsl(var(--primary))" radius={[3, 3, 0, 0]} />
                 <Bar dataKey="atenderam" name="Atenderam" fill="#f59e0b" radius={[3, 3, 0, 0]} />
-                <Bar dataKey="reunioes" name="Reuniões" fill="#22c55e" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="reunioes" name="Reuniões" fill="#0966ff" radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           )}

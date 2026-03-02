@@ -209,7 +209,7 @@ export function VidaRegistrationsPanel() {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "aprovado":
-        return <Badge className="bg-green-500/20 text-green-600 border-green-500/30">Aprovado</Badge>;
+        return <Badge className="bg-blue-500/20 text-blue-600 border-blue-500/30">Aprovado</Badge>;
       case "negado":
         return <Badge variant="destructive">Negado</Badge>;
       default:
@@ -220,7 +220,7 @@ export function VidaRegistrationsPanel() {
   const getStatusIcon = (status: string) => {
     switch (status) {
       case "aprovado":
-        return <CheckCircle2 className="h-4 w-4 text-green-500" />;
+        return <CheckCircle2 className="h-4 w-4 text-blue-500" />;
       case "negado":
         return <XCircle className="h-4 w-4 text-destructive" />;
       default:
@@ -251,9 +251,9 @@ export function VidaRegistrationsPanel() {
             <p className="text-xs text-muted-foreground">Pendentes</p>
           </CardContent>
         </Card>
-        <Card className="border-green-500/30">
+        <Card className="border-blue-500/30">
           <CardContent className="pt-4">
-            <div className="text-2xl font-bold text-green-600">{stats.aprovados}</div>
+            <div className="text-2xl font-bold text-blue-600">{stats.aprovados}</div>
             <p className="text-xs text-muted-foreground">Aprovados</p>
           </CardContent>
         </Card>
@@ -327,7 +327,7 @@ export function VidaRegistrationsPanel() {
                         {reg.registration_type === 'importacao' ? (
                           <FileSpreadsheet className="h-4 w-4 text-primary" />
                         ) : reg.action_type === "cadastro" ? (
-                          <UserPlus className="h-4 w-4 text-green-500" />
+                          <UserPlus className="h-4 w-4 text-blue-500" />
                         ) : (
                           <UserMinus className="h-4 w-4 text-destructive" />
                         )}
@@ -398,7 +398,7 @@ export function VidaRegistrationsPanel() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               {selectedRegistration?.action_type === "cadastro" ? (
-                <UserPlus className="h-5 w-5 text-green-500" />
+                <UserPlus className="h-5 w-5 text-blue-500" />
               ) : (
                 <UserMinus className="h-5 w-5 text-destructive" />
               )}

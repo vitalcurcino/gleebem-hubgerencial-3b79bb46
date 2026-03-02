@@ -555,7 +555,7 @@ export function ProspectingFocusMode({ onClose, onSessionEnd }: ProspectingFocus
                 <p className="text-sm text-muted-foreground">Ligações</p>
               </div>
               <div className="text-center p-4 bg-muted rounded-lg">
-                <p className="text-3xl font-bold text-green-500">{metrics.answered}</p>
+                <p className="text-3xl font-bold text-blue-500">{metrics.answered}</p>
                 <p className="text-sm text-muted-foreground">Atenderam</p>
               </div>
               <div className="text-center p-4 bg-muted rounded-lg">
@@ -824,7 +824,7 @@ export function ProspectingFocusMode({ onClose, onSessionEnd }: ProspectingFocus
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="text-sm text-muted-foreground">Atenderam</span>
-                  <span className="font-bold text-lg text-green-500">{metrics.answered}</span>
+                  <span className="font-bold text-lg text-blue-500">{metrics.answered}</span>
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="text-sm text-muted-foreground">Reuniões</span>

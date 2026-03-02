@@ -36,7 +36,7 @@ export function SessionSummary({ company, companyName, registrations, onStartNew
   const getStatusIcon = (status: string) => {
     switch (status) {
       case 'submitted':
-        return <CheckCircle2 className="h-5 w-5 text-green-500" />;
+        return <CheckCircle2 className="h-5 w-5 text-blue-500" />;
       case 'error':
         return <XCircle className="h-5 w-5 text-destructive" />;
       default:
@@ -64,8 +64,8 @@ export function SessionSummary({ company, companyName, registrations, onStartNew
       >
         {allSubmitted ? (
           <>
-            <div className="w-20 h-20 bg-green-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
-              <CheckCircle2 className="h-10 w-10 text-green-500" />
+            <div className="w-20 h-20 bg-blue-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
+              <CheckCircle2 className="h-10 w-10 text-blue-500" />
             </div>
             <h1 className="text-2xl font-bold text-foreground mb-2">
               Cadastros enviados com sucesso!
@@ -92,8 +92,8 @@ export function SessionSummary({ company, companyName, registrations, onStartNew
       {/* Stats */}
       {registrations.length > 0 && (
         <div className="grid grid-cols-3 gap-4 mb-6">
-          <div className="p-4 bg-green-500/10 rounded-lg text-center">
-            <p className="text-2xl font-bold text-green-600">{submittedCount}</p>
+          <div className="p-4 bg-blue-500/10 rounded-lg text-center">
+            <p className="text-2xl font-bold text-blue-600">{submittedCount}</p>
             <p className="text-xs text-muted-foreground">Enviados</p>
           </div>
           <div className="p-4 bg-yellow-500/10 rounded-lg text-center">
@@ -136,7 +136,7 @@ export function SessionSummary({ company, companyName, registrations, onStartNew
                 </div>
                 <span className={`text-xs px-2 py-1 rounded-full ${
                   reg.status === 'submitted' 
-                    ? 'bg-green-500/20 text-green-600'
+                    ? 'bg-blue-500/20 text-blue-600'
                     : reg.status === 'error'
                     ? 'bg-destructive/20 text-destructive'
                     : 'bg-yellow-500/20 text-yellow-600'

@@ -118,13 +118,13 @@ export function V3Panel() {
 
   const getOcupacaoColor = (value: number | null) => {
     if (value === null) return "text-muted-foreground";
-    if (value >= 0.9) return "text-green-600";
+    if (value >= 0.9) return "text-blue-600";
     if (value >= 0.7) return "text-yellow-600";
     return "text-red-600";
   };
 
   const getGapBadge = (gap: number) => {
-    if (gap === 0) return <Badge variant="outline" className="bg-green-50 text-green-700">OK</Badge>;
+    if (gap === 0) return <Badge variant="outline" className="bg-blue-50 text-blue-700">OK</Badge>;
     if (gap > 0) return <Badge variant="outline" className="bg-red-50 text-red-700">-{gap}</Badge>;
     return <Badge variant="outline" className="bg-blue-50 text-blue-700">+{Math.abs(gap)}</Badge>;
   };
@@ -143,7 +143,7 @@ export function V3Panel() {
       value: summary?.total_cadastradas || 0,
       icon: Users,
       description: "Total de usuários cadastrados",
-      color: "text-green-600",
+      color: "text-blue-600",
     },
     {
       title: "Potencial de Vidas",
@@ -175,7 +175,7 @@ export function V3Panel() {
       label: "Completos",
       value: companies?.filter((c) => c.gap_contratadas <= 0).length || 0,
       icon: CheckCircle2,
-      color: "text-green-600",
+      color: "text-blue-600",
     },
     {
       label: "Total Empresas",

@@ -4,7 +4,7 @@ export const segmentGlossary = {
     definicao: "Clientes de altíssimo valor, recentes e muito frequentes. São seus melhores clientes.",
     comportamento: "Alta recência (R4-5), alta frequência (F4-5) e alto valor monetário (M4-5)",
     acaoSugerida: "Fidelizar e recompensar. Oferecer benefícios exclusivos e programas VIP.",
-    color: "bg-emerald-100 border-emerald-300 text-emerald-900"
+    color: "bg-blue-100 border-blue-300 text-blue-900"
   },
   "Fiéis": {
     emoji: "💘",
@@ -18,21 +18,21 @@ export const segmentGlossary = {
     definicao: "Clientes com excelente potencial de crescimento e engajamento crescente.",
     comportamento: "Recência média-alta (R3-4), frequência média (F3) e valor médio (M3)",
     acaoSugerida: "Nutrir relacionamento com conteúdo personalizado. Incentivar compras maiores.",
-    color: "bg-cyan-100 border-cyan-300 text-cyan-900"
+    color: "bg-blue-100 border-blue-300 text-blue-900"
   },
   "Em Potencial": {
     emoji: "🌟",
     definicao: "Clientes recentes que precisam de estímulo para aumentar frequência.",
     comportamento: "Alta recência (R3-4), baixa frequência (F1-2) e valor variável",
     acaoSugerida: "Campanha de engajamento e onboarding. Estimular primeira compra ou recompra.",
-    color: "bg-teal-100 border-teal-300 text-teal-900"
+    color: "bg-blue-100 border-blue-300 text-blue-900"
   },
   "Novos": {
     emoji: "🆕",
     definicao: "Clientes que acabaram de chegar. Primeira impressão é crucial.",
     comportamento: "Recência baixa-média (R2-3), frequência alta (F3-5) e valor moderado",
     acaoSugerida: "Garantir primeira experiência excepcional. Programas de boas-vindas.",
-    color: "bg-sky-100 border-sky-300 text-sky-900"
+    color: "bg-blue-100 border-blue-300 text-blue-900"
   },
   "Alto Risco": {
     emoji: "🔥",

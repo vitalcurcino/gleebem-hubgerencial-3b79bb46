@@ -181,7 +181,7 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
 
   // Chart data for goal status distribution
   const statusChartData = [
-    { name: "Concluídas", value: completedGoals, color: "#22c55e" },
+    { name: "Concluídas", value: completedGoals, color: "#0966ff" },
     { name: "Em Andamento", value: inProgressGoals, color: "#3b82f6" },
     { name: "Pendentes", value: pendingGoals, color: "#94a3b8" },
   ].filter(d => d.value > 0);
@@ -333,14 +333,14 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Flag Status Card */}
         <Card className={`${
-          flagInfo.status === "green" ? "border-green-300 dark:border-green-800 bg-green-50/50 dark:bg-green-950/20" : 
+          flagInfo.status === "green" ? "border-blue-300 dark:border-blue-800 bg-blue-50/50 dark:bg-blue-950/20" : 
           flagInfo.status === "yellow" ? "border-yellow-300 dark:border-yellow-800 bg-yellow-50/50 dark:bg-yellow-950/20" : 
           flagInfo.status === "red" ? "border-red-300 dark:border-red-800 bg-red-50/50 dark:bg-red-950/20" : ""
         }`}>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
               <Flag className={`h-4 w-4 ${
-                flagInfo.status === "green" ? "text-green-600" : 
+                flagInfo.status === "green" ? "text-blue-600" : 
                 flagInfo.status === "yellow" ? "text-yellow-600" : 
                 flagInfo.status === "red" ? "text-red-600" : ""
               }`} />
@@ -354,20 +354,20 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
               <>
                 <div className="flex items-center gap-3">
                   <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                    flagInfo.status === "green" ? "bg-green-500" : 
+                    flagInfo.status === "green" ? "bg-blue-500" : 
                     flagInfo.status === "yellow" ? "bg-yellow-500" : "bg-red-500"
                   }`}>
                     <Flag className="h-5 w-5 text-white" />
                   </div>
                   <div>
                     <p className={`text-2xl font-bold ${
-                      flagInfo.status === "green" ? "text-green-600" : 
+                      flagInfo.status === "green" ? "text-blue-600" : 
                       flagInfo.status === "yellow" ? "text-yellow-600" : "text-red-600"
                     }`}>
                       {flagInfo.progress.toFixed(0)}%
                     </p>
                     <p className={`text-xs ${
-                      flagInfo.status === "green" ? "text-green-600" : 
+                      flagInfo.status === "green" ? "text-blue-600" : 
                       flagInfo.status === "yellow" ? "text-yellow-600" : "text-red-600"
                     }`}>
                       {flagInfo.status === "green" ? "Batendo meta!" : 
@@ -418,7 +418,7 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
               <div className="flex-1 space-y-1">
                 <div className="flex items-center justify-between text-xs">
                   <div className="flex items-center gap-1">
-                    <div className="w-2 h-2 rounded-full bg-green-500" />
+                    <div className="w-2 h-2 rounded-full bg-blue-500" />
                     <span>Concluídas</span>
                   </div>
                   <span className="font-medium">{completedGoals}</span>
@@ -459,7 +459,7 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
                     cy="50%" 
                     innerRadius="60%" 
                     outerRadius="100%" 
-                    data={[{ value: Math.min(overallProgress, 100), fill: overallProgress >= 100 ? "#22c55e" : overallProgress >= 70 ? "#eab308" : "#ef4444" }]}
+                    data={[{ value: Math.min(overallProgress, 100), fill: overallProgress >= 100 ? "#0966ff" : overallProgress >= 70 ? "#eab308" : "#ef4444" }]}
                     startAngle={90}
                     endAngle={-270}
                   >
@@ -473,7 +473,7 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
               </div>
               <div>
                 <p className={`text-2xl font-bold ${
-                  overallProgress >= 100 ? "text-green-600" : 
+                  overallProgress >= 100 ? "text-blue-600" : 
                   overallProgress >= 70 ? "text-yellow-600" : "text-red-600"
                 }`}>
                   {overallProgress.toFixed(0)}%
@@ -485,15 +485,15 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
         </Card>
 
         {/* Bonus Preview Card */}
-        <Card className="border-green-200 dark:border-green-900">
+        <Card className="border-blue-200 dark:border-blue-900">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-              <Award className="h-4 w-4 text-green-600" />
+              <Award className="h-4 w-4 text-blue-600" />
               Bônus Atual
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold text-green-600">
+            <p className="text-2xl font-bold text-blue-600">
               {totalCurrentBonus.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
             </p>
             <p className="text-xs text-muted-foreground">
@@ -510,18 +510,18 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
       {/* Bonus Summary Card */}
       {totalPotentialBonus > 0 && (
         <Collapsible open={bonusSummaryOpen} onOpenChange={setBonusSummaryOpen}>
-          <Card className="border-green-200 dark:border-green-900">
+          <Card className="border-blue-200 dark:border-blue-900">
             <CollapsibleTrigger asChild>
               <CardHeader className="cursor-pointer hover:bg-muted/50 transition-colors py-4">
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-base flex items-center gap-2">
-                    <DollarSign className="h-5 w-5 text-green-600" />
+                    <DollarSign className="h-5 w-5 text-blue-600" />
                     Suas Bonificações
                   </CardTitle>
                   <div className="flex items-center gap-4">
                     <div className="text-right">
                       <p className="text-xs text-muted-foreground">Conquistado</p>
-                      <p className="text-xl font-bold text-green-600">
+                      <p className="text-xl font-bold text-blue-600">
                         {totalCurrentBonus.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
                       </p>
                     </div>
@@ -540,11 +540,11 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
               <CardContent className="pt-0">
                 <div className="space-y-6">
                   {/* Overall Progress bar */}
-                  <div className="p-4 bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-950/30 dark:to-emerald-950/30 rounded-lg">
+                  <div className="p-4 bg-gradient-to-r from-blue-50 to-blue-50 dark:from-blue-950/30 dark:to-blue-950/30 rounded-lg">
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-sm font-medium">Taxa de conquista geral</span>
                       <span className={`text-lg font-bold ${
-                        achievementRate >= 100 ? 'text-green-600' : 
+                        achievementRate >= 100 ? 'text-blue-600' : 
                         achievementRate >= 70 ? 'text-yellow-600' : 'text-red-600'
                       }`}>
                         {achievementRate.toFixed(0)}%
@@ -571,14 +571,14 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
                             </Badge>
                           </div>
                           <div className="flex items-center gap-3 text-sm">
-                            <span className="text-green-600 font-semibold">
+                            <span className="text-blue-600 font-semibold">
                               {currentBonus.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
                             </span>
                             <span className="text-muted-foreground">
                               / {potentialBonus.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
                             </span>
                             <Badge className={`${
-                              periodRate >= 100 ? 'bg-green-500' : 
+                              periodRate >= 100 ? 'bg-blue-500' : 
                               periodRate >= 70 ? 'bg-yellow-500' : 'bg-red-500'
                             }`}>
                               {periodRate.toFixed(0)}%
@@ -605,7 +605,7 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
                                   </div>
                                 </div>
                                 <div className="text-right shrink-0 ml-4">
-                                  <p className={`text-sm font-bold ${goalCurrentBonus > 0 ? 'text-green-600' : 'text-muted-foreground'}`}>
+                                  <p className={`text-sm font-bold ${goalCurrentBonus > 0 ? 'text-blue-600' : 'text-muted-foreground'}`}>
                                     {goalCurrentBonus.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
                                   </p>
                                   <p className="text-xs text-muted-foreground">

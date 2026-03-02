@@ -149,7 +149,7 @@ export function OutboundProspecting() {
     const hasCallback = logs.some(l => l.outcome === "callback" && l.callback_date);
     
     if (hasMeeting) {
-      return <Badge className="bg-green-500">📅 Reunião Agendada</Badge>;
+      return <Badge className="bg-blue-500">📅 Reunião Agendada</Badge>;
     }
     if (hasCallback) {
       const callbackLog = logs.find(l => l.outcome === "callback" && l.callback_date);
@@ -316,8 +316,8 @@ export function OutboundProspecting() {
         </Card>
         <Card>
           <CardContent className="p-4 flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-green-500/10">
-              <CheckCircle className="h-5 w-5 text-green-500" />
+            <div className="p-2 rounded-lg bg-blue-500/10">
+              <CheckCircle className="h-5 w-5 text-blue-500" />
             </div>
             <div>
               <p className="text-2xl font-bold">{metrics.atenderam}</p>

@@ -10,7 +10,7 @@ const segmentos = [
     nome: "Campeões",
     emoji: "🏆",
     descricao: "Clientes de alto valor, recentes e frequentes. Seus melhores clientes.",
-    class: "bg-emerald-100 border-emerald-300 text-emerald-900"
+    class: "bg-blue-100 border-blue-300 text-blue-900"
   },
   {
     nome: "Fiéis",
@@ -22,19 +22,19 @@ const segmentos = [
     nome: "Promissores",
     emoji: "🚀",
     descricao: "Clientes com bom potencial de crescimento e engajamento.",
-    class: "bg-cyan-100 border-cyan-300 text-cyan-900"
+    class: "bg-blue-100 border-blue-300 text-blue-900"
   },
   {
     nome: "Em Potencial",
     emoji: "🌟",
     descricao: "Clientes recentes que precisam de incentivo para aumentar frequência.",
-    class: "bg-teal-100 border-teal-300 text-teal-900"
+    class: "bg-blue-100 border-blue-300 text-blue-900"
   },
   {
     nome: "Novos",
     emoji: "🆕",
     descricao: "Clientes que acabaram de chegar. Foco em primeira boa experiência.",
-    class: "bg-sky-100 border-sky-300 text-sky-900"
+    class: "bg-blue-100 border-blue-300 text-blue-900"
   },
   {
     nome: "Alto Risco",
@@ -122,8 +122,8 @@ export const RFVEducationSection = () => {
               <Card className="border-2 hover:shadow-md transition-shadow">
                 <CardContent className="p-5">
                   <div className="flex items-start gap-3">
-                    <div className="p-3 bg-emerald-100 rounded-xl">
-                      <DollarSign className="h-6 w-6 text-emerald-600" />
+                    <div className="p-3 bg-blue-100 rounded-xl">
+                      <DollarSign className="h-6 w-6 text-blue-600" />
                     </div>
                     <div className="flex-1">
                       <h4 className="font-semibold mb-1">Valor Monetário</h4>
@@ -146,8 +146,8 @@ export const RFVEducationSection = () => {
               <CardContent className="p-5">
                 <div className="grid grid-cols-5 gap-2">
                   {[
-                    { score: 5, label: "Excelente", color: "bg-emerald-600" },
-                    { score: 4, label: "Muito Bom", color: "bg-green-500" },
+                    { score: 5, label: "Excelente", color: "bg-blue-600" },
+                    { score: 4, label: "Muito Bom", color: "bg-blue-500" },
                     { score: 3, label: "Bom", color: "bg-yellow-500" },
                     { score: 2, label: "Regular", color: "bg-orange-500" },
                     { score: 1, label: "Crítico", color: "bg-red-600" }

@@ -110,7 +110,7 @@ export function PDIGoalsList({ goals, employees, loading, onRefresh, isManager, 
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "concluida":
-        return <Badge className="bg-green-500/10 text-green-600 border-green-500/20">Concluída</Badge>;
+        return <Badge className="bg-blue-500/10 text-blue-600 border-blue-500/20">Concluída</Badge>;
       case "nao_atingida":
         return <Badge className="bg-red-500/10 text-red-600 border-red-500/20">Não Atingida</Badge>;
       default:
@@ -120,7 +120,7 @@ export function PDIGoalsList({ goals, employees, loading, onRefresh, isManager, 
 
   const getProgressFlag = (progress: number) => {
     if (progress >= 100) {
-      return { color: "text-green-500", bg: "bg-green-500/10", label: "Verde", tooltip: "Meta atingida (≥100%)" };
+      return { color: "text-blue-500", bg: "bg-blue-500/10", label: "Verde", tooltip: "Meta atingida (≥100%)" };
     } else if (progress >= 70) {
       return { color: "text-yellow-500", bg: "bg-yellow-500/10", label: "Amarela", tooltip: "Em progresso (≥70%)" };
     } else {
@@ -487,7 +487,7 @@ function GoalCard({
                   const met = bg ? calculateGoalProgress(bg) >= 100 : true;
                   return (
                     <span title={met ? `Desbloqueada (${bg?.title} atingida)` : `Trava: precisa bater "${bg?.title || 'meta'}"`}>
-                      <Lock className={`h-3.5 w-3.5 ${met ? 'text-green-500' : 'text-red-500'}`} />
+                      <Lock className={`h-3.5 w-3.5 ${met ? 'text-blue-500' : 'text-red-500'}`} />
                     </span>
                   );
                 })()}
@@ -593,7 +593,7 @@ function GoalCard({
             {goal.direction === "lower_is_better" ? (
               <TrendingDown className="h-3 w-3 text-orange-500" />
             ) : (
-              <TrendingUp className="h-3 w-3 text-green-500" />
+              <TrendingUp className="h-3 w-3 text-blue-500" />
             )}
             <span className="text-xs">
               {goal.direction === "lower_is_better" ? "Menos é melhor" : "Mais é melhor"}
@@ -687,10 +687,10 @@ function GoalCard({
           const getBonusSectionColors = () => {
             if (progressForColor >= 100) {
               return {
-                bg: "bg-gradient-to-r from-green-500/10 to-emerald-500/10",
-                border: "border-green-500/20",
-                icon: "text-green-600",
-                value: "text-green-600"
+                bg: "bg-gradient-to-r from-blue-500/10 to-blue-500/10",
+                border: "border-blue-500/20",
+                icon: "text-blue-600",
+                value: "text-blue-600"
               };
             } else if (progressForColor >= 70) {
               return {

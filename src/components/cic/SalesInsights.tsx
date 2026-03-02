@@ -55,12 +55,12 @@ export function SalesInsights() {
             <CardHeader className="pb-3">
               <div className="flex items-center gap-3">
                 <div className={`p-2 rounded-lg ${
-                  insight.trend === "positive" ? "bg-green-100 dark:bg-green-900/20" :
+                  insight.trend === "positive" ? "bg-blue-100 dark:bg-blue-900/20" :
                   insight.trend === "warning" ? "bg-yellow-100 dark:bg-yellow-900/20" :
                   "bg-blue-100 dark:bg-blue-900/20"
                 }`}>
                   <insight.icon className={`h-5 w-5 ${
-                    insight.trend === "positive" ? "text-green-600 dark:text-green-400" :
+                    insight.trend === "positive" ? "text-blue-600 dark:text-blue-400" :
                     insight.trend === "warning" ? "text-yellow-600 dark:text-yellow-400" :
                     "text-blue-600 dark:text-blue-400"
                   }`} />
