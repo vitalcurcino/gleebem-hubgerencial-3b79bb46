@@ -82,9 +82,9 @@ export function CompanyCard({
     return {
       label: "Ativo",
       icon: CheckCircle2,
-      color: "text-green-600",
-      bgColor: "bg-green-50 dark:bg-green-950/20",
-      borderColor: "border-green-200 dark:border-green-800",
+      color: "text-blue-600",
+      bgColor: "bg-blue-50 dark:bg-blue-950/20",
+      borderColor: "border-blue-200 dark:border-blue-800",
     };
   };
 

@@ -77,11 +77,11 @@ export const RFVGlossary = () => {
                   </CardContent>
                 </Card>
 
-                <Card className="border-2 border-emerald-200 bg-emerald-50/50">
+                <Card className="border-2 border-blue-200 bg-blue-50/50">
                   <CardContent className="p-5">
                     <div className="flex items-start gap-3">
-                      <div className="p-3 bg-emerald-100 rounded-xl shrink-0">
-                        <DollarSign className="h-6 w-6 text-emerald-600" />
+                      <div className="p-3 bg-blue-100 rounded-xl shrink-0">
+                        <DollarSign className="h-6 w-6 text-blue-600" />
                       </div>
                       <div>
                         <h4 className="font-semibold text-lg mb-1">Valor Monetário (M)</h4>
@@ -179,7 +179,7 @@ export const RFVGlossary = () => {
                     </TableHeader>
                     <TableBody>
                       <TableRow>
-                        <TableCell><Badge className="bg-emerald-600">R5/FM5</Badge></TableCell>
+                        <TableCell><Badge className="bg-blue-600">R5/FM5</Badge></TableCell>
                         <TableCell className="text-sm">Cliente recente, muito frequente e alto valor</TableCell>
                         <TableCell className="text-sm">Programa VIP, benefícios exclusivos</TableCell>
                       </TableRow>
@@ -239,12 +239,12 @@ export const RFVGlossary = () => {
                 </TableHeader>
                 <TableBody>
                   <TableRow>
-                    <TableCell><Badge className="bg-emerald-600">5</Badge></TableCell>
+                    <TableCell><Badge className="bg-blue-600">5</Badge></TableCell>
                     <TableCell>0-7 dias</TableCell>
                     <TableCell>Muito recente, alta propensão</TableCell>
                   </TableRow>
                   <TableRow>
-                    <TableCell><Badge className="bg-green-500">4</Badge></TableCell>
+                    <TableCell><Badge className="bg-blue-500">4</Badge></TableCell>
                     <TableCell>8-14 dias</TableCell>
                     <TableCell>Recente, boa propensão</TableCell>
                   </TableRow>
@@ -282,11 +282,11 @@ export const RFVGlossary = () => {
                 </TableHeader>
                 <TableBody>
                   <TableRow>
-                    <TableCell><Badge className="bg-emerald-600">5</Badge></TableCell>
+                    <TableCell><Badge className="bg-blue-600">5</Badge></TableCell>
                     <TableCell>Muito alto - Cliente super frequente, excelente fidelidade</TableCell>
                   </TableRow>
                   <TableRow>
-                    <TableCell><Badge className="bg-green-500">4</Badge></TableCell>
+                    <TableCell><Badge className="bg-blue-500">4</Badge></TableCell>
                     <TableCell>Alto - Cliente frequente, bom engajamento</TableCell>
                   </TableRow>
                   <TableRow>
@@ -308,7 +308,7 @@ export const RFVGlossary = () => {
             {/* Tabela Monetário */}
             <div>
               <h3 className="font-semibold text-lg mb-3 flex items-center gap-2">
-                <DollarSign className="h-5 w-5 text-emerald-600" />
+                <DollarSign className="h-5 w-5 text-blue-600" />
                 Faixas de Valor Monetário
               </h3>
               <Table className="border rounded-lg">
@@ -320,11 +320,11 @@ export const RFVGlossary = () => {
                 </TableHeader>
                 <TableBody>
                   <TableRow>
-                    <TableCell><Badge className="bg-emerald-600">5</Badge></TableCell>
+                    <TableCell><Badge className="bg-blue-600">5</Badge></TableCell>
                     <TableCell>Muito alto - Cliente VIP, altíssimo LTV</TableCell>
                   </TableRow>
                   <TableRow>
-                    <TableCell><Badge className="bg-green-500">4</Badge></TableCell>
+                    <TableCell><Badge className="bg-blue-500">4</Badge></TableCell>
                     <TableCell>Alto - Cliente valioso, ticket elevado</TableCell>
                   </TableRow>
                   <TableRow>

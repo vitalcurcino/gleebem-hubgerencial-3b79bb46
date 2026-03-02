@@ -38,10 +38,10 @@ interface MatrixCell {
 }
 
 const segmentsBadges = {
-  "Novos": { emoji: "🆕", class: "bg-sky-100 text-sky-700" },
-  "Em Potenciais": { emoji: "🌟", class: "bg-teal-100 text-teal-700" },
-  "Promissores": { emoji: "🚀", class: "bg-cyan-100 text-cyan-700" },
-  "Campeões": { emoji: "🏆", class: "bg-emerald-200 text-emerald-900" },
+  "Novos": { emoji: "🆕", class: "bg-blue-100 text-blue-700" },
+  "Em Potenciais": { emoji: "🌟", class: "bg-blue-100 text-blue-700" },
+  "Promissores": { emoji: "🚀", class: "bg-blue-100 text-blue-700" },
+  "Campeões": { emoji: "🏆", class: "bg-blue-200 text-blue-900" },
   "Fiéis": { emoji: "💘", class: "bg-pink-100 text-pink-700" },
   "Em Risco": { emoji: "🔥", class: "bg-orange-100 text-orange-700" },
   "Hibernando": { emoji: "💤", class: "bg-zinc-100 text-zinc-700" },
@@ -181,11 +181,11 @@ const AnaliseRFV = () => {
 
   const getClusterColor = (cluster: string): string => {
     const colors: Record<string, string> = {
-      "Campeões": "bg-emerald-200 hover:bg-emerald-300",
+      "Campeões": "bg-blue-200 hover:bg-blue-300",
       "Fiéis": "bg-pink-100 hover:bg-pink-200",
-      "Promissores": "bg-cyan-100 hover:bg-cyan-200",
-      "Em Potenciais": "bg-teal-100 hover:bg-teal-200",
-      "Novos": "bg-sky-100 hover:bg-sky-200",
+      "Promissores": "bg-blue-100 hover:bg-blue-200",
+      "Em Potenciais": "bg-blue-100 hover:bg-blue-200",
+      "Novos": "bg-blue-100 hover:bg-blue-200",
       "Em Risco": "bg-orange-100 hover:bg-orange-200",
       "Hibernando": "bg-zinc-100 hover:bg-zinc-200",
       "Quase dormentes": "bg-violet-200 hover:bg-violet-300",
@@ -270,7 +270,7 @@ const AnaliseRFV = () => {
                       <p className="text-sm text-zinc-500">Valor Total (12m)</p>
                       <p className="text-2xl font-semibold mt-1">{formatCurrency(metrics.valorTotal12m)}</p>
                     </div>
-                    <DollarSign className="h-8 w-8 text-emerald-600" />
+                    <DollarSign className="h-8 w-8 text-blue-600" />
                   </div>
                 </CardContent>
               </Card>

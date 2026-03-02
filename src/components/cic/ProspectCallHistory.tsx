@@ -61,7 +61,7 @@ function NotesDisplay({ notes }: { notes: string }) {
               return (
                 <div key={key} className="flex items-center gap-1.5 text-xs">
                   {completed ? (
-                    <CheckCircle2 className="h-3.5 w-3.5 text-green-500" />
+                    <CheckCircle2 className="h-3.5 w-3.5 text-blue-500" />
                   ) : lostHere ? (
                     <Circle className="h-3.5 w-3.5 text-destructive" />
                   ) : (
@@ -112,7 +112,7 @@ interface ProspectCallHistoryProps {
 }
 
 const statusLabels: Record<string, { label: string; color: string }> = {
-  atendeu: { label: "Atendeu", color: "bg-green-500" },
+  atendeu: { label: "Atendeu", color: "bg-blue-500" },
   nao_atendeu: { label: "Não Atendeu", color: "bg-red-500" },
   ocupado: { label: "Ocupado", color: "bg-orange-500" },
   caixa_postal: { label: "Caixa Postal", color: "bg-yellow-500" },

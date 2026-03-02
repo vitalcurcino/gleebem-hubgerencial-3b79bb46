@@ -40,7 +40,7 @@ interface ClientData {
 }
 
 const STATUS_COLORS: Record<string, string> = {
-  RECEBIDO: "#22c55e",
+  RECEBIDO: "#0966ff",
   EM_ABERTO: "#3b82f6",
   ATRASADO: "#ef4444",
 };
@@ -580,8 +580,8 @@ export function RevenueDashboard({ onRefreshReady }: RevenueDashboardProps = {})
                   <AreaChart data={timelineChartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                     <defs>
                       <linearGradient id="colorRecebido" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#22c55e" stopOpacity={0.3}/>
-                        <stop offset="95%" stopColor="#22c55e" stopOpacity={0}/>
+                        <stop offset="5%" stopColor="#0966ff" stopOpacity={0.3}/>
+                        <stop offset="95%" stopColor="#0966ff" stopOpacity={0}/>
                       </linearGradient>
                       <linearGradient id="colorEmAberto" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3}/>
@@ -636,7 +636,7 @@ export function RevenueDashboard({ onRefreshReady }: RevenueDashboardProps = {})
                     <Area 
                       type="monotone" 
                       dataKey="recebido" 
-                      stroke="#22c55e" 
+                      stroke="#0966ff" 
                       strokeWidth={2}
                       fillOpacity={1} 
                       fill="url(#colorRecebido)" 
@@ -800,7 +800,7 @@ export function RevenueDashboard({ onRefreshReady }: RevenueDashboardProps = {})
                           return labels[value] || value;
                         }}
                       />
-                      <Bar dataKey="valor_pago" stackId="a" fill="#22c55e" />
+                      <Bar dataKey="valor_pago" stackId="a" fill="#0966ff" />
                       <Bar dataKey="valor_em_aberto" stackId="a" fill="#3b82f6" />
                       <Bar dataKey="valor_atrasado" stackId="a" fill="#ef4444" />
                     </BarChart>
@@ -837,7 +837,7 @@ export function RevenueDashboard({ onRefreshReady }: RevenueDashboardProps = {})
                       <tr key={idx} className="border-b border-border/50 hover:bg-muted/30">
                         <td className="py-2 md:py-3 px-2 md:px-4 text-foreground max-w-[120px] md:max-w-none truncate">{client.cliente_nome}</td>
                         <td className="py-2 md:py-3 px-2 md:px-4 text-right text-foreground whitespace-nowrap">{formatCurrency(client.valor_total)}</td>
-                        <td className="py-2 md:py-3 px-2 md:px-4 text-right text-green-500 whitespace-nowrap">{formatCurrency(client.valor_pago)}</td>
+                        <td className="py-2 md:py-3 px-2 md:px-4 text-right text-blue-500 whitespace-nowrap">{formatCurrency(client.valor_pago)}</td>
                         <td className="py-2 md:py-3 px-2 md:px-4 text-right text-blue-500 whitespace-nowrap">{formatCurrency(client.valor_em_aberto)}</td>
                         <td className="py-2 md:py-3 px-2 md:px-4 text-right text-red-500 whitespace-nowrap">{formatCurrency(client.valor_atrasado)}</td>
                         <td className="py-2 md:py-3 px-2 md:px-4 text-center text-muted-foreground">{client.quantidade}</td>

@@ -334,7 +334,7 @@ export function VidasOverrideManager({ onUpdate }: { onUpdate?: () => void }) {
                                   className="h-8 w-8"
                                   onClick={() => handleSave(override.id)}
                                 >
-                                  <Save className="h-4 w-4 text-green-600" />
+                                  <Save className="h-4 w-4 text-blue-600" />
                                 </Button>
                                 <Button
                                   size="icon"

@@ -104,7 +104,7 @@ export function CISCDashboard() {
       value: stats?.monthlyContacts || 0,
       icon: Phone,
       description: "Contatos realizados este mês",
-      color: "text-green-600",
+      color: "text-blue-600",
     },
     {
       title: "NPS Médio",

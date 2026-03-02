@@ -51,7 +51,7 @@ export const Header = () => {
           <input
             type="text"
             placeholder="Search Gleebem"
-            className="h-9 w-full rounded-md border border-slate-200 bg-slate-50 pl-9 pr-14 text-sm text-slate-700 outline-none transition-all focus:border-emerald-500 focus:bg-white"
+            className="h-9 w-full rounded-md border border-slate-200 bg-slate-50 pl-9 pr-14 text-sm text-slate-700 outline-none transition-all focus:border-blue-500 focus:bg-white"
           />
           <span className="absolute right-2 top-2 rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-400">Ctrl K</span>
         </div>

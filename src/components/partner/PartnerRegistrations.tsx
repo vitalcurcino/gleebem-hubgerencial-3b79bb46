@@ -70,7 +70,7 @@ export function PartnerRegistrations({ userId }: { userId: string }) {
 
   const getStatusBadge = (status: string) => {
     switch (status) {
-      case "aprovado": return <Badge className="bg-green-500/20 text-green-700 border-green-500/30">Aprovado</Badge>;
+      case "aprovado": return <Badge className="bg-blue-500/20 text-blue-700 border-blue-500/30">Aprovado</Badge>;
       case "negado": return <Badge variant="destructive">Negado</Badge>;
       default: return <Badge className="bg-yellow-500/20 text-yellow-700 border-yellow-500/30">Pendente</Badge>;
     }
@@ -90,7 +90,7 @@ export function PartnerRegistrations({ userId }: { userId: string }) {
         {[
           { label: "Total", value: stats.total, color: "" },
           { label: "Pendentes", value: stats.pendentes, color: "text-yellow-600" },
-          { label: "Aprovados", value: stats.aprovados, color: "text-green-600" },
+          { label: "Aprovados", value: stats.aprovados, color: "text-blue-600" },
           { label: "Negados", value: stats.negados, color: "text-destructive" },
         ].map(s => (
           <Card key={s.label}>
@@ -153,7 +153,7 @@ export function PartnerRegistrations({ userId }: { userId: string }) {
                 <TableRow key={reg.id}>
                   <TableCell>
                     {reg.action_type === "cadastro"
-                      ? <UserPlus className="h-4 w-4 text-green-500" />
+                      ? <UserPlus className="h-4 w-4 text-blue-500" />
                       : <UserMinus className="h-4 w-4 text-destructive" />
                     }
                   </TableCell>
@@ -188,7 +188,7 @@ export function PartnerRegistrations({ userId }: { userId: string }) {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               {selected?.action_type === "cadastro"
-                ? <UserPlus className="h-5 w-5 text-green-500" />
+                ? <UserPlus className="h-5 w-5 text-blue-500" />
                 : <UserMinus className="h-5 w-5 text-destructive" />
               }
               {selected?.action_type === "cadastro" ? "Cadastro" : "Cancelamento"}

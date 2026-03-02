@@ -532,7 +532,7 @@ export function PartnersManager({ onUpdate }: { onUpdate?: () => void }) {
                                       className="h-7 w-7"
                                       onClick={() => handleSaveCommission(comm.id)}
                                     >
-                                      <Save className="h-3 w-3 text-green-600" />
+                                      <Save className="h-3 w-3 text-blue-600" />
                                     </Button>
                                     <Button
                                       size="icon"

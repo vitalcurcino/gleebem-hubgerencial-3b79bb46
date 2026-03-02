@@ -109,7 +109,7 @@ function SalesGauge({
           <linearGradient id="salesArcGradient" x1="0%" y1="50%" x2="100%" y2="50%">
             <stop offset="0%" stopColor="#ef4444" />
             <stop offset="50%" stopColor="#eab308" />
-            <stop offset="100%" stopColor="#22c55e" />
+            <stop offset="100%" stopColor="#0966ff" />
           </linearGradient>
 
           {/* Glow filter */}
@@ -161,12 +161,12 @@ function SalesGauge({
             cx={metaPoint.x}
             cy={metaPoint.y}
             r={18}
-            fill="#22c55e"
+            fill="#0966ff"
           />
           <text
             x={metaPoint.x + 10}
             y={metaPoint.y + 40}
-            fill="#22c55e"
+            fill="#0966ff"
             fontSize="20"
             fontWeight="bold"
             textAnchor="middle"
@@ -180,7 +180,7 @@ function SalesGauge({
           cx={progressPoint.x}
           cy={progressPoint.y}
           r={16}
-          fill={percentOfMeta >= 100 ? "#22c55e" : percentOfMeta >= 50 ? "#eab308" : "#ef4444"}
+          fill={percentOfMeta >= 100 ? "#0966ff" : percentOfMeta >= 50 ? "#eab308" : "#ef4444"}
           filter="url(#salesMarkerGlow)"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -234,7 +234,7 @@ function SalesGauge({
         className="mt-4"
       >
         {isBatida ? (
-          <div className="bg-gradient-to-r from-green-500 via-emerald-500 to-green-600 text-black font-black text-base md:text-lg px-6 py-2 rounded-full shadow-lg shadow-green-500/40 flex items-center gap-2">
+          <div className="bg-gradient-to-r from-blue-500 via-blue-500 to-blue-600 text-black font-black text-base md:text-lg px-6 py-2 rounded-full shadow-lg shadow-blue-500/40 flex items-center gap-2">
             <span>🏆</span>
             META DE VENDAS BATIDA!
             <span>🏆</span>
@@ -260,10 +260,10 @@ function MetaCard({
   isActive: boolean;
 }) {
   const classes = {
-    dot: "bg-green-500",
-    border: isActive ? "border-green-500/50" : "border-white/10",
-    bg: isActive ? "bg-green-500/10" : "bg-white/5",
-    label: isActive ? "text-green-400" : "text-white/50",
+    dot: "bg-blue-500",
+    border: isActive ? "border-blue-500/50" : "border-white/10",
+    bg: isActive ? "bg-blue-500/10" : "bg-white/5",
+    label: isActive ? "text-blue-400" : "text-white/50",
   };
 
   return (
@@ -331,7 +331,7 @@ export function TVMonthlySalesPanel({ goal }: TVMonthlySalesPanelProps) {
         className="text-center mb-10 z-10"
       >
         <h1 className="text-5xl md:text-6xl lg:text-7xl font-black text-white flex items-center justify-center gap-4 flex-wrap">
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-green-400 via-emerald-500 to-teal-500">
+          <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-blue-500 to-blue-500">
             VENDAS FECHADAS
           </span>
           <motion.span 

@@ -387,7 +387,7 @@ export function PartnershipsTab() {
 
   // Chart data for commissions by partner
   const chartData = useMemo(() => {
-    const COLORS = ["#22c55e", "#3b82f6", "#f59e0b", "#ef4444", "#8b5cf6", "#06b6d4", "#ec4899", "#84cc16"];
+    const COLORS = ["#0966ff", "#3b82f6", "#f59e0b", "#ef4444", "#8b5cf6", "#7cb6ff", "#ec4899", "#84cc16"];
     
     return partners
       .map((partner, index) => {
@@ -465,7 +465,7 @@ export function PartnershipsTab() {
       background: rgba(255,255,255,0.03);
       border-radius: 50%;
     }
-    .logo { font-size: 12px; font-weight: 600; letter-spacing: 2px; opacity: 0.9; margin-bottom: 12px; color: #5eead4; }
+    .logo { font-size: 12px; font-weight: 600; letter-spacing: 2px; opacity: 0.9; margin-bottom: 12px; color: #7cb6ff; }
     h1 { font-size: 28px; font-weight: 700; margin-bottom: 6px; position: relative; z-index: 1; }
     .partner-badge { 
       display: inline-block;
@@ -474,7 +474,7 @@ export function PartnershipsTab() {
       border-radius: 50px;
       font-size: 12px;
       margin-top: 10px;
-      color: #5eead4;
+      color: #7cb6ff;
       border: 1px solid rgba(94, 234, 212, 0.3);
     }
     .subtitle { opacity: 0.9; font-size: 13px; position: relative; z-index: 1; }
@@ -497,9 +497,9 @@ export function PartnershipsTab() {
     .metric-value { 
       font-size: 20px; 
       font-weight: 700; 
-      color: #5eead4;
+      color: #7cb6ff;
     }
-    .metric-value.success { color: #22c55e; }
+    .metric-value.success { color: #0966ff; }
     .metric-value.warning { color: #f59e0b; }
     .metric-label { font-size: 10px; color: #9ca3af; margin-top: 6px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
     .section-title {
@@ -515,7 +515,7 @@ export function PartnershipsTab() {
       content: '';
       width: 4px;
       height: 20px;
-      background: linear-gradient(135deg, #0f766e 0%, #14b8a6 100%);
+      background: linear-gradient(135deg, #0f766e 0%, #7cb6ff 100%);
       border-radius: 2px;
     }
     table { width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 8px; table-layout: fixed; }
@@ -559,14 +559,14 @@ export function PartnershipsTab() {
       font-size: 10px;
       font-weight: 600;
     }
-    .status-paid { background: rgba(34, 197, 94, 0.2); color: #22c55e; border: 1px solid rgba(34, 197, 94, 0.3); }
+    .status-paid { background: rgba(34, 197, 94, 0.2); color: #0966ff; border: 1px solid rgba(34, 197, 94, 0.3); }
     .status-unpaid { background: rgba(239, 68, 68, 0.2); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.3); }
     .status-partial { background: rgba(245, 158, 11, 0.2); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3); }
     .status-none { background: rgba(107, 114, 128, 0.2); color: #9ca3af; border: 1px solid rgba(107, 114, 128, 0.3); }
     .text-right { text-align: right; }
     .text-center { text-align: center; }
     .currency { font-weight: 600; font-family: 'SF Mono', 'Roboto Mono', monospace; font-size: 11px; }
-    .currency.success { color: #22c55e; }
+    .currency.success { color: #0966ff; }
     .footer {
       background: #0f172a;
       padding: 20px 40px;
@@ -575,7 +575,7 @@ export function PartnershipsTab() {
       color: #6b7280;
       border-top: 1px solid #1f2937;
     }
-    .footer strong { color: #5eead4; }
+    .footer strong { color: #7cb6ff; }
     .total-row td { 
       background: #1f2937 !important;
       font-weight: 700;
@@ -646,7 +646,7 @@ export function PartnershipsTab() {
                 </div>
                 ${totalReceivedPrevious > 0 ? `
                 <div class="metric">
-                  <div class="metric-value" style="color: #06b6d4;">${formatCurrency(totalReceivedPrevious)}</div>
+                  <div class="metric-value" style="color: #7cb6ff;">${formatCurrency(totalReceivedPrevious)}</div>
                   <div class="metric-label">Receb. Anterior</div>
                 </div>
                 ` : ''}
@@ -689,7 +689,7 @@ export function PartnershipsTab() {
                       <td class="text-right currency success">${item.commissionValuePaid > 0 ? formatCurrency(item.commissionValuePaid) : "—"}</td>
                       <td class="text-right">
                         ${item.receivedFromPreviousMonths > 0 ? `
-                          <span class="currency" style="color: #06b6d4;">${formatCurrency(item.receivedFromPreviousMonths)}</span>
+                          <span class="currency" style="color: #7cb6ff;">${formatCurrency(item.receivedFromPreviousMonths)}</span>
                           <br><span style="font-size: 10px; color: #9ca3af;">${item.receivedDetails.map(d => formatMonthShort(d.month)).join(', ')}</span>
                         ` : "—"}
                       </td>
@@ -705,11 +705,11 @@ export function PartnershipsTab() {
                   <tr class="total-row">
                     <td colspan="3"><strong>TOTAL</strong></td>
                     <td class="text-right currency success"><strong>${formatCurrency(totalCommissionPaid)}</strong></td>
-                    <td class="text-right currency" style="color: #06b6d4;"><strong>${formatCurrency(totalReceivedPrevious)}</strong></td>
+                    <td class="text-right currency" style="color: #7cb6ff;"><strong>${formatCurrency(totalReceivedPrevious)}</strong></td>
                     <td class="text-right currency" style="color: #f59e0b;"><strong>${formatCurrency(totalCommissionPending)}</strong></td>
                     <td class="text-right currency" style="color: #ef4444;"><strong>${formatCurrency(totalAccumulated)}</strong></td>
                   </tr>
-                  <tr class="total-row" style="background: linear-gradient(135deg, #22c55e20, #22c55e10);">
+                  <tr class="total-row" style="background: linear-gradient(135deg, #0966ff20, #0966ff10);">
                     <td colspan="4"><strong>💰 COMISSÃO TOTAL A PAGAR</strong></td>
                     <td colspan="3" class="text-right currency success" style="font-size: 18px;"><strong>${formatCurrency(totalCommissionGeral)}</strong></td>
                   </tr>
@@ -778,7 +778,7 @@ export function PartnershipsTab() {
                 </div>
                 ${summaryStats.totalReceivedFromPrevious > 0 ? `
                 <div class="metric">
-                  <div class="metric-value" style="color: #06b6d4;">${formatCurrency(summaryStats.totalReceivedFromPrevious)}</div>
+                  <div class="metric-value" style="color: #7cb6ff;">${formatCurrency(summaryStats.totalReceivedFromPrevious)}</div>
                   <div class="metric-label">Receb. Anterior</div>
                 </div>
                 ` : ''}
@@ -831,7 +831,7 @@ export function PartnershipsTab() {
                           <td class="text-right currency success">${item.commissionValuePaid > 0 ? formatCurrency(item.commissionValuePaid) : "—"}</td>
                           <td class="text-right">
                             ${item.receivedFromPreviousMonths > 0 ? `
-                              <span class="currency" style="color: #06b6d4;">${formatCurrency(item.receivedFromPreviousMonths)}</span>
+                              <span class="currency" style="color: #7cb6ff;">${formatCurrency(item.receivedFromPreviousMonths)}</span>
                             ` : "—"}
                           </td>
                           <td class="text-right currency" style="color: #f59e0b;">${item.commissionValuePending > 0 ? formatCurrency(item.commissionValuePending) : "—"}</td>
@@ -845,11 +845,11 @@ export function PartnershipsTab() {
                       <tr class="total-row">
                         <td colspan="3"><strong>Subtotal ${partner.name}</strong></td>
                         <td class="text-right currency success"><strong>${formatCurrency(totalCommissionPaidPartner)}</strong></td>
-                        <td class="text-right currency" style="color: #06b6d4;"><strong>${formatCurrency(totalReceivedPreviousPartner)}</strong></td>
+                        <td class="text-right currency" style="color: #7cb6ff;"><strong>${formatCurrency(totalReceivedPreviousPartner)}</strong></td>
                         <td class="text-right currency" style="color: #f59e0b;"><strong>${formatCurrency(totalCommissionPendingPartner)}</strong></td>
                         <td class="text-right currency" style="color: #ef4444;"><strong>${formatCurrency(totalAccumulatedPartner)}</strong></td>
                       </tr>
-                      <tr class="total-row" style="background: linear-gradient(135deg, #22c55e20, #22c55e10);">
+                      <tr class="total-row" style="background: linear-gradient(135deg, #0966ff20, #0966ff10);">
                         <td colspan="4"><strong>💰 COMISSÃO ${partner.name}</strong></td>
                         <td colspan="3" class="text-right currency success" style="font-size: 16px;"><strong>${formatCurrency(totalGeralPartner)}</strong></td>
                       </tr>
@@ -983,15 +983,15 @@ export function PartnershipsTab() {
         </Card>
 
         {/* NOVO: Card Recebido Anterior */}
-        <Card className="border-border/50 bg-card/50 border-l-2 border-l-cyan-500">
+        <Card className="border-border/50 bg-card/50 border-l-2 border-l-blue-500">
           <CardContent className="p-3 md:p-6">
             <div className="flex items-center gap-3">
-              <div className="p-2 rounded-xl bg-cyan-500/10">
-                <TrendingUp className="h-5 w-5 text-cyan-500" />
+              <div className="p-2 rounded-xl bg-blue-500/10">
+                <TrendingUp className="h-5 w-5 text-blue-500" />
               </div>
               <div>
                 <p className="text-xs text-muted-foreground">Recebido Anterior</p>
-                <p className="text-lg font-bold text-cyan-500 truncate">{formatCurrency(summaryStats.totalReceivedFromPrevious)}</p>
+                <p className="text-lg font-bold text-blue-500 truncate">{formatCurrency(summaryStats.totalReceivedFromPrevious)}</p>
               </div>
             </div>
           </CardContent>
@@ -1082,8 +1082,8 @@ export function PartnershipsTab() {
                     }}
                     wrapperStyle={{ fontSize: "12px" }}
                   />
-                  <Bar dataKey="pago" stackId="a" fill="#22c55e" radius={[0, 0, 0, 0]} name="pago" />
-                  <Bar dataKey="recebidoAnterior" stackId="a" fill="#06b6d4" radius={[0, 0, 0, 0]} name="recebidoAnterior" />
+                  <Bar dataKey="pago" stackId="a" fill="#0966ff" radius={[0, 0, 0, 0]} name="pago" />
+                  <Bar dataKey="recebidoAnterior" stackId="a" fill="#7cb6ff" radius={[0, 0, 0, 0]} name="recebidoAnterior" />
                   <Bar dataKey="pendente" stackId="a" fill="#f59e0b" radius={[0, 0, 0, 0]} name="pendente" />
                   <Bar dataKey="acumulado" stackId="a" fill="#ef4444" radius={[0, 4, 4, 0]} name="acumulado" />
                 </BarChart>
@@ -1185,7 +1185,7 @@ export function PartnershipsTab() {
                           <TableHead className="text-center">Status</TableHead>
                           <TableHead className="text-right">Faturamento</TableHead>
                           <TableHead className="text-right">Comissão Mês</TableHead>
-                          <TableHead className="text-right text-cyan-500">Receb. Anterior</TableHead>
+                          <TableHead className="text-right text-blue-500">Receb. Anterior</TableHead>
                           <TableHead className="text-right">Acumulado</TableHead>
                         </TableRow>
                       </TableHeader>
@@ -1240,14 +1240,14 @@ export function PartnershipsTab() {
                             <TableCell className="text-right">
                               {item.receivedFromPreviousMonths > 0 ? (
                                 <div className="flex flex-col items-end gap-0.5">
-                                  <span className="font-semibold text-cyan-500">
+                                  <span className="font-semibold text-blue-500">
                                     {formatCurrency(item.receivedFromPreviousMonths)}
                                   </span>
                                   <div className="flex flex-wrap justify-end gap-1">
                                     {item.receivedDetails.map((detail, i) => (
                                       <span 
                                         key={i} 
-                                        className="text-[10px] bg-cyan-500/10 text-cyan-500 px-1.5 py-0.5 rounded"
+                                        className="text-[10px] bg-blue-500/10 text-blue-500 px-1.5 py-0.5 rounded"
                                         title={`Pago ref. ${formatMonthLabel(detail.month)}: ${formatCurrency(detail.amount)}`}
                                       >
                                         {formatMonthShort(detail.month)}

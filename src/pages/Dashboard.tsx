@@ -55,7 +55,7 @@ const moduleCards = [
     description: "Gestao de Metas",
     icon: Target,
     path: "/pdi",
-    iconBg: "bg-teal-50 text-teal-600 dark:bg-teal-500/20 dark:text-teal-300"
+    iconBg: "bg-blue-50 text-blue-600 dark:bg-blue-500/20 dark:text-blue-300"
   }
 ];
 
@@ -85,10 +85,10 @@ const getEventTypeColor = (type: string) => {
     general: "bg-blue-500",
     meeting: "bg-violet-500",
     deadline: "bg-rose-500",
-    celebration: "bg-emerald-500",
+    celebration: "bg-blue-500",
     training: "bg-orange-500"
   };
-  return colors[type] || "bg-teal-500";
+  return colors[type] || "bg-blue-500";
 };
 
 const formatCurrency = (value: number) =>
@@ -186,7 +186,7 @@ const Dashboard = () => {
   if (isLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-950">
-        <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-emerald-500 border-t-2" />
+        <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-blue-500 border-t-2" />
       </div>
     );
   }
@@ -211,7 +211,7 @@ const Dashboard = () => {
                   Filtros
                 </Button>
                 {isAdmin && (
-                  <Button className="gap-2 bg-emerald-600 text-white hover:bg-emerald-700" onClick={() => handleAddEvent()}>
+                  <Button className="gap-2 bg-blue-600 text-white hover:bg-blue-700" onClick={() => handleAddEvent()}>
                     <Plus className="h-4 w-4" />
                     Novo Evento
                   </Button>
@@ -231,7 +231,7 @@ const Dashboard = () => {
                         onClick={() => navigate(item.path)}
                         className="group relative rounded-xl border border-slate-200 bg-white p-5 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900"
                       >
-                        <ChevronRight className="absolute right-4 top-5 h-4 w-4 text-slate-300 transition group-hover:text-emerald-500" />
+                        <ChevronRight className="absolute right-4 top-5 h-4 w-4 text-slate-300 transition group-hover:text-blue-500" />
                         <div className={`mb-4 flex h-10 w-10 items-center justify-center rounded-md ${item.iconBg}`}>
                           <item.icon className="h-5 w-5" />
                         </div>
@@ -302,14 +302,14 @@ const Dashboard = () => {
                 <CardContent className="space-y-4">
                   <div className="flex items-end justify-between gap-2">
                     <span className="text-2xl font-bold text-slate-900 dark:text-white">{formatCurrency(stats?.monthlyRevenue || 0)}</span>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-blue-100 px-2.5 py-1 text-xs font-semibold text-blue-700 dark:bg-blue-900/50 dark:text-blue-300">
                       <TrendingUp className="h-3.5 w-3.5" />
                       {progress}%
                     </span>
                   </div>
 
                   <div className="h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
-                    <div className="h-full rounded-full bg-gradient-to-r from-emerald-600 to-emerald-400" style={{ width: `${progress}%` }} />
+                    <div className="h-full rounded-full bg-gradient-to-r from-blue-600 to-blue-400" style={{ width: `${progress}%` }} />
                   </div>
 
                   <div className="grid grid-cols-1 gap-2 text-sm">
@@ -319,7 +319,7 @@ const Dashboard = () => {
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="text-slate-500">Realizado</span>
-                      <span className="font-semibold text-emerald-600 dark:text-emerald-300">{formatCurrency(stats?.monthlyRevenue || 0)}</span>
+                      <span className="font-semibold text-blue-600 dark:text-blue-300">{formatCurrency(stats?.monthlyRevenue || 0)}</span>
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="text-slate-500">Faltante</span>

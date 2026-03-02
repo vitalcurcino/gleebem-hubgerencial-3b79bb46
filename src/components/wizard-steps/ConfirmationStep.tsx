@@ -14,7 +14,7 @@ export function ConfirmationStep({ form }: ConfirmationStepProps) {
   return (
     <div className="space-y-6">
       <div className="text-center mb-8">
-        <div className="mx-auto w-20 h-20 bg-[#4fb8e6] rounded-full flex items-center justify-center mb-6">
+        <div className="mx-auto w-20 h-20 bg-[#0966ff] rounded-full flex items-center justify-center mb-6">
           <AppIcon name="success" className="w-10 h-10 text-white" />
         </div>
         <h3 className="text-3xl font-bold text-foreground mb-4">
@@ -46,7 +46,7 @@ export function ConfirmationStep({ form }: ConfirmationStepProps) {
           <div className="flex justify-between">
             <span className="text-muted-foreground">Ação:</span>
             <span className={`font-medium ${
-              isNewRegistration ? 'text-green-600' : 'text-orange-600'
+              isNewRegistration ? 'text-blue-600' : 'text-orange-600'
             }`}>
               {formData.desiredAction}
             </span>

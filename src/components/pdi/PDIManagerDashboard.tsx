@@ -89,13 +89,13 @@ const initialsFromName = (name: string) => {
 };
 
 const avatarBgByIndex = (index: number) => {
-  const classes = ["bg-blue-100 text-blue-700", "bg-violet-100 text-violet-700", "bg-emerald-100 text-emerald-700", "bg-amber-100 text-amber-700", "bg-indigo-100 text-indigo-700"];
+  const classes = ["bg-blue-100 text-blue-700", "bg-violet-100 text-violet-700", "bg-blue-100 text-blue-700", "bg-amber-100 text-amber-700", "bg-indigo-100 text-indigo-700"];
   return classes[index % classes.length];
 };
 
 const statusStyle = (status: StatusLabel) => {
-  if (status === "SUPEROU") return "bg-emerald-100 text-emerald-700 border-emerald-200";
-  if (status === "NO ALVO") return "bg-green-100 text-green-700 border-green-200";
+  if (status === "SUPEROU") return "bg-blue-100 text-blue-700 border-blue-200";
+  if (status === "NO ALVO") return "bg-blue-100 text-blue-700 border-blue-200";
   if (status === "EM ANDAMENTO") return "bg-blue-100 text-blue-700 border-blue-200";
   if (status === "ATENCAO") return "bg-amber-100 text-amber-700 border-amber-200";
   return "bg-rose-100 text-rose-700 border-rose-200";
@@ -328,8 +328,8 @@ export function PDIManagerDashboard({ isAdmin, userId }: PDIManagerDashboardProp
             <div className="rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-slate-500">
               Total de Metas <span className="ml-1 text-slate-700">{filteredGoals.length}</span>
             </div>
-            <div className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-emerald-600">
-              Progresso <span className="ml-1 text-emerald-700">{averageProgress.toFixed(0)}%</span>
+            <div className="rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-blue-600">
+              Progresso <span className="ml-1 text-blue-700">{averageProgress.toFixed(0)}%</span>
             </div>
             <div className="rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-slate-500">
               Concluidas <span className="ml-1 text-slate-700">{completedGoals}</span>
@@ -387,7 +387,7 @@ export function PDIManagerDashboard({ isAdmin, userId }: PDIManagerDashboardProp
               </Select>
             </div>
 
-            <Button onClick={() => setCreateDialogOpen(true)} className="gap-2 bg-emerald-600 hover:bg-emerald-700">
+            <Button onClick={() => setCreateDialogOpen(true)} className="gap-2 bg-blue-600 hover:bg-blue-700">
               <Plus className="h-4 w-4" />
               Nova Meta
             </Button>
@@ -534,7 +534,7 @@ export function PDIManagerDashboard({ isAdmin, userId }: PDIManagerDashboardProp
           </div>
 
           <div className="flex justify-center">
-            <button className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-emerald-600">
+            <button className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-blue-600">
               Carregar mais
               <ChevronDown className="h-3.5 w-3.5" />
             </button>

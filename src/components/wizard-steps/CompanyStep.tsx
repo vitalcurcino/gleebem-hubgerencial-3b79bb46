@@ -15,7 +15,7 @@ export function CompanyStep({ form, loadingCompanyData = false }: CompanyStepPro
   return (
     <div className="space-y-6">
       <div className="text-center mb-6">
-        <div className="mx-auto w-16 h-16 bg-[#4fb8e6] rounded-full flex items-center justify-center mb-4">
+        <div className="mx-auto w-16 h-16 bg-[#0966ff] rounded-full flex items-center justify-center mb-4">
           <AppIcon name="company" className="w-8 h-8 text-white" />
         </div>
         <h3 className="text-2xl font-semibold text-foreground mb-2">
@@ -37,7 +37,7 @@ export function CompanyStep({ form, loadingCompanyData = false }: CompanyStepPro
               <FormLabel className="text-base font-medium">Nome da Empresa *</FormLabel>
               <FormControl>
                 <div className="relative">
-                  <AppIcon name="company" className="absolute left-3 top-3 h-4 w-4 text-[#4fb8e6]" />
+                  <AppIcon name="company" className="absolute left-3 top-3 h-4 w-4 text-[#0966ff]" />
                   <Input 
                     placeholder="Digite o nome da empresa" 
                     className="pl-10"
@@ -58,7 +58,7 @@ export function CompanyStep({ form, loadingCompanyData = false }: CompanyStepPro
               <FormLabel className="text-base font-medium">Celular Corporativo *</FormLabel>
               <FormControl>
                 <div className="relative">
-                  <AppIcon name="phone" className="absolute left-3 top-3 h-4 w-4 text-[#4fb8e6]" />
+                  <AppIcon name="phone" className="absolute left-3 top-3 h-4 w-4 text-[#0966ff]" />
                   <Input 
                     placeholder="Apenas números: 11999999999" 
                     className="pl-10"
@@ -87,7 +87,7 @@ export function CompanyStep({ form, loadingCompanyData = false }: CompanyStepPro
               <FormLabel className="text-base font-medium">E-mail Corporativo *</FormLabel>
               <FormControl>
                 <div className="relative">
-                  <AppIcon name="mail" className="absolute left-3 top-3 h-4 w-4 text-[#4fb8e6]" />
+                  <AppIcon name="mail" className="absolute left-3 top-3 h-4 w-4 text-[#0966ff]" />
                   <Input 
                     type="email" 
                     placeholder="empresa@exemplo.com" 
@@ -115,8 +115,8 @@ export function CompanyStep({ form, loadingCompanyData = false }: CompanyStepPro
                     type="button"
                     className={`flex-1 py-2 px-4 rounded-lg border transition
                       ${field.value === "Cadastro"
-                        ? "bg-[#4fb8e6] text-white border-[#4fb8e6]"
-                        : "bg-white text-gray-700 border-gray-300 hover:border-[#4fb8e6]"}`}
+                        ? "bg-[#0966ff] text-white border-[#0966ff]"
+                        : "bg-white text-gray-700 border-gray-300 hover:border-[#0966ff]"}`}
                     onClick={() => field.onChange("Cadastro")}
                   >
                     Cadastro
@@ -125,8 +125,8 @@ export function CompanyStep({ form, loadingCompanyData = false }: CompanyStepPro
                     type="button"
                     className={`flex-1 py-2 px-4 rounded-lg border transition
                       ${field.value === "Cancelamento"
-                        ? "bg-[#4fb8e6] text-white border-[#4fb8e6]"
-                        : "bg-white text-gray-700 border-gray-300 hover:border-[#4fb8e6]"}`}
+                        ? "bg-[#0966ff] text-white border-[#0966ff]"
+                        : "bg-white text-gray-700 border-gray-300 hover:border-[#0966ff]"}`}
                     onClick={() => field.onChange("Cancelamento")}
                   >
                     Cancelamento

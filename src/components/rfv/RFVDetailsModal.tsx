@@ -36,12 +36,12 @@ export const RFVDetailsModal = ({ open, onOpenChange }: RFVDetailsModalProps) =>
                 </TableHeader>
                 <TableBody>
                   <TableRow>
-                    <TableCell><Badge variant="default" className="bg-emerald-600">5</Badge></TableCell>
+                    <TableCell><Badge variant="default" className="bg-blue-600">5</Badge></TableCell>
                     <TableCell>0-7 dias</TableCell>
                     <TableCell>Cliente muito ativo e engajado recentemente</TableCell>
                   </TableRow>
                   <TableRow>
-                    <TableCell><Badge variant="default" className="bg-green-500">4</Badge></TableCell>
+                    <TableCell><Badge variant="default" className="bg-blue-500">4</Badge></TableCell>
                     <TableCell>8-14 dias</TableCell>
                     <TableCell>Cliente ativo com engajamento frequente</TableCell>
                   </TableRow>
@@ -82,12 +82,12 @@ export const RFVDetailsModal = ({ open, onOpenChange }: RFVDetailsModalProps) =>
                 </TableHeader>
                 <TableBody>
                   <TableRow>
-                    <TableCell><Badge variant="default" className="bg-emerald-600">5</Badge></TableCell>
+                    <TableCell><Badge variant="default" className="bg-blue-600">5</Badge></TableCell>
                     <TableCell>Muito Alto</TableCell>
                     <TableCell>Cliente super frequente, alta fidelidade</TableCell>
                   </TableRow>
                   <TableRow>
-                    <TableCell><Badge variant="default" className="bg-green-500">4</Badge></TableCell>
+                    <TableCell><Badge variant="default" className="bg-blue-500">4</Badge></TableCell>
                     <TableCell>Alto</TableCell>
                     <TableCell>Cliente frequente, bom engajamento</TableCell>
                   </TableRow>
@@ -128,12 +128,12 @@ export const RFVDetailsModal = ({ open, onOpenChange }: RFVDetailsModalProps) =>
                 </TableHeader>
                 <TableBody>
                   <TableRow>
-                    <TableCell><Badge variant="default" className="bg-emerald-600">5</Badge></TableCell>
+                    <TableCell><Badge variant="default" className="bg-blue-600">5</Badge></TableCell>
                     <TableCell>Muito Alto</TableCell>
                     <TableCell>Cliente VIP, alto valor de vida (LTV)</TableCell>
                   </TableRow>
                   <TableRow>
-                    <TableCell><Badge variant="default" className="bg-green-500">4</Badge></TableCell>
+                    <TableCell><Badge variant="default" className="bg-blue-500">4</Badge></TableCell>
                     <TableCell>Alto</TableCell>
                     <TableCell>Cliente valioso, ticket médio elevado</TableCell>
                   </TableRow>

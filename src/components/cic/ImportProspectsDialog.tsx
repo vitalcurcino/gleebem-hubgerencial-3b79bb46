@@ -285,7 +285,7 @@ export function ImportProspectsDialog({ open, onOpenChange, onSuccess }: ImportP
               />
               {file ? (
                 <div className="flex flex-col items-center gap-2">
-                  <FileSpreadsheet className="h-10 w-10 text-green-500" />
+                  <FileSpreadsheet className="h-10 w-10 text-blue-500" />
                   <p className="font-medium">{file.name}</p>
                   <p className="text-sm text-muted-foreground">
                     {parsedData.length} registros detectados

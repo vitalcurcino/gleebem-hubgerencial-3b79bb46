@@ -829,7 +829,7 @@ export function MarginDashboard() {
           <h2 className="text-lg md:text-xl font-semibold">Margem e Lucratividade</h2>
           {/* Snapshot Status Badge */}
           {hasSnapshot ? (
-            <Badge variant="default" className="bg-green-600 hover:bg-green-700 gap-1">
+            <Badge variant="default" className="bg-blue-600 hover:bg-blue-700 gap-1">
               <CheckCircle2 className="h-3 w-3" />
               Config. Salva
             </Badge>
@@ -943,7 +943,7 @@ export function MarginDashboard() {
       
       {/* Snapshot Info Alert */}
       {hasSnapshot && (
-        <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-green-500/10 border border-green-500/20 text-sm text-green-700 dark:text-green-400">
+        <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-blue-500/10 border border-blue-500/20 text-sm text-blue-700 dark:text-blue-400">
           <CheckCircle2 className="h-4 w-4 shrink-0" />
           <span>
             Este mês usa configuração salva: <strong>{taxPercentage}% imposto</strong> e <strong>{suppliers.length} fornecedores</strong>.
@@ -981,29 +981,29 @@ export function MarginDashboard() {
           </CardContent>
         </Card>
 
-        <Card className={`bg-gradient-to-br ${generalStats.totalLucro >= 0 ? 'from-green-500/10 to-green-600/5 border-green-500/20' : 'from-red-500/10 to-red-600/5 border-red-500/20'}`}>
+        <Card className={`bg-gradient-to-br ${generalStats.totalLucro >= 0 ? 'from-blue-500/10 to-blue-600/5 border-blue-500/20' : 'from-red-500/10 to-red-600/5 border-red-500/20'}`}>
           <CardContent className="p-3 md:p-4">
             <div className="flex items-center gap-2 mb-1">
               {generalStats.totalLucro >= 0 ? (
-                <TrendingUp className="h-4 w-4 text-green-500" />
+                <TrendingUp className="h-4 w-4 text-blue-500" />
               ) : (
                 <TrendingDown className="h-4 w-4 text-red-500" />
               )}
               <span className="text-xs text-muted-foreground">Lucro</span>
             </div>
-            <p className={`text-base md:text-xl font-bold ${generalStats.totalLucro >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+            <p className={`text-base md:text-xl font-bold ${generalStats.totalLucro >= 0 ? 'text-blue-600' : 'text-red-600'}`}>
               {formatCurrency(generalStats.totalLucro)}
             </p>
           </CardContent>
         </Card>
 
-        <Card className={`bg-gradient-to-br ${generalStats.margemGeral >= 0 ? 'from-emerald-500/10 to-emerald-600/5 border-emerald-500/20' : 'from-red-500/10 to-red-600/5 border-red-500/20'}`}>
+        <Card className={`bg-gradient-to-br ${generalStats.margemGeral >= 0 ? 'from-blue-500/10 to-blue-600/5 border-blue-500/20' : 'from-red-500/10 to-red-600/5 border-red-500/20'}`}>
           <CardContent className="p-3 md:p-4">
             <div className="flex items-center gap-2 mb-1">
-              <Percent className="h-4 w-4 text-emerald-500" />
+              <Percent className="h-4 w-4 text-blue-500" />
               <span className="text-xs text-muted-foreground">Margem Geral</span>
             </div>
-            <p className={`text-base md:text-xl font-bold ${generalStats.margemGeral >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+            <p className={`text-base md:text-xl font-bold ${generalStats.margemGeral >= 0 ? 'text-blue-600' : 'text-red-600'}`}>
               {formatPercent(generalStats.margemGeral)}
             </p>
             <p className="text-[10px] md:text-xs text-muted-foreground mt-1">
@@ -1020,7 +1020,7 @@ export function MarginDashboard() {
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm md:text-base flex items-center gap-2">
-                <TrendingUp className="h-4 w-4 text-green-500" />
+                <TrendingUp className="h-4 w-4 text-blue-500" />
                 Top 10 Melhores Margens
               </CardTitle>
             </CardHeader>
@@ -1041,7 +1041,7 @@ export function MarginDashboard() {
                       {topMarginsChart.map((entry, index) => (
                         <Cell
                           key={`cell-${index}`}
-                          fill={entry.margem >= 0 ? "hsl(142, 76%, 36%)" : "hsl(0, 84%, 60%)"}
+                          fill={entry.margem >= 0 ? "hsl(218, 100%, 52%)" : "hsl(0, 84%, 60%)"}
                         />
                       ))}
                     </Bar>
@@ -1241,13 +1241,13 @@ export function MarginDashboard() {
                         </UITooltip>
                       </TooltipProvider>
                     </TableCell>
-                    <TableCell className={`text-xs text-right font-medium ${client.lucro >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                    <TableCell className={`text-xs text-right font-medium ${client.lucro >= 0 ? 'text-blue-600' : 'text-red-600'}`}>
                       {formatCurrency(client.lucro)}
                     </TableCell>
-                    <TableCell className={`text-xs text-right font-bold bg-primary/5 ${client.margem_percentual >= 30 ? 'text-green-600' : client.margem_percentual >= 0 ? 'text-yellow-600' : 'text-red-600'}`}>
+                    <TableCell className={`text-xs text-right font-bold bg-primary/5 ${client.margem_percentual >= 30 ? 'text-blue-600' : client.margem_percentual >= 0 ? 'text-yellow-600' : 'text-red-600'}`}>
                       <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] ${
                         client.margem_percentual >= 30 
-                          ? 'bg-green-100 dark:bg-green-900/30' 
+                          ? 'bg-blue-100 dark:bg-blue-900/30' 
                           : client.margem_percentual >= 0 
                             ? 'bg-yellow-100 dark:bg-yellow-900/30' 
                             : 'bg-red-100 dark:bg-red-900/30'

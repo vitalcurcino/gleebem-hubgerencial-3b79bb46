@@ -122,7 +122,7 @@ export function PartnerForms({ userId }: { userId: string }) {
                     <Badge
                       variant={form.is_active ? "default" : "secondary"}
                       className={form.is_active
-                        ? "bg-green-500/20 text-green-700 border-green-500/30"
+                        ? "bg-blue-500/20 text-blue-700 border-blue-500/30"
                         : ""}
                     >
                       {form.is_active ? "Ativo" : "Inativo"}
@@ -142,7 +142,7 @@ export function PartnerForms({ userId }: { userId: string }) {
                         onClick={() => copyLink(form.slug, form.id)}
                       >
                         {copiedId === form.id ? (
-                          <CheckCircle2 className="h-4 w-4 text-green-500" />
+                          <CheckCircle2 className="h-4 w-4 text-blue-500" />
                         ) : (
                           <Copy className="h-4 w-4" />
                         )}

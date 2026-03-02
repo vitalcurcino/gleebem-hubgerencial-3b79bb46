@@ -397,9 +397,9 @@ export default function RelatorioSaudeDetalhes() {
 
         {/* Soluções */}
         {solucoes.length > 0 && (
-          <Card className="border-green-500/50">
+          <Card className="border-blue-500/50">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-green-600 dark:text-green-400">
+              <CardTitle className="flex items-center gap-2 text-blue-600 dark:text-blue-400">
                 <Lightbulb className="h-5 w-5" />
                 Soluções Propostas
               </CardTitle>
@@ -407,8 +407,8 @@ export default function RelatorioSaudeDetalhes() {
             <CardContent>
               <div className="space-y-4">
                 {solucoes.map((solucao: any, idx: number) => (
-                  <div key={idx} className="border-l-4 border-green-500 pl-4 py-2">
-                    <h4 className="font-semibold text-sm mb-2 capitalize text-green-700 dark:text-green-300">
+                  <div key={idx} className="border-l-4 border-blue-500 pl-4 py-2">
+                    <h4 className="font-semibold text-sm mb-2 capitalize text-blue-700 dark:text-blue-300">
                       {solucao.tipo?.replace(/_/g, ' ') || 'Solução'}
                     </h4>
                     <p className="text-sm text-muted-foreground whitespace-pre-wrap">

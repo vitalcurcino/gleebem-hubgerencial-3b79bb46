@@ -176,7 +176,7 @@ export default function CISCEmpresas() {
         return days <= 30;
       }).length || 0,
       icon: CheckCircle2,
-      color: "text-green-600",
+      color: "text-blue-600",
     },
     {
       label: "Sem Contato",
