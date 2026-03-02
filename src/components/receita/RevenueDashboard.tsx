@@ -6,13 +6,14 @@ import {
   PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, 
   CartesianGrid, Tooltip, Legend, LineChart, Line, Area, AreaChart 
 } from "recharts";
-import { DollarSign, TrendingUp, AlertTriangle, CheckCircle2, Clock, Users, Search, X, LineChartIcon, Percent, Handshake } from "lucide-react";
+import { DollarSign, TrendingUp, AlertTriangle, CheckCircle2, Clock, Users, Search, X, LineChartIcon, Percent, Handshake, Calculator } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MarginDashboard } from "./MarginDashboard";
 import { PartnershipsTab } from "./PartnershipsTab";
+import { CACAnalysisPanel } from "./CACAnalysisPanel";
 interface MonthlySummary {
   mes_referencia: string;
   valor_total_em_aberto: number;
@@ -374,10 +375,14 @@ export function RevenueDashboard({ onRefreshReady }: RevenueDashboardProps = {})
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4 md:space-y-6 w-full overflow-hidden">
       {/* Tab Navigation */}
-      <TabsList className={`grid w-full ${canViewMargin ? 'grid-cols-3' : 'grid-cols-1'}`}>
+      <TabsList className={`grid w-full ${canViewMargin ? 'grid-cols-4' : 'grid-cols-2'}`}>
         <TabsTrigger value="faturamento" className="gap-1 md:gap-2 text-xs md:text-sm px-2 md:px-4">
           <DollarSign className="h-4 w-4" />
           <span>Fatur.</span>
+        </TabsTrigger>
+        <TabsTrigger value="cac" className="gap-1 md:gap-2 text-xs md:text-sm px-2 md:px-4">
+          <Calculator className="h-4 w-4" />
+          <span>CAC</span>
         </TabsTrigger>
         {canViewMargin && (
           <>
@@ -406,6 +411,11 @@ export function RevenueDashboard({ onRefreshReady }: RevenueDashboardProps = {})
           <PartnershipsTab />
         </TabsContent>
       )}
+
+      {/* CAC Tab */}
+      <TabsContent value="cac" className="mt-0">
+        <CACAnalysisPanel />
+      </TabsContent>
 
       {/* Revenue Tab */}
       <TabsContent value="faturamento" className="mt-0 space-y-4 md:space-y-6">
