@@ -98,10 +98,27 @@ const getDaysSinceContact = (company: CompanySummary) =>
     : null;
 
 const getCompanyStage = (company: CompanySummary): CompanyStage => {
-  const days = getDaysSinceContact(company);
-  if (days === null) return "waiting";
-  if (days > 30) return "attention";
-  return "active";
+  // Contacted this month → active
+  if (company.contacts_this_month > 0) return "active";
+
+  // Has a previous contact but not this month
+  if (company.last_contact_date) {
+    const lastContact = new Date(company.last_contact_date);
+    const now = new Date();
+    const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+
+    // Last contact was last month → waiting
+    if (lastContact >= lastMonthStart && lastContact < thisMonthStart) {
+      return "waiting";
+    }
+
+    // More than 1 month without contact → needs attention
+    return "attention";
+  }
+
+  // Never contacted → waiting
+  return "waiting";
 };
 
 const formatContactInfo = (company: CompanySummary) => {
