@@ -27,6 +27,7 @@ import {
   MoreHorizontal
 } from "lucide-react";
 import { AgentMetricsDashboard } from "@/components/cisc/AgentMetricsDashboard";
+import { NPSInput } from "@/components/cisc/NPSInput";
 import { SLAConfigPanel } from "@/components/cisc/SLAConfigPanel";
 import { CISCDashboard } from "@/components/cisc/CISCDashboard";
 import { RFMSAnalysis } from "@/components/cisc/RFMSAnalysis";
@@ -448,11 +449,12 @@ export default function CISC() {
                                   </div>
                                 </div>
 
-                                <div className="flex items-center justify-between border-t border-slate-200 pt-2">
-                                  <button className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-blue-600">
-                                    <Star className="h-3.5 w-3.5" />
-                                    NPS
-                                  </button>
+                                <div className="flex items-center justify-between border-t border-slate-200 pt-2" onClick={(e) => e.stopPropagation()}>
+                                  <NPSInput
+                                    companyId={company.company_id}
+                                    companyName={company.company_name}
+                                    onSuccess={refetch}
+                                  />
                                   <button
                                     className={`inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium ${column.key === "attention" ? "bg-blue-600 text-white hover:bg-blue-700" : "border border-slate-300 text-slate-700 hover:bg-slate-50"}`}
                                     onClick={(e) => {
