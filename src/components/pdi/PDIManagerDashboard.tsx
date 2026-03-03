@@ -22,16 +22,27 @@ interface Goal {
   employee_email: string;
   employee_id: string | null;
   title: string;
+  description: string | null;
+  category: string | null;
   period_type: string;
   period_reference: string;
   target_value: number;
   current_value: number;
   weight: number;
   status: string;
+  manager_notes: string | null;
   bonus_value?: number;
   bonus_type?: string;
   goal_type?: string;
   direction?: string;
+  goal_order?: number;
+  counts_for_flag?: boolean;
+  only_counts_after_100?: boolean;
+  custom_bonus_tiers?: any[] | null;
+  blocked_by_goal_id?: string | null;
+  created_at: string;
+  updated_at: string;
+  value_type?: string;
 }
 
 interface Employee {
