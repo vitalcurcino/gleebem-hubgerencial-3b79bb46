@@ -92,9 +92,9 @@ export function NPSInput({ companyId, companyName, onSuccess }: NPSInputProps) {
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="sm" className="flex-1">
-          <Star className="h-4 w-4 mr-2" />
-          Registrar NPS
+        <Button variant="ghost" size="sm" className="h-auto px-1 py-0.5 text-xs text-muted-foreground hover:text-foreground">
+          <Star className="h-3.5 w-3.5 mr-1" />
+          NPS
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-80">
