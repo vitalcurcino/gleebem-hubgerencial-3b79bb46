@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -6,68 +6,94 @@ import { DashboardSidebar } from "@/components/DashboardSidebar";
 import { Header } from "@/components/Header";
 import { Input } from "@/components/ui/input";
 import { Search, AlertCircle, CheckCircle2, Clock, Filter } from "lucide-react";
-import { CompanyCard } from "@/components/cisc/CompanyCard";
+import { CompanyKanbanCard, type KanbanCompany, type CompanyStatus } from "@/components/cisc/CompanyKanbanCard";
 import { useToast } from "@/hooks/use-toast";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { ScrollArea } from "@/components/ui/scroll-area";
+
+function getCompanyStatus(
+  lastContactDate: string | null,
+  contactsThisMonth: number
+): CompanyStatus {
+  // Contacted this month → active
+  if (contactsThisMonth > 0) return "active";
+
+  // Has a previous contact but not this month
+  if (lastContactDate) {
+    const lastContact = new Date(lastContactDate);
+    const now = new Date();
+
+    // Check if last contact was last month (1 month without contact)
+    const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const thisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+
+    if (lastContact >= lastMonth && lastContact < thisMonth) {
+      return "waiting"; // Last contact was last month
+    }
+
+    // More than 1 month without contact
+    return "needs-attention";
+  }
+
+  // Never contacted
+  return "waiting";
+}
+
+function getDaysSince(date: string | null): number | null {
+  if (!date) return null;
+  return Math.floor((Date.now() - new Date(date).getTime()) / (1000 * 60 * 60 * 24));
+}
+
+const COLUMN_CONFIG = [
+  {
+    key: "needs-attention" as CompanyStatus,
+    label: "Precisam de Atenção",
+    icon: AlertCircle,
+    color: "text-destructive",
+    barColor: "bg-destructive",
+  },
+  {
+    key: "waiting" as CompanyStatus,
+    label: "Em Espera",
+    icon: Clock,
+    color: "text-orange-500",
+    barColor: "bg-orange-400",
+  },
+  {
+    key: "active" as CompanyStatus,
+    label: "Ativos",
+    icon: CheckCircle2,
+    color: "text-blue-600",
+    barColor: "bg-blue-500",
+  },
+];
 
 export default function CISCEmpresas() {
   const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [npsFilter, setNpsFilter] = useState<string>("all");
   const [hasAccess, setHasAccess] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
 
   useEffect(() => {
     const checkAccess = async () => {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-
+      const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
-        toast({
-          title: "Acesso negado",
-          description: "Você precisa estar autenticado.",
-          variant: "destructive",
-        });
+        toast({ title: "Acesso negado", description: "Você precisa estar autenticado.", variant: "destructive" });
         navigate("/auth");
         return;
       }
-
-      const { data: roles } = await supabase
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", session.user.id);
-
+      const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", session.user.id);
       const userHasAccess = roles?.some((r) => r.role === "admin" || r.role === "colaborador");
-
       if (!userHasAccess) {
-        toast({
-          title: "Acesso negado",
-          description: "Você não tem permissão para acessar o CISC.",
-          variant: "destructive",
-        });
+        toast({ title: "Acesso negado", description: "Você não tem permissão para acessar o CISC.", variant: "destructive" });
         navigate("/");
         return;
       }
-
       setHasAccess(true);
     };
-
     checkAccess();
   }, [navigate, toast]);
 
-  const {
-    data: companies,
-    isLoading,
-    refetch,
-  } = useQuery({
+  const { data: companies, isLoading, refetch } = useQuery({
     queryKey: ["cisc-companies", searchTerm],
     queryFn: async () => {
       const { data: latestBatch } = await supabase
@@ -89,102 +115,59 @@ export default function CISCEmpresas() {
       }
 
       const { data: rfmsData, error } = await query;
-
       if (error) throw error;
 
-      const companyIds = rfmsData?.map(c => c.customer_id).filter(Boolean) || [];
-      
+      const companyIds = rfmsData?.map((c) => c.customer_id).filter(Boolean) || [];
+
       const { data: csData } = await supabase
         .from("cs_company_summary")
         .select("*")
         .in("company_id", companyIds);
 
-      const companiesMap = new Map(csData?.map(c => [c.company_id, c]) || []);
-      
-      return rfmsData?.map(rfms => {
-        const csInfo = companiesMap.get(rfms.customer_id);
-        return {
-          company_id: rfms.customer_id,
-          company_name: rfms.empresa || rfms.customer_id,
-          cnpj: null,
-          email: csInfo?.email || null,
-          phone: csInfo?.phone || null,
-          last_contact_date: csInfo?.last_contact_date || null,
-          contacts_this_month: csInfo?.contacts_this_month || 0,
-          last_nps: csInfo?.last_nps || null,
-          last_nps_date: csInfo?.last_nps_date || null,
-          last_contact_by: csInfo?.last_contact_by || null,
-        };
-      }).sort((a, b) => a.company_name.localeCompare(b.company_name)) || [];
+      const companiesMap = new Map(csData?.map((c) => [c.company_id, c]) || []);
+
+      return (
+        rfmsData
+          ?.map((rfms) => {
+            const csInfo = companiesMap.get(rfms.customer_id);
+            const contactsThisMonth = csInfo?.contacts_this_month || 0;
+            const lastContactDate = csInfo?.last_contact_date || null;
+            const status = getCompanyStatus(lastContactDate, contactsThisMonth);
+            const daysSinceContact = getDaysSince(lastContactDate);
+
+            return {
+              company_id: rfms.customer_id,
+              company_name: rfms.empresa || rfms.customer_id,
+              email: csInfo?.email || null,
+              phone: csInfo?.phone || null,
+              last_contact_date: lastContactDate,
+              contacts_this_month: contactsThisMonth,
+              last_nps: csInfo?.last_nps || null,
+              last_nps_date: csInfo?.last_nps_date || null,
+              last_contact_by: csInfo?.last_contact_by || null,
+              status,
+              daysSinceContact,
+            } as KanbanCompany;
+          })
+          .sort((a, b) => a.company_name.localeCompare(b.company_name)) || []
+      );
     },
     enabled: hasAccess,
   });
 
-  if (!hasAccess) {
-    return null;
-  }
+  const grouped = useMemo(() => {
+    const result: Record<CompanyStatus, KanbanCompany[]> = {
+      "needs-attention": [],
+      waiting: [],
+      active: [],
+    };
+    companies?.forEach((c) => result[c.status].push(c));
+    return result;
+  }, [companies]);
 
-  const filteredCompanies = companies?.filter((company) => {
-    if (statusFilter !== "all") {
-      const daysSinceContact = company.last_contact_date
-        ? Math.floor(
-            (Date.now() - new Date(company.last_contact_date).getTime()) /
-              (1000 * 60 * 60 * 24)
-          )
-        : 999;
+  if (!hasAccess) return null;
 
-      if (statusFilter === "needs-attention" && daysSinceContact <= 30) return false;
-      if (statusFilter === "active" && (daysSinceContact > 30 || !company.last_contact_date))
-        return false;
-      if (statusFilter === "inactive" && company.last_contact_date) return false;
-    }
-
-    if (npsFilter !== "all") {
-      if (npsFilter === "promoter" && (company.last_nps === null || company.last_nps < 9))
-        return false;
-      if (
-        npsFilter === "passive" &&
-        (company.last_nps === null || company.last_nps < 7 || company.last_nps >= 9)
-      )
-        return false;
-      if (npsFilter === "detractor" && (company.last_nps === null || company.last_nps >= 7))
-        return false;
-      if (npsFilter === "no-nps" && company.last_nps !== null) return false;
-    }
-
-    return true;
-  });
-
-  const statsCards = [
-    {
-      label: "Precisam Atenção",
-      value: companies?.filter((c) => {
-        const days = c.last_contact_date
-          ? Math.floor((Date.now() - new Date(c.last_contact_date).getTime()) / (1000 * 60 * 60 * 24))
-          : 999;
-        return days > 30;
-      }).length || 0,
-      icon: AlertCircle,
-      color: "text-destructive",
-    },
-    {
-      label: "Ativos",
-      value: companies?.filter((c) => {
-        const days = c.last_contact_date
-          ? Math.floor((Date.now() - new Date(c.last_contact_date).getTime()) / (1000 * 60 * 60 * 24))
-          : 999;
-        return days <= 30;
-      }).length || 0,
-      icon: CheckCircle2,
-      color: "text-blue-600",
-    },
-    {
-      label: "Sem Contato",
-      value: companies?.filter((c) => !c.last_contact_date).length || 0,
-      icon: Clock,
-      color: "text-orange-500",
-    },
-  ];
+  const total = companies?.length || 0;
 
   return (
     <div className="flex min-h-screen w-full bg-[#f6f7f9] text-slate-800 dark:bg-slate-950 dark:text-slate-100">
@@ -193,108 +176,85 @@ export default function CISCEmpresas() {
         <Header />
         <main className="flex-1 overflow-auto p-4 md:p-8 pb-24 md:pb-8">
           <div className="max-w-7xl mx-auto space-y-6">
-          <div className="space-y-2">
-            <h1 className="text-3xl font-bold tracking-tight">Empresas</h1>
-            <p className="text-muted-foreground">
-              Gerencie relacionamentos e acompanhe o sucesso dos clientes
-            </p>
-          </div>
-
-          {/* Quick Stats */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {statsCards.map((stat) => (
-              <div
-                key={stat.label}
-                className="p-4 rounded-lg border bg-card hover:shadow-md transition-shadow"
-              >
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm text-muted-foreground">{stat.label}</p>
-                    <p className="text-2xl font-bold mt-1">{stat.value}</p>
-                  </div>
-                  <stat.icon className={`h-8 w-8 ${stat.color}`} />
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Filtros */}
-          <div className="flex flex-col md:flex-row gap-4 p-4 rounded-lg border bg-card/50">
-            <div className="flex-1 relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Buscar empresas..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10"
-              />
-            </div>
-
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-full md:w-[180px]">
-                <SelectValue placeholder="Status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Todos Status</SelectItem>
-                <SelectItem value="needs-attention">Precisa Atenção</SelectItem>
-                <SelectItem value="active">Ativos</SelectItem>
-                <SelectItem value="inactive">Sem Contato</SelectItem>
-              </SelectContent>
-            </Select>
-
-            <Select value={npsFilter} onValueChange={setNpsFilter}>
-              <SelectTrigger className="w-full md:w-[180px]">
-                <SelectValue placeholder="NPS" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Todos NPS</SelectItem>
-                <SelectItem value="promoter">Promotores (9-10)</SelectItem>
-                <SelectItem value="passive">Neutros (7-8)</SelectItem>
-                <SelectItem value="detractor">Detratores (0-6)</SelectItem>
-                <SelectItem value="no-nps">Sem NPS</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          {filteredCompanies && filteredCompanies.length > 0 && (
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Filter className="h-4 w-4" />
-              <span>
-                Mostrando {filteredCompanies.length} de {companies?.length || 0} empresas
-              </span>
-            </div>
-          )}
-
-          {/* Lista de Empresas */}
-          {isLoading ? (
-            <div className="flex flex-col items-center justify-center py-12">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mb-4" />
-              <p className="text-muted-foreground">Carregando empresas...</p>
-            </div>
-          ) : filteredCompanies && filteredCompanies.length > 0 ? (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              {filteredCompanies.map((company) => (
-                <CompanyCard
-                  key={company.company_id}
-                  company={company}
-                  onContactAdded={refetch}
-                  onNPSAdded={refetch}
-                />
-              ))}
-            </div>
-          ) : (
-            <div className="flex flex-col items-center justify-center py-12 text-center">
-              <div className="p-4 rounded-full bg-muted/50 mb-4">
-                <Search className="h-8 w-8 text-muted-foreground" />
-              </div>
-              <h3 className="font-semibold text-lg mb-2">Nenhuma empresa encontrada</h3>
-              <p className="text-muted-foreground max-w-md">
-                {searchTerm || statusFilter !== "all" || npsFilter !== "all"
-                  ? "Tente ajustar os filtros para encontrar o que procura"
-                  : "Nenhuma empresa cadastrada no sistema"}
+            <div className="space-y-2">
+              <h1 className="text-3xl font-bold tracking-tight">Empresas</h1>
+              <p className="text-muted-foreground">
+                Gerencie relacionamentos e acompanhe o sucesso dos clientes
               </p>
             </div>
-          )}
+
+            {/* Search */}
+            <div className="flex flex-col md:flex-row gap-4 p-4 rounded-lg border bg-card/50">
+              <div className="flex-1 relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Buscar empresas..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="pl-10"
+                />
+              </div>
+            </div>
+
+            {total > 0 && (
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Filter className="h-4 w-4" />
+                <span>Mostrando {total} de {total} empresas</span>
+              </div>
+            )}
+
+            {isLoading ? (
+              <div className="flex flex-col items-center justify-center py-12">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mb-4" />
+                <p className="text-muted-foreground">Carregando empresas...</p>
+              </div>
+            ) : (
+              /* Kanban Columns */
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                {COLUMN_CONFIG.map((col) => {
+                  const items = grouped[col.key];
+                  const pct = total > 0 ? (items.length / total) * 100 : 0;
+
+                  return (
+                    <div key={col.key} className="space-y-4">
+                      {/* Column Header */}
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-sm">{col.label}</span>
+                          <span className="inline-flex items-center justify-center h-5 min-w-[20px] px-1.5 rounded-full bg-muted text-xs font-semibold">
+                            {items.length}
+                          </span>
+                        </div>
+                        <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
+                          <div
+                            className={`h-full rounded-full transition-all duration-500 ${col.barColor}`}
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                      </div>
+
+                      {/* Cards */}
+                      <div className="space-y-3 max-h-[calc(100vh-340px)] overflow-y-auto pr-1">
+                        {items.length === 0 ? (
+                          <div className="text-center py-8 text-sm text-muted-foreground">
+                            Nenhuma empresa
+                          </div>
+                        ) : (
+                          items.map((company) => (
+                            <CompanyKanbanCard
+                              key={company.company_id}
+                              company={company}
+                              onContactAdded={refetch}
+                              onNPSAdded={refetch}
+                            />
+                          ))
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </main>
       </div>
