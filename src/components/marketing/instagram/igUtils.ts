@@ -16,13 +16,40 @@ export function calcVariation(current: number, previous: number): { label: strin
   };
 }
 
-// ── Authority Score ──
+// ── Authority Score (updated formula) ──
 export function calcAuthorityScore(profile: IGProfile | null, posts: IGPost[]) {
   if (!profile || posts.length === 0) return 0;
   const totalEng = posts.reduce((s, p) => s + (p.like_count || 0) + (p.comments_count || 0), 0);
   const engagementRate = (totalEng / (profile.followers_count * posts.length)) * 100;
-  const postingConsistency = Math.min(posts.length / 12, 1) * 100;
-  return Math.min(100, Math.max(0, Math.round(engagementRate * 40 + postingConsistency * 0.3 + 30)));
+  const last30 = posts.filter(p => (Date.now() - new Date(p.timestamp).getTime()) < 30 * 24 * 60 * 60 * 1000);
+  const consistency = Math.min((last30.length / 12) * 100, 100);
+  const formats = new Set(posts.map(p => p.media_type)).size;
+  const diversity = (formats / 3) * 100;
+  return Math.min(100, Math.max(0, Math.round(engagementRate * 15 + consistency * 0.35 + diversity * 0.15)));
+}
+
+// ── Engagement Context ──
+export function getEngagementContext(rate: number): { label: string; colorClass: string; insight: string } {
+  if (rate < 1) return {
+    label: "Crítico",
+    colorClass: "text-red-400",
+    insight: "Abaixo de 1% — o conteúdo não está conectando com o Raimundo. Revise ângulos e formatos.",
+  };
+  if (rate < 2) return {
+    label: "Abaixo do esperado",
+    colorClass: "text-yellow-400",
+    insight: "Entre 1–2% — há potencial, mas falta consistência nos temas que geram autoridade B2B.",
+  };
+  if (rate < 4) return {
+    label: "Saudável",
+    colorClass: "text-emerald-400",
+    insight: "Entre 2–4% — bom para B2B. Foque em identificar quais ângulos puxam esse número.",
+  };
+  return {
+    label: "Referência de mercado",
+    colorClass: "text-cyan-400",
+    insight: "Acima de 4% — excelente. Documente o que está funcionando e replique.",
+  };
 }
 
 // ── Format Analysis ──
@@ -56,6 +83,15 @@ export function analyzeByFormat(posts: IGPost[]): FormatAnalysis[] {
     avgComments: Math.round(items.reduce((s, p) => s + (p.comments_count || 0), 0) / items.length),
     avgEngagement: Math.round(items.reduce((s, p) => s + (p.like_count || 0) + (p.comments_count || 0), 0) / items.length),
   }));
+}
+
+export function getFormatRecommendation(analysis: FormatAnalysis[]): string {
+  if (analysis.length < 2) return "";
+  const sorted = [...analysis].sort((a, b) => b.avgEngagement - a.avgEngagement);
+  const best = sorted[0];
+  const worst = sorted[sorted.length - 1];
+  const ratio = worst.avgEngagement > 0 ? (best.avgEngagement / worst.avgEngagement).toFixed(1) : "∞";
+  return `${best.label} geram ${ratio}x mais engajamento que ${worst.label}. Para o Raimundo, que consome conteúdo rápido no Instagram, priorize ${best.label}.`;
 }
 
 // ── Best Days / Hours ──
@@ -136,6 +172,88 @@ export function analyzeTopics(posts: IGPost[]): TopicData[] {
     .slice(0, 10);
 }
 
+// ── Angle Classifier ──
+export const GLEEBEM_ANGLES = [
+  { id: 1, label: "Redução de custos", keywords: ["custo", "economia", "caro", "barato", "investimento", "retorno", "roi", "economizar", "gasto"] },
+  { id: 2, label: "Retenção de talentos", keywords: ["talento", "retenção", "turnover", "rotatividade", "perder", "funcionário", "colaborador", "equipe"] },
+  { id: 3, label: "NR-1 / Conformidade", keywords: ["nr-1", "nr1", "norma", "conformidade", "multa", "auditoria", "obrigação", "lei", "regulamentação"] },
+  { id: 4, label: "Telemedicina 24/7", keywords: ["consulta", "médico", "telemedicina", "atendimento", "online", "24h", "especialista", "teleconsulta"] },
+  { id: 5, label: "Cases e resultados", keywords: ["case", "resultado", "empresa", "reduziu", "aumentou", "conseguiu", "prova", "exemplo"] },
+  { id: 6, label: "Bem-estar e produtividade", keywords: ["bem-estar", "saúde mental", "produtividade", "motivação", "burnout", "stress", "feliz", "qualidade"] },
+  { id: 7, label: "IA e dados estratégicos", keywords: ["dados", "relatório", "inteligência", "ia", "analytics", "dashboard", "gestão", "indicador"] },
+  { id: 8, label: "Alternativa ao plano", keywords: ["plano", "convênio", "unimed", "alternativa", "diferente", "substituir", "trocar", "tradicional"] },
+];
+
+export type AngleAnalysis = {
+  id: number;
+  label: string;
+  count: number;
+  totalEngagement: number;
+  avgEngagement: number;
+};
+
+export function classifyAngle(caption: string): typeof GLEEBEM_ANGLES[0] | null {
+  if (!caption) return null;
+  const lower = caption.toLowerCase();
+  let best: typeof GLEEBEM_ANGLES[0] | null = null;
+  let bestScore = 0;
+  for (const angle of GLEEBEM_ANGLES) {
+    const score = angle.keywords.filter(k => lower.includes(k)).length;
+    if (score > bestScore) { bestScore = score; best = angle; }
+  }
+  return bestScore > 0 ? best : null;
+}
+
+export function analyzeAngles(posts: IGPost[]): AngleAnalysis[] {
+  const angleMap: Record<number, { count: number; totalEngagement: number }> = {};
+  GLEEBEM_ANGLES.forEach(a => { angleMap[a.id] = { count: 0, totalEngagement: 0 }; });
+
+  posts.forEach(p => {
+    const angle = classifyAngle(p.caption || "");
+    if (angle) {
+      angleMap[angle.id].count += 1;
+      angleMap[angle.id].totalEngagement += (p.like_count || 0) + (p.comments_count || 0);
+    }
+  });
+
+  return GLEEBEM_ANGLES.map(a => ({
+    id: a.id,
+    label: a.label,
+    count: angleMap[a.id].count,
+    totalEngagement: angleMap[a.id].totalEngagement,
+    avgEngagement: angleMap[a.id].count > 0 ? angleMap[a.id].totalEngagement / angleMap[a.id].count : 0,
+  }));
+}
+
+// ── Funnel Classifier ──
+export type FunnelStage = "topo" | "meio" | "fundo";
+
+export function classifyFunnelStage(caption: string): FunnelStage {
+  const lower = (caption || "").toLowerCase();
+  if (lower.includes("clique") || lower.includes("acesse") || lower.includes("contrate") || lower.includes("fale com") || lower.includes("link na bio") || lower.includes("agende")) return "fundo";
+  if (lower.includes("case") || lower.includes("resultado") || lower.includes("reduziu") || lower.includes("diagnóstico") || lower.includes("webinar") || lower.includes("análise")) return "meio";
+  return "topo";
+}
+
+export function analyzeFunnel(posts: IGPost[]): { topo: number; meio: number; fundo: number } {
+  if (posts.length === 0) return { topo: 0, meio: 0, fundo: 0 };
+  const counts = { topo: 0, meio: 0, fundo: 0 };
+  posts.forEach(p => {
+    counts[classifyFunnelStage(p.caption || "")] += 1;
+  });
+  return {
+    topo: Math.round((counts.topo / posts.length) * 100),
+    meio: Math.round((counts.meio / posts.length) * 100),
+    fundo: Math.round((counts.fundo / posts.length) * 100),
+  };
+}
+
+export function getFunnelDiagnosis(dist: { topo: number; meio: number; fundo: number }): string {
+  if (dist.topo > 70) return "Você educa mas não converte. Adicione mais posts de meio e fundo de funil.";
+  if (dist.fundo > 50) return "Excesso de posts comerciais pode afastar seguidores no topo do funil.";
+  return "Distribuição saudável de funil. Continue equilibrando educação, cases e conversão.";
+}
+
 // ── Calendar helpers ──
 export function buildCalendarData(posts: IGPost[]) {
   const byDate: Record<string, IGPost[]> = {};
@@ -174,4 +292,11 @@ export function calcMetrics(posts: IGPost[], followers: number) {
     ? (((totalLikes + totalComments) / posts.length / followers) * 100)
     : 0;
   return { totalLikes, totalComments, avgEngagement };
+}
+
+// ── Score diagnosis ──
+export function getScoreDiagnosis(score: number): string {
+  if (score >= 70) return "Excelente presença B2B. Mantenha a consistência e documente o que funciona.";
+  if (score >= 40) return "Presença em construção. Aumente a consistência de postagem e diversifique formatos.";
+  return "Presença fraca. Priorize frequência de postagem e ângulos que conectam com o Raimundo.";
 }

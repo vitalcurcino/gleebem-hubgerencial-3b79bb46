@@ -13,11 +13,12 @@ import {
   calcVariation,
   calcAuthorityScore,
   calcMetrics,
+  getEngagementContext,
+  getScoreDiagnosis,
 } from "./igUtils";
 
 const PERIODS = [
   { label: "7 dias", days: 7 },
-  { label: "14 dias", days: 14 },
   { label: "30 dias", days: 30 },
   { label: "90 dias", days: 90 },
 ];
@@ -53,6 +54,8 @@ export function IGOverviewTab({ profile, posts }: { profile: IGProfile | null; p
 
   const authorityScore = calcAuthorityScore(profile, periodPosts);
   const gaugeData = [{ value: authorityScore, fill: scoreColor(authorityScore) }];
+  const engContext = getEngagementContext(curr.avgEngagement);
+  const scoreDiagnosis = getScoreDiagnosis(authorityScore);
 
   return (
     <div className="space-y-6">
@@ -99,6 +102,7 @@ export function IGOverviewTab({ profile, posts }: { profile: IGProfile | null; p
                 /100
               </text>
             </RadialBarChart>
+            <p className="text-xs text-muted-foreground text-center mt-1 px-2">{scoreDiagnosis}</p>
           </CardContent>
         </Card>
 
@@ -125,6 +129,11 @@ export function IGOverviewTab({ profile, posts }: { profile: IGProfile | null; p
           gradient="from-emerald-500 to-teal-500"
           variation={engVar}
         />
+      </div>
+
+      {/* Engagement context insight */}
+      <div className={`rounded-lg border px-4 py-3 text-sm ${engContext.colorClass} bg-muted/30 border-border/50`}>
+        <span className="font-semibold">{engContext.label}:</span> {engContext.insight}
       </div>
 
       {/* Charts */}
