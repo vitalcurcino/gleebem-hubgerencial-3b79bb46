@@ -1,5 +1,5 @@
-import { useState, useCallback } from "react";
-import { RefreshCw, Mail, MessageCircle, CheckCircle2, XCircle, ChevronDown, ChevronUp, Send, PencilLine } from "lucide-react";
+import { useState, useCallback, useEffect } from "react";
+import { RefreshCw, Mail, MessageCircle, CheckCircle2, XCircle, ChevronDown, ChevronUp, Send, PencilLine, Trash2 } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
