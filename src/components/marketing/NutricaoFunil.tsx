@@ -43,17 +43,16 @@ const WEBHOOK_POST = "https://n8n.gleebem.com.br/webhook/nutricao-aprovacao";
 
 const STORAGE_KEY = "nutricao_deals";
 
-function useSessionStorageState<T>(key: string, defaultValue: T): [T, React.Dispatch<React.SetStateAction<T>>] {
+function usePersistentState<T>(key: string, defaultValue: T): [T, React.Dispatch<React.SetStateAction<T>>] {
   const [state, _setState] = useState<T>(() => {
     try {
-      const raw = sessionStorage.getItem(key);
+      const raw = localStorage.getItem(key);
       if (raw) {
         const parsed = JSON.parse(raw);
-        console.log(`[NutricaoFunil] Loaded ${Array.isArray(parsed) ? parsed.length : 0} deals from sessionStorage`);
         return parsed;
       }
     } catch (e) {
-      console.error("[NutricaoFunil] Failed to load from sessionStorage", e);
+      console.error("[NutricaoFunil] Failed to load from localStorage", e);
     }
     return defaultValue;
   });
@@ -62,9 +61,9 @@ function useSessionStorageState<T>(key: string, defaultValue: T): [T, React.Disp
     _setState((prev) => {
       const next = typeof value === 'function' ? (value as (prev: T) => T)(prev) : value;
       try {
-        sessionStorage.setItem(key, JSON.stringify(next));
+        localStorage.setItem(key, JSON.stringify(next));
       } catch (e) {
-        console.error("[NutricaoFunil] Failed to persist to sessionStorage", e);
+        console.error("[NutricaoFunil] Failed to persist to localStorage", e);
       }
       return next;
     });
@@ -74,7 +73,7 @@ function useSessionStorageState<T>(key: string, defaultValue: T): [T, React.Disp
 }
 
 export function NutricaoFunil() {
-  const [deals, setDeals] = useSessionStorageState<Deal[]>(STORAGE_KEY, []);
+  const [deals, setDeals] = usePersistentState<Deal[]>(STORAGE_KEY, []);
   const [loading, setLoading] = useState(false);
   const [sendingIds, setSendingIds] = useState<Set<string>>(new Set());
 
