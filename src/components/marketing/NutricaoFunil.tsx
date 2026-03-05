@@ -73,7 +73,7 @@ function usePersistentState<T>(key: string, defaultValue: T): [T, React.Dispatch
 }
 
 export function NutricaoFunil() {
-  const [deals, setDeals] = useSessionStorageState<Deal[]>(STORAGE_KEY, []);
+  const [deals, setDeals] = usePersistentState<Deal[]>(STORAGE_KEY, []);
   const [loading, setLoading] = useState(false);
   const [sendingIds, setSendingIds] = useState<Set<string>>(new Set());
 
