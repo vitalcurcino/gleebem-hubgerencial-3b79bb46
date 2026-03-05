@@ -3,12 +3,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/components/ui/sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { RefreshCw } from "lucide-react";
-import { IGProfileCard } from "./IGProfileCard";
-import { IGMetricCard } from "./IGMetricCard";
-import { IGEngagementChart } from "./IGEngagementChart";
-import { IGMediaTypeChart } from "./IGMediaTypeChart";
-import { IGPostsGrid } from "./IGPostsGrid";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { RefreshCw, LayoutDashboard, BarChart3, CalendarDays, Brain } from "lucide-react";
+import { IGOverviewTab } from "./IGOverviewTab";
+import { IGContentAnalysisTab } from "./IGContentAnalysisTab";
+import { IGCalendarTab } from "./IGCalendarTab";
+import { IGAIStrategyTab } from "./IGAIStrategyTab";
 
 export type IGProfile = {
   id: string;
@@ -88,13 +88,6 @@ export function InstagramDashboard() {
     fetchData();
   }, []);
 
-  const totalLikes = posts.reduce((sum, p) => sum + (p.like_count || 0), 0);
-  const totalComments = posts.reduce((sum, p) => sum + (p.comments_count || 0), 0);
-  const avgEngagement =
-    posts.length > 0 && profile?.followers_count
-      ? (((totalLikes + totalComments) / posts.length / profile.followers_count) * 100).toFixed(2)
-      : "0";
-
   if (loading) {
     return (
       <div className="space-y-6">
@@ -108,7 +101,6 @@ export function InstagramDashboard() {
           <Skeleton className="h-72 rounded-xl" />
           <Skeleton className="h-72 rounded-xl" />
         </div>
-        <Skeleton className="h-96 rounded-xl" />
       </div>
     );
   }
@@ -128,37 +120,47 @@ export function InstagramDashboard() {
         </Button>
       </div>
 
-      {/* Profile + Metrics */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <IGProfileCard profile={profile} />
-        <IGMetricCard
-          title="Curtidas"
-          value={totalLikes.toLocaleString("pt-BR")}
-          subtitle={`Média: ${posts.length ? Math.round(totalLikes / posts.length).toLocaleString("pt-BR") : 0}/post`}
-          gradient="from-pink-500 to-rose-500"
-        />
-        <IGMetricCard
-          title="Comentários"
-          value={totalComments.toLocaleString("pt-BR")}
-          subtitle={`Média: ${posts.length ? Math.round(totalComments / posts.length).toLocaleString("pt-BR") : 0}/post`}
-          gradient="from-violet-500 to-purple-500"
-        />
-        <IGMetricCard
-          title="Engajamento Médio"
-          value={`${avgEngagement}%`}
-          subtitle="(curtidas + comentários) / seguidores"
-          gradient="from-emerald-500 to-teal-500"
-        />
-      </div>
+      {/* Sub-tabs */}
+      <Tabs defaultValue="overview" className="space-y-6">
+        <TabsList className="grid w-full grid-cols-4">
+          <TabsTrigger value="overview" className="flex items-center gap-1.5 text-xs sm:text-sm">
+            <LayoutDashboard className="h-4 w-4" />
+            <span className="hidden sm:inline">Visão Geral</span>
+            <span className="sm:hidden">Geral</span>
+          </TabsTrigger>
+          <TabsTrigger value="content" className="flex items-center gap-1.5 text-xs sm:text-sm">
+            <BarChart3 className="h-4 w-4" />
+            <span className="hidden sm:inline">Análise de Conteúdo</span>
+            <span className="sm:hidden">Conteúdo</span>
+          </TabsTrigger>
+          <TabsTrigger value="calendar" className="flex items-center gap-1.5 text-xs sm:text-sm">
+            <CalendarDays className="h-4 w-4" />
+            <span className="hidden sm:inline">Calendário</span>
+            <span className="sm:hidden">Calendário</span>
+          </TabsTrigger>
+          <TabsTrigger value="ai" className="flex items-center gap-1.5 text-xs sm:text-sm">
+            <Brain className="h-4 w-4" />
+            <span className="hidden sm:inline">IA Estratégica</span>
+            <span className="sm:hidden">IA</span>
+          </TabsTrigger>
+        </TabsList>
 
-      {/* Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <IGEngagementChart posts={posts.slice(0, 10)} />
-        <IGMediaTypeChart posts={posts} />
-      </div>
+        <TabsContent value="overview" forceMount className="data-[state=inactive]:hidden">
+          <IGOverviewTab profile={profile} posts={posts} />
+        </TabsContent>
 
-      {/* Posts Grid */}
-      <IGPostsGrid posts={posts} />
+        <TabsContent value="content" forceMount className="data-[state=inactive]:hidden">
+          <IGContentAnalysisTab profile={profile} posts={posts} />
+        </TabsContent>
+
+        <TabsContent value="calendar" forceMount className="data-[state=inactive]:hidden">
+          <IGCalendarTab posts={posts} />
+        </TabsContent>
+
+        <TabsContent value="ai" forceMount className="data-[state=inactive]:hidden">
+          <IGAIStrategyTab profile={profile} posts={posts} />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
