@@ -5,7 +5,8 @@ import { Header } from "@/components/Header";
 import { DashboardSidebar } from "@/components/DashboardSidebar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { NutricaoFunil } from "@/components/marketing/NutricaoFunil";
-import { Megaphone, GitBranch, BarChart2 } from "lucide-react";
+import { InstagramDashboard } from "@/components/marketing/instagram";
+import { Megaphone, GitBranch, BarChart2, Instagram } from "lucide-react";
 
 export default function Marketing() {
   const navigate = useNavigate();
@@ -58,11 +59,15 @@ export default function Marketing() {
 
             {/* Main Content */}
             <Tabs defaultValue="nutricao" className="space-y-6">
-              <TabsList className="grid w-full grid-cols-2">
+              <TabsList className="grid w-full grid-cols-3">
                 <TabsTrigger value="nutricao" className="flex items-center gap-2">
                   <GitBranch className="h-4 w-4" />
                   <span className="hidden sm:inline">Nutrição de Funil</span>
                   <span className="sm:hidden">Nutrição</span>
+                </TabsTrigger>
+                <TabsTrigger value="instagram" className="flex items-center gap-2">
+                  <Instagram className="h-4 w-4" />
+                  <span>Instagram</span>
                 </TabsTrigger>
                 <TabsTrigger value="campanhas" className="flex items-center gap-2">
                   <BarChart2 className="h-4 w-4" />
@@ -72,6 +77,10 @@ export default function Marketing() {
 
               <TabsContent value="nutricao" forceMount className="data-[state=inactive]:hidden">
                 <NutricaoFunil />
+              </TabsContent>
+
+              <TabsContent value="instagram" forceMount className="data-[state=inactive]:hidden">
+                <InstagramDashboard />
               </TabsContent>
 
               <TabsContent value="campanhas" forceMount className="data-[state=inactive]:hidden">
