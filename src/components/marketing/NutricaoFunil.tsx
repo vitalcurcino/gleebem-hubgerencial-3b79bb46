@@ -41,10 +41,25 @@ const STAGES = [
 const WEBHOOK_GET = "https://n8n.gleebem.com.br/webhook/nutricao-buscar-sugestoes";
 const WEBHOOK_POST = "https://n8n.gleebem.com.br/webhook/nutricao-aprovacao";
 
+const STORAGE_KEY = "nutricao_deals";
+
+const persistDeals = (deals: Deal[]) => {
+  try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(deals)); } catch {}
+};
+
+const loadDeals = (): Deal[] => {
+  try {
+    const raw = sessionStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch { return []; }
+};
+
 export function NutricaoFunil() {
-  const [deals, setDeals] = useState<Deal[]>([]);
+  const [deals, setDeals] = useState<Deal[]>(loadDeals);
   const [loading, setLoading] = useState(false);
   const [sendingIds, setSendingIds] = useState<Set<string>>(new Set());
+
+  useEffect(() => { persistDeals(deals); }, [deals]);
 
   // Reject dialog
   const [rejectDeal, setRejectDeal] = useState<Deal | null>(null);
