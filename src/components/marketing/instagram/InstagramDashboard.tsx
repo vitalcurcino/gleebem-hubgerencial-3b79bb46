@@ -4,7 +4,7 @@ import { toast } from "@/components/ui/sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { RefreshCw, LayoutDashboard, BarChart3, CalendarDays, Brain } from "lucide-react";
+import { RefreshCw, LayoutDashboard, Crosshair, CalendarDays, Brain } from "lucide-react";
 import { IGOverviewTab } from "./IGOverviewTab";
 import { IGContentAnalysisTab } from "./IGContentAnalysisTab";
 import { IGCalendarTab } from "./IGCalendarTab";
@@ -129,9 +129,9 @@ export function InstagramDashboard() {
             <span className="sm:hidden">Geral</span>
           </TabsTrigger>
           <TabsTrigger value="content" className="flex items-center gap-1.5 text-xs sm:text-sm">
-            <BarChart3 className="h-4 w-4" />
-            <span className="hidden sm:inline">Análise de Conteúdo</span>
-            <span className="sm:hidden">Conteúdo</span>
+            <Crosshair className="h-4 w-4" />
+            <span className="hidden sm:inline">Diagnóstico</span>
+            <span className="sm:hidden">Diagnóstico</span>
           </TabsTrigger>
           <TabsTrigger value="calendar" className="flex items-center gap-1.5 text-xs sm:text-sm">
             <CalendarDays className="h-4 w-4" />
@@ -140,7 +140,7 @@ export function InstagramDashboard() {
           </TabsTrigger>
           <TabsTrigger value="ai" className="flex items-center gap-1.5 text-xs sm:text-sm">
             <Brain className="h-4 w-4" />
-            <span className="hidden sm:inline">IA Estratégica</span>
+            <span className="hidden sm:inline">Analista IA</span>
             <span className="sm:hidden">IA</span>
           </TabsTrigger>
         </TabsList>
