@@ -207,10 +207,18 @@ export function NutricaoFunil() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-semibold">Nutrição de Funil</h2>
-        <Button onClick={fetchSuggestions} disabled={loading} variant="outline" size="sm">
-          <RefreshCw className={cn("h-4 w-4 mr-1", loading && "animate-spin")} />
-          Atualizar sugestões
-        </Button>
+        <div className="flex gap-2">
+          {deals.length > 0 && (
+            <Button onClick={() => { sessionStorage.removeItem(STORAGE_KEY); setDeals([]); toast.success("Cache limpo!"); }} variant="ghost" size="sm">
+              <Trash2 className="h-4 w-4 mr-1" />
+              Limpar cache
+            </Button>
+          )}
+          <Button onClick={fetchSuggestions} disabled={loading} variant="outline" size="sm">
+            <RefreshCw className={cn("h-4 w-4 mr-1", loading && "animate-spin")} />
+            Atualizar sugestões
+          </Button>
+        </div>
       </div>
 
       {loading ? (
