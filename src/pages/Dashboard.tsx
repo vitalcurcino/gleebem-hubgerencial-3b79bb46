@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { addDays, format, isThisWeek, isToday, isTomorrow, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Briefcase, CalendarDays, ChevronRight, DollarSign, Plus, Target, TrendingUp, Users, Video } from "lucide-react";
+import { Briefcase, CalendarDays, ChevronRight, DollarSign, Megaphone, Plus, Target, TrendingUp, Users, Video } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { DashboardSidebar } from "@/components/DashboardSidebar";
 import { Header } from "@/components/Header";
@@ -49,6 +49,13 @@ const moduleCards = [
     path: "/receita",
     iconBg: "bg-orange-50 text-orange-600 dark:bg-orange-500/20 dark:text-orange-300",
     adminOnly: true
+  },
+  {
+    title: "Marketing",
+    description: "Campanhas e Nutrição de Funil",
+    icon: Megaphone,
+    path: "/marketing",
+    iconBg: "bg-pink-50 text-pink-600 dark:bg-pink-500/20 dark:text-pink-300"
   },
   {
     title: "PDI",
