@@ -1,5 +1,5 @@
 import { type ComponentType, useEffect, useState } from "react";
-import { BarChart3, Briefcase, DollarSign, Home, Menu, MoreHorizontal, Settings, Target, Users, X } from "lucide-react";
+import { BarChart3, Briefcase, DollarSign, Home, Megaphone, Menu, MoreHorizontal, Settings, Target, Users, X } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
@@ -16,6 +16,7 @@ const mainItems: SidebarItem[] = [
   { title: "Inicio", icon: Home, path: "/" },
   { title: "CISC", icon: Users, path: "/cisc" },
   { title: "Vendas (CIC)", icon: Briefcase, path: "/cic" },
+  { title: "Marketing", icon: Megaphone, path: "/marketing" },
   { title: "Financeiro", icon: DollarSign, path: "/receita", adminOnly: true },
   { title: "PDI", icon: Target, path: "/pdi" },
   { title: "Relatorios", icon: BarChart3, path: "/relatorio-saude" }
