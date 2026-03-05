@@ -1,5 +1,5 @@
-import { useState, useCallback } from "react";
-import { RefreshCw, Mail, MessageCircle, CheckCircle2, XCircle, ChevronDown, ChevronUp, Send, PencilLine } from "lucide-react";
+import { useState, useCallback, useEffect } from "react";
+import { RefreshCw, Mail, MessageCircle, CheckCircle2, XCircle, ChevronDown, ChevronUp, Send, PencilLine, Trash2 } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -41,10 +41,25 @@ const STAGES = [
 const WEBHOOK_GET = "https://n8n.gleebem.com.br/webhook/nutricao-buscar-sugestoes";
 const WEBHOOK_POST = "https://n8n.gleebem.com.br/webhook/nutricao-aprovacao";
 
+const STORAGE_KEY = "nutricao_deals";
+
+const persistDeals = (deals: Deal[]) => {
+  try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(deals)); } catch {}
+};
+
+const loadDeals = (): Deal[] => {
+  try {
+    const raw = sessionStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch { return []; }
+};
+
 export function NutricaoFunil() {
-  const [deals, setDeals] = useState<Deal[]>([]);
+  const [deals, setDeals] = useState<Deal[]>(loadDeals);
   const [loading, setLoading] = useState(false);
   const [sendingIds, setSendingIds] = useState<Set<string>>(new Set());
+
+  useEffect(() => { persistDeals(deals); }, [deals]);
 
   // Reject dialog
   const [rejectDeal, setRejectDeal] = useState<Deal | null>(null);
@@ -192,10 +207,18 @@ export function NutricaoFunil() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-semibold">Nutrição de Funil</h2>
-        <Button onClick={fetchSuggestions} disabled={loading} variant="outline" size="sm">
-          <RefreshCw className={cn("h-4 w-4 mr-1", loading && "animate-spin")} />
-          Atualizar sugestões
-        </Button>
+        <div className="flex gap-2">
+          {deals.length > 0 && (
+            <Button onClick={() => { sessionStorage.removeItem(STORAGE_KEY); setDeals([]); toast.success("Cache limpo!"); }} variant="ghost" size="sm">
+              <Trash2 className="h-4 w-4 mr-1" />
+              Limpar cache
+            </Button>
+          )}
+          <Button onClick={fetchSuggestions} disabled={loading} variant="outline" size="sm">
+            <RefreshCw className={cn("h-4 w-4 mr-1", loading && "animate-spin")} />
+            Atualizar sugestões
+          </Button>
+        </div>
       </div>
 
       {loading ? (
