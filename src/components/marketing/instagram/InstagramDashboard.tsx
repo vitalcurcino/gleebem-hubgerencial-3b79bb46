@@ -44,22 +44,35 @@ export function InstagramDashboard() {
     else setLoading(true);
 
     try {
+      const projectId = import.meta.env.VITE_SUPABASE_PROJECT_ID;
+      const session = (await supabase.auth.getSession()).data.session;
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+        ...(session ? { Authorization: `Bearer ${session.access_token}` } : {}),
+        apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+      };
+
+      const baseUrl = `https://${projectId}.supabase.co/functions/v1/instagram-proxy`;
+
       const [profileRes, postsRes] = await Promise.all([
-        supabase.functions.invoke("instagram-proxy", {
-          body: null,
-          headers: {},
-          method: "GET",
-        }).then(() =>
-          supabase.functions.invoke("instagram-proxy?action=profile")
-        ),
-        supabase.functions.invoke("instagram-proxy?action=posts&limit=25"),
+        fetch(`${baseUrl}?action=profile`, { headers }),
+        fetch(`${baseUrl}?action=posts&limit=25`, { headers }),
       ]);
 
-      if (profileRes.error) throw new Error(profileRes.error.message);
-      if (postsRes.error) throw new Error(postsRes.error.message);
+      if (!profileRes.ok) {
+        const err = await profileRes.json();
+        throw new Error(err.error || "Erro ao buscar perfil");
+      }
+      if (!postsRes.ok) {
+        const err = await postsRes.json();
+        throw new Error(err.error || "Erro ao buscar posts");
+      }
 
-      setProfile(profileRes.data);
-      setPosts(postsRes.data?.data || []);
+      const profileData = await profileRes.json();
+      const postsData = await postsRes.json();
+
+      setProfile(profileData);
+      setPosts(postsData?.data || []);
 
       if (isRefresh) toast.success("Dados atualizados!");
     } catch (err: any) {
