@@ -70,11 +70,11 @@ export default function Marketing() {
                 </TabsTrigger>
               </TabsList>
 
-              <TabsContent value="nutricao">
+              <TabsContent value="nutricao" forceMount className="data-[state=inactive]:hidden">
                 <NutricaoFunil />
               </TabsContent>
 
-              <TabsContent value="campanhas">
+              <TabsContent value="campanhas" forceMount className="data-[state=inactive]:hidden">
                 <div className="flex items-center justify-center py-20 text-muted-foreground">
                   <div className="text-center space-y-2">
                     <BarChart2 className="h-12 w-12 mx-auto opacity-30" />
