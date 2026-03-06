@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { PDIGoalsList } from "./PDIGoalsList";
+import { getBonusPctFromTiers } from "./BonusTiersEditor";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Target, TrendingUp, CheckCircle2, DollarSign, ChevronDown, ChevronUp, Filter, Flag, Award } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
