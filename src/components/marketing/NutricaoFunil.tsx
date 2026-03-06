@@ -76,6 +76,7 @@ export function NutricaoFunil() {
   const [deals, setDeals] = usePersistentState<Deal[]>(STORAGE_KEY, []);
   const [loading, setLoading] = useState(false);
   const [sendingIds, setSendingIds] = useState<Set<string>>(new Set());
+  const hasFetchedRef = useRef(false);
 
   // Reject dialog
   const [rejectDeal, setRejectDeal] = useState<Deal | null>(null);
