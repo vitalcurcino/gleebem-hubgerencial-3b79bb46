@@ -307,7 +307,7 @@ export function PDIManagerDashboard({ isAdmin, userId }: PDIManagerDashboardProp
 
   const totalCurrentBonus = employeeRows.reduce((acc, row) => acc + row.totalCurrentBonus, 0);
   const totalPotentialBonus = employeeRows.reduce((acc, row) => acc + row.totalPotentialBonus, 0);
-  const averageProgress = filteredGoals.length > 0 ? filteredGoals.reduce((acc, g) => acc + calculateProgress(g), 0) / filteredGoals.length : 0;
+  const averageProgress = filteredGoals.length > 0 ? filteredGoals.reduce((acc, g) => acc + Math.min(calculateProgress(g), 100), 0) / filteredGoals.length : 0;
   const completedGoals = filteredGoals.filter((g) => g.status === "concluida" || calculateProgress(g) >= 100).length;
 
   const toggleRow = (id: string, checked: boolean) => {
