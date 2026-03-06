@@ -229,21 +229,34 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
         const periodBonusTotal = weightedGoals.reduce((acc, g) => acc + (g.bonus_value ?? 0), 0);
         periodPotential += periodBonusTotal;
         
-        const bonusType = weightedGoals[0].bonus_type;
-        const isQuarterly = weightedGoals[0].period_type === "trimestral";
-        const bonusPct = getBonusPercentage(weightedProgress, isQuarterly, bonusType);
-        periodCurrent += (periodBonusTotal * bonusPct) / 100;
+        // Use custom tiers from first weighted goal (they share tiers)
+        const bonusPctInfo = getBonusPctFromTiers(weightedProgress, weightedGoals[0].custom_bonus_tiers);
+        periodCurrent += (periodBonusTotal * bonusPctInfo.pct) / 100;
       }
 
-      // For individual goals
+      // For individual goals - apply blocked_by_goal_id and only_counts_after_100
       individualGoals.forEach(goal => {
         const bonusValue = goal.bonus_value ?? 0;
         periodPotential += bonusValue;
         
         const progress = calculateProgress(goal);
-        const isQuarterly = goal.period_type === "trimestral";
-        const bonusPct = getBonusPercentage(progress, isQuarterly, goal.bonus_type);
-        periodCurrent += (bonusValue * bonusPct) / 100;
+        
+        // Check if blocked by another goal
+        const blockingGoal = goal.blocked_by_goal_id 
+          ? periodGoals.find(g => g.id === goal.blocked_by_goal_id) || filteredGoals.find(g => g.id === goal.blocked_by_goal_id)
+          : null;
+        const isBlocked = blockingGoal ? calculateProgress(blockingGoal) < 100 : false;
+        
+        // Check only_counts_after_100 threshold
+        const meetsThreshold = goal.only_counts_after_100 ? progress >= 100 : true;
+        
+        if (isBlocked || !meetsThreshold) {
+          // Blocked or threshold not met: receives nothing
+          periodCurrent += 0;
+        } else {
+          const bonusPctInfo = getBonusPctFromTiers(progress, goal.custom_bonus_tiers);
+          periodCurrent += (bonusValue * bonusPctInfo.pct) / 100;
+        }
       });
 
       if (periodPotential > 0) {
