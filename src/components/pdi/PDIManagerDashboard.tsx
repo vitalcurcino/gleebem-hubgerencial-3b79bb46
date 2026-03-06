@@ -81,7 +81,8 @@ const calculateGoalBonus = (goal: Goal, allGoalsInPeriod: Goal[]) => {
 const calculateProgress = (goal: Goal) => {
   const isLowerBetter = goal.direction === "lower_is_better";
   if (isLowerBetter) {
-    if (goal.target_value === 0) return goal.current_value === 0 ? 100 : 0;
+    if (goal.current_value === 0) return 0;
+    if (goal.target_value === 0) return 0;
     if (goal.current_value <= goal.target_value) {
       return 100 + ((goal.target_value - goal.current_value) / goal.target_value) * 100;
     }
