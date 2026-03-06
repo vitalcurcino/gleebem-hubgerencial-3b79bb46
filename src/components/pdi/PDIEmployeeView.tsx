@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { PDIGoalsList } from "./PDIGoalsList";
+import { getBonusPctFromTiers } from "./BonusTiersEditor";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Target, TrendingUp, CheckCircle2, DollarSign, ChevronDown, ChevronUp, Filter, Flag, Award } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
@@ -35,26 +36,12 @@ interface Goal {
   bonus_type?: string;
   direction?: string;
   counts_for_flag?: boolean;
+  only_counts_after_100?: boolean;
+  custom_bonus_tiers?: any;
+  blocked_by_goal_id?: string | null;
   created_at: string;
   updated_at: string;
 }
-
-// Bonus tiers calculation
-const getBonusPercentage = (progress: number, isQuarterly: boolean, bonusType?: string) => {
-  if (bonusType === "cheio") {
-    return progress >= 100 ? 100 : 0;
-  }
-  if (isQuarterly) {
-    return progress >= 100 ? 100 : 0;
-  }
-  if (progress >= 200) return 200;
-  if (progress >= 150) return 150;
-  if (progress >= 120) return 120;
-  if (progress >= 100) return 100;
-  if (progress >= 86) return 80;
-  if (progress >= 71) return 50;
-  return 0;
-};
 
 // Calculate goal progress
 const calculateProgress = (goal: Goal) => {
@@ -225,21 +212,34 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
         const periodBonusTotal = weightedGoals.reduce((acc, g) => acc + (g.bonus_value ?? 0), 0);
         periodPotential += periodBonusTotal;
         
-        const bonusType = weightedGoals[0].bonus_type;
-        const isQuarterly = weightedGoals[0].period_type === "trimestral";
-        const bonusPct = getBonusPercentage(weightedProgress, isQuarterly, bonusType);
-        periodCurrent += (periodBonusTotal * bonusPct) / 100;
+        // Use custom tiers from first weighted goal (they share tiers)
+        const bonusPctInfo = getBonusPctFromTiers(weightedProgress, weightedGoals[0].custom_bonus_tiers);
+        periodCurrent += (periodBonusTotal * bonusPctInfo.pct) / 100;
       }
 
-      // For individual goals
+      // For individual goals - apply blocked_by_goal_id and only_counts_after_100
       individualGoals.forEach(goal => {
         const bonusValue = goal.bonus_value ?? 0;
         periodPotential += bonusValue;
         
         const progress = calculateProgress(goal);
-        const isQuarterly = goal.period_type === "trimestral";
-        const bonusPct = getBonusPercentage(progress, isQuarterly, goal.bonus_type);
-        periodCurrent += (bonusValue * bonusPct) / 100;
+        
+        // Check if blocked by another goal
+        const blockingGoal = goal.blocked_by_goal_id 
+          ? periodGoals.find(g => g.id === goal.blocked_by_goal_id) || filteredGoals.find(g => g.id === goal.blocked_by_goal_id)
+          : null;
+        const isBlocked = blockingGoal ? calculateProgress(blockingGoal) < 100 : false;
+        
+        // Check only_counts_after_100 threshold
+        const meetsThreshold = goal.only_counts_after_100 ? progress >= 100 : true;
+        
+        if (isBlocked || !meetsThreshold) {
+          // Blocked or threshold not met: receives nothing
+          periodCurrent += 0;
+        } else {
+          const bonusPctInfo = getBonusPctFromTiers(progress, goal.custom_bonus_tiers);
+          periodCurrent += (bonusValue * bonusPctInfo.pct) / 100;
+        }
       });
 
       if (periodPotential > 0) {
@@ -589,9 +589,17 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
                         <div className="space-y-2 pl-3 border-l-2 border-muted">
                           {periodGoals.map(goal => {
                             const progress = calculateProgress(goal);
-                            const isQuarterly = goal.period_type === "trimestral";
-                            const bonusPct = getBonusPercentage(progress, isQuarterly, goal.bonus_type);
-                            const goalCurrentBonus = ((goal.bonus_value ?? 0) * bonusPct) / 100;
+                            const bonusPctInfo = getBonusPctFromTiers(progress, goal.custom_bonus_tiers);
+                            
+                            // Check blocked and threshold conditions
+                            const blockingGoal = goal.blocked_by_goal_id 
+                              ? filteredGoals.find(g => g.id === goal.blocked_by_goal_id) 
+                              : null;
+                            const isBlocked = blockingGoal ? calculateProgress(blockingGoal) < 100 : false;
+                            const meetsThreshold = goal.only_counts_after_100 ? progress >= 100 : true;
+                            
+                            const effectivePct = (isBlocked || !meetsThreshold) ? 0 : bonusPctInfo.pct;
+                            const goalCurrentBonus = ((goal.bonus_value ?? 0) * effectivePct) / 100;
                             
                             return (
                               <div key={goal.id} className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
@@ -600,7 +608,8 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
                                   <div className="flex items-center gap-2 mt-1">
                                     <Progress value={Math.min(progress, 100)} className="h-1.5 w-20" />
                                     <span className="text-xs text-muted-foreground">
-                                      {progress.toFixed(0)}% → <span className="font-medium">{bonusPct}%</span> do bônus
+                                      {progress.toFixed(0)}% → <span className="font-medium">{effectivePct}%</span> do bônus
+                                      {isBlocked && <span className="text-red-500 ml-1">(travado)</span>}
                                     </span>
                                   </div>
                                 </div>
