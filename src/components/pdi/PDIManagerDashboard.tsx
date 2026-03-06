@@ -196,7 +196,7 @@ export function PDIManagerDashboard({ isAdmin, userId }: PDIManagerDashboardProp
         if (employeeGoals.length === 0) return null;
 
         const completedGoals = employeeGoals.filter((goal) => calculateProgress(goal) >= 100).length;
-        const avgProgress = employeeGoals.reduce((acc, g) => acc + calculateProgress(g), 0) / employeeGoals.length;
+        const avgProgress = employeeGoals.reduce((acc, g) => acc + Math.min(calculateProgress(g), 100), 0) / employeeGoals.length;
 
         let totalPotentialBonus = 0;
         let totalCurrentBonus = 0;
@@ -260,7 +260,7 @@ export function PDIManagerDashboard({ isAdmin, userId }: PDIManagerDashboardProp
 
     const orphanRows = Object.entries(orphanMap).map(([email, employeeGoals], idx) => {
       const completedGoals = employeeGoals.filter((goal) => calculateProgress(goal) >= 100).length;
-      const avgProgress = employeeGoals.reduce((acc, g) => acc + calculateProgress(g), 0) / employeeGoals.length;
+      const avgProgress = employeeGoals.reduce((acc, g) => acc + Math.min(calculateProgress(g), 100), 0) / employeeGoals.length;
       let totalPotentialBonus = 0;
       let totalCurrentBonus = 0;
 
@@ -307,7 +307,7 @@ export function PDIManagerDashboard({ isAdmin, userId }: PDIManagerDashboardProp
 
   const totalCurrentBonus = employeeRows.reduce((acc, row) => acc + row.totalCurrentBonus, 0);
   const totalPotentialBonus = employeeRows.reduce((acc, row) => acc + row.totalPotentialBonus, 0);
-  const averageProgress = filteredGoals.length > 0 ? filteredGoals.reduce((acc, g) => acc + calculateProgress(g), 0) / filteredGoals.length : 0;
+  const averageProgress = filteredGoals.length > 0 ? filteredGoals.reduce((acc, g) => acc + Math.min(calculateProgress(g), 100), 0) / filteredGoals.length : 0;
   const completedGoals = filteredGoals.filter((g) => g.status === "concluida" || calculateProgress(g) >= 100).length;
 
   const toggleRow = (id: string, checked: boolean) => {
