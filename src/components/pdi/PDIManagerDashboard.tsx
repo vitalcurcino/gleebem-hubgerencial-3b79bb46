@@ -6,6 +6,7 @@ import { PDICreateGoalDialog } from "./PDICreateGoalDialog";
 import { PDIManagersManager } from "./PDIManagersManager";
 import { PDIEmployeesManager } from "./PDIEmployeesManager";
 import { PDIGoalsList } from "./PDIGoalsList";
+import { getBonusPctFromTiers } from "./BonusTiersEditor";
 import { Button } from "@/components/ui/button";
 import { Plus, Filter, CalendarDays, User, MoreHorizontal, ChevronDown } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -56,16 +57,25 @@ interface Employee {
 
 type StatusLabel = "NO ALVO" | "SUPEROU" | "EM ANDAMENTO" | "ATENCAO" | "CRITICO";
 
-const getBonusPercentage = (progress: number, isQuarterly: boolean, bonusType?: string) => {
-  if (bonusType === "cheio") return progress >= 100 ? 100 : 0;
-  if (isQuarterly) return progress >= 100 ? 100 : 0;
-  if (progress >= 200) return 200;
-  if (progress >= 150) return 150;
-  if (progress >= 120) return 120;
-  if (progress >= 100) return 100;
-  if (progress >= 86) return 80;
-  if (progress >= 71) return 50;
-  return 0;
+// Helper to calculate individual goal bonus respecting all conditions
+const calculateGoalBonus = (goal: Goal, allGoalsInPeriod: Goal[]) => {
+  const bonusValue = goal.bonus_value ?? 0;
+  if (bonusValue <= 0) return 0;
+  
+  const progress = calculateProgress(goal);
+  
+  // Check if blocked by another goal
+  const blockingGoal = goal.blocked_by_goal_id 
+    ? allGoalsInPeriod.find(g => g.id === goal.blocked_by_goal_id)
+    : null;
+  const isBlocked = blockingGoal ? calculateProgress(blockingGoal) < 100 : false;
+  if (isBlocked) return 0;
+  
+  // Check only_counts_after_100 threshold
+  if (goal.only_counts_after_100 && progress < 100) return 0;
+  
+  const bonusPctInfo = getBonusPctFromTiers(progress, goal.custom_bonus_tiers);
+  return (bonusValue * bonusPctInfo.pct) / 100;
 };
 
 const calculateProgress = (goal: Goal) => {
@@ -206,15 +216,14 @@ export function PDIManagerDashboard({ isAdmin, userId }: PDIManagerDashboardProp
             const weightedProgress = weightedGoals.reduce((acc, g) => acc + calculateProgress(g) * (g.weight / totalWeight), 0);
             const periodBonusTotal = weightedGoals.reduce((acc, g) => acc + (g.bonus_value ?? 0), 0);
             totalPotentialBonus += periodBonusTotal;
-            const bonusPct = getBonusPercentage(weightedProgress, weightedGoals[0].period_type === "trimestral", weightedGoals[0].bonus_type);
-            totalCurrentBonus += (periodBonusTotal * bonusPct) / 100;
+            const bonusPctInfo = getBonusPctFromTiers(weightedProgress, weightedGoals[0].custom_bonus_tiers);
+            totalCurrentBonus += (periodBonusTotal * bonusPctInfo.pct) / 100;
           }
 
           individualGoals.forEach((goal) => {
             const bonusValue = goal.bonus_value ?? 0;
             totalPotentialBonus += bonusValue;
-            const bonusPct = getBonusPercentage(calculateProgress(goal), goal.period_type === "trimestral", goal.bonus_type);
-            totalCurrentBonus += (bonusValue * bonusPct) / 100;
+            totalCurrentBonus += calculateGoalBonus(goal, periodGoals);
           });
         });
 
@@ -257,12 +266,7 @@ export function PDIManagerDashboard({ isAdmin, userId }: PDIManagerDashboardProp
       employeeGoals.forEach((goal) => {
         const bonusValue = goal.bonus_value ?? 0;
         totalPotentialBonus += bonusValue;
-        const bonusPct = getBonusPercentage(
-          calculateProgress(goal),
-          goal.period_type === "trimestral",
-          goal.bonus_type
-        );
-        totalCurrentBonus += (bonusValue * bonusPct) / 100;
+        totalCurrentBonus += calculateGoalBonus(goal, employeeGoals);
       });
 
       return {
