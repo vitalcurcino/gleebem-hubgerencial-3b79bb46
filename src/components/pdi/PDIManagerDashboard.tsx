@@ -6,6 +6,7 @@ import { PDICreateGoalDialog } from "./PDICreateGoalDialog";
 import { PDIManagersManager } from "./PDIManagersManager";
 import { PDIEmployeesManager } from "./PDIEmployeesManager";
 import { PDIGoalsList } from "./PDIGoalsList";
+import { getBonusPctFromTiers } from "./BonusTiersEditor";
 import { Button } from "@/components/ui/button";
 import { Plus, Filter, CalendarDays, User, MoreHorizontal, ChevronDown } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
