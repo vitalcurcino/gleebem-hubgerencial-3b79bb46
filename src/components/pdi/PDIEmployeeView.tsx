@@ -37,7 +37,7 @@ interface Goal {
   direction?: string;
   counts_for_flag?: boolean;
   only_counts_after_100?: boolean;
-  custom_bonus_tiers?: any[] | null;
+  custom_bonus_tiers?: any;
   blocked_by_goal_id?: string | null;
   created_at: string;
   updated_at: string;
