@@ -57,16 +57,25 @@ interface Employee {
 
 type StatusLabel = "NO ALVO" | "SUPEROU" | "EM ANDAMENTO" | "ATENCAO" | "CRITICO";
 
-const getBonusPercentage = (progress: number, isQuarterly: boolean, bonusType?: string) => {
-  if (bonusType === "cheio") return progress >= 100 ? 100 : 0;
-  if (isQuarterly) return progress >= 100 ? 100 : 0;
-  if (progress >= 200) return 200;
-  if (progress >= 150) return 150;
-  if (progress >= 120) return 120;
-  if (progress >= 100) return 100;
-  if (progress >= 86) return 80;
-  if (progress >= 71) return 50;
-  return 0;
+// Helper to calculate individual goal bonus respecting all conditions
+const calculateGoalBonus = (goal: Goal, allGoalsInPeriod: Goal[]) => {
+  const bonusValue = goal.bonus_value ?? 0;
+  if (bonusValue <= 0) return 0;
+  
+  const progress = calculateProgress(goal);
+  
+  // Check if blocked by another goal
+  const blockingGoal = goal.blocked_by_goal_id 
+    ? allGoalsInPeriod.find(g => g.id === goal.blocked_by_goal_id)
+    : null;
+  const isBlocked = blockingGoal ? calculateProgress(blockingGoal) < 100 : false;
+  if (isBlocked) return 0;
+  
+  // Check only_counts_after_100 threshold
+  if (goal.only_counts_after_100 && progress < 100) return 0;
+  
+  const bonusPctInfo = getBonusPctFromTiers(progress, goal.custom_bonus_tiers);
+  return (bonusValue * bonusPctInfo.pct) / 100;
 };
 
 const calculateProgress = (goal: Goal) => {
