@@ -589,9 +589,17 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
                         <div className="space-y-2 pl-3 border-l-2 border-muted">
                           {periodGoals.map(goal => {
                             const progress = calculateProgress(goal);
-                            const isQuarterly = goal.period_type === "trimestral";
-                            const bonusPct = getBonusPercentage(progress, isQuarterly, goal.bonus_type);
-                            const goalCurrentBonus = ((goal.bonus_value ?? 0) * bonusPct) / 100;
+                            const bonusPctInfo = getBonusPctFromTiers(progress, goal.custom_bonus_tiers);
+                            
+                            // Check blocked and threshold conditions
+                            const blockingGoal = goal.blocked_by_goal_id 
+                              ? filteredGoals.find(g => g.id === goal.blocked_by_goal_id) 
+                              : null;
+                            const isBlocked = blockingGoal ? calculateProgress(blockingGoal) < 100 : false;
+                            const meetsThreshold = goal.only_counts_after_100 ? progress >= 100 : true;
+                            
+                            const effectivePct = (isBlocked || !meetsThreshold) ? 0 : bonusPctInfo.pct;
+                            const goalCurrentBonus = ((goal.bonus_value ?? 0) * effectivePct) / 100;
                             
                             return (
                               <div key={goal.id} className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
@@ -600,7 +608,8 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
                                   <div className="flex items-center gap-2 mt-1">
                                     <Progress value={Math.min(progress, 100)} className="h-1.5 w-20" />
                                     <span className="text-xs text-muted-foreground">
-                                      {progress.toFixed(0)}% → <span className="font-medium">{bonusPct}%</span> do bônus
+                                      {progress.toFixed(0)}% → <span className="font-medium">{effectivePct}%</span> do bônus
+                                      {isBlocked && <span className="text-red-500 ml-1">(travado)</span>}
                                     </span>
                                   </div>
                                 </div>
