@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { RefreshCw, Mail, MessageCircle, CheckCircle2, XCircle, ChevronDown, ChevronUp, Send, PencilLine, Trash2 } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -76,6 +76,7 @@ export function NutricaoFunil() {
   const [deals, setDeals] = usePersistentState<Deal[]>(STORAGE_KEY, []);
   const [loading, setLoading] = useState(false);
   const [sendingIds, setSendingIds] = useState<Set<string>>(new Set());
+  const hasFetchedRef = useRef(false);
 
   // Reject dialog
   const [rejectDeal, setRejectDeal] = useState<Deal | null>(null);
@@ -101,6 +102,14 @@ export function NutricaoFunil() {
       toast.error("Não foi possível buscar sugestões. Tente novamente.");
     } finally {
       setLoading(false);
+    }
+  }, []);
+
+  // Auto-fetch on mount if no cached data
+  useEffect(() => {
+    if (!hasFetchedRef.current && deals.length === 0) {
+      hasFetchedRef.current = true;
+      fetchSuggestions();
     }
   }, []);
 
