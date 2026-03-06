@@ -266,12 +266,7 @@ export function PDIManagerDashboard({ isAdmin, userId }: PDIManagerDashboardProp
       employeeGoals.forEach((goal) => {
         const bonusValue = goal.bonus_value ?? 0;
         totalPotentialBonus += bonusValue;
-        const bonusPct = getBonusPercentage(
-          calculateProgress(goal),
-          goal.period_type === "trimestral",
-          goal.bonus_type
-        );
-        totalCurrentBonus += (bonusValue * bonusPct) / 100;
+        totalCurrentBonus += calculateGoalBonus(goal, employeeGoals);
       });
 
       return {
