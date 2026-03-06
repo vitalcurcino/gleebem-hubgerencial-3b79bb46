@@ -225,7 +225,7 @@ export function NutricaoFunil() {
         <h2 className="text-xl font-semibold">Nutrição de Funil</h2>
         <div className="flex gap-2">
           {deals.length > 0 && (
-            <Button onClick={() => { sessionStorage.removeItem(STORAGE_KEY); setDeals([]); toast.success("Cache limpo!"); }} variant="ghost" size="sm">
+            <Button onClick={() => { localStorage.removeItem(STORAGE_KEY); setDeals([]); toast.success("Cache limpo!"); }} variant="ghost" size="sm">
               <Trash2 className="h-4 w-4 mr-1" />
               Limpar cache
             </Button>
