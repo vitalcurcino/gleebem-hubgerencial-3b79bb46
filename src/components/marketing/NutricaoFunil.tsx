@@ -105,6 +105,14 @@ export function NutricaoFunil() {
     }
   }, []);
 
+  // Auto-fetch on mount if no cached data
+  useEffect(() => {
+    if (!hasFetchedRef.current && deals.length === 0) {
+      hasFetchedRef.current = true;
+      fetchSuggestions();
+    }
+  }, []);
+
   const updateDeal = (dealId: string, patch: Partial<Deal>) => {
     setDeals((prev) => prev.map((d) => (d.dealId === dealId ? { ...d, ...patch } : d)));
   };
