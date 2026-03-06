@@ -216,15 +216,14 @@ export function PDIManagerDashboard({ isAdmin, userId }: PDIManagerDashboardProp
             const weightedProgress = weightedGoals.reduce((acc, g) => acc + calculateProgress(g) * (g.weight / totalWeight), 0);
             const periodBonusTotal = weightedGoals.reduce((acc, g) => acc + (g.bonus_value ?? 0), 0);
             totalPotentialBonus += periodBonusTotal;
-            const bonusPct = getBonusPercentage(weightedProgress, weightedGoals[0].period_type === "trimestral", weightedGoals[0].bonus_type);
-            totalCurrentBonus += (periodBonusTotal * bonusPct) / 100;
+            const bonusPctInfo = getBonusPctFromTiers(weightedProgress, weightedGoals[0].custom_bonus_tiers);
+            totalCurrentBonus += (periodBonusTotal * bonusPctInfo.pct) / 100;
           }
 
           individualGoals.forEach((goal) => {
             const bonusValue = goal.bonus_value ?? 0;
             totalPotentialBonus += bonusValue;
-            const bonusPct = getBonusPercentage(calculateProgress(goal), goal.period_type === "trimestral", goal.bonus_type);
-            totalCurrentBonus += (bonusValue * bonusPct) / 100;
+            totalCurrentBonus += calculateGoalBonus(goal, periodGoals);
           });
         });
 
