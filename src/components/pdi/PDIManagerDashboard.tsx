@@ -196,7 +196,7 @@ export function PDIManagerDashboard({ isAdmin, userId }: PDIManagerDashboardProp
         if (employeeGoals.length === 0) return null;
 
         const completedGoals = employeeGoals.filter((goal) => calculateProgress(goal) >= 100).length;
-        const avgProgress = employeeGoals.reduce((acc, g) => acc + calculateProgress(g), 0) / employeeGoals.length;
+        const avgProgress = employeeGoals.reduce((acc, g) => acc + Math.min(calculateProgress(g), 100), 0) / employeeGoals.length;
 
         let totalPotentialBonus = 0;
         let totalCurrentBonus = 0;
