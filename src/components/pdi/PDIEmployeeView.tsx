@@ -43,23 +43,6 @@ interface Goal {
   updated_at: string;
 }
 
-// Bonus tiers calculation
-const getBonusPercentage = (progress: number, isQuarterly: boolean, bonusType?: string) => {
-  if (bonusType === "cheio") {
-    return progress >= 100 ? 100 : 0;
-  }
-  if (isQuarterly) {
-    return progress >= 100 ? 100 : 0;
-  }
-  if (progress >= 200) return 200;
-  if (progress >= 150) return 150;
-  if (progress >= 120) return 120;
-  if (progress >= 100) return 100;
-  if (progress >= 86) return 80;
-  if (progress >= 71) return 50;
-  return 0;
-};
-
 // Calculate goal progress
 const calculateProgress = (goal: Goal) => {
   const isLowerBetter = goal.direction === "lower_is_better";
