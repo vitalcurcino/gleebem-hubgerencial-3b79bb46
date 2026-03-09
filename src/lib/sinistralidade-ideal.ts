@@ -16,8 +16,10 @@ const TIERS: { min: number; max: number; ideal: number }[] = [
 ];
 
 export function getIdealSinistralidade(vidas: number): number | null {
-  if (vidas < 10) return null;
-  const tier = TIERS.find((t) => vidas >= t.min && vidas <= t.max);
+  if (vidas == null || vidas <= 0) return null;
+  // Empresas com menos de 10 vidas usam a faixa de 10
+  const effective = Math.max(vidas, 10);
+  const tier = TIERS.find((t) => effective >= t.min && effective <= t.max);
   return tier?.ideal ?? null;
 }
 
@@ -27,7 +29,7 @@ export function getSinistralityStatus(
   vidas: number | null | undefined,
   sinistralidade: number | null | undefined
 ): SinistralityStatus {
-  if (vidas == null || sinistralidade == null || vidas < 10) return "unknown";
+  if (vidas == null || sinistralidade == null || vidas <= 0) return "unknown";
   const ideal = getIdealSinistralidade(vidas);
   if (ideal == null) return "unknown";
   // Ideal é o piso: empresa precisa estar >= ideal
