@@ -1,0 +1,40 @@
+// Faixas de sinistralidade ideal baseadas na quantidade de vidas ativas
+const TIERS: { min: number; max: number; ideal: number }[] = [
+  { min: 10, max: 20, ideal: 10 },
+  { min: 21, max: 50, ideal: 8 },
+  { min: 51, max: 100, ideal: 5 },
+  { min: 101, max: 250, ideal: 3 },
+  { min: 251, max: 500, ideal: 2 },
+  { min: 501, max: 1000, ideal: 1.5 },
+  { min: 1001, max: 2500, ideal: 1.2 },
+  { min: 2501, max: 5000, ideal: 1 },
+  { min: 5001, max: 10000, ideal: 0.8 },
+  { min: 10001, max: 25000, ideal: 0.6 },
+  { min: 25001, max: 50000, ideal: 0.5 },
+  { min: 50001, max: Infinity, ideal: 0.4 },
+];
+
+export function getIdealSinistralidade(vidas: number): number | null {
+  if (vidas < 10) return null;
+  const tier = TIERS.find((t) => vidas >= t.min && vidas <= t.max);
+  return tier?.ideal ?? null;
+}
+
+export type SinistralityStatus = "ok" | "above" | "below" | "unknown";
+
+export function getSinistralityStatus(
+  vidas: number | null | undefined,
+  sinistralidade: number | null | undefined
+): SinistralityStatus {
+  if (vidas == null || sinistralidade == null || vidas < 10) return "unknown";
+  const ideal = getIdealSinistralidade(vidas);
+  if (ideal == null) return "unknown";
+  if (sinistralidade > ideal) return "above";
+  if (sinistralidade <= ideal) return "ok";
+  return "unknown";
+}
+
+export function formatSinistralidade(value: number | null | undefined): string {
+  if (value == null) return "—";
+  return `${value.toFixed(1)}%`;
+}

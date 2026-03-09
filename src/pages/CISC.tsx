@@ -245,7 +245,9 @@ export default function CISC() {
             contacts_this_month: csInfo?.contacts_this_month || 0,
             last_nps: csInfo?.last_nps || null,
             last_nps_date: csInfo?.last_nps_date || null,
-            last_contact_by: csInfo?.last_contact_by || null
+            last_contact_by: csInfo?.last_contact_by || null,
+            vidas_ativas: rfms.vidas_ativas ?? null,
+            sinistralidade: rfms.sinistralidade ?? null,
           };
         }) || []
       ).sort((a, b) => a.company_name.localeCompare(b.company_name));
