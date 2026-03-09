@@ -1034,7 +1034,7 @@ export const RFMSAnalysis = () => {
                   >
                     <div className="flex-shrink-0 w-16 h-16 rounded-full bg-red-100 dark:bg-red-900/40 flex items-center justify-center">
                       <span className="text-2xl font-bold text-red-700 dark:text-red-400">
-                        {abovePct.toFixed(0)}%
+                        {belowPct.toFixed(0)}%
                       </span>
                     </div>
                     <div className="flex-1">
