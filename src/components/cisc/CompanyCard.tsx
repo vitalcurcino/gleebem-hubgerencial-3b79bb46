@@ -1,4 +1,4 @@
-import { Building2, Calendar, Phone, Mail, TrendingUp, AlertCircle, CheckCircle2, Clock } from "lucide-react";
+import { Building2, Calendar, Phone, Mail, AlertCircle, CheckCircle2, Clock } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ContactButton } from "./ContactButton";
@@ -6,6 +6,7 @@ import { NPSInput } from "./NPSInput";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { cn } from "@/lib/utils";
+import { getIdealSinistralidade, getSinistralityStatus, formatSinistralidade } from "@/lib/sinistralidade-ideal";
 
 interface CompanyCardProps {
   company: {
@@ -19,6 +20,8 @@ interface CompanyCardProps {
     contacts_this_month: number;
     last_nps: number | null;
     last_nps_date: string | null;
+    vidas_ativas?: number | null;
+    sinistralidade?: number | null;
   };
   onContactAdded: () => void;
   onNPSAdded: () => void;
@@ -177,6 +180,24 @@ export function CompanyCard({
               )}
             </div>
           )}
+
+          {/* Sinistralidade */}
+          {company.vidas_ativas != null && company.vidas_ativas >= 10 && (() => {
+            const sinStatus = getSinistralityStatus(company.vidas_ativas!, company.sinistralidade);
+            const ideal = getIdealSinistralidade(company.vidas_ativas!);
+            const color = sinStatus === "above"
+              ? "text-destructive bg-destructive/10"
+              : sinStatus === "ok"
+              ? "text-emerald-600 bg-emerald-50 dark:bg-emerald-950/30"
+              : "text-muted-foreground bg-muted/30";
+            return (
+              <div className={cn("flex items-center gap-2 text-sm p-2 rounded-md", color)}>
+                <span className="font-medium">Sinist: {formatSinistralidade(company.sinistralidade)}</span>
+                {ideal != null && <span className="opacity-70">· Ideal: ≤{ideal}%</span>}
+                <span className="opacity-60">({company.vidas_ativas} vidas)</span>
+              </div>
+            );
+          })()}
         </div>
 
         {/* Actions */}

@@ -1,9 +1,9 @@
-import { AlertTriangle, CheckCircle2, Clock, MoreHorizontal, Phone, Star } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock, MoreHorizontal } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { ContactButton } from "./ContactButton";
 import { NPSInput } from "./NPSInput";
 import { cn } from "@/lib/utils";
+import { getIdealSinistralidade, getSinistralityStatus, formatSinistralidade } from "@/lib/sinistralidade-ideal";
 
 export type CompanyStatus = "needs-attention" | "waiting" | "active";
 
@@ -19,6 +19,8 @@ export interface KanbanCompany {
   last_nps_date: string | null;
   status: CompanyStatus;
   daysSinceContact: number | null;
+  vidas_ativas: number | null;
+  sinistralidade: number | null;
 }
 
 interface CompanyKanbanCardProps {
@@ -79,6 +81,20 @@ export function CompanyKanbanCard({ company, onContactAdded, onNPSAdded }: Compa
         <ContactIcon className={cn("h-3.5 w-3.5 flex-shrink-0", contactIconColor)} />
         <span>{contactLabel()}</span>
       </div>
+
+      {/* Sinistralidade */}
+      {company.vidas_ativas != null && company.vidas_ativas >= 10 && (() => {
+        const status = getSinistralityStatus(company.vidas_ativas, company.sinistralidade);
+        const ideal = getIdealSinistralidade(company.vidas_ativas!);
+        const color = status === "above" ? "text-destructive bg-destructive/10" : status === "ok" ? "text-emerald-600 bg-emerald-50 dark:bg-emerald-950/30" : "text-muted-foreground bg-muted";
+        return (
+          <div className={cn("rounded-md px-2 py-1.5 text-[11px]", color)}>
+            <span className="font-medium">Sinist: {formatSinistralidade(company.sinistralidade)}</span>
+            {ideal != null && <span className="ml-1 opacity-70">· Ideal: ≤{ideal}%</span>}
+            <span className="ml-1 opacity-60">({company.vidas_ativas} vidas)</span>
+          </div>
+        );
+      })()}
 
       {/* Actions */}
       <div className="flex items-center justify-between pt-1 border-t">

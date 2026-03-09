@@ -3,6 +3,7 @@ import { useRegistrationNotifications } from "@/hooks/useRegistrationNotificatio
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { getIdealSinistralidade, getSinistralityStatus, formatSinistralidade } from "@/lib/sinistralidade-ideal";
 import { DashboardSidebar } from "@/components/DashboardSidebar";
 import { Header } from "@/components/Header";
 import { Input } from "@/components/ui/input";
@@ -54,6 +55,8 @@ type CompanySummary = {
   last_nps: number | null;
   last_nps_date: string | null;
   last_contact_by: string | null;
+  vidas_ativas: number | null;
+  sinistralidade: number | null;
 };
 
 type CompanyStage = "attention" | "active" | "waiting";
@@ -218,7 +221,7 @@ export default function CISC() {
         .single();
       if (!latestBatch) return [] as CompanySummary[];
 
-      let query = supabase.from("rfms_analyses").select("customer_id, empresa").eq("generated_at", latestBatch.generated_at);
+      let query = supabase.from("rfms_analyses").select("customer_id, empresa, vidas_ativas, sinistralidade").eq("generated_at", latestBatch.generated_at);
       if (searchTerm) {
         query = query.or(`empresa.ilike.%${searchTerm}%,customer_id.ilike.%${searchTerm}%`);
       }
@@ -243,7 +246,9 @@ export default function CISC() {
             contacts_this_month: csInfo?.contacts_this_month || 0,
             last_nps: csInfo?.last_nps || null,
             last_nps_date: csInfo?.last_nps_date || null,
-            last_contact_by: csInfo?.last_contact_by || null
+            last_contact_by: csInfo?.last_contact_by || null,
+            vidas_ativas: rfms.vidas_ativas ?? null,
+            sinistralidade: rfms.sinistralidade ?? null,
           };
         }) || []
       ).sort((a, b) => a.company_name.localeCompare(b.company_name));
@@ -435,6 +440,22 @@ export default function CISC() {
                                     </span>
                                   )}
                                 </div>
+
+                                {/* Sinistralidade */}
+                                {company.vidas_ativas != null && company.vidas_ativas >= 10 && (
+                                  (() => {
+                                    const status = getSinistralityStatus(company.vidas_ativas, company.sinistralidade);
+                                    const ideal = getIdealSinistralidade(company.vidas_ativas!);
+                                    const statusColor = status === "above" ? "text-rose-600 bg-rose-50" : status === "ok" ? "text-emerald-600 bg-emerald-50" : "text-slate-500 bg-slate-50";
+                                    return (
+                                      <div className={`mb-3 rounded px-2 py-1.5 text-[11px] ${statusColor}`}>
+                                        <span className="font-medium">Sinist: {formatSinistralidade(company.sinistralidade)}</span>
+                                        {ideal != null && <span className="ml-1 opacity-70">· Ideal: ≤{ideal}%</span>}
+                                        <span className="ml-1 opacity-60">({company.vidas_ativas} vidas)</span>
+                                      </div>
+                                    );
+                                  })()
+                                )}
 
                                 <div className="mb-3 rounded bg-slate-100 px-2 py-2 text-xs text-slate-600">
                                   <div className="flex items-center gap-1.5">
