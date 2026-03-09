@@ -20,6 +20,8 @@ interface CompanyCardProps {
     contacts_this_month: number;
     last_nps: number | null;
     last_nps_date: string | null;
+    vidas_ativas?: number | null;
+    sinistralidade?: number | null;
   };
   onContactAdded: () => void;
   onNPSAdded: () => void;
