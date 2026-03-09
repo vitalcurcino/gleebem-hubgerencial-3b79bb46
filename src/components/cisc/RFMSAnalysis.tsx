@@ -962,6 +962,176 @@ export const RFMSAnalysis = () => {
         );
       })()}
 
+      {/* Card Faixa de Uso Ideal (Sinistralidade) */}
+      {(() => {
+        const companiesWithData = filteredAnalyses.filter(
+          (a) => a.vidas != null && a.vidas >= 10 && a.sinistralidade != null
+        );
+        const withinIdeal = companiesWithData.filter(
+          (a) => getSinistralityStatus(a.vidas, a.sinistralidade) === "ok"
+        );
+        const aboveIdeal = companiesWithData.filter(
+          (a) => getSinistralityStatus(a.vidas, a.sinistralidade) === "above"
+        );
+        const noData = filteredAnalyses.filter(
+          (a) => a.vidas == null || a.vidas < 10 || a.sinistralidade == null
+        );
+        const totalWithData = companiesWithData.length;
+        const withinPct = totalWithData > 0 ? (withinIdeal.length / totalWithData) * 100 : 0;
+        const abovePct = totalWithData > 0 ? (aboveIdeal.length / totalWithData) * 100 : 0;
+
+        return (
+          <Card className="rounded-2xl shadow-sm">
+            <CardHeader className="p-5 pb-3">
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Activity className="h-5 w-5 text-primary" />
+                Faixa de Uso Ideal
+              </CardTitle>
+              <CardDescription>
+                Comparação da sinistralidade real vs. ideal com base na quantidade de vidas ativas
+                {noData.length > 0 && (
+                  <span className="ml-2 text-muted-foreground">
+                    ({noData.length} sem dados)
+                  </span>
+                )}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="p-5 pt-0 space-y-4">
+              <TooltipProvider>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* Dentro do Ideal */}
+                  <div
+                    className="flex items-center gap-4 p-4 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 cursor-pointer hover:bg-emerald-100 dark:hover:bg-emerald-900/30 transition-colors"
+                    onClick={() => {
+                      setSinistIdealDialogType("ok");
+                      setSinistIdealDialogOpen(true);
+                    }}
+                  >
+                    <div className="flex-shrink-0 w-16 h-16 rounded-full bg-emerald-100 dark:bg-emerald-900/40 flex items-center justify-center">
+                      <span className="text-2xl font-bold text-emerald-700 dark:text-emerald-400">
+                        {withinPct.toFixed(0)}%
+                      </span>
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400">Dentro do Ideal</p>
+                      <p className="text-2xl font-bold text-emerald-900 dark:text-emerald-300">{withinIdeal.length}</p>
+                      <p className="text-xs text-emerald-600 dark:text-emerald-500">sinistralidade ≤ faixa ideal</p>
+                    </div>
+                    <CheckCircle2 className="h-8 w-8 text-emerald-500" />
+                  </div>
+
+                  {/* Acima do Ideal */}
+                  <div
+                    className="flex items-center gap-4 p-4 rounded-xl bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 cursor-pointer hover:bg-red-100 dark:hover:bg-red-900/30 transition-colors"
+                    onClick={() => {
+                      setSinistIdealDialogType("above");
+                      setSinistIdealDialogOpen(true);
+                    }}
+                  >
+                    <div className="flex-shrink-0 w-16 h-16 rounded-full bg-red-100 dark:bg-red-900/40 flex items-center justify-center">
+                      <span className="text-2xl font-bold text-red-700 dark:text-red-400">
+                        {abovePct.toFixed(0)}%
+                      </span>
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-sm font-medium text-red-700 dark:text-red-400">Acima do Ideal</p>
+                      <p className="text-2xl font-bold text-red-900 dark:text-red-300">{aboveIdeal.length}</p>
+                      <p className="text-xs text-red-600 dark:text-red-500">sinistralidade acima da faixa</p>
+                    </div>
+                    <AlertTriangle className="h-8 w-8 text-red-500" />
+                  </div>
+                </div>
+              </TooltipProvider>
+
+              {/* Barra de Progresso */}
+              <div className="mt-4">
+                <div className="flex h-3 rounded-full overflow-hidden bg-muted">
+                  <div className="bg-emerald-500 transition-all duration-500" style={{ width: `${withinPct}%` }} />
+                  <div className="bg-red-500 transition-all duration-500" style={{ width: `${abovePct}%` }} />
+                </div>
+                <div className="flex justify-between mt-2 text-xs text-muted-foreground">
+                  <span>Ideal: {withinPct.toFixed(1)}%</span>
+                  <span>Acima: {abovePct.toFixed(1)}%</span>
+                </div>
+              </div>
+
+              {/* Dialog detalhes */}
+              <Dialog open={sinistIdealDialogOpen} onOpenChange={setSinistIdealDialogOpen}>
+                <DialogContent className="max-w-3xl max-h-[80vh]">
+                  <DialogHeader>
+                    <DialogTitle className="flex items-center gap-2">
+                      {sinistIdealDialogType === "ok" ? (
+                        <>
+                          <CheckCircle2 className="h-5 w-5 text-emerald-500" />
+                          <span>Empresas Dentro do Ideal</span>
+                          <Badge variant="secondary" className="bg-emerald-100 text-emerald-700">{withinIdeal.length}</Badge>
+                        </>
+                      ) : (
+                        <>
+                          <AlertTriangle className="h-5 w-5 text-red-500" />
+                          <span>Empresas Acima do Ideal</span>
+                          <Badge variant="secondary" className="bg-red-100 text-red-700">{aboveIdeal.length}</Badge>
+                        </>
+                      )}
+                    </DialogTitle>
+                    <DialogDescription>
+                      {sinistIdealDialogType === "ok"
+                        ? "Empresas com sinistralidade dentro ou abaixo da faixa ideal para seu porte"
+                        : "Empresas com sinistralidade acima da faixa ideal — requerem atenção"}
+                    </DialogDescription>
+                  </DialogHeader>
+                  <ScrollArea className="max-h-[60vh] pr-4">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Empresa</TableHead>
+                          <TableHead className="text-center">Vidas</TableHead>
+                          <TableHead className="text-center">Sinistralidade</TableHead>
+                          <TableHead className="text-center">Ideal</TableHead>
+                          <TableHead className="text-center">Diferença</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {(sinistIdealDialogType === "ok" ? withinIdeal : aboveIdeal)
+                          .sort((a, b) => (b.sinistralidade ?? 0) - (a.sinistralidade ?? 0))
+                          .map((company) => {
+                            const ideal = getIdealSinistralidade(company.vidas ?? 0);
+                            const diff = ideal != null ? (company.sinistralidade ?? 0) - ideal : null;
+                            return (
+                              <TableRow key={company.id}>
+                                <TableCell className="font-medium">{company.empresa || company.customer_id}</TableCell>
+                                <TableCell className="text-center">{company.vidas ?? "—"}</TableCell>
+                                <TableCell className="text-center">
+                                  <Badge variant="outline" className={cn(
+                                    "min-w-[50px]",
+                                    (diff ?? 0) > 0 ? "border-red-500 text-red-700" : "border-emerald-500 text-emerald-700"
+                                  )}>
+                                    {formatSinistralidade(company.sinistralidade)}
+                                  </Badge>
+                                </TableCell>
+                                <TableCell className="text-center text-muted-foreground">
+                                  ≤{ideal != null ? `${ideal}%` : "—"}
+                                </TableCell>
+                                <TableCell className="text-center">
+                                  {diff != null ? (
+                                    <span className={cn("text-sm font-medium", diff > 0 ? "text-red-600" : "text-emerald-600")}>
+                                      {diff > 0 ? "+" : ""}{diff.toFixed(1)}pp
+                                    </span>
+                                  ) : "—"}
+                                </TableCell>
+                              </TableRow>
+                            );
+                          })}
+                      </TableBody>
+                    </Table>
+                  </ScrollArea>
+                </DialogContent>
+              </Dialog>
+            </CardContent>
+          </Card>
+        );
+      })()
+
       {/* Filtros */}
       <Card className="rounded-2xl shadow-sm">
         <CardHeader className="p-5">
