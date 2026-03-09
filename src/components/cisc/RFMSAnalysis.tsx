@@ -982,7 +982,7 @@ export const RFMSAnalysis = () => {
         );
         const totalWithData = companiesWithData.length;
         const withinPct = totalWithData > 0 ? (withinIdeal.length / totalWithData) * 100 : 0;
-        const abovePct = totalWithData > 0 ? (aboveIdeal.length / totalWithData) * 100 : 0;
+        const belowPct = totalWithData > 0 ? (belowIdeal.length / totalWithData) * 100 : 0;
 
         return (
           <Card className="rounded-2xl shadow-sm">
