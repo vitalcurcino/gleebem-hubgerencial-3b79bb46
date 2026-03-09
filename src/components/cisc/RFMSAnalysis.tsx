@@ -1051,7 +1051,7 @@ export const RFMSAnalysis = () => {
               <div className="mt-4">
                 <div className="flex h-3 rounded-full overflow-hidden bg-muted">
                   <div className="bg-emerald-500 transition-all duration-500" style={{ width: `${withinPct}%` }} />
-                  <div className="bg-red-500 transition-all duration-500" style={{ width: `${abovePct}%` }} />
+                  <div className="bg-red-500 transition-all duration-500" style={{ width: `${belowPct}%` }} />
                 </div>
                 <div className="flex justify-between mt-2 text-xs text-muted-foreground">
                   <span>Ideal: {withinPct.toFixed(1)}%</span>
