@@ -192,7 +192,7 @@ export function CompanyCard({
               : "text-muted-foreground bg-muted/30";
             return (
               <div className={cn("flex items-center gap-2 text-sm p-2 rounded-md", color)}>
-                <span className="font-medium">Sinist: {formatSinistralidade(company.sinistralidade)}</span>
+                <span className="font-medium">Uso: {formatSinistralidade(company.sinistralidade)}</span>
                 {ideal != null && <span className="opacity-70">· Ideal: ≥{ideal}%</span>}
                 <span className="opacity-60">({company.vidas_ativas} vidas)</span>
               </div>

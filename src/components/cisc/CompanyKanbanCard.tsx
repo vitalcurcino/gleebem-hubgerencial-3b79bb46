@@ -89,7 +89,7 @@ export function CompanyKanbanCard({ company, onContactAdded, onNPSAdded }: Compa
         const color = status === "below" ? "text-destructive bg-destructive/10" : status === "ok" ? "text-emerald-600 bg-emerald-50 dark:bg-emerald-950/30" : "text-muted-foreground bg-muted";
         return (
           <div className={cn("rounded-md px-2 py-1.5 text-[11px]", color)}>
-            <span className="font-medium">Sinist: {formatSinistralidade(company.sinistralidade)}</span>
+            <span className="font-medium">Uso: {formatSinistralidade(company.sinistralidade)}</span>
             {ideal != null && <span className="ml-1 opacity-70">· Ideal: ≥{ideal}%</span>}
             <span className="ml-1 opacity-60">({company.vidas_ativas} vidas)</span>
           </div>
