@@ -86,7 +86,7 @@ export function CompanyKanbanCard({ company, onContactAdded, onNPSAdded }: Compa
       {company.vidas_ativas != null && company.vidas_ativas >= 10 && (() => {
         const status = getSinistralityStatus(company.vidas_ativas, company.sinistralidade);
         const ideal = getIdealSinistralidade(company.vidas_ativas!);
-        const color = status === "above" ? "text-destructive bg-destructive/10" : status === "ok" ? "text-emerald-600 bg-emerald-50 dark:bg-emerald-950/30" : "text-muted-foreground bg-muted";
+        const color = status === "below" ? "text-destructive bg-destructive/10" : status === "ok" ? "text-emerald-600 bg-emerald-50 dark:bg-emerald-950/30" : "text-muted-foreground bg-muted";
         return (
           <div className={cn("rounded-md px-2 py-1.5 text-[11px]", color)}>
             <span className="font-medium">Sinist: {formatSinistralidade(company.sinistralidade)}</span>
