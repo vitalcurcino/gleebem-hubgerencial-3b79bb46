@@ -974,8 +974,8 @@ export const RFMSAnalysis = () => {
         const withinIdeal = companiesWithData.filter(
           (a) => getSinistralityStatus(a.vidas, a.sinistralidade) === "ok"
         );
-        const aboveIdeal = companiesWithData.filter(
-          (a) => getSinistralityStatus(a.vidas, a.sinistralidade) === "above"
+        const belowIdeal = companiesWithData.filter(
+          (a) => getSinistralityStatus(a.vidas, a.sinistralidade) === "below"
         );
         const noData = filteredAnalyses.filter(
           (a) => a.vidas == null || a.vidas < 10 || a.sinistralidade == null
