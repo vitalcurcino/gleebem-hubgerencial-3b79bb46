@@ -446,7 +446,7 @@ export default function CISC() {
                                   (() => {
                                     const status = getSinistralityStatus(company.vidas_ativas, company.sinistralidade);
                                     const ideal = getIdealSinistralidade(company.vidas_ativas!);
-                                    const statusColor = status === "above" ? "text-rose-600 bg-rose-50" : status === "ok" ? "text-emerald-600 bg-emerald-50" : "text-slate-500 bg-slate-50";
+                                    const statusColor = status === "below" ? "text-rose-600 bg-rose-50" : status === "ok" ? "text-emerald-600 bg-emerald-50" : "text-slate-500 bg-slate-50";
                                     return (
                                       <div className={`mb-3 rounded px-2 py-1.5 text-[11px] ${statusColor}`}>
                                         <span className="font-medium">Sinist: {formatSinistralidade(company.sinistralidade)}</span>
