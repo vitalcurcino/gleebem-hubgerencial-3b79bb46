@@ -1019,7 +1019,7 @@ export const RFMSAnalysis = () => {
                     <div className="flex-1">
                       <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400">Dentro do Ideal</p>
                       <p className="text-2xl font-bold text-emerald-900 dark:text-emerald-300">{withinIdeal.length}</p>
-                      <p className="text-xs text-emerald-600 dark:text-emerald-500">sinistralidade ≤ faixa ideal</p>
+                      <p className="text-xs text-emerald-600 dark:text-emerald-500">taxa de uso ≥ faixa ideal</p>
                     </div>
                     <CheckCircle2 className="h-8 w-8 text-emerald-500" />
                   </div>
