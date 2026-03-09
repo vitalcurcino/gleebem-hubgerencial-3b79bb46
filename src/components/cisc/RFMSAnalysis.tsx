@@ -141,7 +141,7 @@ export const RFMSAnalysis = () => {
   
   // Dialog sinistralidade ideal
   const [sinistIdealDialogOpen, setSinistIdealDialogOpen] = useState(false);
-  const [sinistIdealDialogType, setSinistIdealDialogType] = useState<"ok" | "above">("ok");
+  const [sinistIdealDialogType, setSinistIdealDialogType] = useState<"ok" | "below">("ok");
 
   // Ordenação da tabela
   type SortField = "customer_id" | "empresa" | "r_corrigido" | "segment" | "receita_bruta_mensal" | "sinistralidade" | "status";
@@ -974,15 +974,15 @@ export const RFMSAnalysis = () => {
         const withinIdeal = companiesWithData.filter(
           (a) => getSinistralityStatus(a.vidas, a.sinistralidade) === "ok"
         );
-        const aboveIdeal = companiesWithData.filter(
-          (a) => getSinistralityStatus(a.vidas, a.sinistralidade) === "above"
+        const belowIdeal = companiesWithData.filter(
+          (a) => getSinistralityStatus(a.vidas, a.sinistralidade) === "below"
         );
         const noData = filteredAnalyses.filter(
           (a) => a.vidas == null || a.vidas < 10 || a.sinistralidade == null
         );
         const totalWithData = companiesWithData.length;
         const withinPct = totalWithData > 0 ? (withinIdeal.length / totalWithData) * 100 : 0;
-        const abovePct = totalWithData > 0 ? (aboveIdeal.length / totalWithData) * 100 : 0;
+        const belowPct = totalWithData > 0 ? (belowIdeal.length / totalWithData) * 100 : 0;
 
         return (
           <Card className="rounded-2xl shadow-sm">
@@ -1019,7 +1019,7 @@ export const RFMSAnalysis = () => {
                     <div className="flex-1">
                       <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400">Dentro do Ideal</p>
                       <p className="text-2xl font-bold text-emerald-900 dark:text-emerald-300">{withinIdeal.length}</p>
-                      <p className="text-xs text-emerald-600 dark:text-emerald-500">sinistralidade ≤ faixa ideal</p>
+                      <p className="text-xs text-emerald-600 dark:text-emerald-500">taxa de uso ≥ faixa ideal</p>
                     </div>
                     <CheckCircle2 className="h-8 w-8 text-emerald-500" />
                   </div>
@@ -1028,19 +1028,19 @@ export const RFMSAnalysis = () => {
                   <div
                     className="flex items-center gap-4 p-4 rounded-xl bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 cursor-pointer hover:bg-red-100 dark:hover:bg-red-900/30 transition-colors"
                     onClick={() => {
-                      setSinistIdealDialogType("above");
+                      setSinistIdealDialogType("below");
                       setSinistIdealDialogOpen(true);
                     }}
                   >
                     <div className="flex-shrink-0 w-16 h-16 rounded-full bg-red-100 dark:bg-red-900/40 flex items-center justify-center">
                       <span className="text-2xl font-bold text-red-700 dark:text-red-400">
-                        {abovePct.toFixed(0)}%
+                        {belowPct.toFixed(0)}%
                       </span>
                     </div>
                     <div className="flex-1">
-                      <p className="text-sm font-medium text-red-700 dark:text-red-400">Acima do Ideal</p>
-                      <p className="text-2xl font-bold text-red-900 dark:text-red-300">{aboveIdeal.length}</p>
-                      <p className="text-xs text-red-600 dark:text-red-500">sinistralidade acima da faixa</p>
+                      <p className="text-sm font-medium text-red-700 dark:text-red-400">Abaixo do Ideal</p>
+                      <p className="text-2xl font-bold text-red-900 dark:text-red-300">{belowIdeal.length}</p>
+                      <p className="text-xs text-red-600 dark:text-red-500">taxa de uso abaixo da faixa</p>
                     </div>
                     <AlertTriangle className="h-8 w-8 text-red-500" />
                   </div>
@@ -1051,11 +1051,11 @@ export const RFMSAnalysis = () => {
               <div className="mt-4">
                 <div className="flex h-3 rounded-full overflow-hidden bg-muted">
                   <div className="bg-emerald-500 transition-all duration-500" style={{ width: `${withinPct}%` }} />
-                  <div className="bg-red-500 transition-all duration-500" style={{ width: `${abovePct}%` }} />
+                  <div className="bg-red-500 transition-all duration-500" style={{ width: `${belowPct}%` }} />
                 </div>
                 <div className="flex justify-between mt-2 text-xs text-muted-foreground">
                   <span>Ideal: {withinPct.toFixed(1)}%</span>
-                  <span>Acima: {abovePct.toFixed(1)}%</span>
+                  <span>Abaixo: {belowPct.toFixed(1)}%</span>
                 </div>
               </div>
 
@@ -1073,15 +1073,15 @@ export const RFMSAnalysis = () => {
                       ) : (
                         <>
                           <AlertTriangle className="h-5 w-5 text-red-500" />
-                          <span>Empresas Acima do Ideal</span>
-                          <Badge variant="secondary" className="bg-red-100 text-red-700">{aboveIdeal.length}</Badge>
+                          <span>Empresas Abaixo do Ideal</span>
+                          <Badge variant="secondary" className="bg-red-100 text-red-700">{belowIdeal.length}</Badge>
                         </>
                       )}
                     </DialogTitle>
                     <DialogDescription>
                       {sinistIdealDialogType === "ok"
-                        ? "Empresas com sinistralidade dentro ou abaixo da faixa ideal para seu porte"
-                        : "Empresas com sinistralidade acima da faixa ideal — requerem atenção"}
+                        ? "Empresas com taxa de uso igual ou acima da faixa ideal para seu porte"
+                        : "Empresas com taxa de uso abaixo da faixa ideal — requerem atenção"}
                     </DialogDescription>
                   </DialogHeader>
                   <ScrollArea className="max-h-[60vh] pr-4">
@@ -1096,7 +1096,7 @@ export const RFMSAnalysis = () => {
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {(sinistIdealDialogType === "ok" ? withinIdeal : aboveIdeal)
+                        {(sinistIdealDialogType === "ok" ? withinIdeal : belowIdeal)
                           .sort((a, b) => (b.sinistralidade ?? 0) - (a.sinistralidade ?? 0))
                           .map((company) => {
                             const ideal = getIdealSinistralidade(company.vidas ?? 0);
@@ -1108,17 +1108,17 @@ export const RFMSAnalysis = () => {
                                 <TableCell className="text-center">
                                   <Badge variant="outline" className={cn(
                                     "min-w-[50px]",
-                                    (diff ?? 0) > 0 ? "border-red-500 text-red-700" : "border-emerald-500 text-emerald-700"
+                                    (diff ?? 0) >= 0 ? "border-emerald-500 text-emerald-700" : "border-red-500 text-red-700"
                                   )}>
                                     {formatSinistralidade(company.sinistralidade)}
                                   </Badge>
                                 </TableCell>
                                 <TableCell className="text-center text-muted-foreground">
-                                  ≤{ideal != null ? `${ideal}%` : "—"}
+                                  ≥{ideal != null ? `${ideal}%` : "—"}
                                 </TableCell>
                                 <TableCell className="text-center">
                                   {diff != null ? (
-                                    <span className={cn("text-sm font-medium", diff > 0 ? "text-red-600" : "text-emerald-600")}>
+                                    <span className={cn("text-sm font-medium", diff >= 0 ? "text-emerald-600" : "text-red-600")}>
                                       {diff > 0 ? "+" : ""}{diff.toFixed(1)}pp
                                     </span>
                                   ) : "—"}

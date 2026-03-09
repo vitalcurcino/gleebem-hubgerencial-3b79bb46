@@ -1,4 +1,5 @@
-// Faixas de sinistralidade ideal baseadas na quantidade de vidas ativas
+// Faixas de taxa de uso ideal baseadas na quantidade de vidas ativas
+// O valor ideal é o PISO MÍNIMO — a empresa deve estar >= esse valor
 const TIERS: { min: number; max: number; ideal: number }[] = [
   { min: 10, max: 20, ideal: 10 },
   { min: 21, max: 50, ideal: 8 },
@@ -20,7 +21,7 @@ export function getIdealSinistralidade(vidas: number): number | null {
   return tier?.ideal ?? null;
 }
 
-export type SinistralityStatus = "ok" | "above" | "below" | "unknown";
+export type SinistralityStatus = "ok" | "below" | "unknown";
 
 export function getSinistralityStatus(
   vidas: number | null | undefined,
@@ -29,9 +30,9 @@ export function getSinistralityStatus(
   if (vidas == null || sinistralidade == null || vidas < 10) return "unknown";
   const ideal = getIdealSinistralidade(vidas);
   if (ideal == null) return "unknown";
-  if (sinistralidade > ideal) return "above";
-  if (sinistralidade <= ideal) return "ok";
-  return "unknown";
+  // Ideal é o piso: empresa precisa estar >= ideal
+  if (sinistralidade >= ideal) return "ok";
+  return "below"; // abaixo do ideal = ruim
 }
 
 export function formatSinistralidade(value: number | null | undefined): string {
