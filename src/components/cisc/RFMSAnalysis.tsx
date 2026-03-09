@@ -1080,8 +1080,8 @@ export const RFMSAnalysis = () => {
                     </DialogTitle>
                     <DialogDescription>
                       {sinistIdealDialogType === "ok"
-                        ? "Empresas com sinistralidade dentro ou abaixo da faixa ideal para seu porte"
-                        : "Empresas com sinistralidade acima da faixa ideal — requerem atenção"}
+                        ? "Empresas com taxa de uso igual ou acima da faixa ideal para seu porte"
+                        : "Empresas com taxa de uso abaixo da faixa ideal — requerem atenção"}
                     </DialogDescription>
                   </DialogHeader>
                   <ScrollArea className="max-h-[60vh] pr-4">
