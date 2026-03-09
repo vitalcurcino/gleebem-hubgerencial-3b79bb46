@@ -54,6 +54,8 @@ type CompanySummary = {
   last_nps: number | null;
   last_nps_date: string | null;
   last_contact_by: string | null;
+  vidas_ativas: number | null;
+  sinistralidade: number | null;
 };
 
 type CompanyStage = "attention" | "active" | "waiting";
