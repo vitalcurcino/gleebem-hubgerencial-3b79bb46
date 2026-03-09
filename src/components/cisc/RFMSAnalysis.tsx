@@ -1108,7 +1108,7 @@ export const RFMSAnalysis = () => {
                                 <TableCell className="text-center">
                                   <Badge variant="outline" className={cn(
                                     "min-w-[50px]",
-                                    (diff ?? 0) > 0 ? "border-red-500 text-red-700" : "border-emerald-500 text-emerald-700"
+                                    (diff ?? 0) >= 0 ? "border-emerald-500 text-emerald-700" : "border-red-500 text-red-700"
                                   )}>
                                     {formatSinistralidade(company.sinistralidade)}
                                   </Badge>
