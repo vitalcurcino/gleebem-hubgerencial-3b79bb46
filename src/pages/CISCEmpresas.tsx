@@ -149,7 +149,7 @@ export default function CISCEmpresas() {
               status,
               daysSinceContact,
               vidas_ativas: rfms.vidas_ativas ?? null,
-              sinistralidade: rfms.sinistralidade ?? null,
+              sinistralidade: getEffectiveSinistralidade(rfms.sinistralidade, latestBatch.generated_at),
             } as KanbanCompany;
           })
           .sort((a, b) => a.company_name.localeCompare(b.company_name)) || []
