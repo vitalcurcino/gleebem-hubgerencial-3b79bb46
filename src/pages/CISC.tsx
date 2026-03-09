@@ -441,6 +441,22 @@ export default function CISC() {
                                   )}
                                 </div>
 
+                                {/* Sinistralidade */}
+                                {company.vidas_ativas != null && company.vidas_ativas >= 10 && (
+                                  (() => {
+                                    const status = getSinistralityStatus(company.vidas_ativas, company.sinistralidade);
+                                    const ideal = getIdealSinistralidade(company.vidas_ativas!);
+                                    const statusColor = status === "above" ? "text-rose-600 bg-rose-50" : status === "ok" ? "text-emerald-600 bg-emerald-50" : "text-slate-500 bg-slate-50";
+                                    return (
+                                      <div className={`mb-3 rounded px-2 py-1.5 text-[11px] ${statusColor}`}>
+                                        <span className="font-medium">Sinist: {formatSinistralidade(company.sinistralidade)}</span>
+                                        {ideal != null && <span className="ml-1 opacity-70">· Ideal: ≤{ideal}%</span>}
+                                        <span className="ml-1 opacity-60">({company.vidas_ativas} vidas)</span>
+                                      </div>
+                                    );
+                                  })()
+                                )}
+
                                 <div className="mb-3 rounded bg-slate-100 px-2 py-2 text-xs text-slate-600">
                                   <div className="flex items-center gap-1.5">
                                     {column.key === "active" ? (

@@ -147,6 +147,8 @@ export default function CISCEmpresas() {
               last_contact_by: csInfo?.last_contact_by || null,
               status,
               daysSinceContact,
+              vidas_ativas: rfms.vidas_ativas ?? null,
+              sinistralidade: rfms.sinistralidade ?? null,
             } as KanbanCompany;
           })
           .sort((a, b) => a.company_name.localeCompare(b.company_name)) || []
