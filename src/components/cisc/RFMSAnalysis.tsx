@@ -974,7 +974,7 @@ export const RFMSAnalysis = () => {
             sinistralidade: getEffectiveSinistralidade(a.sinistralidade, a.generated_at),
           }))
           .filter(
-            (a) => a.vidas != null && a.vidas >= 10 && a.sinistralidade != null
+            (a) => a.vidas != null && a.vidas > 0 && a.sinistralidade != null
           );
         const withinIdeal = companiesWithData.filter(
           (a) => getSinistralityStatus(a.vidas, a.sinistralidade) === "ok"
