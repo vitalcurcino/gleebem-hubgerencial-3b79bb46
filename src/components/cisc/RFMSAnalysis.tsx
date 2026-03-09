@@ -974,7 +974,7 @@ export const RFMSAnalysis = () => {
             sinistralidade: getEffectiveSinistralidade(a.sinistralidade, a.generated_at),
           }))
           .filter(
-            (a) => a.vidas != null && a.vidas >= 10 && a.sinistralidade != null
+            (a) => a.vidas != null && a.vidas > 0 && a.sinistralidade != null
           );
         const withinIdeal = companiesWithData.filter(
           (a) => getSinistralityStatus(a.vidas, a.sinistralidade) === "ok"
@@ -983,7 +983,7 @@ export const RFMSAnalysis = () => {
           (a) => getSinistralityStatus(a.vidas, a.sinistralidade) === "below"
         );
         const noData = filteredAnalyses.filter(
-          (a) => a.vidas == null || a.vidas < 10 || getEffectiveSinistralidade(a.sinistralidade, a.generated_at) == null
+          (a) => a.vidas == null || a.vidas <= 0 || getEffectiveSinistralidade(a.sinistralidade, a.generated_at) == null
         );
         const totalWithData = companiesWithData.length;
         const withinPct = totalWithData > 0 ? (withinIdeal.length / totalWithData) * 100 : 0;
