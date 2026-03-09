@@ -1073,8 +1073,8 @@ export const RFMSAnalysis = () => {
                       ) : (
                         <>
                           <AlertTriangle className="h-5 w-5 text-red-500" />
-                          <span>Empresas Acima do Ideal</span>
-                          <Badge variant="secondary" className="bg-red-100 text-red-700">{aboveIdeal.length}</Badge>
+                          <span>Empresas Abaixo do Ideal</span>
+                          <Badge variant="secondary" className="bg-red-100 text-red-700">{belowIdeal.length}</Badge>
                         </>
                       )}
                     </DialogTitle>
