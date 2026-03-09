@@ -141,7 +141,7 @@ export const RFMSAnalysis = () => {
   
   // Dialog sinistralidade ideal
   const [sinistIdealDialogOpen, setSinistIdealDialogOpen] = useState(false);
-  const [sinistIdealDialogType, setSinistIdealDialogType] = useState<"ok" | "above">("ok");
+  const [sinistIdealDialogType, setSinistIdealDialogType] = useState<"ok" | "below">("ok");
 
   // Ordenação da tabela
   type SortField = "customer_id" | "empresa" | "r_corrigido" | "segment" | "receita_bruta_mensal" | "sinistralidade" | "status";
