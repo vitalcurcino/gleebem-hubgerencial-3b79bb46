@@ -29,7 +29,7 @@ export function getSinistralityStatus(
   vidas: number | null | undefined,
   sinistralidade: number | null | undefined
 ): SinistralityStatus {
-  if (vidas == null || sinistralidade == null || vidas < 10) return "unknown";
+  if (vidas == null || sinistralidade == null || vidas <= 0) return "unknown";
   const ideal = getIdealSinistralidade(vidas);
   if (ideal == null) return "unknown";
   // Ideal é o piso: empresa precisa estar >= ideal
