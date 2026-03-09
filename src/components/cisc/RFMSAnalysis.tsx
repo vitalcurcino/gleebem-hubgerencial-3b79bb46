@@ -968,7 +968,8 @@ export const RFMSAnalysis = () => {
 
       {/* Card Faixa de Uso Ideal (Sinistralidade) */}
       {(() => {
-        const companiesWithData = filteredAnalyses
+        const nonChurned = filteredAnalyses.filter(a => !a.churned);
+        const companiesWithData = nonChurned
           .map((a) => ({
             ...a,
             sinistralidade: getEffectiveSinistralidade(a.sinistralidade, a.generated_at),
@@ -982,7 +983,7 @@ export const RFMSAnalysis = () => {
         const belowIdeal = companiesWithData.filter(
           (a) => getSinistralityStatus(a.vidas, a.sinistralidade) === "below"
         );
-        const noData = filteredAnalyses.filter(
+        const noData = nonChurned.filter(
           (a) => a.vidas == null || a.vidas <= 0 || getEffectiveSinistralidade(a.sinistralidade, a.generated_at) == null
         );
         const totalWithData = companiesWithData.length;
