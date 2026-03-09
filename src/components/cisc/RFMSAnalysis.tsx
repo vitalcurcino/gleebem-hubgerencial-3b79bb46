@@ -138,6 +138,10 @@ export const RFMSAnalysis = () => {
   // Dialog de empresas saudáveis/em risco
   const [healthDialogOpen, setHealthDialogOpen] = useState(false);
   const [healthDialogType, setHealthDialogType] = useState<"healthy" | "atRisk">("healthy");
+  
+  // Dialog sinistralidade ideal
+  const [sinistIdealDialogOpen, setSinistIdealDialogOpen] = useState(false);
+  const [sinistIdealDialogType, setSinistIdealDialogType] = useState<"ok" | "above">("ok");
 
   // Ordenação da tabela
   type SortField = "customer_id" | "empresa" | "r_corrigido" | "segment" | "receita_bruta_mensal" | "sinistralidade" | "status";
