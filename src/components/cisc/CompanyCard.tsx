@@ -185,7 +185,7 @@ export function CompanyCard({
           {company.vidas_ativas != null && company.vidas_ativas >= 10 && (() => {
             const sinStatus = getSinistralityStatus(company.vidas_ativas!, company.sinistralidade);
             const ideal = getIdealSinistralidade(company.vidas_ativas!);
-            const color = sinStatus === "above"
+            const color = sinStatus === "below"
               ? "text-destructive bg-destructive/10"
               : sinStatus === "ok"
               ? "text-emerald-600 bg-emerald-50 dark:bg-emerald-950/30"
