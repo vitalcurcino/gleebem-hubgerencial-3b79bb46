@@ -1114,7 +1114,7 @@ export const RFMSAnalysis = () => {
                                   </Badge>
                                 </TableCell>
                                 <TableCell className="text-center text-muted-foreground">
-                                  ≤{ideal != null ? `${ideal}%` : "—"}
+                                  ≥{ideal != null ? `${ideal}%` : "—"}
                                 </TableCell>
                                 <TableCell className="text-center">
                                   {diff != null ? (
