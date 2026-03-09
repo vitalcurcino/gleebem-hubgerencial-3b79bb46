@@ -1134,7 +1134,7 @@ export const RFMSAnalysis = () => {
             </CardContent>
           </Card>
         );
-      })()
+      })()}
 
       {/* Filtros */}
       <Card className="rounded-2xl shadow-sm">
