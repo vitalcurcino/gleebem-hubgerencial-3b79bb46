@@ -220,7 +220,7 @@ export default function CISC() {
         .single();
       if (!latestBatch) return [] as CompanySummary[];
 
-      let query = supabase.from("rfms_analyses").select("customer_id, empresa").eq("generated_at", latestBatch.generated_at);
+      let query = supabase.from("rfms_analyses").select("customer_id, empresa, vidas_ativas, sinistralidade").eq("generated_at", latestBatch.generated_at);
       if (searchTerm) {
         query = query.or(`empresa.ilike.%${searchTerm}%,customer_id.ilike.%${searchTerm}%`);
       }
