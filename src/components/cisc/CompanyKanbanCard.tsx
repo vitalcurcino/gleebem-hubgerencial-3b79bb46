@@ -90,7 +90,7 @@ export function CompanyKanbanCard({ company, onContactAdded, onNPSAdded }: Compa
         return (
           <div className={cn("rounded-md px-2 py-1.5 text-[11px]", color)}>
             <span className="font-medium">Sinist: {formatSinistralidade(company.sinistralidade)}</span>
-            {ideal != null && <span className="ml-1 opacity-70">· Ideal: ≤{ideal}%</span>}
+            {ideal != null && <span className="ml-1 opacity-70">· Ideal: ≥{ideal}%</span>}
             <span className="ml-1 opacity-60">({company.vidas_ativas} vidas)</span>
           </div>
         );
