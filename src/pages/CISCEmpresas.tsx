@@ -107,7 +107,7 @@ export default function CISCEmpresas() {
 
       let query = supabase
         .from("rfms_analyses")
-        .select("customer_id, empresa")
+        .select("customer_id, empresa, vidas_ativas, sinistralidade")
         .eq("generated_at", latestBatch.generated_at);
 
       if (searchTerm) {
