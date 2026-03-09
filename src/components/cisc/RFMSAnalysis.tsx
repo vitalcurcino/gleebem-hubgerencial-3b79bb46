@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { getIdealSinistralidade, getSinistralityStatus, formatSinistralidade } from "@/lib/sinistralidade-ideal";
+import { getIdealSinistralidade, getSinistralityStatus, formatSinistralidade, getEffectiveSinistralidade } from "@/lib/sinistralidade-ideal";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -968,9 +968,14 @@ export const RFMSAnalysis = () => {
 
       {/* Card Faixa de Uso Ideal (Sinistralidade) */}
       {(() => {
-        const companiesWithData = filteredAnalyses.filter(
-          (a) => a.vidas != null && a.vidas >= 10 && a.sinistralidade != null
-        );
+        const companiesWithData = filteredAnalyses
+          .map((a) => ({
+            ...a,
+            sinistralidade: getEffectiveSinistralidade(a.sinistralidade, a.generated_at),
+          }))
+          .filter(
+            (a) => a.vidas != null && a.vidas >= 10 && a.sinistralidade != null
+          );
         const withinIdeal = companiesWithData.filter(
           (a) => getSinistralityStatus(a.vidas, a.sinistralidade) === "ok"
         );
@@ -978,7 +983,7 @@ export const RFMSAnalysis = () => {
           (a) => getSinistralityStatus(a.vidas, a.sinistralidade) === "below"
         );
         const noData = filteredAnalyses.filter(
-          (a) => a.vidas == null || a.vidas < 10 || a.sinistralidade == null
+          (a) => a.vidas == null || a.vidas < 10 || getEffectiveSinistralidade(a.sinistralidade, a.generated_at) == null
         );
         const totalWithData = companiesWithData.length;
         const withinPct = totalWithData > 0 ? (withinIdeal.length / totalWithData) * 100 : 0;

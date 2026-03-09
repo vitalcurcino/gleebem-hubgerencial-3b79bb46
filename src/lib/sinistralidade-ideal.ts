@@ -39,3 +39,28 @@ export function formatSinistralidade(value: number | null | undefined): string {
   if (value == null) return "—";
   return `${value.toFixed(1)}%`;
 }
+
+/**
+ * Checks if a given date string falls within the current month.
+ * Used to "reset" sinistralidade at the start of each month —
+ * data from previous months is treated as stale/unavailable.
+ */
+export function isCurrentMonthData(dateStr: string | null | undefined): boolean {
+  if (!dateStr) return false;
+  const d = new Date(dateStr);
+  const now = new Date();
+  return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+}
+
+/**
+ * Returns the effective sinistralidade value, considering monthly reset.
+ * If the data is not from the current month, returns null (treated as no data).
+ */
+export function getEffectiveSinistralidade(
+  sinistralidade: number | null | undefined,
+  generatedAt: string | null | undefined
+): number | null {
+  if (sinistralidade == null) return null;
+  if (!isCurrentMonthData(generatedAt)) return null;
+  return sinistralidade;
+}

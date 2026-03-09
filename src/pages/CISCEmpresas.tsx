@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { getEffectiveSinistralidade } from "@/lib/sinistralidade-ideal";
 import { DashboardSidebar } from "@/components/DashboardSidebar";
 import { Header } from "@/components/Header";
 import { Input } from "@/components/ui/input";
@@ -148,7 +149,7 @@ export default function CISCEmpresas() {
               status,
               daysSinceContact,
               vidas_ativas: rfms.vidas_ativas ?? null,
-              sinistralidade: rfms.sinistralidade ?? null,
+              sinistralidade: getEffectiveSinistralidade(rfms.sinistralidade, latestBatch.generated_at),
             } as KanbanCompany;
           })
           .sort((a, b) => a.company_name.localeCompare(b.company_name)) || []

@@ -3,7 +3,7 @@ import { useRegistrationNotifications } from "@/hooks/useRegistrationNotificatio
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { getIdealSinistralidade, getSinistralityStatus, formatSinistralidade } from "@/lib/sinistralidade-ideal";
+import { getIdealSinistralidade, getSinistralityStatus, formatSinistralidade, getEffectiveSinistralidade } from "@/lib/sinistralidade-ideal";
 import { DashboardSidebar } from "@/components/DashboardSidebar";
 import { Header } from "@/components/Header";
 import { Input } from "@/components/ui/input";
@@ -248,7 +248,7 @@ export default function CISC() {
             last_nps_date: csInfo?.last_nps_date || null,
             last_contact_by: csInfo?.last_contact_by || null,
             vidas_ativas: rfms.vidas_ativas ?? null,
-            sinistralidade: rfms.sinistralidade ?? null,
+            sinistralidade: getEffectiveSinistralidade(rfms.sinistralidade, latestBatch.generated_at),
           };
         }) || []
       ).sort((a, b) => a.company_name.localeCompare(b.company_name));
