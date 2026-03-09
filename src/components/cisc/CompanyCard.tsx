@@ -180,6 +180,24 @@ export function CompanyCard({
               )}
             </div>
           )}
+
+          {/* Sinistralidade */}
+          {company.vidas_ativas != null && company.vidas_ativas >= 10 && (() => {
+            const sinStatus = getSinistralityStatus(company.vidas_ativas!, company.sinistralidade);
+            const ideal = getIdealSinistralidade(company.vidas_ativas!);
+            const color = sinStatus === "above"
+              ? "text-destructive bg-destructive/10"
+              : sinStatus === "ok"
+              ? "text-emerald-600 bg-emerald-50 dark:bg-emerald-950/30"
+              : "text-muted-foreground bg-muted/30";
+            return (
+              <div className={cn("flex items-center gap-2 text-sm p-2 rounded-md", color)}>
+                <span className="font-medium">Sinist: {formatSinistralidade(company.sinistralidade)}</span>
+                {ideal != null && <span className="opacity-70">· Ideal: ≤{ideal}%</span>}
+                <span className="opacity-60">({company.vidas_ativas} vidas)</span>
+              </div>
+            );
+          })()}
         </div>
 
         {/* Actions */}
