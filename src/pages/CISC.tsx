@@ -3,6 +3,7 @@ import { useRegistrationNotifications } from "@/hooks/useRegistrationNotificatio
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { getIdealSinistralidade, getSinistralityStatus, formatSinistralidade } from "@/lib/sinistralidade-ideal";
 import { DashboardSidebar } from "@/components/DashboardSidebar";
 import { Header } from "@/components/Header";
 import { Input } from "@/components/ui/input";
