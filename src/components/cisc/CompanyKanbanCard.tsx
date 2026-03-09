@@ -19,6 +19,8 @@ export interface KanbanCompany {
   last_nps_date: string | null;
   status: CompanyStatus;
   daysSinceContact: number | null;
+  vidas_ativas: number | null;
+  sinistralidade: number | null;
 }
 
 interface CompanyKanbanCardProps {
