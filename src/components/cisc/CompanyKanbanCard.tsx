@@ -1,9 +1,9 @@
-import { AlertTriangle, CheckCircle2, Clock, MoreHorizontal, Phone, Star } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock, MoreHorizontal } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { ContactButton } from "./ContactButton";
 import { NPSInput } from "./NPSInput";
 import { cn } from "@/lib/utils";
+import { getIdealSinistralidade, getSinistralityStatus, formatSinistralidade } from "@/lib/sinistralidade-ideal";
 
 export type CompanyStatus = "needs-attention" | "waiting" | "active";
 
