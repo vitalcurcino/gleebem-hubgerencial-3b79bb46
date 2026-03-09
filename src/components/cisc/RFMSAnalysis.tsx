@@ -998,11 +998,6 @@ export const RFMSAnalysis = () => {
               </CardTitle>
               <CardDescription>
                 Comparação da sinistralidade real vs. ideal com base na quantidade de vidas ativas
-                {noData.length > 0 && (
-                  <span className="ml-2 text-muted-foreground">
-                    ({noData.length} sem dados)
-                  </span>
-                )}
               </CardDescription>
             </CardHeader>
             <CardContent className="p-5 pt-0 space-y-4">
