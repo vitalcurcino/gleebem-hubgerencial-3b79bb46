@@ -1038,9 +1038,9 @@ export const RFMSAnalysis = () => {
                       </span>
                     </div>
                     <div className="flex-1">
-                      <p className="text-sm font-medium text-red-700 dark:text-red-400">Acima do Ideal</p>
-                      <p className="text-2xl font-bold text-red-900 dark:text-red-300">{aboveIdeal.length}</p>
-                      <p className="text-xs text-red-600 dark:text-red-500">sinistralidade acima da faixa</p>
+                      <p className="text-sm font-medium text-red-700 dark:text-red-400">Abaixo do Ideal</p>
+                      <p className="text-2xl font-bold text-red-900 dark:text-red-300">{belowIdeal.length}</p>
+                      <p className="text-xs text-red-600 dark:text-red-500">taxa de uso abaixo da faixa</p>
                     </div>
                     <AlertTriangle className="h-8 w-8 text-red-500" />
                   </div>
