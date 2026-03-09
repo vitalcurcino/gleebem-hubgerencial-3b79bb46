@@ -1055,7 +1055,7 @@ export const RFMSAnalysis = () => {
                 </div>
                 <div className="flex justify-between mt-2 text-xs text-muted-foreground">
                   <span>Ideal: {withinPct.toFixed(1)}%</span>
-                  <span>Acima: {abovePct.toFixed(1)}%</span>
+                  <span>Abaixo: {belowPct.toFixed(1)}%</span>
                 </div>
               </div>
 
