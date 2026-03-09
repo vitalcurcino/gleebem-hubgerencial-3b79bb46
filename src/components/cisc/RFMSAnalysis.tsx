@@ -1096,7 +1096,7 @@ export const RFMSAnalysis = () => {
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {(sinistIdealDialogType === "ok" ? withinIdeal : aboveIdeal)
+                        {(sinistIdealDialogType === "ok" ? withinIdeal : belowIdeal)
                           .sort((a, b) => (b.sinistralidade ?? 0) - (a.sinistralidade ?? 0))
                           .map((company) => {
                             const ideal = getIdealSinistralidade(company.vidas ?? 0);
