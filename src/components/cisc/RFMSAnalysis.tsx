@@ -1118,7 +1118,7 @@ export const RFMSAnalysis = () => {
                                 </TableCell>
                                 <TableCell className="text-center">
                                   {diff != null ? (
-                                    <span className={cn("text-sm font-medium", diff > 0 ? "text-red-600" : "text-emerald-600")}>
+                                    <span className={cn("text-sm font-medium", diff >= 0 ? "text-emerald-600" : "text-red-600")}>
                                       {diff > 0 ? "+" : ""}{diff.toFixed(1)}pp
                                     </span>
                                   ) : "—"}
