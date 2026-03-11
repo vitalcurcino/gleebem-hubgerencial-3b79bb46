@@ -296,13 +296,18 @@ export function PublicBeneficiaryStep({ data, onUpdate, requireMotherName = fals
 
               <div>
                 <Label htmlFor="zipCode">CEP</Label>
-                <Input
-                  id="zipCode"
-                  value={data.zipCode}
-                  onChange={(e) => handleCEPChange(e.target.value)}
-                  placeholder="00000-000"
-                  maxLength={9}
-                />
+                <div className="relative">
+                  <Input
+                    id="zipCode"
+                    value={data.zipCode}
+                    onChange={(e) => handleCEPChange(e.target.value)}
+                    placeholder="00000-000"
+                    maxLength={9}
+                  />
+                  {cepLoading && (
+                    <Loader2 className="absolute right-3 top-2.5 h-4 w-4 animate-spin text-muted-foreground" />
+                  )}
+                </div>
               </div>
             </div>
           </div>
