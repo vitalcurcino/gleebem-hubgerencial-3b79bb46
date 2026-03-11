@@ -250,6 +250,22 @@ export function PublicBeneficiaryStep({ data, onUpdate, requireMotherName = fals
           <div className="space-y-4">
             <h3 className="font-medium text-foreground">Endereço</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="zipCode">CEP</Label>
+                <div className="relative">
+                  <Input
+                    id="zipCode"
+                    value={data.zipCode}
+                    onChange={(e) => handleCEPChange(e.target.value)}
+                    placeholder="00000-000"
+                    maxLength={9}
+                  />
+                  {cepLoading && (
+                    <Loader2 className="absolute right-3 top-2.5 h-4 w-4 animate-spin text-muted-foreground" />
+                  )}
+                </div>
+              </div>
+
               <div className="sm:col-span-2">
                 <Label htmlFor="address">Endereço</Label>
                 <Input
@@ -292,22 +308,6 @@ export function PublicBeneficiaryStep({ data, onUpdate, requireMotherName = fals
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
-
-              <div>
-                <Label htmlFor="zipCode">CEP</Label>
-                <div className="relative">
-                  <Input
-                    id="zipCode"
-                    value={data.zipCode}
-                    onChange={(e) => handleCEPChange(e.target.value)}
-                    placeholder="00000-000"
-                    maxLength={9}
-                  />
-                  {cepLoading && (
-                    <Loader2 className="absolute right-3 top-2.5 h-4 w-4 animate-spin text-muted-foreground" />
-                  )}
-                </div>
               </div>
             </div>
           </div>
