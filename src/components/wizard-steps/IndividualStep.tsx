@@ -6,8 +6,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { AppIcon } from '@/components/AppIcon';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
-import { onlyDigits, isValidCPF, isValidCell, isValidEmail, formatCPF, formatPhone, formatDate, isValidDate, parseDate } from '@/lib/validations';
-import { useState } from 'react';
+import { onlyDigits, isValidCPF, isValidCell, isValidEmail, formatCPF, formatPhone, formatDate, isValidDate, parseDate, formatCEP } from '@/lib/validations';
+import { useState, useCallback } from 'react';
+import { Loader2 } from 'lucide-react';
+import { fetchCep } from '@/lib/cep';
 
 interface IndividualStepProps {
   form: UseFormReturn<FormData>;
