@@ -57,6 +57,7 @@ export interface RegistrationData {
   cellphone: string;
   email: string;
   address: string;
+  addressNumber: string;
   neighborhood: string;
   city: string;
   state: string;
@@ -101,6 +102,7 @@ const emptyRegistration: RegistrationData = {
   cellphone: '',
   email: '',
   address: '',
+  addressNumber: '',
   neighborhood: '',
   city: '',
   state: '',

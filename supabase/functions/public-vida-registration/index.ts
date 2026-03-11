@@ -165,7 +165,7 @@ serve(async (req) => {
         gender: sanitize(reg.gender),
         cellphone: sanitize(reg.cellphone)?.replace(/\D/g, ''),
         email: sanitize(reg.email),
-        address: sanitize(reg.address),
+        address: [sanitize(reg.address), sanitize(reg.addressNumber)].filter(Boolean).join(', '),
         neighborhood: sanitize(reg.neighborhood),
         city: sanitize(reg.city),
         state: sanitize(reg.state),

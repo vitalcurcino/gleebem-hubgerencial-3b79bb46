@@ -266,13 +266,23 @@ export function PublicBeneficiaryStep({ data, onUpdate, requireMotherName = fals
                 </div>
               </div>
 
-              <div className="sm:col-span-2">
+              <div>
                 <Label htmlFor="address">Endereço</Label>
                 <Input
                   id="address"
                   value={data.address}
                   onChange={(e) => onUpdate({ address: e.target.value })}
-                  placeholder="Rua, número, complemento"
+                  placeholder="Rua, Avenida..."
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="addressNumber">Número *</Label>
+                <Input
+                  id="addressNumber"
+                  value={data.addressNumber}
+                  onChange={(e) => onUpdate({ addressNumber: e.target.value })}
+                  placeholder="Nº"
                 />
               </div>
 
