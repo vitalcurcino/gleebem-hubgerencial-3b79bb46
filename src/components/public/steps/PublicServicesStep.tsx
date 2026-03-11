@@ -1,6 +1,7 @@
 import { Check, Package } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { RegistrationData } from "../PublicRegistrationWizard";
 
 interface PublicServicesStepProps {
@@ -9,8 +10,18 @@ interface PublicServicesStepProps {
   availableServices: string[];
 }
 
+const TELEMEDICINE_SERVICES = [
+  'Telemedicina Básica',
+  'Telemedicina Intermediária',
+  'Telemedicina Premium',
+];
+
 export function PublicServicesStep({ data, onUpdate, availableServices }: PublicServicesStepProps) {
   const isCancellation = data.actionType === 'cancelamento';
+
+  const availableTelemed = availableServices.filter(s => TELEMEDICINE_SERVICES.includes(s));
+  const nonTelemedServices = availableServices.filter(s => !TELEMEDICINE_SERVICES.includes(s));
+  const hasTelemedChoice = availableTelemed.length > 1;
 
   if (isCancellation) {
     return (
@@ -29,19 +40,40 @@ export function PublicServicesStep({ data, onUpdate, availableServices }: Public
     );
   }
 
+  const getSelectedTelemed = () => {
+    return data.selectedServices.find(s => TELEMEDICINE_SERVICES.includes(s)) || '';
+  };
+
   const handleServiceTypeChange = (type: string) => {
     if (type === 'completo') {
-      onUpdate({ serviceType: 'completo', selectedServices: availableServices });
+      if (hasTelemedChoice) {
+        // Select all non-telemed + first available telemed
+        onUpdate({ serviceType: 'completo', selectedServices: [...nonTelemedServices, availableTelemed[0]] });
+      } else {
+        onUpdate({ serviceType: 'completo', selectedServices: availableServices });
+      }
     } else {
       onUpdate({ serviceType: 'especifico', selectedServices: [] });
     }
   };
 
   const handleServiceToggle = (service: string, checked: boolean) => {
-    const newServices = checked
-      ? [...data.selectedServices, service]
-      : data.selectedServices.filter(s => s !== service);
+    let newServices: string[];
+    if (TELEMEDICINE_SERVICES.includes(service)) {
+      // Remove all telemed first, then add the selected one
+      newServices = data.selectedServices.filter(s => !TELEMEDICINE_SERVICES.includes(s));
+      if (checked) newServices.push(service);
+    } else {
+      newServices = checked
+        ? [...data.selectedServices, service]
+        : data.selectedServices.filter(s => s !== service);
+    }
     onUpdate({ selectedServices: newServices });
+  };
+
+  const handleTelemedChange = (value: string) => {
+    const withoutTelemed = data.selectedServices.filter(s => !TELEMEDICINE_SERVICES.includes(s));
+    onUpdate({ selectedServices: [...withoutTelemed, value] });
   };
 
   return (
@@ -106,13 +138,35 @@ export function PublicServicesStep({ data, onUpdate, availableServices }: Public
             </button>
           </div>
 
-          {/* Lista de serviços (se específico) */}
-          {data.serviceType === 'especifico' && (
+          {/* Seleção de telemedicina (quando há mais de 1 disponível) - aparece em ambos os modos */}
+          {hasTelemedChoice && (
+            <div className="space-y-3 p-4 bg-secondary/20 rounded-lg">
+              <p className="text-sm font-medium text-foreground">
+                Selecione o nível de Telemedicina:
+              </p>
+              <p className="text-xs text-muted-foreground mb-2">
+                Apenas um nível de telemedicina pode ser selecionado por beneficiário.
+              </p>
+              <RadioGroup value={getSelectedTelemed()} onValueChange={handleTelemedChange}>
+                {availableTelemed.map((service) => (
+                  <div key={service} className="flex items-center space-x-3">
+                    <RadioGroupItem value={service} id={`telemed-${service}`} />
+                    <Label htmlFor={`telemed-${service}`} className="cursor-pointer">
+                      {service}
+                    </Label>
+                  </div>
+                ))}
+              </RadioGroup>
+            </div>
+          )}
+
+          {/* Lista de serviços não-telemedicina (se específico) */}
+          {data.serviceType === 'especifico' && nonTelemedServices.length > 0 && (
             <div className="space-y-3 p-4 bg-secondary/20 rounded-lg">
               <p className="text-sm font-medium text-foreground mb-3">
-                Serviços disponíveis:
+                Outros serviços disponíveis:
               </p>
-              {availableServices.map((service) => (
+              {nonTelemedServices.map((service) => (
                 <div key={service} className="flex items-center space-x-3">
                   <Checkbox
                     id={service}
@@ -124,6 +178,20 @@ export function PublicServicesStep({ data, onUpdate, availableServices }: Public
                   </Label>
                 </div>
               ))}
+
+              {/* Se só tem 1 telemedicina, mostra como checkbox normal */}
+              {availableTelemed.length === 1 && (
+                <div className="flex items-center space-x-3">
+                  <Checkbox
+                    id={availableTelemed[0]}
+                    checked={data.selectedServices.includes(availableTelemed[0])}
+                    onCheckedChange={(checked) => handleServiceToggle(availableTelemed[0], !!checked)}
+                  />
+                  <Label htmlFor={availableTelemed[0]} className="cursor-pointer">
+                    {availableTelemed[0]}
+                  </Label>
+                </div>
+              )}
             </div>
           )}
 
@@ -134,7 +202,7 @@ export function PublicServicesStep({ data, onUpdate, availableServices }: Public
                 Serviços incluídos:
               </p>
               <div className="flex flex-wrap gap-2">
-                {availableServices.map((service) => (
+                {[...nonTelemedServices, ...(getSelectedTelemed() ? [getSelectedTelemed()] : availableTelemed.slice(0, 1))].map((service) => (
                   <span
                     key={service}
                     className="text-xs bg-primary/20 text-primary px-2 py-1 rounded-full"
