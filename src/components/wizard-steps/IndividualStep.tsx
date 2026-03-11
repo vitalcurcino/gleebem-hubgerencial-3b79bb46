@@ -323,7 +323,20 @@ export function IndividualStep({ form }: IndividualStepProps) {
                   <FormControl>
                     <div className="relative">
                       <AppIcon name="address" className="absolute left-3 top-3 h-4 w-4 text-[#0966ff]" />
-                      <Input placeholder="00000-000" className="pl-10" {...field} />
+                      <Input
+                        placeholder="00000-000"
+                        className="pl-10"
+                        value={formatCEP(field.value || '')}
+                        onChange={(e) => {
+                          const formatted = formatCEP(e.target.value);
+                          field.onChange(onlyDigits(formatted));
+                          handleCepLookup(formatted);
+                        }}
+                        maxLength={9}
+                      />
+                      {cepLoading && (
+                        <Loader2 className="absolute right-3 top-3 h-4 w-4 animate-spin text-muted-foreground" />
+                      )}
                     </div>
                   </FormControl>
                   <FormMessage />
