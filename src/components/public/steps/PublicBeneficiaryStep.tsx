@@ -22,6 +22,7 @@ const STATES = [
 
 export function PublicBeneficiaryStep({ data, onUpdate, requireMotherName = false }: PublicBeneficiaryStepProps) {
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [cepLoading, setCepLoading] = useState(false);
 
   const validateField = (field: string, value: string) => {
     let error = '';
