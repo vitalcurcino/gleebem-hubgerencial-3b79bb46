@@ -102,6 +102,7 @@ const emptyRegistration: RegistrationData = {
   cellphone: '',
   email: '',
   address: '',
+  addressNumber: '',
   neighborhood: '',
   city: '',
   state: '',
