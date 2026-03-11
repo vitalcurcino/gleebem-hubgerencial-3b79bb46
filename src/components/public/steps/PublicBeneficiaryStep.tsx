@@ -57,10 +57,25 @@ export function PublicBeneficiaryStep({ data, onUpdate, requireMotherName = fals
     onUpdate({ cellphone: formatted });
   };
 
-  const handleCEPChange = (value: string) => {
+  const handleCEPChange = useCallback(async (value: string) => {
     const formatted = formatCEP(value);
     onUpdate({ zipCode: formatted });
-  };
+
+    const digits = formatted.replace(/\D/g, '');
+    if (digits.length === 8) {
+      setCepLoading(true);
+      const result = await fetchCep(digits);
+      setCepLoading(false);
+      if (result) {
+        onUpdate({
+          address: result.logradouro || data.address,
+          neighborhood: result.bairro || data.neighborhood,
+          city: result.localidade || data.city,
+          state: result.uf || data.state,
+        });
+      }
+    }
+  }, [data.address, data.neighborhood, data.city, data.state, onUpdate]);
 
   const handleDateChange = (value: string) => {
     const formatted = formatDate(value);
