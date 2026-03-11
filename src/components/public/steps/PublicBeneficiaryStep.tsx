@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { User, Users } from "lucide-react";
+import { useState, useCallback } from "react";
+import { User, Users, Loader2 } from "lucide-react";
+import { fetchCep } from "@/lib/cep";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -21,6 +22,7 @@ const STATES = [
 
 export function PublicBeneficiaryStep({ data, onUpdate, requireMotherName = false }: PublicBeneficiaryStepProps) {
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [cepLoading, setCepLoading] = useState(false);
 
   const validateField = (field: string, value: string) => {
     let error = '';
@@ -55,10 +57,25 @@ export function PublicBeneficiaryStep({ data, onUpdate, requireMotherName = fals
     onUpdate({ cellphone: formatted });
   };
 
-  const handleCEPChange = (value: string) => {
+  const handleCEPChange = useCallback(async (value: string) => {
     const formatted = formatCEP(value);
     onUpdate({ zipCode: formatted });
-  };
+
+    const digits = formatted.replace(/\D/g, '');
+    if (digits.length === 8) {
+      setCepLoading(true);
+      const result = await fetchCep(digits);
+      setCepLoading(false);
+      if (result) {
+        onUpdate({
+          address: result.logradouro || data.address,
+          neighborhood: result.bairro || data.neighborhood,
+          city: result.localidade || data.city,
+          state: result.uf || data.state,
+        });
+      }
+    }
+  }, [data.address, data.neighborhood, data.city, data.state, onUpdate]);
 
   const handleDateChange = (value: string) => {
     const formatted = formatDate(value);
@@ -233,6 +250,22 @@ export function PublicBeneficiaryStep({ data, onUpdate, requireMotherName = fals
           <div className="space-y-4">
             <h3 className="font-medium text-foreground">Endereço</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="zipCode">CEP</Label>
+                <div className="relative">
+                  <Input
+                    id="zipCode"
+                    value={data.zipCode}
+                    onChange={(e) => handleCEPChange(e.target.value)}
+                    placeholder="00000-000"
+                    maxLength={9}
+                  />
+                  {cepLoading && (
+                    <Loader2 className="absolute right-3 top-2.5 h-4 w-4 animate-spin text-muted-foreground" />
+                  )}
+                </div>
+              </div>
+
               <div className="sm:col-span-2">
                 <Label htmlFor="address">Endereço</Label>
                 <Input
@@ -275,17 +308,6 @@ export function PublicBeneficiaryStep({ data, onUpdate, requireMotherName = fals
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
-
-              <div>
-                <Label htmlFor="zipCode">CEP</Label>
-                <Input
-                  id="zipCode"
-                  value={data.zipCode}
-                  onChange={(e) => handleCEPChange(e.target.value)}
-                  placeholder="00000-000"
-                  maxLength={9}
-                />
               </div>
             </div>
           </div>

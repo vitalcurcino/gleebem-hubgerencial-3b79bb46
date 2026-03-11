@@ -6,8 +6,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { AppIcon } from '@/components/AppIcon';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
-import { onlyDigits, isValidCPF, isValidCell, isValidEmail, formatCPF, formatPhone, formatDate, isValidDate, parseDate } from '@/lib/validations';
-import { useState } from 'react';
+import { onlyDigits, isValidCPF, isValidCell, isValidEmail, formatCPF, formatPhone, formatDate, isValidDate, parseDate, formatCEP } from '@/lib/validations';
+import { useState, useCallback } from 'react';
+import { Loader2 } from 'lucide-react';
+import { fetchCep } from '@/lib/cep';
 
 interface IndividualStepProps {
   form: UseFormReturn<FormData>;
@@ -16,6 +18,22 @@ interface IndividualStepProps {
 export function IndividualStep({ form }: IndividualStepProps) {
   const holderType = form.watch('holderType');
   const [birthDateText, setBirthDateText] = useState('');
+  const [cepLoading, setCepLoading] = useState(false);
+
+  const handleCepLookup = useCallback(async (cepValue: string) => {
+    const digits = onlyDigits(cepValue);
+    if (digits.length === 8) {
+      setCepLoading(true);
+      const result = await fetchCep(digits);
+      setCepLoading(false);
+      if (result) {
+        if (result.logradouro) form.setValue('address', result.logradouro);
+        if (result.bairro) form.setValue('neighborhood', result.bairro);
+        if (result.localidade) form.setValue('city', result.localidade);
+        if (result.uf) form.setValue('state', result.uf);
+      }
+    }
+  }, [form]);
 
   return (
     <div className="space-y-6">
@@ -305,7 +323,20 @@ export function IndividualStep({ form }: IndividualStepProps) {
                   <FormControl>
                     <div className="relative">
                       <AppIcon name="address" className="absolute left-3 top-3 h-4 w-4 text-[#0966ff]" />
-                      <Input placeholder="00000-000" className="pl-10" {...field} />
+                      <Input
+                        placeholder="00000-000"
+                        className="pl-10"
+                        value={formatCEP(field.value || '')}
+                        onChange={(e) => {
+                          const formatted = formatCEP(e.target.value);
+                          field.onChange(onlyDigits(formatted));
+                          handleCepLookup(formatted);
+                        }}
+                        maxLength={9}
+                      />
+                      {cepLoading && (
+                        <Loader2 className="absolute right-3 top-3 h-4 w-4 animate-spin text-muted-foreground" />
+                      )}
                     </div>
                   </FormControl>
                   <FormMessage />
