@@ -18,6 +18,22 @@ interface IndividualStepProps {
 export function IndividualStep({ form }: IndividualStepProps) {
   const holderType = form.watch('holderType');
   const [birthDateText, setBirthDateText] = useState('');
+  const [cepLoading, setCepLoading] = useState(false);
+
+  const handleCepLookup = useCallback(async (cepValue: string) => {
+    const digits = onlyDigits(cepValue);
+    if (digits.length === 8) {
+      setCepLoading(true);
+      const result = await fetchCep(digits);
+      setCepLoading(false);
+      if (result) {
+        if (result.logradouro) form.setValue('address', result.logradouro);
+        if (result.bairro) form.setValue('neighborhood', result.bairro);
+        if (result.localidade) form.setValue('city', result.localidade);
+        if (result.uf) form.setValue('state', result.uf);
+      }
+    }
+  }, [form]);
 
   return (
     <div className="space-y-6">
