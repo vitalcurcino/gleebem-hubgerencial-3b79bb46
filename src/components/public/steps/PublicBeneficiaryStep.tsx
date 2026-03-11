@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { User, Users } from "lucide-react";
+import { useState, useCallback } from "react";
+import { User, Users, Loader2 } from "lucide-react";
+import { fetchCep } from "@/lib/cep";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
