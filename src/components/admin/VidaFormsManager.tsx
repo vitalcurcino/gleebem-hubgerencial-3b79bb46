@@ -335,7 +335,7 @@ export function VidaFormsManager() {
     setReportSheetOpen(true);
   };
 
-  const PUBLISHED_DOMAIN = 'https://gleebem-hubgerencial.lovable.app';
+  const PUBLISHED_DOMAIN = 'https://hub-gerencial.gleebem.com.br';
 
   const copyLink = (slug: string) => {
     const url = `${PUBLISHED_DOMAIN}/f/${slug}`;

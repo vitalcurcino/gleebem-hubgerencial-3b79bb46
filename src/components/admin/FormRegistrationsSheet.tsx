@@ -50,7 +50,7 @@ interface Props {
   onOpenChange: (open: boolean) => void;
 }
 
-const PUBLISHED_DOMAIN = "https://gleebem-hubgerencial.lovable.app";
+const PUBLISHED_DOMAIN = "https://hub-gerencial.gleebem.com.br";
 
 function StatusBadge({ status, n8nSent }: { status: string; n8nSent: boolean | null }) {
   if (status === "aprovado") {

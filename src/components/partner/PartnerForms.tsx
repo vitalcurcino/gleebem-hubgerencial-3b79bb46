@@ -11,7 +11,7 @@ import { toast } from "sonner";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
-const PROD_URL = "https://gleebem-hubgerencial.lovable.app";
+const PROD_URL = "https://hub-gerencial.gleebem.com.br";
 
 type PartnerForm = {
   id: string;
