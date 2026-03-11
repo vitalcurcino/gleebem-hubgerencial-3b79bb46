@@ -41,3 +41,6 @@ verify_jwt = false
 
 [functions.instagram-ai-strategy]
 verify_jwt = false
+
+[functions.webhooks-vidas-planilha]
+verify_jwt = false
