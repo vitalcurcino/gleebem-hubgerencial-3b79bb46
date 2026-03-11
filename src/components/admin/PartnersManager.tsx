@@ -318,7 +318,7 @@ export function PartnersManager() {
               <div className="pt-2">
                 <p className="text-xs text-muted-foreground mb-2">Link de acesso do parceiro:</p>
                 <code className="text-xs bg-muted px-2 py-1 rounded block">
-                  https://gleebem-hubgerencial.lovable.app/partner/login
+                  https://hub-gerencial.gleebem.com.br/partner/login
                 </code>
               </div>
             </div>
