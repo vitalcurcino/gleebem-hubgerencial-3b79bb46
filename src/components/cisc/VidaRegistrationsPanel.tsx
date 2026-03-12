@@ -59,6 +59,7 @@ type Registration = {
   cellphone: string | null;
   email: string | null;
   holder_type: string | null;
+  holder_cpf: string | null;
   selected_services: any;
   rejection_reason: string | null;
   file_name: string | null;
