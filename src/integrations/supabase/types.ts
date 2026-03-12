@@ -14,6 +14,62 @@ export type Database = {
   }
   public: {
     Tables: {
+      collab_pulse_responses: {
+        Row: {
+          answers: Json | null
+          company_code: string | null
+          company_id: string | null
+          company_name: string | null
+          created_at: string
+          dimension_scores: Json | null
+          id: string
+          respondent_role: string | null
+          sector: string | null
+          source: string | null
+          tenure: string | null
+          total_questions: number | null
+          total_score: number | null
+        }
+        Insert: {
+          answers?: Json | null
+          company_code?: string | null
+          company_id?: string | null
+          company_name?: string | null
+          created_at?: string
+          dimension_scores?: Json | null
+          id?: string
+          respondent_role?: string | null
+          sector?: string | null
+          source?: string | null
+          tenure?: string | null
+          total_questions?: number | null
+          total_score?: number | null
+        }
+        Update: {
+          answers?: Json | null
+          company_code?: string | null
+          company_id?: string | null
+          company_name?: string | null
+          created_at?: string
+          dimension_scores?: Json | null
+          id?: string
+          respondent_role?: string | null
+          sector?: string | null
+          source?: string | null
+          tenure?: string | null
+          total_questions?: number | null
+          total_score?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "collab_pulse_responses_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       companies: {
         Row: {
           cnpj: string | null
@@ -1293,6 +1349,65 @@ export type Database = {
           started_at?: string
         }
         Relationships: []
+      }
+      pulse_rh_diagnostics: {
+        Row: {
+          answers: Json | null
+          company_code: string | null
+          company_id: string | null
+          company_name: string
+          created_at: string
+          dimension_scores: Json | null
+          headcount: string | null
+          id: string
+          respondent_email: string | null
+          respondent_role: string | null
+          score_label: string | null
+          segment: string | null
+          source: string | null
+          total_score: number
+        }
+        Insert: {
+          answers?: Json | null
+          company_code?: string | null
+          company_id?: string | null
+          company_name: string
+          created_at?: string
+          dimension_scores?: Json | null
+          headcount?: string | null
+          id?: string
+          respondent_email?: string | null
+          respondent_role?: string | null
+          score_label?: string | null
+          segment?: string | null
+          source?: string | null
+          total_score?: number
+        }
+        Update: {
+          answers?: Json | null
+          company_code?: string | null
+          company_id?: string | null
+          company_name?: string
+          created_at?: string
+          dimension_scores?: Json | null
+          headcount?: string | null
+          id?: string
+          respondent_email?: string | null
+          respondent_role?: string | null
+          score_label?: string | null
+          segment?: string | null
+          source?: string | null
+          total_score?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pulse_rh_diagnostics_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       revenue_by_client: {
         Row: {
