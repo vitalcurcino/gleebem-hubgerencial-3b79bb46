@@ -495,6 +495,12 @@ export function VidaRegistrationsPanel() {
                     <p className="text-muted-foreground">Tipo</p>
                     <p className="font-medium capitalize">{selectedRegistration.holder_type || "-"}</p>
                   </div>
+                  {selectedRegistration.holder_type === 'dependente' && selectedRegistration.holder_cpf && (
+                    <div>
+                      <p className="text-muted-foreground">CPF do Titular</p>
+                      <p className="font-medium font-mono">{selectedRegistration.holder_cpf}</p>
+                    </div>
+                  )}
                   <div>
                     <p className="text-muted-foreground">Celular</p>
                     <p className="font-medium">{selectedRegistration.cellphone || "-"}</p>
