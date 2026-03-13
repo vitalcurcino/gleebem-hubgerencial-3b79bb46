@@ -72,6 +72,7 @@ const App = () => (
           <Route path="/checkout/b2b/sucesso" element={<CheckoutB2BSuccess />} />
           <Route path="/assinatura" element={<Assinatura />} />
           <Route path="/assinatura/cancelar" element={<AssinaturaCancelar />} />
+          <Route path="/empresa" element={<Empresa />} />
           <Route path="/f/:slug" element={<PublicFormPage />} />
           <Route path="/pf/:slug" element={<PartnerFormPage />} />
           <Route path="/partner/login" element={<PartnerLogin />} />

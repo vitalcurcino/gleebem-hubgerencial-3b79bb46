@@ -17,7 +17,8 @@ const titleByPath: Record<string, string> = {
   "/receita": "Receita",
   "/pdi": "PDI",
   "/analise-rfv": "Analise RFV",
-  "/relatorio-saude": "Relatorios"
+  "/relatorio-saude": "Relatorios",
+  "/empresa": "Portal Empresarial"
 };
 
 export const Header = () => {
