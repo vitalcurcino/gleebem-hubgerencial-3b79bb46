@@ -34,6 +34,7 @@ import CheckoutB2B from "./pages/CheckoutB2B";
 import CheckoutB2BSuccess from "./pages/CheckoutB2BSuccess";
 import Assinatura from "./pages/Assinatura";
 import AssinaturaCancelar from "./pages/AssinaturaCancelar";
+import Empresa from "./pages/Empresa";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -71,6 +72,7 @@ const App = () => (
           <Route path="/checkout/b2b/sucesso" element={<CheckoutB2BSuccess />} />
           <Route path="/assinatura" element={<Assinatura />} />
           <Route path="/assinatura/cancelar" element={<AssinaturaCancelar />} />
+          <Route path="/empresa" element={<Empresa />} />
           <Route path="/f/:slug" element={<PublicFormPage />} />
           <Route path="/pf/:slug" element={<PartnerFormPage />} />
           <Route path="/partner/login" element={<PartnerLogin />} />
