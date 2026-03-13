@@ -1,5 +1,5 @@
 import { type ComponentType, useEffect, useState } from "react";
-import { BarChart3, Briefcase, DollarSign, Home, Megaphone, Menu, MoreHorizontal, Settings, Target, Users, X } from "lucide-react";
+import { BarChart3, Briefcase, CreditCard, DollarSign, Home, Megaphone, Menu, MoreHorizontal, Settings, Target, Users, X } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
