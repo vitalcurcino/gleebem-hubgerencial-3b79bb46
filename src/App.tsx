@@ -58,6 +58,7 @@ const App = () => (
           <Route path="/relatorio-saude/:id" element={<RelatorioSaudeDetalhes />} />
           <Route path="/dashboard" element={<TVDashboard />} />
           <Route path="/cadastro-vidas" element={<PublicCadastroVidas />} />
+          <Route path="/planos" element={<Planos />} />
           <Route path="/f/:slug" element={<PublicFormPage />} />
           <Route path="/pf/:slug" element={<PartnerFormPage />} />
           <Route path="/partner/login" element={<PartnerLogin />} />
