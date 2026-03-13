@@ -30,6 +30,8 @@ import PartnerFormPage from "./pages/PartnerFormPage";
 import Planos from "./pages/Planos";
 import CheckoutB2C from "./pages/CheckoutB2C";
 import CheckoutB2CSuccess from "./pages/CheckoutB2CSuccess";
+import CheckoutB2B from "./pages/CheckoutB2B";
+import CheckoutB2BSuccess from "./pages/CheckoutB2BSuccess";
 import Assinatura from "./pages/Assinatura";
 import AssinaturaCancelar from "./pages/AssinaturaCancelar";
 import NotFound from "./pages/NotFound";
