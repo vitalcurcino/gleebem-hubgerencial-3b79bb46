@@ -17,7 +17,7 @@ export function PlanoNavbar() {
     <nav className="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur border-b border-[hsl(214,32%,91%)]">
       <div className="mx-auto max-w-7xl flex items-center justify-between px-4 md:px-8 h-16">
         {/* Logo */}
-        <a href="/planos" className="text-2xl font-bold text-primary">Gleebem</a>
+        <a href="/assinatura/planos" className="text-2xl font-bold text-primary">Gleebem</a>
 
         {/* Desktop links */}
         <div className="hidden md:flex items-center gap-8">

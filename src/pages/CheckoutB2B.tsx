@@ -128,7 +128,7 @@ export default function CheckoutB2B() {
   };
 
   const handleStep3 = (method: "card" | "pix" | "boleto") => {
-    navigate("/checkout/b2b/sucesso", {
+    navigate("/assinatura/b2b/checkout/sucesso", {
       state: {
         nomeFantasia: empresaData?.nomeFantasia || "Empresa",
         responsavelEmail: responsavelData?.email || "",

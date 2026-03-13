@@ -17,7 +17,7 @@ export function PlanoEmpresas() {
         </p>
         <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
           <Button className="h-12 px-8" asChild>
-            <Link to="/checkout/b2b">Contratar para empresa</Link>
+            <Link to="/assinatura/b2b/checkout">Contratar para empresa</Link>
           </Button>
           <a
             href="mailto:comercial@gleebem.com.br"

@@ -20,7 +20,7 @@ const mainItems: SidebarItem[] = [
   { title: "Financeiro", icon: DollarSign, path: "/receita", adminOnly: true },
   { title: "PDI", icon: Target, path: "/pdi" },
   { title: "Relatorios", icon: BarChart3, path: "/relatorio-saude" },
-  { title: "Assinaturas", icon: CreditCard, path: "/assinatura" }
+  { title: "Assinaturas", icon: CreditCard, path: "/assinatura/b2c" }
 ];
 
 const systemItems: SidebarItem[] = [{ title: "Gestao", icon: Settings, path: "/admin" }];
