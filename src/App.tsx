@@ -34,6 +34,7 @@ import CheckoutB2B from "./pages/CheckoutB2B";
 import CheckoutB2BSuccess from "./pages/CheckoutB2BSuccess";
 import Assinatura from "./pages/Assinatura";
 import AssinaturaCancelar from "./pages/AssinaturaCancelar";
+import Empresa from "./pages/Empresa";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
