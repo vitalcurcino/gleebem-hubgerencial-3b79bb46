@@ -30,6 +30,7 @@ import PartnerFormPage from "./pages/PartnerFormPage";
 import Planos from "./pages/Planos";
 import CheckoutB2C from "./pages/CheckoutB2C";
 import CheckoutB2CSuccess from "./pages/CheckoutB2CSuccess";
+import Assinatura from "./pages/Assinatura";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
