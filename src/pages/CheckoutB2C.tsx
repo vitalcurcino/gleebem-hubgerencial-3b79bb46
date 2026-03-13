@@ -31,7 +31,7 @@ export default function CheckoutB2C() {
   };
 
   const handleStep3Complete = (paymentMethod: "card" | "pix") => {
-    navigate("/checkout/b2c/sucesso", {
+    navigate("/assinatura/b2c/checkout/sucesso", {
       state: {
         cpf: buyerData?.cpf || userData?.cpf || "",
         dependents,

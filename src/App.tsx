@@ -65,14 +65,14 @@ const App = () => (
           <Route path="/relatorio-saude/:id" element={<RelatorioSaudeDetalhes />} />
           <Route path="/dashboard" element={<TVDashboard />} />
           <Route path="/cadastro-vidas" element={<PublicCadastroVidas />} />
-          <Route path="/planos" element={<Planos />} />
-          <Route path="/checkout/b2c" element={<CheckoutB2C />} />
-          <Route path="/checkout/b2c/sucesso" element={<CheckoutB2CSuccess />} />
-          <Route path="/checkout/b2b" element={<CheckoutB2B />} />
-          <Route path="/checkout/b2b/sucesso" element={<CheckoutB2BSuccess />} />
-          <Route path="/assinatura" element={<Assinatura />} />
-          <Route path="/assinatura/cancelar" element={<AssinaturaCancelar />} />
-          <Route path="/empresa" element={<Empresa />} />
+          <Route path="/assinatura/planos" element={<Planos />} />
+          <Route path="/assinatura/b2c/checkout" element={<CheckoutB2C />} />
+          <Route path="/assinatura/b2c/checkout/sucesso" element={<CheckoutB2CSuccess />} />
+          <Route path="/assinatura/b2b/checkout" element={<CheckoutB2B />} />
+          <Route path="/assinatura/b2b/checkout/sucesso" element={<CheckoutB2BSuccess />} />
+          <Route path="/assinatura/b2c" element={<Assinatura />} />
+          <Route path="/assinatura/b2c/cancelar" element={<AssinaturaCancelar />} />
+          <Route path="/assinatura/b2b" element={<Empresa />} />
           <Route path="/f/:slug" element={<PublicFormPage />} />
           <Route path="/pf/:slug" element={<PartnerFormPage />} />
           <Route path="/partner/login" element={<PartnerLogin />} />

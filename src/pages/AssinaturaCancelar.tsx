@@ -146,7 +146,7 @@ export default function AssinaturaCancelar() {
                   )}
 
                   <div className="space-y-3 pt-2">
-                    <Button className="w-full" size="lg" onClick={() => navigate("/assinatura")}>
+                    <Button className="w-full" size="lg" onClick={() => navigate("/assinatura/b2c")}>
                       Manter assinatura
                     </Button>
                     <button

@@ -115,7 +115,7 @@ export default function CheckoutB2BSuccess() {
         </div>
 
         <div className="flex flex-col gap-3">
-          <Button className="w-full" size="lg" onClick={() => navigate("/")}>
+          <Button className="w-full" size="lg" onClick={() => navigate("/assinatura/b2b")}>
             <Building2 className="w-4 h-4 mr-1" /> Acessar Portal Empresarial
           </Button>
         </div>

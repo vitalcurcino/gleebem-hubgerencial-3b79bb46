@@ -74,7 +74,7 @@ export function PlanoCards() {
                   className="w-full mt-8"
                   variant={plan.highlight ? "default" : "outline"}
                   onClick={() =>
-                    navigate(`/checkout/b2c?plano=${plan.key}`)
+                    navigate(`/assinatura/b2c/checkout?plano=${plan.key}`)
                   }
                 >
                   Quero contratar
