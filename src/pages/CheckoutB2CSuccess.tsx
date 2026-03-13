@@ -39,8 +39,8 @@ export default function CheckoutB2CSuccess() {
       <div className="max-w-lg w-full text-center space-y-6">
         {/* Animated check */}
         <div className="flex justify-center">
-          <div className="w-20 h-20 rounded-full bg-green-100 flex items-center justify-center animate-in zoom-in duration-500">
-            <CheckCircle2 className="w-12 h-12 text-green-500" />
+          <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center animate-in zoom-in duration-500">
+            <CheckCircle2 className="w-12 h-12 text-primary" />
           </div>
         </div>
 
