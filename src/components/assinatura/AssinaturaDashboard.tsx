@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { CheckCircle2, AlertTriangle, XCircle, Plus, X, ArrowRight, RefreshCw, CreditCard } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 interface Props {
   onChangeTab: (tab: string) => void;
@@ -30,6 +31,7 @@ const statusConfig = {
 };
 
 export function AssinaturaDashboard({ onChangeTab }: Props) {
+  const navigate = useNavigate();
   const sub = mockSubscription;
   const cfg = statusConfig[sub.status];
   const StatusIcon = cfg.icon;
@@ -190,7 +192,7 @@ export function AssinaturaDashboard({ onChangeTab }: Props) {
               <CreditCard className="h-4 w-4 mr-1.5" />
               Atualizar pagamento
             </Button>
-            <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive hover:bg-destructive/10">
+            <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive hover:bg-destructive/10" onClick={() => navigate("/assinatura/cancelar")}>
               Cancelar assinatura
             </Button>
           </div>

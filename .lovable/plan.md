@@ -1,24 +1,20 @@
 
+# Plano: SLA Avançado — IMPLEMENTADO ✅
 
-## Plano: Tab Pagamentos + Página de Cancelamento
+## Tabelas criadas
+- `sla_business_hours` — com `day_schedules` JSONB (horário por dia)
+- `sla_holidays` — feriados excluídos do SLA
+- `sla_registration_agents` — agentes específicos de cadastro
 
-### Arquivos a criar/modificar
+## Colunas adicionadas em `vida_registrations`
+- `assigned_to`, `assigned_at`, `resolved_at`, `sla_minutes`
 
-**1. `src/components/assinatura/AssinaturaPagamentos.tsx`** — Reescrever completamente:
-- Sub-tabs internas: "Método" (default) | "Histórico"
-- **Sub-tab Método**: Card com bandeira mock + "Cartão final 4242" ou "PIX". Botão "Trocar cartão" (outline) que revela form inline (número, nome, validade, CVV). Se status pendente: alerta amber. Botões "Salvar"/"Cancelar"
-- **Sub-tab Histórico**: Tabela com colunas Data, Descrição, Valor, Status (badges Pago/Falhou/Pendente), NF (link). Dados mockados (6-8 linhas). Paginação simples (5 por página)
+## Funções e Triggers
+- `calculate_business_minutes()` — respeita day_schedules + feriados
+- `on_registration_resolve()` — calcula SLA ao aprovar/negar
+- `assign_registration_round_robin()` — distribui entre agentes ativos
 
-**2. `src/pages/AssinaturaCancelar.tsx`** — Nova página `/assinatura/cancelar`:
-- Layout hub (sidebar + header), SEM banner/tabs. Link "← Voltar para Assinaturas" no topo
-- Wizard de 3 etapas com estado local (`step`):
-  - **Etapa 1 — Motivo**: Título "Sentiremos sua falta", radios (Caro, Não uso, Insatisfeito, Alternativa, Outro). Botão "Continuar cancelamento" (outline cinza)
-  - **Etapa 2 — Retenção**: Condicional por motivo selecionado. "Caro" → oferta downgrade + "Trocar plano". "Não uso" → oferta pausa 30 dias + "Pausar". Outros → "Acesso até DD/MM". Botão grande "Manter assinatura" (#3B82F6) + link pequeno cinza "Continuar cancelamento"
-  - **Etapa 3 — Confirmar**: Texto "Cancelamento em DD/MM. Você e X dependentes perdem acesso." Checkbox obrigatório "Entendo que perderei acesso". Botão "Confirmar cancelamento" (#EF4444, disabled sem checkbox) + "Voltar" (#3B82F6, maior destaque). Após confirmar → toast + navega para `/assinatura`
-
-**3. `src/App.tsx`** — Adicionar rota `/assinatura/cancelar`
-
-**4. `src/components/assinatura/AssinaturaDashboard.tsx`** — Atualizar link "Cancelar" nas ações rápidas para navegar para `/assinatura/cancelar` via `useNavigate` (ou passando navigate como prop)
-
-**5. `src/pages/Assinatura.tsx`** — Passar `onChangeTab` para `AssinaturaPagamentos`
-
+## Frontend
+- `SLAConfigPanel.tsx` — 4 seções: horário por dia, meta SLA, feriados, agentes
+- `AgentMetricsDashboard.tsx` — busca de `sla_registration_agents`
+- `VidaRegistrationsPanel.tsx` — coluna agente + badge SLA
