@@ -28,6 +28,7 @@ import PartnerLogin from "./pages/PartnerLogin";
 import PartnerDashboard from "./pages/PartnerDashboard";
 import PartnerFormPage from "./pages/PartnerFormPage";
 import Planos from "./pages/Planos";
+import CheckoutB2C from "./pages/CheckoutB2C";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -59,6 +60,7 @@ const App = () => (
           <Route path="/dashboard" element={<TVDashboard />} />
           <Route path="/cadastro-vidas" element={<PublicCadastroVidas />} />
           <Route path="/planos" element={<Planos />} />
+          <Route path="/checkout/b2c" element={<CheckoutB2C />} />
           <Route path="/f/:slug" element={<PublicFormPage />} />
           <Route path="/pf/:slug" element={<PartnerFormPage />} />
           <Route path="/partner/login" element={<PartnerLogin />} />
