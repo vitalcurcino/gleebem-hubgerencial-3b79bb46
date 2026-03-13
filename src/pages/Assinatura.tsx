@@ -88,7 +88,7 @@ export default function Assinatura() {
                 <AssinaturaDependentes onChangeTab={setActiveTab} />
               </TabsContent>
               <TabsContent value="pagamentos">
-                <AssinaturaPagamentos />
+                <AssinaturaPagamentos onChangeTab={setActiveTab} />
               </TabsContent>
             </Tabs>
           </div>

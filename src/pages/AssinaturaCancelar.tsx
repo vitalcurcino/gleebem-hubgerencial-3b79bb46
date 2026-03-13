@@ -172,7 +172,7 @@ export default function AssinaturaCancelar() {
                   <Alert className="border-destructive/30 bg-destructive/5 text-foreground">
                     <AlertDescription>
                       O cancelamento será efetivado em <strong>{MOCK_END_DATE}</strong>. Você e{" "}
-                      <strong>{MOCK_DEPS_COUNT} dependente{MOCK_DEPS_COUNT !== 1 ? "s" : ""}</strong> perderão
+                      <strong>{MOCK_DEPS_COUNT} dependente{MOCK_DEPS_COUNT > 1 ? "s" : ""}</strong> perderão
                       acesso a todos os serviços após essa data.
                     </AlertDescription>
                   </Alert>

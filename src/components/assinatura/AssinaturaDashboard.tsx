@@ -192,7 +192,7 @@ export function AssinaturaDashboard({ onChangeTab }: Props) {
               <CreditCard className="h-4 w-4 mr-1.5" />
               Atualizar pagamento
             </Button>
-            <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive hover:bg-destructive/10">
+            <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive hover:bg-destructive/10" onClick={() => navigate("/assinatura/cancelar")}>
               Cancelar assinatura
             </Button>
           </div>
