@@ -28,6 +28,7 @@ import PartnerLogin from "./pages/PartnerLogin";
 import PartnerDashboard from "./pages/PartnerDashboard";
 import PartnerFormPage from "./pages/PartnerFormPage";
 import Planos from "./pages/Planos";
+import CheckoutB2C from "./pages/CheckoutB2C";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
