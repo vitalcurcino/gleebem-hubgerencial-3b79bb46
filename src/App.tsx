@@ -27,6 +27,7 @@ import PublicFormPage from "./pages/PublicFormPage";
 import PartnerLogin from "./pages/PartnerLogin";
 import PartnerDashboard from "./pages/PartnerDashboard";
 import PartnerFormPage from "./pages/PartnerFormPage";
+import Planos from "./pages/Planos";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -57,6 +58,7 @@ const App = () => (
           <Route path="/relatorio-saude/:id" element={<RelatorioSaudeDetalhes />} />
           <Route path="/dashboard" element={<TVDashboard />} />
           <Route path="/cadastro-vidas" element={<PublicCadastroVidas />} />
+          <Route path="/planos" element={<Planos />} />
           <Route path="/f/:slug" element={<PublicFormPage />} />
           <Route path="/pf/:slug" element={<PartnerFormPage />} />
           <Route path="/partner/login" element={<PartnerLogin />} />
