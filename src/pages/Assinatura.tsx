@@ -82,10 +82,10 @@ export default function Assinatura() {
                 <AssinaturaDashboard onChangeTab={setActiveTab} />
               </TabsContent>
               <TabsContent value="plano">
-                <AssinaturaPlano />
+                <AssinaturaPlano onChangeTab={setActiveTab} />
               </TabsContent>
               <TabsContent value="dependentes">
-                <AssinaturaDependentes />
+                <AssinaturaDependentes onChangeTab={setActiveTab} />
               </TabsContent>
               <TabsContent value="pagamentos">
                 <AssinaturaPagamentos />
