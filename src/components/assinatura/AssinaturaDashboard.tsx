@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { CheckCircle2, AlertTriangle, XCircle, Plus, X, ArrowRight, RefreshCw, CreditCard } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 interface Props {
   onChangeTab: (tab: string) => void;
