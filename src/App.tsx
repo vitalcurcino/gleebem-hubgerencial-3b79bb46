@@ -30,6 +30,8 @@ import PartnerFormPage from "./pages/PartnerFormPage";
 import Planos from "./pages/Planos";
 import CheckoutB2C from "./pages/CheckoutB2C";
 import CheckoutB2CSuccess from "./pages/CheckoutB2CSuccess";
+import CheckoutB2B from "./pages/CheckoutB2B";
+import CheckoutB2BSuccess from "./pages/CheckoutB2BSuccess";
 import Assinatura from "./pages/Assinatura";
 import AssinaturaCancelar from "./pages/AssinaturaCancelar";
 import NotFound from "./pages/NotFound";
@@ -65,6 +67,8 @@ const App = () => (
           <Route path="/planos" element={<Planos />} />
           <Route path="/checkout/b2c" element={<CheckoutB2C />} />
           <Route path="/checkout/b2c/sucesso" element={<CheckoutB2CSuccess />} />
+          <Route path="/checkout/b2b" element={<CheckoutB2B />} />
+          <Route path="/checkout/b2b/sucesso" element={<CheckoutB2BSuccess />} />
           <Route path="/assinatura" element={<Assinatura />} />
           <Route path="/assinatura/cancelar" element={<AssinaturaCancelar />} />
           <Route path="/f/:slug" element={<PublicFormPage />} />
