@@ -27,6 +27,7 @@ import PublicFormPage from "./pages/PublicFormPage";
 import PartnerLogin from "./pages/PartnerLogin";
 import PartnerDashboard from "./pages/PartnerDashboard";
 import PartnerFormPage from "./pages/PartnerFormPage";
+import Planos from "./pages/Planos";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
