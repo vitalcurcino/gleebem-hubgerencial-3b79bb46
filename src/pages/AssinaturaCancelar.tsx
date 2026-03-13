@@ -113,7 +113,7 @@ export default function AssinaturaCancelar() {
                       <p className="text-sm text-muted-foreground">
                         Continue com acesso à telemedicina por um valor menor. Você pode trocar agora mesmo.
                       </p>
-                      <Button className="w-full" onClick={() => navigate("/assinatura")}>
+                      <Button className="w-full" onClick={() => navigate("/assinatura/b2c")}>
                         Trocar plano
                       </Button>
                     </div>
