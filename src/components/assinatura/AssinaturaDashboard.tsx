@@ -31,6 +31,7 @@ const statusConfig = {
 };
 
 export function AssinaturaDashboard({ onChangeTab }: Props) {
+  const navigate = useNavigate();
   const sub = mockSubscription;
   const cfg = statusConfig[sub.status];
   const StatusIcon = cfg.icon;
