@@ -128,7 +128,7 @@ export default function AssinaturaCancelar() {
                       </p>
                       <Button className="w-full" onClick={() => {
                         toast({ title: "Assinatura pausada", description: "Sua assinatura foi pausada por 30 dias." });
-                        navigate("/assinatura");
+                        navigate("/assinatura/b2c");
                       }}>
                         Pausar assinatura
                       </Button>
