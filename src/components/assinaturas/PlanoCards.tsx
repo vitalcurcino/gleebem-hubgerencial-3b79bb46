@@ -2,63 +2,12 @@ import { CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useNavigate } from "react-router-dom";
+import { CHECKOUT_PLANS, type CheckoutPlan } from "@/lib/checkoutPlans";
 
-interface Plan {
-  key: string;
-  name: string;
-  price: string;
-  depPrice: string;
-  highlight?: boolean;
-  features: string[];
-}
-
-const plans: Plan[] = [
-  {
-    key: "basic",
-    name: "Básico",
-    price: "R$ XX,90",
-    depPrice: "R$ XX,90",
-    features: [
-      "Clínico geral",
-      "2 consultas/mês",
-      "Até 3 dependentes",
-      "Receitas digitais",
-      "Atestados digitais",
-    ],
-  },
-  {
-    key: "intermediate",
-    name: "Intermediário",
-    price: "R$ XX,90",
-    depPrice: "R$ XX,90",
-    highlight: true,
-    features: [
-      "Clínico geral",
-      "Especialistas",
-      "4 consultas/mês",
-      "Até 5 dependentes",
-      "Chat com médico",
-      "Receitas digitais",
-      "Atestados digitais",
-    ],
-  },
-  {
-    key: "premium",
-    name: "Premium",
-    price: "R$ XX,90",
-    depPrice: "R$ XX,90",
-    features: [
-      "Clínico geral",
-      "Especialistas",
-      "Saúde Mental",
-      "Consultas ilimitadas",
-      "Até 5 dependentes",
-      "Chat com médico",
-      "Check-up anual",
-      "Receitas digitais",
-      "Atestados digitais",
-    ],
-  },
+const plans: CheckoutPlan[] = [
+  CHECKOUT_PLANS.basic,
+  CHECKOUT_PLANS.intermediate,
+  CHECKOUT_PLANS.premium,
 ];
 
 export function PlanoCards() {
@@ -84,7 +33,6 @@ export function PlanoCards() {
                   : "border-border"
               }`}
             >
-              {/* Top border accent */}
               <div
                 className={`h-1.5 w-full ${
                   plan.highlight ? "bg-primary" : "bg-muted"
@@ -105,12 +53,12 @@ export function PlanoCards() {
 
                 <div className="mt-4">
                   <span className="text-3xl font-extrabold text-foreground">
-                    {plan.price}
+                    {plan.priceLabel}
                   </span>
                   <span className="text-sm text-muted-foreground">/mês</span>
                 </div>
                 <p className="text-xs text-muted-foreground mt-1">
-                  Valor por dependente: {plan.depPrice}/mês
+                  Valor por dependente: {plan.depPriceLabel}/mês
                 </p>
 
                 <ul className="mt-6 space-y-3">
