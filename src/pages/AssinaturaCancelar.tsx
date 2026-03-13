@@ -49,7 +49,7 @@ export default function AssinaturaCancelar() {
 
   const handleConfirmCancel = () => {
     toast({ title: "Assinatura cancelada", description: `Seu acesso continua até ${MOCK_END_DATE}.` });
-    navigate("/assinatura");
+    navigate("/assinatura/b2c");
   };
 
   return (
@@ -61,7 +61,7 @@ export default function AssinaturaCancelar() {
           <div className="mx-auto w-full max-w-2xl p-6 space-y-6">
             {/* Back link */}
             <button
-              onClick={() => step > 1 ? setStep(s => s - 1) : navigate("/assinatura")}
+              onClick={() => step > 1 ? setStep(s => s - 1) : navigate("/assinatura/b2c")}
               className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
             >
               <ArrowLeft className="h-4 w-4" />
