@@ -65,7 +65,7 @@ export function SuccessActionsDialog({
     const actionsSummary = actions.map((a, i) =>
       `Ação ${i + 1}: ${a.what}${a.who ? ` (resp: ${a.who})` : ""}${a.impact ? ` — impacto: ${a.impact}` : ""}`
     ).join("; ");
-    const fullObs = `[Meta Superada] ${summary ? summary + " | " : ""}${actionsSummary}`;
+    const fullObs = `[Meta Atingida] ${summary ? summary + " | " : ""}${actionsSummary}`;
 
     // Create the pending entry with success actions in observation
     if (pendingEntry) {
@@ -98,12 +98,12 @@ export function SuccessActionsDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-green-700 dark:text-green-400">
             <Trophy className="h-5 w-5" />
-            Meta Superada! — Registro de Ações
+            Meta Atingida! — Registro de Ações
           </DialogTitle>
           <DialogDescription className="text-sm">
             O indicador <strong>{indicatorTitle}</strong> atingiu{" "}
-            <strong>{actualValue} {indicatorUnit}</strong> (meta: {indicatorTarget} {indicatorUnit}, 
-            superação: <strong>+{Math.abs(gap).toFixed(1)}</strong>).
+            <strong>{actualValue} {indicatorUnit}</strong> (meta: {indicatorTarget} {indicatorUnit}
+            {gap !== 0 && <>, superação: <strong>+{Math.abs(gap).toFixed(1)}</strong></>}).
             Registre as ações que contribuíram para esse resultado.
           </DialogDescription>
         </DialogHeader>
@@ -112,7 +112,7 @@ export function SuccessActionsDialog({
           {/* Resumo */}
           <div>
             <Label className="text-sm font-semibold">Resumo do Resultado</Label>
-            <p className="text-xs text-muted-foreground mb-1.5">Descreva brevemente o que contribuiu para superar a meta.</p>
+            <p className="text-xs text-muted-foreground mb-1.5">Descreva brevemente o que contribuiu para atingir a meta.</p>
             <Textarea
               value={summary}
               onChange={e => setSummary(e.target.value)}
@@ -127,7 +127,7 @@ export function SuccessActionsDialog({
             <div className="flex items-center justify-between mb-1.5">
               <div>
                 <Label className="text-sm font-semibold">Ações Realizadas *</Label>
-                <p className="text-xs text-muted-foreground">Liste as ações que contribuíram para atingir e superar a meta.</p>
+                <p className="text-xs text-muted-foreground">Liste as ações que contribuíram para atingir a meta.</p>
               </div>
               <Button variant="outline" size="sm" onClick={addAction} className="h-7 text-xs">
                 <Plus className="h-3 w-3 mr-1" /> Ação
