@@ -156,7 +156,25 @@ export function QualidadeIndicadores() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <Label>Unidade de Medida</Label>
-                  <Input value={form.unit} onChange={e => setForm(f => ({ ...f, unit: e.target.value }))} placeholder="%, un, min, R$" maxLength={20} />
+                  <Select value={form.unit} onValueChange={v => setForm(f => ({ ...f, unit: v }))}>
+                    <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="%">% (Percentual)</SelectItem>
+                      <SelectItem value="un">un (Unidades)</SelectItem>
+                      <SelectItem value="R$">R$ (Reais)</SelectItem>
+                      <SelectItem value="min">min (Minutos)</SelectItem>
+                      <SelectItem value="h">h (Horas)</SelectItem>
+                      <SelectItem value="dias">dias</SelectItem>
+                      <SelectItem value="pts">pts (Pontos)</SelectItem>
+                      <SelectItem value="nota">nota (0-10)</SelectItem>
+                      <SelectItem value="NPS">NPS (-100 a 100)</SelectItem>
+                      <SelectItem value="CSAT">CSAT</SelectItem>
+                      <SelectItem value="kg">kg (Quilogramas)</SelectItem>
+                      <SelectItem value="L">L (Litros)</SelectItem>
+                      <SelectItem value="ppm">ppm (Partes por milhão)</SelectItem>
+                      <SelectItem value="un/h">un/h (Unidades/hora)</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div>
                   <Label>Meta *</Label>
