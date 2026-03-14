@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toast } from "@/hooks/use-toast";
-import { Plus, CheckCircle2, Clock, XCircle, ClipboardList, AlertCircle } from "lucide-react";
+import { Plus, CheckCircle2, Clock, XCircle, ClipboardList, AlertCircle, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { NCFormDialog } from "./NCFormDialog";
