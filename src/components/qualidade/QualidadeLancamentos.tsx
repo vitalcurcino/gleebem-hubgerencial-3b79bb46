@@ -508,35 +508,35 @@ export function QualidadeLancamentos() {
 
       {loading && <p className="text-muted-foreground text-sm">Carregando...</p>}
 
-      {/* NC Form Dialog - auto-opens when result is below target */}
+      {/* NC Form Dialog - auto-opens when result is outside tolerance */}
       {ncContext && (
         <NCFormDialog
           open={ncDialogOpen}
-          onOpenChange={setNcDialogOpen}
+          onOpenChange={handleNcDialogChange}
           indicatorTitle={ncContext.indicatorTitle}
           indicatorTarget={ncContext.indicatorTarget}
           indicatorUnit={ncContext.indicatorUnit}
           actualValue={ncContext.actualValue}
-          entryId={ncContext.entryId}
+          pendingEntry={pendingEntry}
           indicatorId={ncContext.indicatorId}
           area={ncContext.area}
-          onSaved={loadData}
+          onSaved={handleDeviationSaved}
         />
       )}
 
-      {/* Action Plan Dialog - auto-opens when result is below target but within tolerance */}
+      {/* Action Plan Dialog - auto-opens when result is within tolerance */}
       {apContext && (
         <ActionPlanDialog
           open={apDialogOpen}
-          onOpenChange={setApDialogOpen}
+          onOpenChange={handleApDialogChange}
           indicatorTitle={apContext.indicatorTitle}
           indicatorTarget={apContext.indicatorTarget}
           indicatorUnit={apContext.indicatorUnit}
           actualValue={apContext.actualValue}
-          entryId={apContext.entryId}
+          pendingEntry={pendingEntry}
           indicatorId={apContext.indicatorId}
           area={apContext.area}
-          onSaved={loadData}
+          onSaved={handleDeviationSaved}
         />
       )}
     </div>
