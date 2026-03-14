@@ -109,21 +109,55 @@ export function QualidadeIndicadores() {
           <DialogTrigger asChild>
             <Button size="sm"><Plus className="h-4 w-4 mr-1" /> Novo Indicador</Button>
           </DialogTrigger>
-          <DialogContent>
+          <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
             <DialogHeader><DialogTitle>Novo Indicador</DialogTitle></DialogHeader>
-            <div className="space-y-3">
-              <div><Label>Título *</Label><Input value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} placeholder="Ex: Taxa de defeitos" /></div>
-              <div><Label>Descrição</Label><Textarea value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} placeholder="Descreva o indicador..." /></div>
-              <div className="grid grid-cols-2 gap-3">
-                <div><Label>Unidade</Label><Input value={form.unit} onChange={e => setForm(f => ({ ...f, unit: e.target.value }))} placeholder="%, un, R$" /></div>
-                <div><Label>Meta</Label><Input type="number" value={form.target_value} onChange={e => setForm(f => ({ ...f, target_value: e.target.value }))} placeholder="0" /></div>
+            <div className="space-y-4">
+              {/* Nome */}
+              <div>
+                <Label>Nome do Indicador *</Label>
+                <Input value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} placeholder="Ex: Taxa de defeitos" maxLength={120} />
               </div>
+
+              {/* Descrição */}
+              <div>
+                <Label>Descrição</Label>
+                <Textarea value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} placeholder="Descreva o objetivo e como o indicador é medido..." maxLength={500} rows={3} />
+              </div>
+
+              {/* Unidade + Meta */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <Label>Frequência</Label>
+                  <Label>Unidade de Medida</Label>
+                  <Input value={form.unit} onChange={e => setForm(f => ({ ...f, unit: e.target.value }))} placeholder="%, un, min, R$" maxLength={20} />
+                </div>
+                <div>
+                  <Label>Meta *</Label>
+                  <Input type="number" step="any" value={form.target_value} onChange={e => setForm(f => ({ ...f, target_value: e.target.value }))} placeholder="0" />
+                </div>
+              </div>
+
+              {/* Tolerâncias */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label>Limite Inferior de Tolerância</Label>
+                  <Input type="number" step="any" value={form.tolerance_lower} onChange={e => setForm(f => ({ ...f, tolerance_lower: e.target.value }))} placeholder="Ex: 85" />
+                  <p className="text-[10px] text-muted-foreground mt-0.5">Abaixo = zona vermelha</p>
+                </div>
+                <div>
+                  <Label>Limite Superior de Tolerância</Label>
+                  <Input type="number" step="any" value={form.tolerance_upper} onChange={e => setForm(f => ({ ...f, tolerance_upper: e.target.value }))} placeholder="Ex: 95" />
+                  <p className="text-[10px] text-muted-foreground mt-0.5">Acima = zona verde</p>
+                </div>
+              </div>
+
+              {/* Frequência + Direção */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label>Frequência de Coleta</Label>
                   <Select value={form.frequency} onValueChange={v => setForm(f => ({ ...f, frequency: v }))}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
+                      <SelectItem value="diario">Diário</SelectItem>
                       <SelectItem value="semanal">Semanal</SelectItem>
                       <SelectItem value="mensal">Mensal</SelectItem>
                       <SelectItem value="trimestral">Trimestral</SelectItem>
@@ -142,7 +176,25 @@ export function QualidadeIndicadores() {
                   </Select>
                 </div>
               </div>
-              <div><Label>E-mail responsável</Label><Input type="email" value={form.owner_email} onChange={e => setForm(f => ({ ...f, owner_email: e.target.value }))} placeholder="responsavel@empresa.com" /></div>
+
+              {/* Área + Responsável */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label>Área / Setor</Label>
+                  <Input value={form.area} onChange={e => setForm(f => ({ ...f, area: e.target.value }))} placeholder="Ex: Operações, CS, RH" maxLength={60} />
+                </div>
+                <div>
+                  <Label>Responsável (e-mail)</Label>
+                  <Input type="email" value={form.owner_email} onChange={e => setForm(f => ({ ...f, owner_email: e.target.value }))} placeholder="nome@empresa.com" maxLength={120} />
+                </div>
+              </div>
+
+              {/* Fórmula */}
+              <div>
+                <Label>Fórmula de Cálculo</Label>
+                <Textarea value={form.formula} onChange={e => setForm(f => ({ ...f, formula: e.target.value }))} placeholder="Ex: (Entregas no prazo / Total de entregas) × 100" maxLength={300} rows={2} />
+              </div>
+
               <Button onClick={handleCreate} className="w-full">Criar Indicador</Button>
             </div>
           </DialogContent>
