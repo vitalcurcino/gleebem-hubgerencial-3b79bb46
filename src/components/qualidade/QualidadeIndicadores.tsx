@@ -255,7 +255,7 @@ export function QualidadeIndicadores() {
 
       {/* Filters row */}
       <div className="flex flex-col gap-2 md:flex-row md:items-center">
-        <div className="relative flex-1 max-w-xs">
+        <div className="relative flex-1 md:max-w-xs">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder="Buscar indicador..."
@@ -264,7 +264,7 @@ export function QualidadeIndicadores() {
             className="pl-9 h-9"
           />
         </div>
-        <Select value={filterCategory} onValueChange={setFilterCategory}>
+        <div className="flex gap-2">
           <SelectTrigger className="w-[160px] h-9"><SelectValue placeholder="Área" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Todas as áreas</SelectItem>
