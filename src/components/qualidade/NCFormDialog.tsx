@@ -23,6 +23,13 @@ type ActionItem = {
 
 const emptyAction: ActionItem = { what: "", why: "", who: "", when: "", where: "", how: "", how_much: "" };
 
+type PendingEntry = {
+  indicator_id: string;
+  period_reference: string;
+  actual_value: number;
+  observation: string | null;
+};
+
 type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -30,7 +37,7 @@ type Props = {
   indicatorTarget: number;
   indicatorUnit: string;
   actualValue: number;
-  entryId: string | null;
+  pendingEntry: PendingEntry | null;
   indicatorId: string;
   area?: string | null;
   onSaved: () => void;
@@ -38,7 +45,7 @@ type Props = {
 
 export function NCFormDialog({
   open, onOpenChange, indicatorTitle, indicatorTarget, indicatorUnit,
-  actualValue, entryId, indicatorId, area, onSaved,
+  actualValue, pendingEntry, indicatorId, area, onSaved,
 }: Props) {
   const [rootCause, setRootCause] = useState("");
   const [actions, setActions] = useState<ActionItem[]>([{ ...emptyAction }]);
@@ -82,6 +89,22 @@ export function NCFormDialog({
       if (!error) evidencePaths.push(path);
     }
 
+    // First, create the pending entry
+    let entryId: string | null = null;
+    if (pendingEntry) {
+      const { data: insertedEntry, error: entryError } = await supabase.from("quality_entries").insert({
+        ...pendingEntry,
+        created_by: session.user.id,
+      }).select("id").single();
+
+      if (entryError) {
+        toast({ title: "Erro ao lançar resultado", description: entryError.message, variant: "destructive" });
+        setSaving(false);
+        return;
+      }
+      entryId = insertedEntry?.id || null;
+    }
+
     const gap = indicatorTarget - actualValue;
     const title = `${indicatorTitle} – resultado ${actualValue}${indicatorUnit} (meta: ${indicatorTarget}${indicatorUnit}, desvio: ${gap > 0 ? "-" : "+"}${Math.abs(gap).toFixed(1)})`;
 
@@ -103,7 +126,7 @@ export function NCFormDialog({
     if (error) {
       toast({ title: "Erro ao registrar NC", description: error.message, variant: "destructive" });
     } else {
-      toast({ title: "Não Conformidade registrada com sucesso" });
+      toast({ title: "Resultado lançado e NC registrada com sucesso" });
       setRootCause("");
       setActions([{ ...emptyAction }]);
       setFiles([]);

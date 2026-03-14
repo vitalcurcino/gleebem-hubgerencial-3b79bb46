@@ -22,6 +22,13 @@ type ActionItem = {
 
 const emptyAction: ActionItem = { what: "", why: "", who: "", when: "", where: "", how: "", how_much: "" };
 
+type PendingEntry = {
+  indicator_id: string;
+  period_reference: string;
+  actual_value: number;
+  observation: string | null;
+};
+
 type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -29,7 +36,7 @@ type Props = {
   indicatorTarget: number;
   indicatorUnit: string;
   actualValue: number;
-  entryId: string | null;
+  pendingEntry: PendingEntry | null;
   indicatorId: string;
   area?: string | null;
   onSaved: () => void;
@@ -37,7 +44,7 @@ type Props = {
 
 export function ActionPlanDialog({
   open, onOpenChange, indicatorTitle, indicatorTarget, indicatorUnit,
-  actualValue, entryId, indicatorId, area, onSaved,
+  actualValue, pendingEntry, indicatorId, area, onSaved,
 }: Props) {
   const [observation, setObservation] = useState("");
   const [actions, setActions] = useState<ActionItem[]>([{ ...emptyAction }]);
@@ -59,17 +66,25 @@ export function ActionPlanDialog({
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) { setSaving(false); return; }
 
-    // Update the entry observation with the action plan context
-    if (entryId) {
-      const planSummary = actions.map((a, i) => `Ação ${i + 1}: ${a.what}${a.who ? ` (resp: ${a.who})` : ""}${a.when ? ` até ${a.when}` : ""}`).join("; ");
-      const fullObs = `[Plano de Ação] ${observation ? observation + " | " : ""}${planSummary}`;
+    const planSummary = actions.map((a, i) => `Ação ${i + 1}: ${a.what}${a.who ? ` (resp: ${a.who})` : ""}${a.when ? ` até ${a.when}` : ""}`).join("; ");
+    const fullObs = `[Plano de Ação] ${observation ? observation + " | " : ""}${planSummary}`;
 
-      await supabase.from("quality_entries").update({
+    // Create the pending entry with action plan in observation
+    if (pendingEntry) {
+      const { error: entryError } = await supabase.from("quality_entries").insert({
+        ...pendingEntry,
         observation: fullObs,
-      }).eq("id", entryId);
+        created_by: session.user.id,
+      });
+
+      if (entryError) {
+        toast({ title: "Erro ao lançar resultado", description: entryError.message, variant: "destructive" });
+        setSaving(false);
+        return;
+      }
     }
 
-    toast({ title: "Plano de ação registrado com sucesso" });
+    toast({ title: "Resultado lançado e plano de ação registrado com sucesso" });
     setObservation("");
     setActions([{ ...emptyAction }]);
     onOpenChange(false);

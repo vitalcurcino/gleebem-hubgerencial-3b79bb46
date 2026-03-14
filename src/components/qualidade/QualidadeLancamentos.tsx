@@ -87,6 +87,14 @@ export function QualidadeLancamentos() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
 
+  // Pending entry data — stored when result is below target so entry is only created after NC/AP completion
+  const [pendingEntry, setPendingEntry] = useState<{
+    indicator_id: string;
+    period_reference: string;
+    actual_value: number;
+    observation: string | null;
+  } | null>(null);
+
   // NC dialog state
   const [ncDialogOpen, setNcDialogOpen] = useState(false);
   const [ncContext, setNcContext] = useState<{
@@ -94,7 +102,6 @@ export function QualidadeLancamentos() {
     indicatorTarget: number;
     indicatorUnit: string;
     actualValue: number;
-    entryId: string | null;
     indicatorId: string;
     area: string | null;
   } | null>(null);
@@ -106,7 +113,6 @@ export function QualidadeLancamentos() {
     indicatorTarget: number;
     indicatorUnit: string;
     actualValue: number;
-    entryId: string | null;
     indicatorId: string;
     area: string | null;
   } | null>(null);
@@ -206,13 +212,42 @@ export function QualidadeLancamentos() {
     const actualValue = parseFloat(form.actual_value);
     const selectedInd = indicators.find(i => i.id === form.indicator_id);
 
-    const { data: insertedEntry, error } = await supabase.from("quality_entries").insert({
+    const entryData = {
       indicator_id: form.indicator_id,
       period_reference: form.period_reference,
       actual_value: actualValue,
       observation: form.observation.trim() || null,
+    };
+
+    // Check if below target — if so, defer entry creation until NC/AP is completed
+    if (selectedInd && isBelowTarget(actualValue, selectedInd.target_value, selectedInd.direction)) {
+      setPendingEntry(entryData);
+      setDialogOpen(false);
+
+      const ctx = {
+        indicatorTitle: selectedInd.title,
+        indicatorTarget: selectedInd.target_value,
+        indicatorUnit: selectedInd.unit,
+        actualValue,
+        indicatorId: selectedInd.id,
+        area: selectedInd.area,
+      };
+
+      if (isWithinTolerance(actualValue, selectedInd.target_value, selectedInd.direction, selectedInd.tolerance_lower)) {
+        setApContext(ctx);
+        setApDialogOpen(true);
+      } else {
+        setNcContext(ctx);
+        setNcDialogOpen(true);
+      }
+      return;
+    }
+
+    // On target — insert entry directly
+    const { error } = await supabase.from("quality_entries").insert({
+      ...entryData,
       created_by: session.user.id,
-    }).select("id").single();
+    });
 
     if (error) {
       toast({ title: "Erro ao lançar resultado", description: error.message, variant: "destructive" });
@@ -223,27 +258,29 @@ export function QualidadeLancamentos() {
     setForm({ indicator_id: "", period_reference: currentPeriod, actual_value: "", observation: "" });
     setDialogOpen(false);
     loadData();
+  };
 
-    // Check if below target
-    if (selectedInd && isBelowTarget(actualValue, selectedInd.target_value, selectedInd.direction)) {
-      const ctx = {
-        indicatorTitle: selectedInd.title,
-        indicatorTarget: selectedInd.target_value,
-        indicatorUnit: selectedInd.unit,
-        actualValue,
-        entryId: insertedEntry?.id || null,
-        indicatorId: selectedInd.id,
-        area: selectedInd.area,
-      };
+  // Called when NC or AP dialog completes — creates the entry + reloads
+  const handleDeviationSaved = async () => {
+    setPendingEntry(null);
+    setForm({ indicator_id: "", period_reference: currentPeriod, actual_value: "", observation: "" });
+    loadData();
+  };
 
-      // Within tolerance → Action Plan only; outside tolerance → full NC
-      if (isWithinTolerance(actualValue, selectedInd.target_value, selectedInd.direction, selectedInd.tolerance_lower)) {
-        setApContext(ctx);
-        setApDialogOpen(true);
-      } else {
-        setNcContext(ctx);
-        setNcDialogOpen(true);
-      }
+  // Called when NC or AP dialog is dismissed without saving — discard pending entry
+  const handleNcDialogChange = (open: boolean) => {
+    setNcDialogOpen(open);
+    if (!open) {
+      setPendingEntry(null);
+      toast({ title: "Lançamento cancelado", description: "O resultado não foi registrado pois a NC não foi preenchida.", variant: "destructive" });
+    }
+  };
+
+  const handleApDialogChange = (open: boolean) => {
+    setApDialogOpen(open);
+    if (!open) {
+      setPendingEntry(null);
+      toast({ title: "Lançamento cancelado", description: "O resultado não foi registrado pois o plano de ação não foi preenchido.", variant: "destructive" });
     }
   };
 
@@ -471,35 +508,35 @@ export function QualidadeLancamentos() {
 
       {loading && <p className="text-muted-foreground text-sm">Carregando...</p>}
 
-      {/* NC Form Dialog - auto-opens when result is below target */}
+      {/* NC Form Dialog - auto-opens when result is outside tolerance */}
       {ncContext && (
         <NCFormDialog
           open={ncDialogOpen}
-          onOpenChange={setNcDialogOpen}
+          onOpenChange={handleNcDialogChange}
           indicatorTitle={ncContext.indicatorTitle}
           indicatorTarget={ncContext.indicatorTarget}
           indicatorUnit={ncContext.indicatorUnit}
           actualValue={ncContext.actualValue}
-          entryId={ncContext.entryId}
+          pendingEntry={pendingEntry}
           indicatorId={ncContext.indicatorId}
           area={ncContext.area}
-          onSaved={loadData}
+          onSaved={handleDeviationSaved}
         />
       )}
 
-      {/* Action Plan Dialog - auto-opens when result is below target but within tolerance */}
+      {/* Action Plan Dialog - auto-opens when result is within tolerance */}
       {apContext && (
         <ActionPlanDialog
           open={apDialogOpen}
-          onOpenChange={setApDialogOpen}
+          onOpenChange={handleApDialogChange}
           indicatorTitle={apContext.indicatorTitle}
           indicatorTarget={apContext.indicatorTarget}
           indicatorUnit={apContext.indicatorUnit}
           actualValue={apContext.actualValue}
-          entryId={apContext.entryId}
+          pendingEntry={pendingEntry}
           indicatorId={apContext.indicatorId}
           area={apContext.area}
-          onSaved={loadData}
+          onSaved={handleDeviationSaved}
         />
       )}
     </div>
