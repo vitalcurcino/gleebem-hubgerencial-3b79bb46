@@ -1,17 +1,19 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toast } from "@/hooks/use-toast";
-import { Plus, TrendingUp, TrendingDown, Target } from "lucide-react";
+import { Plus, TrendingUp, TrendingDown, Minus, Search } from "lucide-react";
+import { qualityIndicators, getTrafficLight, getTrend, trafficLightColors, type TrafficLight, type QualityIndicatorMock } from "@/data/qualidadeMockData";
 
-type Indicator = {
+type DbIndicator = {
   id: string;
   title: string;
   description: string | null;
@@ -23,48 +25,45 @@ type Indicator = {
   is_active: boolean;
 };
 
+const trafficLabels: Record<TrafficLight, string> = { green: "Na meta", yellow: "Atenção", red: "Fora da meta" };
+
+const categories = [...new Set(qualityIndicators.map(i => i.category))];
+const owners = [...new Set(qualityIndicators.map(i => i.owner))];
+
 export function QualidadeIndicadores() {
-  const [indicators, setIndicators] = useState<Indicator[]>([]);
+  const [dbIndicators, setDbIndicators] = useState<DbIndicator[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [filterCategory, setFilterCategory] = useState("all");
+  const [filterStatus, setFilterStatus] = useState<"all" | TrafficLight>("all");
   const [form, setForm] = useState({
-    title: "",
-    description: "",
-    unit: "%",
-    frequency: "mensal",
-    direction: "higher_is_better",
-    target_value: "",
-    owner_email: "",
+    title: "", description: "", unit: "%", frequency: "mensal",
+    direction: "higher_is_better", target_value: "", owner_email: "",
   });
 
-  const loadIndicators = async () => {
+  const loadDbIndicators = async () => {
     setLoading(true);
-    const { data, error } = await supabase
-      .from("quality_indicators")
-      .select("*")
-      .order("created_at", { ascending: false });
-
-    if (!error && data) setIndicators(data as Indicator[]);
+    const { data } = await supabase
+      .from("quality_indicators").select("*").order("created_at", { ascending: false });
+    if (data) setDbIndicators(data as DbIndicator[]);
     setLoading(false);
   };
 
-  useEffect(() => { loadIndicators(); }, []);
+  useEffect(() => { loadDbIndicators(); }, []);
 
   const handleCreate = async () => {
     if (!form.title.trim()) {
       toast({ title: "Título obrigatório", variant: "destructive" });
       return;
     }
-
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) return;
 
     const { error } = await supabase.from("quality_indicators").insert({
       title: form.title.trim(),
       description: form.description.trim() || null,
-      unit: form.unit,
-      frequency: form.frequency,
-      direction: form.direction,
+      unit: form.unit, frequency: form.frequency, direction: form.direction,
       target_value: parseFloat(form.target_value) || 0,
       owner_email: form.owner_email.trim() || null,
       created_by: session.user.id,
@@ -76,16 +75,25 @@ export function QualidadeIndicadores() {
       toast({ title: "Indicador criado com sucesso" });
       setForm({ title: "", description: "", unit: "%", frequency: "mensal", direction: "higher_is_better", target_value: "", owner_email: "" });
       setDialogOpen(false);
-      loadIndicators();
+      loadDbIndicators();
     }
   };
 
-  const directionLabel = (d: string) => d === "higher_is_better" ? "Maior é melhor" : "Menor é melhor";
+  const filtered = useMemo(() => {
+    return qualityIndicators.filter(ind => {
+      if (searchTerm && !ind.title.toLowerCase().includes(searchTerm.toLowerCase())) return false;
+      if (filterCategory !== "all" && ind.category !== filterCategory) return false;
+      if (filterStatus !== "all" && getTrafficLight(ind) !== filterStatus) return false;
+      return true;
+    });
+  }, [searchTerm, filterCategory, filterStatus]);
+
   const freqLabel = (f: string) => ({ mensal: "Mensal", semanal: "Semanal", trimestral: "Trimestral", anual: "Anual" }[f] || f);
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      {/* Header with filters */}
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <h2 className="text-lg font-semibold text-foreground">Indicadores Cadastrados</h2>
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogTrigger asChild>
@@ -131,42 +139,121 @@ export function QualidadeIndicadores() {
         </Dialog>
       </div>
 
-      {loading ? (
-        <p className="text-muted-foreground text-sm">Carregando...</p>
-      ) : indicators.length === 0 ? (
-        <Card><CardContent className="py-8 text-center text-muted-foreground">Nenhum indicador cadastrado ainda.</CardContent></Card>
-      ) : (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {indicators.map(ind => (
-            <Card key={ind.id}>
-              <CardHeader className="pb-2">
-                <div className="flex items-start justify-between">
-                  <CardTitle className="text-sm font-medium">{ind.title}</CardTitle>
-                  <Badge variant={ind.is_active ? "default" : "secondary"} className="text-[10px]">
-                    {ind.is_active ? "Ativo" : "Inativo"}
-                  </Badge>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                {ind.description && <p className="text-xs text-muted-foreground">{ind.description}</p>}
-                <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                  <span className="flex items-center gap-1">
-                    <Target className="h-3 w-3" /> Meta: {ind.target_value} {ind.unit}
-                  </span>
-                  <span className="flex items-center gap-1">
-                    {ind.direction === "higher_is_better" ? <TrendingUp className="h-3 w-3 text-green-600" /> : <TrendingDown className="h-3 w-3 text-blue-600" />}
-                    {directionLabel(ind.direction)}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <Badge variant="outline" className="text-[10px]">{freqLabel(ind.frequency)}</Badge>
-                  {ind.owner_email && <span className="truncate">{ind.owner_email}</span>}
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+      {/* Filters row */}
+      <div className="flex flex-col gap-2 md:flex-row md:items-center">
+        <div className="relative flex-1 max-w-xs">
+          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Buscar indicador..."
+            value={searchTerm}
+            onChange={e => setSearchTerm(e.target.value)}
+            className="pl-9 h-9"
+          />
         </div>
-      )}
+        <Select value={filterCategory} onValueChange={setFilterCategory}>
+          <SelectTrigger className="w-[160px] h-9"><SelectValue placeholder="Área" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todas as áreas</SelectItem>
+            {categories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Select value={filterStatus} onValueChange={v => setFilterStatus(v as "all" | TrafficLight)}>
+          <SelectTrigger className="w-[160px] h-9"><SelectValue placeholder="Status" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todos os status</SelectItem>
+            <SelectItem value="green">Na meta</SelectItem>
+            <SelectItem value="yellow">Atenção</SelectItem>
+            <SelectItem value="red">Fora da meta</SelectItem>
+          </SelectContent>
+        </Select>
+        {(searchTerm || filterCategory !== "all" || filterStatus !== "all") && (
+          <Button variant="ghost" size="sm" className="h-9 text-xs" onClick={() => { setSearchTerm(""); setFilterCategory("all"); setFilterStatus("all"); }}>
+            Limpar filtros
+          </Button>
+        )}
+      </div>
+
+      {/* Table */}
+      <Card className="border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <CardContent className="p-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-8">Status</TableHead>
+                <TableHead>Indicador</TableHead>
+                <TableHead>Área</TableHead>
+                <TableHead>Responsável</TableHead>
+                <TableHead className="text-right">Meta</TableHead>
+                <TableHead className="text-right">Atual</TableHead>
+                <TableHead className="text-center">Tendência</TableHead>
+                <TableHead>Frequência</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filtered.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                    Nenhum indicador encontrado com os filtros selecionados.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                filtered.map(ind => <IndicatorRow key={ind.id} indicator={ind} />)
+              )}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+
+      {/* Count */}
+      <p className="text-xs text-muted-foreground">
+        Exibindo {filtered.length} de {qualityIndicators.length} indicadores
+      </p>
     </div>
+  );
+}
+
+function IndicatorRow({ indicator }: { indicator: QualityIndicatorMock }) {
+  const tl = getTrafficLight(indicator);
+  const trend = getTrend(indicator);
+  const current = indicator.history[indicator.history.length - 1];
+  const TrendIcon = trend === "up" ? TrendingUp : trend === "down" ? TrendingDown : Minus;
+  const trendIsGood = indicator.direction === "higher_is_better" ? trend === "up" : trend === "down";
+
+  return (
+    <TableRow>
+      <TableCell>
+        <div
+          className="h-3 w-3 rounded-full mx-auto"
+          style={{ backgroundColor: trafficLightColors[tl] }}
+          title={trafficLabels[tl]}
+        />
+      </TableCell>
+      <TableCell>
+        <div>
+          <p className="text-sm font-medium text-foreground">{indicator.title}</p>
+          <p className="text-xs text-muted-foreground line-clamp-1">{indicator.description}</p>
+        </div>
+      </TableCell>
+      <TableCell>
+        <Badge variant="outline" className="text-[10px]">{indicator.category}</Badge>
+      </TableCell>
+      <TableCell className="text-sm text-muted-foreground">{indicator.owner}</TableCell>
+      <TableCell className="text-right text-sm font-medium text-muted-foreground">
+        {indicator.target} {indicator.unit}
+      </TableCell>
+      <TableCell className="text-right">
+        <span className="text-sm font-bold" style={{ color: trafficLightColors[tl] }}>
+          {current.value} {indicator.unit}
+        </span>
+      </TableCell>
+      <TableCell className="text-center">
+        <TrendIcon
+          className={`h-4 w-4 mx-auto ${trendIsGood ? "text-green-600" : trend === "stable" ? "text-muted-foreground" : "text-red-500"}`}
+        />
+      </TableCell>
+      <TableCell>
+        <Badge variant="secondary" className="text-[10px]">{indicator.frequency}</Badge>
+      </TableCell>
+    </TableRow>
   );
 }
