@@ -40,6 +40,8 @@ import { QualidadeOverview } from "./components/qualidade/QualidadeOverview";
 import { QualidadeIndicadores } from "./components/qualidade/QualidadeIndicadores";
 import { QualidadeDetalhes } from "./components/qualidade/QualidadeDetalhes";
 import { QualidadeLancamentos } from "./components/qualidade/QualidadeLancamentos";
+import { QualidadeGraficos } from "./components/qualidade/QualidadeGraficos";
+import { QualidadeNaoConformidades } from "./components/qualidade/QualidadeNaoConformidades";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
