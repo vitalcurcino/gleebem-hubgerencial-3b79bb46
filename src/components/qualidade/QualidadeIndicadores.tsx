@@ -295,7 +295,7 @@ export function QualidadeIndicadores() {
   );
 }
 
-function IndicatorRow({ indicator }: { indicator: QualityIndicatorMock }) {
+function IndicatorRow({ indicator, onEdit }: { indicator: QualityIndicatorMock; onEdit: (ind: QualityIndicatorMock) => void }) {
   const tl = getTrafficLight(indicator);
   const trend = getTrend(indicator);
   const current = indicator.history[indicator.history.length - 1];
@@ -336,6 +336,11 @@ function IndicatorRow({ indicator }: { indicator: QualityIndicatorMock }) {
       </TableCell>
       <TableCell>
         <Badge variant="secondary" className="text-[10px]">{indicator.frequency}</Badge>
+      </TableCell>
+      <TableCell>
+        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onEdit(indicator)}>
+          <Pencil className="h-3.5 w-3.5" />
+        </Button>
       </TableCell>
     </TableRow>
   );
