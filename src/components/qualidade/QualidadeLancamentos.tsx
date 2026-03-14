@@ -224,9 +224,9 @@ export function QualidadeLancamentos() {
     setDialogOpen(false);
     loadData();
 
-    // Check if below target → open NC form
+    // Check if below target
     if (selectedInd && isBelowTarget(actualValue, selectedInd.target_value, selectedInd.direction)) {
-      setNcContext({
+      const ctx = {
         indicatorTitle: selectedInd.title,
         indicatorTarget: selectedInd.target_value,
         indicatorUnit: selectedInd.unit,
@@ -234,8 +234,16 @@ export function QualidadeLancamentos() {
         entryId: insertedEntry?.id || null,
         indicatorId: selectedInd.id,
         area: selectedInd.area,
-      });
-      setNcDialogOpen(true);
+      };
+
+      // Within tolerance → Action Plan only; outside tolerance → full NC
+      if (isWithinTolerance(actualValue, selectedInd.target_value, selectedInd.direction, selectedInd.tolerance_lower)) {
+        setApContext(ctx);
+        setApDialogOpen(true);
+      } else {
+        setNcContext(ctx);
+        setNcDialogOpen(true);
+      }
     }
   };
 
