@@ -257,8 +257,7 @@ export function QualidadeIndicadores() {
                 <TableHead className="text-right">Atual</TableHead>
                 <TableHead className="text-center">Tendência</TableHead>
                 <TableHead>Frequência</TableHead>
-              </TableRow>
-            </TableHeader>
+                <TableHead className="w-10"></TableHead>
             <TableBody>
               {filtered.length === 0 ? (
                 <TableRow>
