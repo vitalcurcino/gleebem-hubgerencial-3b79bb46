@@ -35,6 +35,9 @@ export function QualidadeIndicadores() {
   const [dbIndicators, setDbIndicators] = useState<DbIndicator[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  const [editIndicator, setEditIndicator] = useState<QualityIndicatorMock | DbIndicator | null>(null);
+  const [editIsDb, setEditIsDb] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterCategory, setFilterCategory] = useState("all");
   const [filterStatus, setFilterStatus] = useState<"all" | TrafficLight>("all");
