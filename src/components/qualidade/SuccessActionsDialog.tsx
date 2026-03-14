@@ -127,7 +127,7 @@ export function SuccessActionsDialog({
             <div className="flex items-center justify-between mb-1.5">
               <div>
                 <Label className="text-sm font-semibold">Ações Realizadas *</Label>
-                <p className="text-xs text-muted-foreground">Liste as ações que contribuíram para atingir e superar a meta.</p>
+                <p className="text-xs text-muted-foreground">Liste as ações que contribuíram para atingir a meta.</p>
               </div>
               <Button variant="outline" size="sm" onClick={addAction} className="h-7 text-xs">
                 <Plus className="h-3 w-3 mr-1" /> Ação
