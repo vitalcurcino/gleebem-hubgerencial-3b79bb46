@@ -83,8 +83,7 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
         direction: indicator.direction,
         target_value: String(indicator.target_value),
         owner_id: indicator.owner_id || "",
-        tolerance_lower: indicator.tolerance_lower != null ? String(indicator.tolerance_lower) : "",
-        tolerance_upper: indicator.tolerance_upper != null ? String(indicator.tolerance_upper) : "",
+        tolerance: indicator.tolerance_lower != null ? String(indicator.tolerance_lower) : "",
         area: indicator.area || "",
         formula: indicator.formula || "",
       });
