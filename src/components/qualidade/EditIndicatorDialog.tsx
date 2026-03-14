@@ -1,0 +1,233 @@
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { toast } from "@/hooks/use-toast";
+import type { QualityIndicatorMock } from "@/data/qualidadeMockData";
+
+type IndicatorFormData = {
+  title: string;
+  description: string;
+  unit: string;
+  frequency: string;
+  direction: string;
+  target_value: string;
+  owner_email: string;
+  tolerance_lower: string;
+  tolerance_upper: string;
+  area: string;
+  formula: string;
+};
+
+type DbIndicator = {
+  id: string;
+  title: string;
+  description: string | null;
+  unit: string;
+  frequency: string;
+  direction: string;
+  target_value: number;
+  owner_email: string | null;
+  is_active: boolean;
+  tolerance_lower: number | null;
+  tolerance_upper: number | null;
+  area: string | null;
+  formula: string | null;
+};
+
+type Props = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  indicator: QualityIndicatorMock | DbIndicator | null;
+  isDbIndicator: boolean;
+  onSaved: () => void;
+};
+
+function isDbInd(ind: QualityIndicatorMock | DbIndicator, isDb: boolean): ind is DbIndicator {
+  return isDb;
+}
+
+export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicator, onSaved }: Props) {
+  const [form, setForm] = useState<IndicatorFormData>({
+    title: "", description: "", unit: "%", frequency: "mensal",
+    direction: "higher_is_better", target_value: "", owner_email: "",
+    tolerance_lower: "", tolerance_upper: "", area: "", formula: "",
+  });
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!indicator) return;
+    if (isDbIndicator && isDbInd(indicator, isDbIndicator)) {
+      setForm({
+        title: indicator.title,
+        description: indicator.description || "",
+        unit: indicator.unit,
+        frequency: indicator.frequency,
+        direction: indicator.direction,
+        target_value: String(indicator.target_value),
+        owner_email: indicator.owner_email || "",
+        tolerance_lower: indicator.tolerance_lower != null ? String(indicator.tolerance_lower) : "",
+        tolerance_upper: indicator.tolerance_upper != null ? String(indicator.tolerance_upper) : "",
+        area: indicator.area || "",
+        formula: indicator.formula || "",
+      });
+    } else {
+      const mock = indicator as QualityIndicatorMock;
+      const freqMap: Record<string, string> = { "Mensal": "mensal", "Semanal": "semanal", "Diário": "diario", "Trimestral": "trimestral" };
+      setForm({
+        title: mock.title,
+        description: mock.description,
+        unit: mock.unit,
+        frequency: freqMap[mock.frequency] || "mensal",
+        direction: mock.direction,
+        target_value: String(mock.target),
+        owner_email: "",
+        tolerance_lower: "",
+        tolerance_upper: "",
+        area: mock.category,
+        formula: "",
+      });
+    }
+  }, [indicator, isDbIndicator]);
+
+  const handleSave = async () => {
+    if (!form.title.trim()) {
+      toast({ title: "Título obrigatório", variant: "destructive" });
+      return;
+    }
+    setSaving(true);
+
+    const payload = {
+      title: form.title.trim(),
+      description: form.description.trim() || null,
+      unit: form.unit,
+      frequency: form.frequency,
+      direction: form.direction,
+      target_value: parseFloat(form.target_value) || 0,
+      owner_email: form.owner_email.trim() || null,
+      tolerance_lower: form.tolerance_lower ? parseFloat(form.tolerance_lower) : null,
+      tolerance_upper: form.tolerance_upper ? parseFloat(form.tolerance_upper) : null,
+      area: form.area.trim() || null,
+      formula: form.formula.trim() || null,
+    };
+
+    if (isDbIndicator && indicator) {
+      const { error } = await supabase
+        .from("quality_indicators")
+        .update(payload)
+        .eq("id", indicator.id);
+
+      if (error) {
+        toast({ title: "Erro ao atualizar", description: error.message, variant: "destructive" });
+      } else {
+        toast({ title: "Indicador atualizado com sucesso" });
+        onOpenChange(false);
+        onSaved();
+      }
+    } else {
+      // Mock indicator → create a DB copy
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) { setSaving(false); return; }
+
+      const { error } = await supabase.from("quality_indicators").insert({
+        ...payload,
+        created_by: session.user.id,
+      } as any);
+
+      if (error) {
+        toast({ title: "Erro ao salvar", description: error.message, variant: "destructive" });
+      } else {
+        toast({ title: "Indicador salvo no banco de dados" });
+        onOpenChange(false);
+        onSaved();
+      }
+    }
+    setSaving(false);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>{isDbIndicator ? "Editar Indicador" : "Editar Indicador (criará cópia no banco)"}</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-4">
+          <div>
+            <Label>Nome do Indicador *</Label>
+            <Input value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} maxLength={120} />
+          </div>
+          <div>
+            <Label>Descrição</Label>
+            <Textarea value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} maxLength={500} rows={3} />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <Label>Unidade de Medida</Label>
+              <Input value={form.unit} onChange={e => setForm(f => ({ ...f, unit: e.target.value }))} maxLength={20} />
+            </div>
+            <div>
+              <Label>Meta *</Label>
+              <Input type="number" step="any" value={form.target_value} onChange={e => setForm(f => ({ ...f, target_value: e.target.value }))} />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <Label>Limite Inferior de Tolerância</Label>
+              <Input type="number" step="any" value={form.tolerance_lower} onChange={e => setForm(f => ({ ...f, tolerance_lower: e.target.value }))} />
+            </div>
+            <div>
+              <Label>Limite Superior de Tolerância</Label>
+              <Input type="number" step="any" value={form.tolerance_upper} onChange={e => setForm(f => ({ ...f, tolerance_upper: e.target.value }))} />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <Label>Frequência</Label>
+              <Select value={form.frequency} onValueChange={v => setForm(f => ({ ...f, frequency: v }))}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="diario">Diário</SelectItem>
+                  <SelectItem value="semanal">Semanal</SelectItem>
+                  <SelectItem value="mensal">Mensal</SelectItem>
+                  <SelectItem value="trimestral">Trimestral</SelectItem>
+                  <SelectItem value="anual">Anual</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>Direção</Label>
+              <Select value={form.direction} onValueChange={v => setForm(f => ({ ...f, direction: v }))}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="higher_is_better">Maior é melhor</SelectItem>
+                  <SelectItem value="lower_is_better">Menor é melhor</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <Label>Área / Setor</Label>
+              <Input value={form.area} onChange={e => setForm(f => ({ ...f, area: e.target.value }))} maxLength={60} />
+            </div>
+            <div>
+              <Label>Responsável (e-mail)</Label>
+              <Input type="email" value={form.owner_email} onChange={e => setForm(f => ({ ...f, owner_email: e.target.value }))} maxLength={120} />
+            </div>
+          </div>
+          <div>
+            <Label>Fórmula de Cálculo</Label>
+            <Textarea value={form.formula} onChange={e => setForm(f => ({ ...f, formula: e.target.value }))} maxLength={300} rows={2} />
+          </div>
+          <Button onClick={handleSave} disabled={saving} className="w-full">
+            {saving ? "Salvando..." : "Salvar Alterações"}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
