@@ -15,6 +15,7 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { NCFormDialog } from "./NCFormDialog";
 import { ActionPlanDialog } from "./ActionPlanDialog";
+import { SuccessActionsDialog } from "./SuccessActionsDialog";
 
 type Indicator = {
   id: string;
@@ -69,6 +70,11 @@ function isBelowTarget(value: number, target: number, direction: string): boolea
   return value > target;
 }
 
+function isAboveTarget(value: number, target: number, direction: string): boolean {
+  if (direction === "higher_is_better") return value > target;
+  return value < target;
+}
+
 function isWithinTolerance(value: number, target: number, direction: string, tolerancePct: number | null): boolean {
   if (tolerancePct == null || tolerancePct <= 0) return false;
   const toleranceAbs = target * (tolerancePct / 100);
@@ -109,6 +115,17 @@ export function QualidadeLancamentos() {
   // Action Plan dialog state (within tolerance)
   const [apDialogOpen, setApDialogOpen] = useState(false);
   const [apContext, setApContext] = useState<{
+    indicatorTitle: string;
+    indicatorTarget: number;
+    indicatorUnit: string;
+    actualValue: number;
+    indicatorId: string;
+    area: string | null;
+  } | null>(null);
+
+  // Success Actions dialog state (target exceeded)
+  const [successDialogOpen, setSuccessDialogOpen] = useState(false);
+  const [successContext, setSuccessContext] = useState<{
     indicatorTitle: string;
     indicatorTarget: number;
     indicatorUnit: string;
@@ -243,7 +260,24 @@ export function QualidadeLancamentos() {
       return;
     }
 
-    // On target — insert entry directly
+    // Check if target was exceeded — defer entry until success actions are filled
+    if (selectedInd && isAboveTarget(actualValue, selectedInd.target_value, selectedInd.direction)) {
+      setPendingEntry(entryData);
+      setDialogOpen(false);
+
+      setSuccessContext({
+        indicatorTitle: selectedInd.title,
+        indicatorTarget: selectedInd.target_value,
+        indicatorUnit: selectedInd.unit,
+        actualValue,
+        indicatorId: selectedInd.id,
+        area: selectedInd.area,
+      });
+      setSuccessDialogOpen(true);
+      return;
+    }
+
+    // Exactly on target — insert entry directly
     const { error } = await supabase.from("quality_entries").insert({
       ...entryData,
       created_by: session.user.id,
@@ -281,6 +315,14 @@ export function QualidadeLancamentos() {
     if (!open) {
       setPendingEntry(null);
       toast({ title: "Lançamento cancelado", description: "O resultado não foi registrado pois o plano de ação não foi preenchido.", variant: "destructive" });
+    }
+  };
+
+  const handleSuccessDialogChange = (open: boolean) => {
+    setSuccessDialogOpen(open);
+    if (!open) {
+      setPendingEntry(null);
+      toast({ title: "Lançamento cancelado", description: "O resultado não foi registrado pois as ações não foram preenchidas.", variant: "destructive" });
     }
   };
 
@@ -536,6 +578,22 @@ export function QualidadeLancamentos() {
           pendingEntry={pendingEntry}
           indicatorId={apContext.indicatorId}
           area={apContext.area}
+          onSaved={handleDeviationSaved}
+        />
+      )}
+
+      {/* Success Actions Dialog - auto-opens when target is exceeded */}
+      {successContext && (
+        <SuccessActionsDialog
+          open={successDialogOpen}
+          onOpenChange={handleSuccessDialogChange}
+          indicatorTitle={successContext.indicatorTitle}
+          indicatorTarget={successContext.indicatorTarget}
+          indicatorUnit={successContext.indicatorUnit}
+          actualValue={successContext.actualValue}
+          pendingEntry={pendingEntry}
+          indicatorId={successContext.indicatorId}
+          area={successContext.area}
           onSaved={handleDeviationSaved}
         />
       )}
