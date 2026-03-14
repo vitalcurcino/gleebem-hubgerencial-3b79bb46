@@ -186,14 +186,9 @@ export function QualidadeIndicadores() {
               {/* Tolerâncias */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <Label>Limite Inferior de Tolerância</Label>
-                  <Input type="number" step="any" value={form.tolerance_lower} onChange={e => setForm(f => ({ ...f, tolerance_lower: e.target.value }))} placeholder="Ex: 85" />
-                  <p className="text-[10px] text-muted-foreground mt-0.5">Abaixo = zona vermelha</p>
-                </div>
-                <div>
-                  <Label>Limite Superior de Tolerância</Label>
-                  <Input type="number" step="any" value={form.tolerance_upper} onChange={e => setForm(f => ({ ...f, tolerance_upper: e.target.value }))} placeholder="Ex: 95" />
-                  <p className="text-[10px] text-muted-foreground mt-0.5">Acima = zona verde</p>
+                  <Label>Tolerância (%)</Label>
+                  <Input type="number" step="any" value={form.tolerance} onChange={e => setForm(f => ({ ...f, tolerance: e.target.value }))} placeholder="Ex: 5" />
+                  <p className="text-[10px] text-muted-foreground mt-0.5">Desvio aceitável em relação à meta</p>
                 </div>
               </div>
 
