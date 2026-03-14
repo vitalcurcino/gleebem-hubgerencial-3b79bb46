@@ -1471,6 +1471,7 @@ export type Database = {
           id: string
           is_active: boolean
           owner_email: string | null
+          owner_id: string | null
           target_value: number
           title: string
           tolerance_lower: number | null
@@ -1489,6 +1490,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           owner_email?: string | null
+          owner_id?: string | null
           target_value?: number
           title: string
           tolerance_lower?: number | null
@@ -1507,6 +1509,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           owner_email?: string | null
+          owner_id?: string | null
           target_value?: number
           title?: string
           tolerance_lower?: number | null
@@ -1514,7 +1517,15 @@ export type Database = {
           unit?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "quality_indicators_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       revenue_by_client: {
         Row: {
