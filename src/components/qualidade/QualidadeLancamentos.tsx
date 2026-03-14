@@ -3,14 +3,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toast } from "@/hooks/use-toast";
-import { Plus, CheckCircle2, Clock, XCircle, ClipboardList, AlertCircle } from "lucide-react";
+import { Plus, CheckCircle2, Clock, XCircle, ClipboardList, AlertCircle, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { NCFormDialog } from "./NCFormDialog";
@@ -133,6 +133,12 @@ export function QualidadeLancamentos() {
     indicatorId: string;
     area: string | null;
   } | null>(null);
+
+  // Delete entry dialog state
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<Entry | null>(null);
+  const [deleteReason, setDeleteReason] = useState("");
+  const [deleting, setDeleting] = useState(false);
 
   const periodOptions = generatePeriodOptions();
 
@@ -350,6 +356,49 @@ export function QualidadeLancamentos() {
     }
   };
 
+  const handleDeleteEntry = async () => {
+    if (!deleteTarget || !deleteReason.trim()) {
+      toast({ title: "Informe o motivo da exclusão", variant: "destructive" });
+      return;
+    }
+    setDeleting(true);
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) { setDeleting(false); return; }
+
+    // Log the deletion
+    const { error: auditError } = await supabase.from("quality_entry_deletions").insert({
+      entry_id: deleteTarget.id,
+      indicator_id: deleteTarget.indicator_id,
+      indicator_title: deleteTarget.indicator_title || "—",
+      period_reference: deleteTarget.period_reference,
+      actual_value: deleteTarget.actual_value,
+      observation: deleteTarget.observation,
+      original_status: deleteTarget.status,
+      deleted_by: session.user.id,
+      deleted_by_email: session.user.email,
+      reason: deleteReason.trim(),
+    });
+
+    if (auditError) {
+      toast({ title: "Erro ao registrar exclusão", description: auditError.message, variant: "destructive" });
+      setDeleting(false);
+      return;
+    }
+
+    // Delete the entry
+    const { error } = await supabase.from("quality_entries").delete().eq("id", deleteTarget.id);
+    if (error) {
+      toast({ title: "Erro ao excluir lançamento", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Lançamento excluído", description: "A exclusão foi registrada no histórico." });
+      loadData();
+    }
+    setDeleteDialogOpen(false);
+    setDeleteTarget(null);
+    setDeleteReason("");
+    setDeleting(false);
+  };
+
   const isOnTarget = (entry: Entry) => {
     const target = entry.indicator_target ?? 0;
     if (entry.indicator_direction === "higher_is_better") return entry.actual_value >= target;
@@ -527,16 +576,30 @@ export function QualidadeLancamentos() {
                       </TableCell>
                       {isAdmin && (
                         <TableCell className="text-right">
-                          {entry.status === "pendente" && (
-                            <div className="flex gap-1 justify-end">
-                              <Button size="sm" variant="ghost" className="h-7 text-xs text-green-700" onClick={() => handleStatusChange(entry.id, "aprovado")}>
-                                Aprovar
-                              </Button>
-                              <Button size="sm" variant="ghost" className="h-7 text-xs text-red-600" onClick={() => handleStatusChange(entry.id, "rejeitado")}>
-                                Rejeitar
-                              </Button>
-                            </div>
-                          )}
+                          <div className="flex gap-1 justify-end">
+                            {entry.status === "pendente" && (
+                              <>
+                                <Button size="sm" variant="ghost" className="h-7 text-xs text-green-700" onClick={() => handleStatusChange(entry.id, "aprovado")}>
+                                  Aprovar
+                                </Button>
+                                <Button size="sm" variant="ghost" className="h-7 text-xs text-red-600" onClick={() => handleStatusChange(entry.id, "rejeitado")}>
+                                  Rejeitar
+                                </Button>
+                              </>
+                            )}
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
+                              onClick={() => {
+                                setDeleteTarget(entry);
+                                setDeleteReason("");
+                                setDeleteDialogOpen(true);
+                              }}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
                         </TableCell>
                       )}
                     </TableRow>
@@ -597,6 +660,46 @@ export function QualidadeLancamentos() {
           onSaved={handleDeviationSaved}
         />
       )}
+
+      {/* Delete Entry Confirmation Dialog */}
+      <Dialog open={deleteDialogOpen} onOpenChange={(open) => { if (!open) { setDeleteDialogOpen(false); setDeleteTarget(null); setDeleteReason(""); } }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-destructive">
+              <Trash2 className="h-4 w-4" />
+              Excluir Lançamento
+            </DialogTitle>
+            <DialogDescription>
+              {deleteTarget && (
+                <>
+                  Excluir o lançamento de <strong>{deleteTarget.indicator_title}</strong> — período{" "}
+                  <strong>{deleteTarget.period_reference}</strong> (valor: {deleteTarget.actual_value} {deleteTarget.indicator_unit})?
+                  Esta ação será registrada no histórico de auditoria.
+                </>
+              )}
+            </DialogDescription>
+          </DialogHeader>
+          <div>
+            <Label className="text-sm font-semibold">Motivo da exclusão *</Label>
+            <Textarea
+              value={deleteReason}
+              onChange={e => setDeleteReason(e.target.value)}
+              placeholder="Ex: Valor lançado incorretamente, duplicidade, etc."
+              rows={3}
+              maxLength={500}
+              className="mt-1.5"
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setDeleteDialogOpen(false); setDeleteTarget(null); setDeleteReason(""); }}>
+              Cancelar
+            </Button>
+            <Button variant="destructive" onClick={handleDeleteEntry} disabled={deleting || !deleteReason.trim()}>
+              {deleting ? "Excluindo..." : "Excluir Lançamento"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
