@@ -87,6 +87,14 @@ export function QualidadeLancamentos() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
 
+  // Pending entry data — stored when result is below target so entry is only created after NC/AP completion
+  const [pendingEntry, setPendingEntry] = useState<{
+    indicator_id: string;
+    period_reference: string;
+    actual_value: number;
+    observation: string | null;
+  } | null>(null);
+
   // NC dialog state
   const [ncDialogOpen, setNcDialogOpen] = useState(false);
   const [ncContext, setNcContext] = useState<{
@@ -94,7 +102,6 @@ export function QualidadeLancamentos() {
     indicatorTarget: number;
     indicatorUnit: string;
     actualValue: number;
-    entryId: string | null;
     indicatorId: string;
     area: string | null;
   } | null>(null);
@@ -106,7 +113,6 @@ export function QualidadeLancamentos() {
     indicatorTarget: number;
     indicatorUnit: string;
     actualValue: number;
-    entryId: string | null;
     indicatorId: string;
     area: string | null;
   } | null>(null);
