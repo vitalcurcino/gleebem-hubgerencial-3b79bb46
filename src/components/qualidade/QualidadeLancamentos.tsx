@@ -14,6 +14,7 @@ import { Plus, CheckCircle2, Clock, XCircle, ClipboardList, AlertCircle } from "
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { NCFormDialog } from "./NCFormDialog";
+import { ActionPlanDialog } from "./ActionPlanDialog";
 
 type Indicator = {
   id: string;
@@ -26,6 +27,7 @@ type Indicator = {
   owner_email: string | null;
   area: string | null;
   updated_at?: string;
+  tolerance_lower: number | null;
 };
 
 type Entry = {
@@ -67,6 +69,15 @@ function isBelowTarget(value: number, target: number, direction: string): boolea
   return value > target;
 }
 
+function isWithinTolerance(value: number, target: number, direction: string, tolerancePct: number | null): boolean {
+  if (tolerancePct == null || tolerancePct <= 0) return false;
+  const toleranceAbs = target * (tolerancePct / 100);
+  if (direction === "higher_is_better") {
+    return value >= (target - toleranceAbs);
+  }
+  return value <= (target + toleranceAbs);
+}
+
 export function QualidadeLancamentos() {
   const [indicators, setIndicators] = useState<Indicator[]>([]);
   const [entries, setEntries] = useState<Entry[]>([]);
@@ -79,6 +90,18 @@ export function QualidadeLancamentos() {
   // NC dialog state
   const [ncDialogOpen, setNcDialogOpen] = useState(false);
   const [ncContext, setNcContext] = useState<{
+    indicatorTitle: string;
+    indicatorTarget: number;
+    indicatorUnit: string;
+    actualValue: number;
+    entryId: string | null;
+    indicatorId: string;
+    area: string | null;
+  } | null>(null);
+
+  // Action Plan dialog state (within tolerance)
+  const [apDialogOpen, setApDialogOpen] = useState(false);
+  const [apContext, setApContext] = useState<{
     indicatorTitle: string;
     indicatorTarget: number;
     indicatorUnit: string;
@@ -101,7 +124,7 @@ export function QualidadeLancamentos() {
     }
 
     const [indRes, entRes] = await Promise.all([
-      supabase.from("quality_indicators").select("id, title, unit, target_value, direction, frequency, owner_id, owner_email, area, updated_at").eq("is_active", true).order("title"),
+      supabase.from("quality_indicators").select("id, title, unit, target_value, direction, frequency, owner_id, owner_email, area, updated_at, tolerance_lower").eq("is_active", true).order("title"),
       supabase.from("quality_entries").select("*").order("created_at", { ascending: false }).limit(200),
     ]);
 
@@ -201,9 +224,9 @@ export function QualidadeLancamentos() {
     setDialogOpen(false);
     loadData();
 
-    // Check if below target → open NC form
+    // Check if below target
     if (selectedInd && isBelowTarget(actualValue, selectedInd.target_value, selectedInd.direction)) {
-      setNcContext({
+      const ctx = {
         indicatorTitle: selectedInd.title,
         indicatorTarget: selectedInd.target_value,
         indicatorUnit: selectedInd.unit,
@@ -211,8 +234,16 @@ export function QualidadeLancamentos() {
         entryId: insertedEntry?.id || null,
         indicatorId: selectedInd.id,
         area: selectedInd.area,
-      });
-      setNcDialogOpen(true);
+      };
+
+      // Within tolerance → Action Plan only; outside tolerance → full NC
+      if (isWithinTolerance(actualValue, selectedInd.target_value, selectedInd.direction, selectedInd.tolerance_lower)) {
+        setApContext(ctx);
+        setApDialogOpen(true);
+      } else {
+        setNcContext(ctx);
+        setNcDialogOpen(true);
+      }
     }
   };
 
@@ -452,6 +483,22 @@ export function QualidadeLancamentos() {
           entryId={ncContext.entryId}
           indicatorId={ncContext.indicatorId}
           area={ncContext.area}
+          onSaved={loadData}
+        />
+      )}
+
+      {/* Action Plan Dialog - auto-opens when result is below target but within tolerance */}
+      {apContext && (
+        <ActionPlanDialog
+          open={apDialogOpen}
+          onOpenChange={setApDialogOpen}
+          indicatorTitle={apContext.indicatorTitle}
+          indicatorTarget={apContext.indicatorTarget}
+          indicatorUnit={apContext.indicatorUnit}
+          actualValue={apContext.actualValue}
+          entryId={apContext.entryId}
+          indicatorId={apContext.indicatorId}
+          area={apContext.area}
           onSaved={loadData}
         />
       )}
