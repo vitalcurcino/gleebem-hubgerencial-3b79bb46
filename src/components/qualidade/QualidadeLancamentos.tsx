@@ -70,6 +70,11 @@ function isBelowTarget(value: number, target: number, direction: string): boolea
   return value > target;
 }
 
+function isAboveTarget(value: number, target: number, direction: string): boolean {
+  if (direction === "higher_is_better") return value > target;
+  return value < target;
+}
+
 function isWithinTolerance(value: number, target: number, direction: string, tolerancePct: number | null): boolean {
   if (tolerancePct == null || tolerancePct <= 0) return false;
   const toleranceAbs = target * (tolerancePct / 100);
