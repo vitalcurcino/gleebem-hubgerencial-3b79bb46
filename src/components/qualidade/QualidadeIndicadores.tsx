@@ -60,7 +60,7 @@ export function QualidadeIndicadores() {
   });
   const emptyForm = {
     title: "", description: "", unit: "%", frequency: "mensal",
-    direction: "higher_is_better", target_value: "", owner_email: "",
+    direction: "higher_is_better", target_value: "", owner_id: "",
     tolerance_lower: "", tolerance_upper: "", area: "", formula: "",
   };
 
