@@ -123,6 +123,17 @@ export function QualidadeLancamentos() {
     area: string | null;
   } | null>(null);
 
+  // Success Actions dialog state (target exceeded)
+  const [successDialogOpen, setSuccessDialogOpen] = useState(false);
+  const [successContext, setSuccessContext] = useState<{
+    indicatorTitle: string;
+    indicatorTarget: number;
+    indicatorUnit: string;
+    actualValue: number;
+    indicatorId: string;
+    area: string | null;
+  } | null>(null);
+
   const periodOptions = generatePeriodOptions();
 
   const loadData = async () => {
