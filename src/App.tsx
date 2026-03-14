@@ -78,7 +78,12 @@ const App = () => (
           <Route path="/assinatura/b2c" element={<Assinatura />} />
           <Route path="/assinatura/b2c/cancelar" element={<AssinaturaCancelar />} />
           <Route path="/assinatura/b2b" element={<Empresa />} />
-          <Route path="/qualidade" element={<Qualidade />} />
+          <Route path="/qualidade" element={<QualidadeLayout />}>
+            <Route index element={<QualidadeOverview />} />
+            <Route path="indicadores" element={<QualidadeIndicadores />} />
+            <Route path="detalhes" element={<QualidadeDetalhes />} />
+            <Route path="lancamentos" element={<QualidadeLancamentos />} />
+          </Route>
           <Route path="/f/:slug" element={<PublicFormPage />} />
           <Route path="/pf/:slug" element={<PartnerFormPage />} />
           <Route path="/partner/login" element={<PartnerLogin />} />
