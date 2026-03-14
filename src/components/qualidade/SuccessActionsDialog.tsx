@@ -65,7 +65,7 @@ export function SuccessActionsDialog({
     const actionsSummary = actions.map((a, i) =>
       `Ação ${i + 1}: ${a.what}${a.who ? ` (resp: ${a.who})` : ""}${a.impact ? ` — impacto: ${a.impact}` : ""}`
     ).join("; ");
-    const fullObs = `[Meta Superada] ${summary ? summary + " | " : ""}${actionsSummary}`;
+    const fullObs = `[Meta Atingida] ${summary ? summary + " | " : ""}${actionsSummary}`;
 
     // Create the pending entry with success actions in observation
     if (pendingEntry) {
