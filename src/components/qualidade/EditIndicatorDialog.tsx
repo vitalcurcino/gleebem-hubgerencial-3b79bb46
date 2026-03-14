@@ -62,7 +62,7 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
   const [form, setForm] = useState<IndicatorFormData>({
     title: "", description: "", unit: "%", frequency: "mensal",
     direction: "higher_is_better", target_value: "", owner_id: "",
-    tolerance_lower: "", tolerance_upper: "", area: "", formula: "",
+    tolerance: "", area: "", formula: "",
   });
   const [saving, setSaving] = useState(false);
 
