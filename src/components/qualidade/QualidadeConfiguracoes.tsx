@@ -5,13 +5,15 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Plus, Trash2, Building2, Users, Bell, CalendarClock, UserCog } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Plus, Trash2, Building2, Users, Bell, CalendarClock, UserCog, ChevronDown, X } from "lucide-react";
 import { toast } from "sonner";
 
 type Profile = { id: string; email: string | null; name: string | null };
 type QualityArea = { id: string; name: string; manager_id: string | null };
+type AreaManager = { area_id: string; manager_id: string };
 
 interface NotificationRule {
   id: string;
@@ -23,6 +25,7 @@ interface NotificationRule {
 export function QualidadeConfiguracoes() {
   const [areas, setAreas] = useState<QualityArea[]>([]);
   const [profiles, setProfiles] = useState<Profile[]>([]);
+  const [areaManagers, setAreaManagers] = useState<AreaManager[]>([]);
   const [newArea, setNewArea] = useState("");
   const [loadingAreas, setLoadingAreas] = useState(true);
 
@@ -43,11 +46,12 @@ export function QualidadeConfiguracoes() {
 
   const loadAreas = async () => {
     setLoadingAreas(true);
-    const { data } = await supabase
-      .from("quality_areas" as any)
-      .select("*")
-      .order("name");
-    if (data) setAreas(data as any as QualityArea[]);
+    const [areasRes, managersRes] = await Promise.all([
+      supabase.from("quality_areas" as any).select("*").order("name"),
+      supabase.from("quality_area_managers" as any).select("area_id, manager_id"),
+    ]);
+    if (areasRes.data) setAreas(areasRes.data as any as QualityArea[]);
+    if (managersRes.data) setAreaManagers(managersRes.data as any as AreaManager[]);
     setLoadingAreas(false);
   };
 
@@ -85,27 +89,46 @@ export function QualidadeConfiguracoes() {
     }
   };
 
-  const updateManager = async (areaId: string, managerId: string) => {
-    const { error } = await supabase
-      .from("quality_areas" as any)
-      .update({ manager_id: managerId || null } as any)
-      .eq("id", areaId);
-    if (error) {
-      toast.error("Erro ao atualizar gestor");
+  const toggleManager = async (areaId: string, managerId: string, checked: boolean) => {
+    if (checked) {
+      const { error } = await supabase
+        .from("quality_area_managers" as any)
+        .insert({ area_id: areaId, manager_id: managerId } as any);
+      if (error) {
+        toast.error("Erro ao adicionar gestor");
+        return;
+      }
     } else {
-      toast.success("Gestor atualizado!");
-      loadAreas();
+      const { error } = await supabase
+        .from("quality_area_managers" as any)
+        .delete()
+        .eq("area_id", areaId)
+        .eq("manager_id", managerId);
+      if (error) {
+        toast.error("Erro ao remover gestor");
+        return;
+      }
     }
+    toast.success("Gestores atualizados!");
+    loadAreas();
+  };
+
+  const getManagersForArea = (areaId: string) => {
+    return areaManagers
+      .filter(am => am.area_id === areaId)
+      .map(am => {
+        const p = profiles.find(pr => pr.id === am.manager_id);
+        return p ? { id: p.id, label: p.name || p.email || "Sem nome" } : null;
+      })
+      .filter(Boolean) as { id: string; label: string }[];
+  };
+
+  const isManagerSelected = (areaId: string, managerId: string) => {
+    return areaManagers.some(am => am.area_id === areaId && am.manager_id === managerId);
   };
 
   const toggleNotification = (id: string) => {
     setNotifications(prev => prev.map(n => n.id === id ? { ...n, enabled: !n.enabled } : n));
-  };
-
-  const getProfileLabel = (id: string | null) => {
-    if (!id) return null;
-    const p = profiles.find(pr => pr.id === id);
-    return p ? (p.name || p.email || "Sem nome") : null;
   };
 
   return (
@@ -114,7 +137,7 @@ export function QualidadeConfiguracoes() {
       <Card className="border-border bg-card shadow-sm">
         <CardHeader className="pb-3">
           <CardTitle className="text-base flex items-center gap-2"><Building2 className="h-4 w-4" /> Áreas / Setores e Gestores</CardTitle>
-          <CardDescription className="text-xs">Cada área pode ter um gestor responsável por acompanhar os indicadores.</CardDescription>
+          <CardDescription className="text-xs">Cada área pode ter um ou mais gestores responsáveis por acompanhar os indicadores.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="flex gap-2">
@@ -125,44 +148,66 @@ export function QualidadeConfiguracoes() {
             <TableHeader>
               <TableRow>
                 <TableHead>Área</TableHead>
-                <TableHead>Gestor</TableHead>
+                <TableHead>Gestores</TableHead>
                 <TableHead className="w-10"></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {areas.map(a => (
-                <TableRow key={a.id}>
-                  <TableCell className="text-sm font-medium">{a.name}</TableCell>
-                  <TableCell>
-                    <Select
-                      value={a.manager_id || "none"}
-                      onValueChange={v => updateManager(a.id, v === "none" ? "" : v)}
-                    >
-                      <SelectTrigger className="h-8 w-[220px] text-xs">
-                        <SelectValue placeholder="Selecionar gestor" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="none">
-                          <span className="text-muted-foreground">Nenhum</span>
-                        </SelectItem>
-                        {profiles.map(p => (
-                          <SelectItem key={p.id} value={p.id}>
-                            <span className="flex items-center gap-1.5">
-                              <UserCog className="h-3 w-3 text-muted-foreground" />
-                              {p.name || p.email || "Sem nome"}
-                            </span>
-                          </SelectItem>
+              {areas.map(a => {
+                const managers = getManagersForArea(a.id);
+                return (
+                  <TableRow key={a.id}>
+                    <TableCell className="text-sm font-medium">{a.name}</TableCell>
+                    <TableCell>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {managers.map(m => (
+                          <Badge key={m.id} variant="secondary" className="text-xs flex items-center gap-1 pr-1">
+                            <UserCog className="h-3 w-3" />
+                            {m.label}
+                            <button
+                              onClick={() => toggleManager(a.id, m.id, false)}
+                              className="ml-0.5 rounded-full hover:bg-muted p-0.5"
+                            >
+                              <X className="h-3 w-3" />
+                            </button>
+                          </Badge>
                         ))}
-                      </SelectContent>
-                    </Select>
-                  </TableCell>
-                  <TableCell>
-                    <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => removeArea(a.id)}>
-                      <Trash2 className="h-3 w-3 text-muted-foreground hover:text-destructive" />
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <Button variant="outline" size="sm" className="h-7 text-xs gap-1">
+                              <Plus className="h-3 w-3" /> Adicionar
+                              <ChevronDown className="h-3 w-3" />
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-64 p-2 max-h-60 overflow-y-auto" align="start">
+                            <p className="text-xs font-medium text-muted-foreground px-2 py-1">Selecione os gestores</p>
+                            {profiles.map(p => (
+                              <label
+                                key={p.id}
+                                className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-accent cursor-pointer text-sm"
+                              >
+                                <Checkbox
+                                  checked={isManagerSelected(a.id, p.id)}
+                                  onCheckedChange={(checked) => toggleManager(a.id, p.id, !!checked)}
+                                />
+                                <span className="truncate">{p.name || p.email || "Sem nome"}</span>
+                              </label>
+                            ))}
+                            {profiles.length === 0 && (
+                              <p className="text-xs text-muted-foreground px-2 py-2">Nenhum colaborador encontrado.</p>
+                            )}
+                          </PopoverContent>
+                        </Popover>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => removeArea(a.id)}>
+                        <Trash2 className="h-3 w-3 text-muted-foreground hover:text-destructive" />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
               {areas.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={3} className="text-center py-6 text-sm text-muted-foreground">
