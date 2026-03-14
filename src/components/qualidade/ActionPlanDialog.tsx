@@ -84,7 +84,7 @@ export function ActionPlanDialog({
       }
     }
 
-    toast({ title: "Plano de ação registrado com sucesso" });
+    toast({ title: "Resultado lançado e plano de ação registrado com sucesso" });
     setObservation("");
     setActions([{ ...emptyAction }]);
     onOpenChange(false);
