@@ -1409,6 +1409,101 @@ export type Database = {
           },
         ]
       }
+      quality_entries: {
+        Row: {
+          actual_value: number
+          approved_at: string | null
+          approved_by: string | null
+          created_at: string
+          created_by: string
+          id: string
+          indicator_id: string
+          observation: string | null
+          period_reference: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          actual_value: number
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          created_by: string
+          id?: string
+          indicator_id: string
+          observation?: string | null
+          period_reference: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          actual_value?: number
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          created_by?: string
+          id?: string
+          indicator_id?: string
+          observation?: string | null
+          period_reference?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quality_entries_indicator_id_fkey"
+            columns: ["indicator_id"]
+            isOneToOne: false
+            referencedRelation: "quality_indicators"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quality_indicators: {
+        Row: {
+          created_at: string
+          created_by: string
+          description: string | null
+          direction: string
+          frequency: string
+          id: string
+          is_active: boolean
+          owner_email: string | null
+          target_value: number
+          title: string
+          unit: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          description?: string | null
+          direction?: string
+          frequency?: string
+          id?: string
+          is_active?: boolean
+          owner_email?: string | null
+          target_value?: number
+          title: string
+          unit?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          direction?: string
+          frequency?: string
+          id?: string
+          is_active?: boolean
+          owner_email?: string | null
+          target_value?: number
+          title?: string
+          unit?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       revenue_by_client: {
         Row: {
           cliente_nome: string
