@@ -130,6 +130,37 @@ export function QualidadeLancamentos() {
     return indicators.filter(i => i.owner_id === userId);
   }, [indicators, userId]);
 
+  const uniqueIndicators = useMemo(() => {
+    const byTitle = new Map<string, Indicator>();
+
+    for (const indicator of indicators) {
+      const key = indicator.title.trim().toLowerCase();
+      const existing = byTitle.get(key);
+
+      if (!existing) {
+        byTitle.set(key, indicator);
+        continue;
+      }
+
+      const existingIsMine = existing.owner_id === userId;
+      const currentIsMine = indicator.owner_id === userId;
+
+      if (currentIsMine && !existingIsMine) {
+        byTitle.set(key, indicator);
+        continue;
+      }
+
+      const existingUpdatedAt = existing.updated_at ? new Date(existing.updated_at).getTime() : 0;
+      const currentUpdatedAt = indicator.updated_at ? new Date(indicator.updated_at).getTime() : 0;
+
+      if (currentUpdatedAt > existingUpdatedAt) {
+        byTitle.set(key, indicator);
+      }
+    }
+
+    return Array.from(byTitle.values());
+  }, [indicators, userId]);
+
   const currentPeriod = getCurrentPeriod();
   const pendingIndicators = useMemo(() => {
     const enteredIds = new Set(
