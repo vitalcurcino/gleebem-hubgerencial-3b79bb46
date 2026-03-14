@@ -234,7 +234,7 @@ export function QualidadeIndicadores() {
                   <Select value={form.owner_id} onValueChange={v => setForm(f => ({ ...f, owner_id: v }))}>
                     <SelectTrigger><SelectValue placeholder="Selecione um colaborador" /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">Nenhum</SelectItem>
+                      <SelectItem value="__none__">Nenhum</SelectItem>
                       {profiles.map(p => (
                         <SelectItem key={p.id} value={p.id}>
                           {p.name || p.email || "Sem nome"}
