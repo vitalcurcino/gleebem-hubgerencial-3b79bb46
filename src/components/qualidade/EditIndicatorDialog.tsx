@@ -17,8 +17,7 @@ type IndicatorFormData = {
   direction: string;
   target_value: string;
   owner_id: string;
-  tolerance_lower: string;
-  tolerance_upper: string;
+  tolerance: string;
   area: string;
   formula: string;
 };
@@ -63,7 +62,7 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
   const [form, setForm] = useState<IndicatorFormData>({
     title: "", description: "", unit: "%", frequency: "mensal",
     direction: "higher_is_better", target_value: "", owner_id: "",
-    tolerance_lower: "", tolerance_upper: "", area: "", formula: "",
+    tolerance: "", area: "", formula: "",
   });
   const [saving, setSaving] = useState(false);
 
@@ -84,8 +83,7 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
         direction: indicator.direction,
         target_value: String(indicator.target_value),
         owner_id: indicator.owner_id || "",
-        tolerance_lower: indicator.tolerance_lower != null ? String(indicator.tolerance_lower) : "",
-        tolerance_upper: indicator.tolerance_upper != null ? String(indicator.tolerance_upper) : "",
+        tolerance: indicator.tolerance_lower != null ? String(indicator.tolerance_lower) : "",
         area: indicator.area || "",
         formula: indicator.formula || "",
       });
@@ -100,8 +98,7 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
         direction: mock.direction,
         target_value: String(mock.target),
         owner_id: "",
-        tolerance_lower: "",
-        tolerance_upper: "",
+        tolerance: "",
         area: mock.category,
         formula: "",
       });
@@ -126,8 +123,8 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
       target_value: parseFloat(form.target_value) || 0,
       owner_id: ownerId,
       owner_email: selectedProfile?.email || null,
-      tolerance_lower: form.tolerance_lower ? parseFloat(form.tolerance_lower) : null,
-      tolerance_upper: form.tolerance_upper ? parseFloat(form.tolerance_upper) : null,
+      tolerance_lower: form.tolerance ? parseFloat(form.tolerance) : null,
+      tolerance_upper: null,
       area: form.area.trim() || null,
       formula: form.formula.trim() || null,
     };
@@ -210,12 +207,9 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label>Limite Inferior de Tolerância</Label>
-              <Input type="number" step="any" value={form.tolerance_lower} onChange={e => setForm(f => ({ ...f, tolerance_lower: e.target.value }))} />
-            </div>
-            <div>
-              <Label>Limite Superior de Tolerância</Label>
-              <Input type="number" step="any" value={form.tolerance_upper} onChange={e => setForm(f => ({ ...f, tolerance_upper: e.target.value }))} />
+              <Label>Tolerância (%)</Label>
+              <Input type="number" step="any" value={form.tolerance} onChange={e => setForm(f => ({ ...f, tolerance: e.target.value }))} placeholder="Ex: 5" />
+              <p className="text-[10px] text-muted-foreground mt-0.5">Desvio aceitável em relação à meta</p>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">

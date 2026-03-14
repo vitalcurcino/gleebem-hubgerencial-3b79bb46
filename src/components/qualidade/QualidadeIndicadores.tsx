@@ -56,12 +56,12 @@ export function QualidadeIndicadores() {
   const [form, setForm] = useState({
     title: "", description: "", unit: "%", frequency: "mensal",
     direction: "higher_is_better", target_value: "", owner_id: "",
-    tolerance_lower: "", tolerance_upper: "", area: "", formula: "",
+    tolerance: "", area: "", formula: "",
   });
   const emptyForm = {
     title: "", description: "", unit: "%", frequency: "mensal",
     direction: "higher_is_better", target_value: "", owner_id: "",
-    tolerance_lower: "", tolerance_upper: "", area: "", formula: "",
+    tolerance: "", area: "", formula: "",
   };
 
   const loadDbIndicators = async () => {
@@ -97,8 +97,8 @@ export function QualidadeIndicadores() {
       target_value: parseFloat(form.target_value) || 0,
       owner_id: ownerId,
       owner_email: selectedProfile?.email || null,
-      tolerance_lower: form.tolerance_lower ? parseFloat(form.tolerance_lower) : null,
-      tolerance_upper: form.tolerance_upper ? parseFloat(form.tolerance_upper) : null,
+      tolerance_lower: form.tolerance ? parseFloat(form.tolerance) : null,
+      tolerance_upper: null,
       area: form.area.trim() || null,
       formula: form.formula.trim() || null,
       created_by: session.user.id,
@@ -186,14 +186,9 @@ export function QualidadeIndicadores() {
               {/* Tolerâncias */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <Label>Limite Inferior de Tolerância</Label>
-                  <Input type="number" step="any" value={form.tolerance_lower} onChange={e => setForm(f => ({ ...f, tolerance_lower: e.target.value }))} placeholder="Ex: 85" />
-                  <p className="text-[10px] text-muted-foreground mt-0.5">Abaixo = zona vermelha</p>
-                </div>
-                <div>
-                  <Label>Limite Superior de Tolerância</Label>
-                  <Input type="number" step="any" value={form.tolerance_upper} onChange={e => setForm(f => ({ ...f, tolerance_upper: e.target.value }))} placeholder="Ex: 95" />
-                  <p className="text-[10px] text-muted-foreground mt-0.5">Acima = zona verde</p>
+                  <Label>Tolerância (%)</Label>
+                  <Input type="number" step="any" value={form.tolerance} onChange={e => setForm(f => ({ ...f, tolerance: e.target.value }))} placeholder="Ex: 5" />
+                  <p className="text-[10px] text-muted-foreground mt-0.5">Desvio aceitável em relação à meta</p>
                 </div>
               </div>
 
