@@ -63,6 +63,13 @@ const moduleCards = [
     icon: Target,
     path: "/pdi",
     iconBg: "bg-blue-50 text-blue-600 dark:bg-blue-500/20 dark:text-blue-300"
+  },
+  {
+    title: "Qualidade",
+    description: "Indicadores e Gestão da Qualidade",
+    icon: ShieldCheck,
+    path: "/qualidade",
+    iconBg: "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300"
   }
 ];
 
