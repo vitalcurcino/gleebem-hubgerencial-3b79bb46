@@ -660,6 +660,46 @@ export function QualidadeLancamentos() {
           onSaved={handleDeviationSaved}
         />
       )}
+
+      {/* Delete Entry Confirmation Dialog */}
+      <Dialog open={deleteDialogOpen} onOpenChange={(open) => { if (!open) { setDeleteDialogOpen(false); setDeleteTarget(null); setDeleteReason(""); } }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-destructive">
+              <Trash2 className="h-4 w-4" />
+              Excluir Lançamento
+            </DialogTitle>
+            <DialogDescription>
+              {deleteTarget && (
+                <>
+                  Excluir o lançamento de <strong>{deleteTarget.indicator_title}</strong> — período{" "}
+                  <strong>{deleteTarget.period_reference}</strong> (valor: {deleteTarget.actual_value} {deleteTarget.indicator_unit})?
+                  Esta ação será registrada no histórico de auditoria.
+                </>
+              )}
+            </DialogDescription>
+          </DialogHeader>
+          <div>
+            <Label className="text-sm font-semibold">Motivo da exclusão *</Label>
+            <Textarea
+              value={deleteReason}
+              onChange={e => setDeleteReason(e.target.value)}
+              placeholder="Ex: Valor lançado incorretamente, duplicidade, etc."
+              rows={3}
+              maxLength={500}
+              className="mt-1.5"
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setDeleteDialogOpen(false); setDeleteTarget(null); setDeleteReason(""); }}>
+              Cancelar
+            </Button>
+            <Button variant="destructive" onClick={handleDeleteEntry} disabled={deleting || !deleteReason.trim()}>
+              {deleting ? "Excluindo..." : "Excluir Lançamento"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
