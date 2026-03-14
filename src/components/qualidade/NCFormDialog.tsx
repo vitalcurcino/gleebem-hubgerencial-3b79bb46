@@ -126,7 +126,7 @@ export function NCFormDialog({
     if (error) {
       toast({ title: "Erro ao registrar NC", description: error.message, variant: "destructive" });
     } else {
-      toast({ title: "Não Conformidade registrada com sucesso" });
+      toast({ title: "Resultado lançado e NC registrada com sucesso" });
       setRootCause("");
       setActions([{ ...emptyAction }]);
       setFiles([]);
