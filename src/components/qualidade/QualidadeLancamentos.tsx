@@ -14,6 +14,7 @@ import { Plus, CheckCircle2, Clock, XCircle, ClipboardList, AlertCircle } from "
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { NCFormDialog } from "./NCFormDialog";
+import { ActionPlanDialog } from "./ActionPlanDialog";
 
 type Indicator = {
   id: string;
