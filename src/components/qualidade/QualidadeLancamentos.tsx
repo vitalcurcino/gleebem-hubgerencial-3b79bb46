@@ -318,6 +318,14 @@ export function QualidadeLancamentos() {
     }
   };
 
+  const handleSuccessDialogChange = (open: boolean) => {
+    setSuccessDialogOpen(open);
+    if (!open) {
+      setPendingEntry(null);
+      toast({ title: "Lançamento cancelado", description: "O resultado não foi registrado pois as ações não foram preenchidas.", variant: "destructive" });
+    }
+  };
+
   const handleQuickEntry = (indicatorId: string) => {
     setForm({ indicator_id: indicatorId, period_reference: currentPeriod, actual_value: "", observation: "" });
     setDialogOpen(true);
