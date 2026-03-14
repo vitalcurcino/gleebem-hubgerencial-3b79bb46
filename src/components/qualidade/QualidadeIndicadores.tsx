@@ -72,14 +72,18 @@ export function QualidadeIndicadores() {
       unit: form.unit, frequency: form.frequency, direction: form.direction,
       target_value: parseFloat(form.target_value) || 0,
       owner_email: form.owner_email.trim() || null,
+      tolerance_lower: form.tolerance_lower ? parseFloat(form.tolerance_lower) : null,
+      tolerance_upper: form.tolerance_upper ? parseFloat(form.tolerance_upper) : null,
+      area: form.area.trim() || null,
+      formula: form.formula.trim() || null,
       created_by: session.user.id,
-    });
+    } as any);
 
     if (error) {
       toast({ title: "Erro ao criar indicador", description: error.message, variant: "destructive" });
     } else {
       toast({ title: "Indicador criado com sucesso" });
-      setForm({ title: "", description: "", unit: "%", frequency: "mensal", direction: "higher_is_better", target_value: "", owner_email: "" });
+      setForm(emptyForm);
       setDialogOpen(false);
       loadDbIndicators();
     }
