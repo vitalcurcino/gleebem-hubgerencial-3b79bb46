@@ -53,10 +53,9 @@ export function QualidadeIndicadores() {
   const [searchTerm, setSearchTerm] = useState("");
   const [filterCategory, setFilterCategory] = useState("all");
   const [filterStatus, setFilterStatus] = useState<"all" | TrafficLight>("all");
-  const [filterStatus, setFilterStatus] = useState<"all" | TrafficLight>("all");
   const [form, setForm] = useState({
     title: "", description: "", unit: "%", frequency: "mensal",
-    direction: "higher_is_better", target_value: "", owner_email: "",
+    direction: "higher_is_better", target_value: "", owner_id: "",
     tolerance_lower: "", tolerance_upper: "", area: "", formula: "",
   });
   const emptyForm = {
