@@ -98,7 +98,7 @@ export function SuccessActionsDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-green-700 dark:text-green-400">
             <Trophy className="h-5 w-5" />
-            Meta Superada! — Registro de Ações
+            Meta Atingida! — Registro de Ações
           </DialogTitle>
           <DialogDescription className="text-sm">
             O indicador <strong>{indicatorTitle}</strong> atingiu{" "}
