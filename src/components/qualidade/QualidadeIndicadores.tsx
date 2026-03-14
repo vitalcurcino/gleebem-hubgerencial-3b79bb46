@@ -102,7 +102,11 @@ export function QualidadeIndicadores() {
     });
   }, [searchTerm, filterCategory, filterStatus]);
 
-  const freqLabel = (f: string) => ({ mensal: "Mensal", semanal: "Semanal", trimestral: "Trimestral", anual: "Anual" }[f] || f);
+  const handleEditMock = (ind: QualityIndicatorMock) => {
+    setEditIndicator(ind);
+    setEditIsDb(false);
+    setEditOpen(true);
+  };
 
   return (
     <div className="space-y-4">
