@@ -207,12 +207,9 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label>Limite Inferior de Tolerância</Label>
-              <Input type="number" step="any" value={form.tolerance_lower} onChange={e => setForm(f => ({ ...f, tolerance_lower: e.target.value }))} />
-            </div>
-            <div>
-              <Label>Limite Superior de Tolerância</Label>
-              <Input type="number" step="any" value={form.tolerance_upper} onChange={e => setForm(f => ({ ...f, tolerance_upper: e.target.value }))} />
+              <Label>Tolerância (%)</Label>
+              <Input type="number" step="any" value={form.tolerance} onChange={e => setForm(f => ({ ...f, tolerance: e.target.value }))} placeholder="Ex: 5" />
+              <p className="text-[10px] text-muted-foreground mt-0.5">Desvio aceitável em relação à meta</p>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
