@@ -88,13 +88,14 @@ export function QualidadeIndicadores() {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) return;
 
-    const selectedProfile = profiles.find(p => p.id === form.owner_id);
+    const ownerId = form.owner_id && form.owner_id !== "__none__" ? form.owner_id : null;
+    const selectedProfile = profiles.find(p => p.id === ownerId);
     const { error } = await supabase.from("quality_indicators").insert({
       title: form.title.trim(),
       description: form.description.trim() || null,
       unit: form.unit, frequency: form.frequency, direction: form.direction,
       target_value: parseFloat(form.target_value) || 0,
-      owner_id: form.owner_id || null,
+      owner_id: ownerId,
       owner_email: selectedProfile?.email || null,
       tolerance_lower: form.tolerance_lower ? parseFloat(form.tolerance_lower) : null,
       tolerance_upper: form.tolerance_upper ? parseFloat(form.tolerance_upper) : null,
