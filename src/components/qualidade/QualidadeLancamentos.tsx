@@ -134,6 +134,12 @@ export function QualidadeLancamentos() {
     area: string | null;
   } | null>(null);
 
+  // Delete entry dialog state
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<Entry | null>(null);
+  const [deleteReason, setDeleteReason] = useState("");
+  const [deleting, setDeleting] = useState(false);
+
   const periodOptions = generatePeriodOptions();
 
   const loadData = async () => {
