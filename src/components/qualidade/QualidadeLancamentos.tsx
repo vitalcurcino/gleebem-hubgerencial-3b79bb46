@@ -356,6 +356,49 @@ export function QualidadeLancamentos() {
     }
   };
 
+  const handleDeleteEntry = async () => {
+    if (!deleteTarget || !deleteReason.trim()) {
+      toast({ title: "Informe o motivo da exclusão", variant: "destructive" });
+      return;
+    }
+    setDeleting(true);
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) { setDeleting(false); return; }
+
+    // Log the deletion
+    const { error: auditError } = await supabase.from("quality_entry_deletions").insert({
+      entry_id: deleteTarget.id,
+      indicator_id: deleteTarget.indicator_id,
+      indicator_title: deleteTarget.indicator_title || "—",
+      period_reference: deleteTarget.period_reference,
+      actual_value: deleteTarget.actual_value,
+      observation: deleteTarget.observation,
+      original_status: deleteTarget.status,
+      deleted_by: session.user.id,
+      deleted_by_email: session.user.email,
+      reason: deleteReason.trim(),
+    });
+
+    if (auditError) {
+      toast({ title: "Erro ao registrar exclusão", description: auditError.message, variant: "destructive" });
+      setDeleting(false);
+      return;
+    }
+
+    // Delete the entry
+    const { error } = await supabase.from("quality_entries").delete().eq("id", deleteTarget.id);
+    if (error) {
+      toast({ title: "Erro ao excluir lançamento", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Lançamento excluído", description: "A exclusão foi registrada no histórico." });
+      loadData();
+    }
+    setDeleteDialogOpen(false);
+    setDeleteTarget(null);
+    setDeleteReason("");
+    setDeleting(false);
+  };
+
   const isOnTarget = (entry: Entry) => {
     const target = entry.indicator_target ?? 0;
     if (entry.indicator_direction === "higher_is_better") return entry.actual_value >= target;
