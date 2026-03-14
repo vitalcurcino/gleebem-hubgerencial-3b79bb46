@@ -581,6 +581,22 @@ export function QualidadeLancamentos() {
           onSaved={handleDeviationSaved}
         />
       )}
+
+      {/* Success Actions Dialog - auto-opens when target is exceeded */}
+      {successContext && (
+        <SuccessActionsDialog
+          open={successDialogOpen}
+          onOpenChange={handleSuccessDialogChange}
+          indicatorTitle={successContext.indicatorTitle}
+          indicatorTarget={successContext.indicatorTarget}
+          indicatorUnit={successContext.indicatorUnit}
+          actualValue={successContext.actualValue}
+          pendingEntry={pendingEntry}
+          indicatorId={successContext.indicatorId}
+          area={successContext.area}
+          onSaved={handleDeviationSaved}
+        />
+      )}
     </div>
   );
 }
