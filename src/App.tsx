@@ -42,6 +42,9 @@ import { QualidadeDetalhes } from "./components/qualidade/QualidadeDetalhes";
 import { QualidadeLancamentos } from "./components/qualidade/QualidadeLancamentos";
 import { QualidadeGraficos } from "./components/qualidade/QualidadeGraficos";
 import { QualidadeNaoConformidades } from "./components/qualidade/QualidadeNaoConformidades";
+import { QualidadePlanosAcao } from "./components/qualidade/QualidadePlanosAcao";
+import { QualidadeAuditorias } from "./components/qualidade/QualidadeAuditorias";
+import { QualidadeConfiguracoes } from "./components/qualidade/QualidadeConfiguracoes";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
