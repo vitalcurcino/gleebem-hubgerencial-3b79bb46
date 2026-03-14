@@ -16,7 +16,7 @@ type IndicatorFormData = {
   frequency: string;
   direction: string;
   target_value: string;
-  owner_email: string;
+  owner_id: string;
   tolerance_lower: string;
   tolerance_upper: string;
   area: string;
@@ -32,11 +32,18 @@ type DbIndicator = {
   direction: string;
   target_value: number;
   owner_email: string | null;
+  owner_id: string | null;
   is_active: boolean;
   tolerance_lower: number | null;
   tolerance_upper: number | null;
   area: string | null;
   formula: string | null;
+};
+
+type Profile = {
+  id: string;
+  email: string | null;
+  name: string | null;
 };
 
 type Props = {
@@ -52,12 +59,19 @@ function isDbInd(ind: QualityIndicatorMock | DbIndicator, isDb: boolean): ind is
 }
 
 export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicator, onSaved }: Props) {
+  const [profiles, setProfiles] = useState<Profile[]>([]);
   const [form, setForm] = useState<IndicatorFormData>({
     title: "", description: "", unit: "%", frequency: "mensal",
-    direction: "higher_is_better", target_value: "", owner_email: "",
+    direction: "higher_is_better", target_value: "", owner_id: "",
     tolerance_lower: "", tolerance_upper: "", area: "", formula: "",
   });
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    supabase.from("profiles").select("id, email, name").then(({ data }) => {
+      if (data) setProfiles(data as Profile[]);
+    });
+  }, []);
 
   useEffect(() => {
     if (!indicator) return;
@@ -69,7 +83,7 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
         frequency: indicator.frequency,
         direction: indicator.direction,
         target_value: String(indicator.target_value),
-        owner_email: indicator.owner_email || "",
+        owner_id: indicator.owner_id || "",
         tolerance_lower: indicator.tolerance_lower != null ? String(indicator.tolerance_lower) : "",
         tolerance_upper: indicator.tolerance_upper != null ? String(indicator.tolerance_upper) : "",
         area: indicator.area || "",
@@ -85,7 +99,7 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
         frequency: freqMap[mock.frequency] || "mensal",
         direction: mock.direction,
         target_value: String(mock.target),
-        owner_email: "",
+        owner_id: "",
         tolerance_lower: "",
         tolerance_upper: "",
         area: mock.category,
@@ -101,6 +115,7 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
     }
     setSaving(true);
 
+    const selectedProfile = profiles.find(p => p.id === form.owner_id);
     const payload = {
       title: form.title.trim(),
       description: form.description.trim() || null,
@@ -108,7 +123,8 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
       frequency: form.frequency,
       direction: form.direction,
       target_value: parseFloat(form.target_value) || 0,
-      owner_email: form.owner_email.trim() || null,
+      owner_id: form.owner_id || null,
+      owner_email: selectedProfile?.email || null,
       tolerance_lower: form.tolerance_lower ? parseFloat(form.tolerance_lower) : null,
       tolerance_upper: form.tolerance_upper ? parseFloat(form.tolerance_upper) : null,
       area: form.area.trim() || null,
@@ -118,7 +134,7 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
     if (isDbIndicator && indicator) {
       const { error } = await supabase
         .from("quality_indicators")
-        .update(payload)
+        .update(payload as any)
         .eq("id", indicator.id);
 
       if (error) {
@@ -129,7 +145,6 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
         onSaved();
       }
     } else {
-      // Mock indicator → create a DB copy
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) { setSaving(false); return; }
 
@@ -215,8 +230,18 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
               <Input value={form.area} onChange={e => setForm(f => ({ ...f, area: e.target.value }))} maxLength={60} />
             </div>
             <div>
-              <Label>Responsável (e-mail)</Label>
-              <Input type="email" value={form.owner_email} onChange={e => setForm(f => ({ ...f, owner_email: e.target.value }))} maxLength={120} />
+              <Label>Responsável</Label>
+              <Select value={form.owner_id} onValueChange={v => setForm(f => ({ ...f, owner_id: v }))}>
+                <SelectTrigger><SelectValue placeholder="Selecione um colaborador" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">Nenhum</SelectItem>
+                  {profiles.map(p => (
+                    <SelectItem key={p.id} value={p.id}>
+                      {p.name || p.email || "Sem nome"}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </div>
           <div>
