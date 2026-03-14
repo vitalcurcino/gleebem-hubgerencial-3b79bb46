@@ -35,7 +35,11 @@ import CheckoutB2BSuccess from "./pages/CheckoutB2BSuccess";
 import Assinatura from "./pages/Assinatura";
 import AssinaturaCancelar from "./pages/AssinaturaCancelar";
 import Empresa from "./pages/Empresa";
-import Qualidade from "./pages/Qualidade";
+import QualidadeLayout from "./pages/QualidadeLayout";
+import { QualidadeOverview } from "./components/qualidade/QualidadeOverview";
+import { QualidadeIndicadores } from "./components/qualidade/QualidadeIndicadores";
+import { QualidadeDetalhes } from "./components/qualidade/QualidadeDetalhes";
+import { QualidadeLancamentos } from "./components/qualidade/QualidadeLancamentos";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
