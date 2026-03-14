@@ -98,8 +98,7 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
         direction: mock.direction,
         target_value: String(mock.target),
         owner_id: "",
-        tolerance_lower: "",
-        tolerance_upper: "",
+        tolerance: "",
         area: mock.category,
         formula: "",
       });
