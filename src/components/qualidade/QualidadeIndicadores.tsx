@@ -24,6 +24,10 @@ type DbIndicator = {
   target_value: number;
   owner_email: string | null;
   is_active: boolean;
+  tolerance_lower: number | null;
+  tolerance_upper: number | null;
+  area: string | null;
+  formula: string | null;
 };
 
 const trafficLabels: Record<TrafficLight, string> = { green: "Na meta", yellow: "Atenção", red: "Fora da meta" };
