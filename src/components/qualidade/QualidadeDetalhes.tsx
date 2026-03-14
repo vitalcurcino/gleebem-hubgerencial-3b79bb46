@@ -18,9 +18,9 @@ export function QualidadeDetalhes() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
         <Select value={selectedId} onValueChange={setSelectedId}>
-          <SelectTrigger className="w-[320px]"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-full sm:w-[320px]"><SelectValue /></SelectTrigger>
           <SelectContent>
             {qualityIndicators.map(i => (
               <SelectItem key={i.id} value={i.id}>{i.title}</SelectItem>
@@ -29,7 +29,7 @@ export function QualidadeDetalhes() {
         </Select>
         <Badge
           variant="outline"
-          className="text-xs px-2 py-1 border"
+          className="text-xs px-2 py-1 border w-fit"
           style={{ color: trafficLightColors[tl], borderColor: trafficLightColors[tl] }}
         >
           {trafficLabels[tl]}

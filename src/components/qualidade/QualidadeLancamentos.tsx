@@ -410,13 +410,13 @@ export function QualidadeLancamentos() {
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
-          <h2 className="text-lg font-semibold text-foreground">Lançamento de Resultados</h2>
-          <p className="text-sm text-muted-foreground">Registre o valor realizado de cada indicador no período.</p>
+          <h2 className="text-base md:text-lg font-semibold text-foreground">Lançamento de Resultados</h2>
+          <p className="text-xs md:text-sm text-muted-foreground">Registre o valor realizado de cada indicador no período.</p>
         </div>
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <Button size="sm" onClick={() => setDialogOpen(true)} disabled={uniqueIndicators.length === 0}>
+          <Button size="sm" onClick={() => setDialogOpen(true)} disabled={uniqueIndicators.length === 0} className="w-full sm:w-auto">
             <Plus className="h-4 w-4 mr-1" /> Novo Lançamento
           </Button>
           <DialogContent>
@@ -536,77 +536,130 @@ export function QualidadeLancamentos() {
             <CardTitle className="text-sm">Histórico de Lançamentos</CardTitle>
           </CardHeader>
           <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Indicador</TableHead>
-                  <TableHead>Período</TableHead>
-                  <TableHead className="text-right">Realizado</TableHead>
-                  <TableHead className="text-right">Meta</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Observação</TableHead>
-                  {isAdmin && <TableHead className="text-right">Ações</TableHead>}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {entries.map(entry => {
-                  const onTarget = isOnTarget(entry);
-                  const sc = statusConfig[entry.status] || statusConfig.pendente;
-                  const StatusIcon = sc.icon;
-                  return (
-                    <TableRow key={entry.id}>
-                      <TableCell className="font-medium text-sm">{entry.indicator_title}</TableCell>
-                      <TableCell className="text-sm">
+            {/* Mobile card view */}
+            <div className="md:hidden divide-y divide-border">
+              {entries.map(entry => {
+                const onTarget = isOnTarget(entry);
+                const sc = statusConfig[entry.status] || statusConfig.pendente;
+                const StatusIcon = sc.icon;
+                return (
+                  <div key={entry.id} className="p-3 space-y-1.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-sm font-medium text-foreground">{entry.indicator_title}</p>
+                      <Badge variant="outline" className={`text-[10px] shrink-0 ${sc.className}`}>
+                        <StatusIcon className="h-3 w-3 mr-1" />
+                        {sc.label}
+                      </Badge>
+                    </div>
+                    <div className="flex items-center gap-3 text-xs">
+                      <span className="text-muted-foreground">
                         {format(new Date(entry.period_reference + "-01"), "MMM yyyy", { locale: ptBR })}
-                      </TableCell>
-                      <TableCell className={`text-right text-sm font-semibold ${onTarget ? "text-green-700" : "text-red-600"}`}>
+                      </span>
+                      <span className={`font-semibold ${onTarget ? "text-green-700" : "text-red-600"}`}>
                         {entry.actual_value} {entry.indicator_unit}
-                      </TableCell>
-                      <TableCell className="text-right text-sm text-muted-foreground">
-                        {entry.indicator_target} {entry.indicator_unit}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className={`text-[10px] ${sc.className}`}>
-                          <StatusIcon className="h-3 w-3 mr-1" />
-                          {sc.label}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground max-w-[200px] truncate">
-                        {entry.observation || "—"}
-                      </TableCell>
-                      {isAdmin && (
-                        <TableCell className="text-right">
-                          <div className="flex gap-1 justify-end">
-                            {entry.status === "pendente" && (
-                              <>
-                                <Button size="sm" variant="ghost" className="h-7 text-xs text-green-700" onClick={() => handleStatusChange(entry.id, "aprovado")}>
-                                  Aprovar
-                                </Button>
-                                <Button size="sm" variant="ghost" className="h-7 text-xs text-red-600" onClick={() => handleStatusChange(entry.id, "rejeitado")}>
-                                  Rejeitar
-                                </Button>
-                              </>
-                            )}
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
-                              onClick={() => {
-                                setDeleteTarget(entry);
-                                setDeleteReason("");
-                                setDeleteDialogOpen(true);
-                              }}
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
+                      </span>
+                      <span className="text-muted-foreground">Meta: {entry.indicator_target} {entry.indicator_unit}</span>
+                    </div>
+                    {entry.observation && (
+                      <p className="text-[11px] text-muted-foreground line-clamp-2">{entry.observation}</p>
+                    )}
+                    {isAdmin && (
+                      <div className="flex gap-1 pt-1">
+                        {entry.status === "pendente" && (
+                          <>
+                            <Button size="sm" variant="ghost" className="h-7 text-xs text-green-700" onClick={() => handleStatusChange(entry.id, "aprovado")}>
+                              Aprovar
                             </Button>
-                          </div>
+                            <Button size="sm" variant="ghost" className="h-7 text-xs text-red-600" onClick={() => handleStatusChange(entry.id, "rejeitado")}>
+                              Rejeitar
+                            </Button>
+                          </>
+                        )}
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive ml-auto"
+                          onClick={() => { setDeleteTarget(entry); setDeleteReason(""); setDeleteDialogOpen(true); }}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop table view */}
+            <div className="hidden md:block">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Indicador</TableHead>
+                    <TableHead>Período</TableHead>
+                    <TableHead className="text-right">Realizado</TableHead>
+                    <TableHead className="text-right">Meta</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Observação</TableHead>
+                    {isAdmin && <TableHead className="text-right">Ações</TableHead>}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {entries.map(entry => {
+                    const onTarget = isOnTarget(entry);
+                    const sc = statusConfig[entry.status] || statusConfig.pendente;
+                    const StatusIcon = sc.icon;
+                    return (
+                      <TableRow key={entry.id}>
+                        <TableCell className="font-medium text-sm">{entry.indicator_title}</TableCell>
+                        <TableCell className="text-sm">
+                          {format(new Date(entry.period_reference + "-01"), "MMM yyyy", { locale: ptBR })}
                         </TableCell>
-                      )}
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
+                        <TableCell className={`text-right text-sm font-semibold ${onTarget ? "text-green-700" : "text-red-600"}`}>
+                          {entry.actual_value} {entry.indicator_unit}
+                        </TableCell>
+                        <TableCell className="text-right text-sm text-muted-foreground">
+                          {entry.indicator_target} {entry.indicator_unit}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="outline" className={`text-[10px] ${sc.className}`}>
+                            <StatusIcon className="h-3 w-3 mr-1" />
+                            {sc.label}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-xs text-muted-foreground max-w-[200px] truncate">
+                          {entry.observation || "—"}
+                        </TableCell>
+                        {isAdmin && (
+                          <TableCell className="text-right">
+                            <div className="flex gap-1 justify-end">
+                              {entry.status === "pendente" && (
+                                <>
+                                  <Button size="sm" variant="ghost" className="h-7 text-xs text-green-700" onClick={() => handleStatusChange(entry.id, "aprovado")}>
+                                    Aprovar
+                                  </Button>
+                                  <Button size="sm" variant="ghost" className="h-7 text-xs text-red-600" onClick={() => handleStatusChange(entry.id, "rejeitado")}>
+                                    Rejeitar
+                                  </Button>
+                                </>
+                              )}
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
+                                onClick={() => { setDeleteTarget(entry); setDeleteReason(""); setDeleteDialogOpen(true); }}
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </Button>
+                            </div>
+                          </TableCell>
+                        )}
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
           </CardContent>
         </Card>
       )}

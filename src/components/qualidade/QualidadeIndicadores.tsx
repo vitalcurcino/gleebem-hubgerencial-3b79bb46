@@ -255,7 +255,7 @@ export function QualidadeIndicadores() {
 
       {/* Filters row */}
       <div className="flex flex-col gap-2 md:flex-row md:items-center">
-        <div className="relative flex-1 max-w-xs">
+        <div className="relative flex-1 md:max-w-xs">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder="Buscar indicador..."
@@ -264,22 +264,24 @@ export function QualidadeIndicadores() {
             className="pl-9 h-9"
           />
         </div>
-        <Select value={filterCategory} onValueChange={setFilterCategory}>
-          <SelectTrigger className="w-[160px] h-9"><SelectValue placeholder="Área" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Todas as áreas</SelectItem>
-            {categories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select value={filterStatus} onValueChange={v => setFilterStatus(v as "all" | TrafficLight)}>
-          <SelectTrigger className="w-[160px] h-9"><SelectValue placeholder="Status" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Todos os status</SelectItem>
-            <SelectItem value="green">Na meta</SelectItem>
-            <SelectItem value="yellow">Atenção</SelectItem>
-            <SelectItem value="red">Fora da meta</SelectItem>
-          </SelectContent>
-        </Select>
+        <div className="flex gap-2">
+          <Select value={filterCategory} onValueChange={setFilterCategory}>
+            <SelectTrigger className="w-[140px] h-9"><SelectValue placeholder="Área" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todas as áreas</SelectItem>
+              {categories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Select value={filterStatus} onValueChange={v => setFilterStatus(v as "all" | TrafficLight)}>
+            <SelectTrigger className="w-[140px] h-9"><SelectValue placeholder="Status" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos os status</SelectItem>
+              <SelectItem value="green">Na meta</SelectItem>
+              <SelectItem value="yellow">Atenção</SelectItem>
+              <SelectItem value="red">Fora da meta</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
         {(searchTerm || filterCategory !== "all" || filterStatus !== "all") && (
           <Button variant="ghost" size="sm" className="h-9 text-xs" onClick={() => { setSearchTerm(""); setFilterCategory("all"); setFilterStatus("all"); }}>
             Limpar filtros
@@ -287,10 +289,10 @@ export function QualidadeIndicadores() {
         )}
       </div>
 
-      {/* Table */}
+      {/* Table — scrollable on mobile */}
       <Card className="border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <CardContent className="p-0">
-          <Table>
+        <CardContent className="p-0 overflow-x-auto">
+          <Table className="min-w-[700px]">
             <TableHeader>
               <TableRow>
                 <TableHead className="w-8">Status</TableHead>
