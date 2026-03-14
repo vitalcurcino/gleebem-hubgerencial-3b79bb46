@@ -1,20 +1,31 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toast } from "@/hooks/use-toast";
-import { Plus, CheckCircle2, Clock, XCircle, ArrowUpDown } from "lucide-react";
+import { Plus, CheckCircle2, Clock, XCircle, ClipboardList, AlertCircle } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
-type Indicator = { id: string; title: string; unit: string; target_value: number; direction: string };
+type Indicator = {
+  id: string;
+  title: string;
+  unit: string;
+  target_value: number;
+  direction: string;
+  frequency: string;
+  owner_id: string | null;
+  owner_email: string | null;
+  area: string | null;
+};
+
 type Entry = {
   id: string;
   indicator_id: string;
@@ -35,6 +46,10 @@ const statusConfig: Record<string, { label: string; icon: typeof Clock; classNam
   rejeitado: { label: "Rejeitado", icon: XCircle, className: "bg-red-100 text-red-800 border-red-200" },
 };
 
+function getCurrentPeriod() {
+  return format(new Date(), "yyyy-MM");
+}
+
 function generatePeriodOptions() {
   const options: string[] = [];
   const now = new Date();
@@ -50,8 +65,9 @@ export function QualidadeLancamentos() {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [form, setForm] = useState({ indicator_id: "", period_reference: "", actual_value: "", observation: "" });
+  const [form, setForm] = useState({ indicator_id: "", period_reference: getCurrentPeriod(), actual_value: "", observation: "" });
   const [isAdmin, setIsAdmin] = useState(false);
+  const [userId, setUserId] = useState<string | null>(null);
 
   const periodOptions = generatePeriodOptions();
 
@@ -60,13 +76,14 @@ export function QualidadeLancamentos() {
 
     const { data: { session } } = await supabase.auth.getSession();
     if (session) {
+      setUserId(session.user.id);
       const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", session.user.id);
-      setIsAdmin(Boolean(roles?.some(r => r.role === "admin")));
+      setIsAdmin(Boolean(roles?.some(r => r.role === "admin" || r.role === "colaborador")));
     }
 
     const [indRes, entRes] = await Promise.all([
-      supabase.from("quality_indicators").select("id, title, unit, target_value, direction").eq("is_active", true).order("title"),
-      supabase.from("quality_entries").select("*").order("created_at", { ascending: false }).limit(100),
+      supabase.from("quality_indicators").select("id, title, unit, target_value, direction, frequency, owner_id, owner_email, area").eq("is_active", true).order("title"),
+      supabase.from("quality_entries").select("*").order("created_at", { ascending: false }).limit(200),
     ]);
 
     const inds = (indRes.data || []) as Indicator[];
@@ -89,6 +106,23 @@ export function QualidadeLancamentos() {
 
   useEffect(() => { loadData(); }, []);
 
+  // Indicators assigned to current user
+  const myIndicators = useMemo(() => {
+    if (!userId) return [];
+    return indicators.filter(i => i.owner_id === userId);
+  }, [indicators, userId]);
+
+  // Pending indicators for current period (no entry yet)
+  const currentPeriod = getCurrentPeriod();
+  const pendingIndicators = useMemo(() => {
+    const enteredIds = new Set(
+      entries
+        .filter(e => e.period_reference === currentPeriod)
+        .map(e => e.indicator_id)
+    );
+    return myIndicators.filter(i => !enteredIds.has(i.id));
+  }, [myIndicators, entries, currentPeriod]);
+
   const handleCreate = async () => {
     if (!form.indicator_id || !form.period_reference || !form.actual_value) {
       toast({ title: "Preencha todos os campos obrigatórios", variant: "destructive" });
@@ -110,10 +144,15 @@ export function QualidadeLancamentos() {
       toast({ title: "Erro ao lançar resultado", description: error.message, variant: "destructive" });
     } else {
       toast({ title: "Resultado lançado com sucesso" });
-      setForm({ indicator_id: "", period_reference: "", actual_value: "", observation: "" });
+      setForm({ indicator_id: "", period_reference: currentPeriod, actual_value: "", observation: "" });
       setDialogOpen(false);
       loadData();
     }
+  };
+
+  const handleQuickEntry = (indicatorId: string) => {
+    setForm({ indicator_id: indicatorId, period_reference: currentPeriod, actual_value: "", observation: "" });
+    setDialogOpen(true);
   };
 
   const handleStatusChange = async (entryId: string, newStatus: string) => {
@@ -141,16 +180,20 @@ export function QualidadeLancamentos() {
     return entry.actual_value <= target;
   };
 
+  const periodLabel = format(new Date(currentPeriod + "-01"), "MMMM yyyy", { locale: ptBR });
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
+      {/* Header */}
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-foreground">Lançamento de Resultados</h2>
+        <div>
+          <h2 className="text-lg font-semibold text-foreground">Lançamento de Resultados</h2>
+          <p className="text-sm text-muted-foreground">Registre o valor realizado de cada indicador no período.</p>
+        </div>
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <DialogTrigger asChild>
-            <Button size="sm" disabled={indicators.length === 0}>
-              <Plus className="h-4 w-4 mr-1" /> Novo Lançamento
-            </Button>
-          </DialogTrigger>
+          <Button size="sm" onClick={() => setDialogOpen(true)} disabled={indicators.length === 0}>
+            <Plus className="h-4 w-4 mr-1" /> Novo Lançamento
+          </Button>
           <DialogContent>
             <DialogHeader><DialogTitle>Lançar Resultado</DialogTitle></DialogHeader>
             <div className="space-y-3">
@@ -160,7 +203,10 @@ export function QualidadeLancamentos() {
                   <SelectTrigger><SelectValue placeholder="Selecione o indicador" /></SelectTrigger>
                   <SelectContent>
                     {indicators.map(ind => (
-                      <SelectItem key={ind.id} value={ind.id}>{ind.title} ({ind.unit})</SelectItem>
+                      <SelectItem key={ind.id} value={ind.id}>
+                        {ind.title} ({ind.unit})
+                        {ind.owner_id === userId && <span className="ml-1 text-muted-foreground">• meu</span>}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -187,6 +233,14 @@ export function QualidadeLancamentos() {
                   onChange={e => setForm(f => ({ ...f, actual_value: e.target.value }))}
                   placeholder="0"
                 />
+                {form.indicator_id && (() => {
+                  const sel = indicators.find(i => i.id === form.indicator_id);
+                  return sel ? (
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Meta: <strong>{sel.target_value} {sel.unit}</strong> • {sel.direction === "higher_is_better" ? "Maior é melhor" : "Menor é melhor"}
+                    </p>
+                  ) : null;
+                })()}
               </div>
               <div>
                 <Label>Observação</Label>
@@ -203,24 +257,59 @@ export function QualidadeLancamentos() {
         </Dialog>
       </div>
 
+      {/* Pending indicators card - only for users with assigned indicators */}
+      {myIndicators.length > 0 && (
+        <Card className="border-amber-200 bg-amber-50/50 dark:border-amber-800 dark:bg-amber-900/20">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm flex items-center gap-2 text-amber-800 dark:text-amber-300">
+              <AlertCircle className="h-4 w-4" />
+              Seus indicadores pendentes — {periodLabel}
+            </CardTitle>
+            <CardDescription className="text-xs text-amber-700/80 dark:text-amber-400/80">
+              {pendingIndicators.length === 0
+                ? "Todos os seus indicadores já foram preenchidos neste período. ✓"
+                : `Você tem ${pendingIndicators.length} indicador(es) aguardando lançamento.`
+              }
+            </CardDescription>
+          </CardHeader>
+          {pendingIndicators.length > 0 && (
+            <CardContent className="pt-0">
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                {pendingIndicators.map(ind => (
+                  <div key={ind.id} className="flex items-center justify-between gap-2 rounded-lg border border-amber-200 bg-white p-3 dark:border-amber-700 dark:bg-amber-950/30">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium text-foreground truncate">{ind.title}</p>
+                      <p className="text-xs text-muted-foreground">Meta: {ind.target_value} {ind.unit}</p>
+                    </div>
+                    <Button size="sm" variant="outline" className="shrink-0 h-8 text-xs border-amber-300 hover:bg-amber-100" onClick={() => handleQuickEntry(ind.id)}>
+                      <ClipboardList className="h-3.5 w-3.5 mr-1" />
+                      Lançar
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          )}
+        </Card>
+      )}
+
+      {/* Empty states */}
       {indicators.length === 0 && !loading && (
         <Card>
           <CardContent className="py-8 text-center text-muted-foreground">
-            Cadastre indicadores na aba "Indicadores" antes de lançar resultados.
+            <ClipboardList className="h-8 w-8 mx-auto mb-2 opacity-40" />
+            <p className="font-medium">Nenhum indicador atribuído a você</p>
+            <p className="text-xs mt-1">Peça ao seu gestor para vincular indicadores ao seu perfil na aba "Indicadores".</p>
           </CardContent>
         </Card>
       )}
 
-      {loading ? (
-        <p className="text-muted-foreground text-sm">Carregando...</p>
-      ) : entries.length === 0 ? (
-        <Card>
-          <CardContent className="py-8 text-center text-muted-foreground">
-            Nenhum lançamento registrado ainda.
-          </CardContent>
-        </Card>
-      ) : (
-        <Card>
+      {/* History table */}
+      {!loading && entries.length > 0 && (
+        <Card className="border-border bg-card shadow-sm">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm">Histórico de Lançamentos</CardTitle>
+          </CardHeader>
           <CardContent className="p-0">
             <Table>
               <TableHeader>
@@ -282,6 +371,8 @@ export function QualidadeLancamentos() {
           </CardContent>
         </Card>
       )}
+
+      {loading && <p className="text-muted-foreground text-sm">Carregando...</p>}
     </div>
   );
 }
