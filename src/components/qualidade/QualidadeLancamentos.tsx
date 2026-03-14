@@ -257,7 +257,7 @@ export function QualidadeLancamentos() {
           <p className="text-sm text-muted-foreground">Registre o valor realizado de cada indicador no período.</p>
         </div>
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <Button size="sm" onClick={() => setDialogOpen(true)} disabled={indicators.length === 0}>
+          <Button size="sm" onClick={() => setDialogOpen(true)} disabled={uniqueIndicators.length === 0}>
             <Plus className="h-4 w-4 mr-1" /> Novo Lançamento
           </Button>
           <DialogContent>
@@ -268,7 +268,7 @@ export function QualidadeLancamentos() {
                 <Select value={form.indicator_id} onValueChange={v => setForm(f => ({ ...f, indicator_id: v }))}>
                   <SelectTrigger><SelectValue placeholder="Selecione o indicador" /></SelectTrigger>
                   <SelectContent>
-                    {indicators.map(ind => (
+                    {uniqueIndicators.map(ind => (
                       <SelectItem key={ind.id} value={ind.id}>
                         {ind.title} ({ind.unit})
                         {ind.owner_id === userId && <span className="ml-1 text-muted-foreground">• meu</span>}
