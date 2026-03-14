@@ -74,6 +74,12 @@ export function QualidadeIndicadores() {
 
   useEffect(() => { loadDbIndicators(); }, []);
 
+  useEffect(() => {
+    supabase.from("profiles").select("id, email, name").then(({ data }) => {
+      if (data) setProfiles(data as Profile[]);
+    });
+  }, []);
+
   const handleCreate = async () => {
     if (!form.title.trim()) {
       toast({ title: "Título obrigatório", variant: "destructive" });
