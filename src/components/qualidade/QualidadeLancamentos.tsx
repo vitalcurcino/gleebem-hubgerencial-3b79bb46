@@ -25,6 +25,7 @@ type Indicator = {
   owner_id: string | null;
   owner_email: string | null;
   area: string | null;
+  updated_at?: string;
 };
 
 type Entry = {
@@ -100,7 +101,7 @@ export function QualidadeLancamentos() {
     }
 
     const [indRes, entRes] = await Promise.all([
-      supabase.from("quality_indicators").select("id, title, unit, target_value, direction, frequency, owner_id, owner_email, area").eq("is_active", true).order("title"),
+      supabase.from("quality_indicators").select("id, title, unit, target_value, direction, frequency, owner_id, owner_email, area, updated_at").eq("is_active", true).order("title"),
       supabase.from("quality_entries").select("*").order("created_at", { ascending: false }).limit(200),
     ]);
 
@@ -127,6 +128,37 @@ export function QualidadeLancamentos() {
   const myIndicators = useMemo(() => {
     if (!userId) return [];
     return indicators.filter(i => i.owner_id === userId);
+  }, [indicators, userId]);
+
+  const uniqueIndicators = useMemo(() => {
+    const byTitle = new Map<string, Indicator>();
+
+    for (const indicator of indicators) {
+      const key = indicator.title.trim().toLowerCase();
+      const existing = byTitle.get(key);
+
+      if (!existing) {
+        byTitle.set(key, indicator);
+        continue;
+      }
+
+      const existingIsMine = existing.owner_id === userId;
+      const currentIsMine = indicator.owner_id === userId;
+
+      if (currentIsMine && !existingIsMine) {
+        byTitle.set(key, indicator);
+        continue;
+      }
+
+      const existingUpdatedAt = existing.updated_at ? new Date(existing.updated_at).getTime() : 0;
+      const currentUpdatedAt = indicator.updated_at ? new Date(indicator.updated_at).getTime() : 0;
+
+      if (currentUpdatedAt > existingUpdatedAt) {
+        byTitle.set(key, indicator);
+      }
+    }
+
+    return Array.from(byTitle.values());
   }, [indicators, userId]);
 
   const currentPeriod = getCurrentPeriod();
@@ -225,7 +257,7 @@ export function QualidadeLancamentos() {
           <p className="text-sm text-muted-foreground">Registre o valor realizado de cada indicador no período.</p>
         </div>
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <Button size="sm" onClick={() => setDialogOpen(true)} disabled={indicators.length === 0}>
+          <Button size="sm" onClick={() => setDialogOpen(true)} disabled={uniqueIndicators.length === 0}>
             <Plus className="h-4 w-4 mr-1" /> Novo Lançamento
           </Button>
           <DialogContent>
@@ -236,7 +268,7 @@ export function QualidadeLancamentos() {
                 <Select value={form.indicator_id} onValueChange={v => setForm(f => ({ ...f, indicator_id: v }))}>
                   <SelectTrigger><SelectValue placeholder="Selecione o indicador" /></SelectTrigger>
                   <SelectContent>
-                    {indicators.map(ind => (
+                    {uniqueIndicators.map(ind => (
                       <SelectItem key={ind.id} value={ind.id}>
                         {ind.title} ({ind.unit})
                         {ind.owner_id === userId && <span className="ml-1 text-muted-foreground">• meu</span>}
