@@ -17,8 +17,7 @@ type IndicatorFormData = {
   direction: string;
   target_value: string;
   owner_id: string;
-  tolerance_lower: string;
-  tolerance_upper: string;
+  tolerance: string;
   area: string;
   formula: string;
 };
