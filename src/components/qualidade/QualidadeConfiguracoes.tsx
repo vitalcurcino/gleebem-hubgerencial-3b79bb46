@@ -1,25 +1,17 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Plus, Trash2, Building2, Users, Bell, CalendarClock } from "lucide-react";
+import { Plus, Trash2, Building2, Users, Bell, CalendarClock, UserCog } from "lucide-react";
 import { toast } from "sonner";
 
-interface Area {
-  id: string;
-  name: string;
-}
-
-interface Responsible {
-  id: string;
-  name: string;
-  email: string;
-  area: string;
-}
+type Profile = { id: string; email: string | null; name: string | null };
+type QualityArea = { id: string; name: string; manager_id: string | null };
 
 interface NotificationRule {
   id: string;
@@ -29,28 +21,10 @@ interface NotificationRule {
 }
 
 export function QualidadeConfiguracoes() {
-  const [areas, setAreas] = useState<Area[]>([
-    { id: "1", name: "Operações" },
-    { id: "2", name: "CS" },
-    { id: "3", name: "TI" },
-    { id: "4", name: "Atendimento" },
-    { id: "5", name: "RH" },
-    { id: "6", name: "Suporte" },
-    { id: "7", name: "Financeiro" },
-    { id: "8", name: "Qualidade" },
-  ]);
+  const [areas, setAreas] = useState<QualityArea[]>([]);
+  const [profiles, setProfiles] = useState<Profile[]>([]);
   const [newArea, setNewArea] = useState("");
-
-  const [responsibles, setResponsibles] = useState<Responsible[]>([
-    { id: "1", name: "Carlos Silva", email: "carlos@empresa.com", area: "Operações" },
-    { id: "2", name: "Ana Oliveira", email: "ana@empresa.com", area: "CS" },
-    { id: "3", name: "Rafael Costa", email: "rafael@empresa.com", area: "TI" },
-    { id: "4", name: "Juliana Santos", email: "juliana@empresa.com", area: "Atendimento" },
-    { id: "5", name: "Marcos Lima", email: "marcos@empresa.com", area: "RH" },
-    { id: "6", name: "Fernanda Rocha", email: "fernanda@empresa.com", area: "Suporte" },
-    { id: "7", name: "Pedro Almeida", email: "pedro@empresa.com", area: "Financeiro" },
-  ]);
-  const [newResp, setNewResp] = useState({ name: "", email: "", area: "" });
+  const [loadingAreas, setLoadingAreas] = useState(true);
 
   const [notifications, setNotifications] = useState<NotificationRule[]>([
     { id: "1", event: "Indicador fora da tolerância", enabled: true, emails: "qualidade@empresa.com, gestor@empresa.com" },
@@ -67,116 +41,161 @@ export function QualidadeConfiguracoes() {
     { frequency: "Mensal", cutoff: "Até dia 5 do mês seguinte", reminder: "Dia 3 do mês seguinte" },
   ]);
 
-  const addArea = () => {
+  const loadAreas = async () => {
+    setLoadingAreas(true);
+    const { data } = await supabase
+      .from("quality_areas" as any)
+      .select("*")
+      .order("name");
+    if (data) setAreas(data as any as QualityArea[]);
+    setLoadingAreas(false);
+  };
+
+  useEffect(() => {
+    loadAreas();
+    supabase.from("profiles").select("id, email, name").then(({ data }) => {
+      if (data) setProfiles(data as Profile[]);
+    });
+  }, []);
+
+  const addArea = async () => {
     if (!newArea.trim()) return;
-    setAreas(prev => [...prev, { id: String(prev.length + 1), name: newArea.trim() }]);
-    setNewArea("");
-    toast.success("Área adicionada!");
+    const { error } = await supabase
+      .from("quality_areas" as any)
+      .insert({ name: newArea.trim() } as any);
+    if (error) {
+      toast.error("Erro ao adicionar área");
+    } else {
+      toast.success("Área adicionada!");
+      setNewArea("");
+      loadAreas();
+    }
   };
 
-  const removeArea = (id: string) => {
-    setAreas(prev => prev.filter(a => a.id !== id));
-    toast.success("Área removida!");
+  const removeArea = async (id: string) => {
+    const { error } = await supabase
+      .from("quality_areas" as any)
+      .delete()
+      .eq("id", id);
+    if (error) {
+      toast.error("Erro ao remover área");
+    } else {
+      toast.success("Área removida!");
+      loadAreas();
+    }
   };
 
-  const addResponsible = () => {
-    if (!newResp.name.trim() || !newResp.email.trim()) return;
-    setResponsibles(prev => [...prev, { id: String(prev.length + 1), ...newResp }]);
-    setNewResp({ name: "", email: "", area: "" });
-    toast.success("Responsável adicionado!");
+  const updateManager = async (areaId: string, managerId: string) => {
+    const { error } = await supabase
+      .from("quality_areas" as any)
+      .update({ manager_id: managerId || null } as any)
+      .eq("id", areaId);
+    if (error) {
+      toast.error("Erro ao atualizar gestor");
+    } else {
+      toast.success("Gestor atualizado!");
+      loadAreas();
+    }
   };
 
   const toggleNotification = (id: string) => {
     setNotifications(prev => prev.map(n => n.id === id ? { ...n, enabled: !n.enabled } : n));
   };
 
+  const getProfileLabel = (id: string | null) => {
+    if (!id) return null;
+    const p = profiles.find(pr => pr.id === id);
+    return p ? (p.name || p.email || "Sem nome") : null;
+  };
+
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        {/* Áreas/Setores */}
-        <Card className="border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base flex items-center gap-2"><Building2 className="h-4 w-4" /> Áreas / Setores</CardTitle>
-            <CardDescription className="text-xs">Áreas que podem ser associadas a indicadores, NCs e auditorias.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <div className="flex gap-2">
-              <Input placeholder="Nome da área" value={newArea} onChange={e => setNewArea(e.target.value)} className="h-9" onKeyDown={e => e.key === "Enter" && addArea()} />
-              <Button size="sm" onClick={addArea}><Plus className="h-4 w-4" /></Button>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {areas.map(a => (
-                <Badge key={a.id} variant="outline" className="text-xs px-2 py-1 gap-1">
-                  {a.name}
-                  <button onClick={() => removeArea(a.id)} className="ml-1 hover:text-red-500"><Trash2 className="h-3 w-3" /></button>
-                </Badge>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Períodos de Coleta */}
-        <Card className="border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base flex items-center gap-2"><CalendarClock className="h-4 w-4" /> Períodos de Coleta</CardTitle>
-            <CardDescription className="text-xs">Prazos e lembretes para lançamento de indicadores.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Frequência</TableHead>
-                  <TableHead>Prazo</TableHead>
-                  <TableHead>Lembrete</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {collectionPeriods.map((cp, i) => (
-                  <TableRow key={i}>
-                    <TableCell className="text-sm font-medium">{cp.frequency}</TableCell>
-                    <TableCell className="text-xs text-muted-foreground">{cp.cutoff}</TableCell>
-                    <TableCell className="text-xs text-muted-foreground">{cp.reminder}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Responsáveis */}
-      <Card className="border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      {/* Áreas com Gestores */}
+      <Card className="border-border bg-card shadow-sm">
         <CardHeader className="pb-3">
-          <CardTitle className="text-base flex items-center gap-2"><Users className="h-4 w-4" /> Responsáveis</CardTitle>
-          <CardDescription className="text-xs">Pessoas que podem ser atribuídas como responsáveis por indicadores, NCs e planos.</CardDescription>
+          <CardTitle className="text-base flex items-center gap-2"><Building2 className="h-4 w-4" /> Áreas / Setores e Gestores</CardTitle>
+          <CardDescription className="text-xs">Cada área pode ter um gestor responsável por acompanhar os indicadores.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
-          <div className="flex flex-col gap-2 md:flex-row">
-            <Input placeholder="Nome" value={newResp.name} onChange={e => setNewResp(r => ({ ...r, name: e.target.value }))} className="h-9" />
-            <Input placeholder="E-mail" value={newResp.email} onChange={e => setNewResp(r => ({ ...r, email: e.target.value }))} className="h-9" />
-            <Input placeholder="Área" value={newResp.area} onChange={e => setNewResp(r => ({ ...r, area: e.target.value }))} className="h-9 w-40" />
-            <Button size="sm" onClick={addResponsible}><Plus className="h-4 w-4 mr-1" /> Adicionar</Button>
+          <div className="flex gap-2">
+            <Input placeholder="Nome da área" value={newArea} onChange={e => setNewArea(e.target.value)} className="h-9" onKeyDown={e => e.key === "Enter" && addArea()} />
+            <Button size="sm" onClick={addArea}><Plus className="h-4 w-4" /></Button>
           </div>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Nome</TableHead>
-                <TableHead>E-mail</TableHead>
                 <TableHead>Área</TableHead>
+                <TableHead>Gestor</TableHead>
                 <TableHead className="w-10"></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {responsibles.map(r => (
-                <TableRow key={r.id}>
-                  <TableCell className="text-sm">{r.name}</TableCell>
-                  <TableCell className="text-xs text-muted-foreground">{r.email}</TableCell>
-                  <TableCell><Badge variant="outline" className="text-[10px]">{r.area}</Badge></TableCell>
+              {areas.map(a => (
+                <TableRow key={a.id}>
+                  <TableCell className="text-sm font-medium">{a.name}</TableCell>
                   <TableCell>
-                    <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => { setResponsibles(prev => prev.filter(x => x.id !== r.id)); toast.success("Removido!"); }}>
-                      <Trash2 className="h-3 w-3 text-muted-foreground hover:text-red-500" />
+                    <Select
+                      value={a.manager_id || "none"}
+                      onValueChange={v => updateManager(a.id, v === "none" ? "" : v)}
+                    >
+                      <SelectTrigger className="h-8 w-[220px] text-xs">
+                        <SelectValue placeholder="Selecionar gestor" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">
+                          <span className="text-muted-foreground">Nenhum</span>
+                        </SelectItem>
+                        {profiles.map(p => (
+                          <SelectItem key={p.id} value={p.id}>
+                            <span className="flex items-center gap-1.5">
+                              <UserCog className="h-3 w-3 text-muted-foreground" />
+                              {p.name || p.email || "Sem nome"}
+                            </span>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </TableCell>
+                  <TableCell>
+                    <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => removeArea(a.id)}>
+                      <Trash2 className="h-3 w-3 text-muted-foreground hover:text-destructive" />
                     </Button>
                   </TableCell>
+                </TableRow>
+              ))}
+              {areas.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={3} className="text-center py-6 text-sm text-muted-foreground">
+                    {loadingAreas ? "Carregando..." : "Nenhuma área cadastrada."}
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+
+      {/* Períodos de Coleta */}
+      <Card className="border-border bg-card shadow-sm">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base flex items-center gap-2"><CalendarClock className="h-4 w-4" /> Períodos de Coleta</CardTitle>
+          <CardDescription className="text-xs">Prazos e lembretes para lançamento de indicadores.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Frequência</TableHead>
+                <TableHead>Prazo</TableHead>
+                <TableHead>Lembrete</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {collectionPeriods.map((cp, i) => (
+                <TableRow key={i}>
+                  <TableCell className="text-sm font-medium">{cp.frequency}</TableCell>
+                  <TableCell className="text-xs text-muted-foreground">{cp.cutoff}</TableCell>
+                  <TableCell className="text-xs text-muted-foreground">{cp.reminder}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -185,7 +204,7 @@ export function QualidadeConfiguracoes() {
       </Card>
 
       {/* Notificações */}
-      <Card className="border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <Card className="border-border bg-card shadow-sm">
         <CardHeader className="pb-3">
           <CardTitle className="text-base flex items-center gap-2"><Bell className="h-4 w-4" /> Notificações por E-mail</CardTitle>
           <CardDescription className="text-xs">Configure alertas técnicos enviados automaticamente.</CardDescription>
@@ -193,7 +212,7 @@ export function QualidadeConfiguracoes() {
         <CardContent>
           <div className="space-y-3">
             {notifications.map(n => (
-              <div key={n.id} className="flex items-center justify-between gap-4 p-3 rounded-lg border border-slate-200 dark:border-slate-700">
+              <div key={n.id} className="flex items-center justify-between gap-4 p-3 rounded-lg border border-border">
                 <div className="flex-1">
                   <p className="text-sm font-medium">{n.event}</p>
                   <Input
