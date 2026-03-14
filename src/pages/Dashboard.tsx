@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { addDays, format, isThisWeek, isToday, isTomorrow, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Briefcase, CalendarDays, ChevronRight, DollarSign, Megaphone, Plus, Target, TrendingUp, Users, Video } from "lucide-react";
+import { Briefcase, CalendarDays, ChevronRight, DollarSign, Megaphone, Plus, ShieldCheck, Target, TrendingUp, Users, Video } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { DashboardSidebar } from "@/components/DashboardSidebar";
 import { Header } from "@/components/Header";
@@ -63,6 +63,13 @@ const moduleCards = [
     icon: Target,
     path: "/pdi",
     iconBg: "bg-blue-50 text-blue-600 dark:bg-blue-500/20 dark:text-blue-300"
+  },
+  {
+    title: "Qualidade",
+    description: "Indicadores e Gestão da Qualidade",
+    icon: ShieldCheck,
+    path: "/qualidade",
+    iconBg: "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300"
   }
 ];
 
