@@ -102,8 +102,8 @@ export function SuccessActionsDialog({
           </DialogTitle>
           <DialogDescription className="text-sm">
             O indicador <strong>{indicatorTitle}</strong> atingiu{" "}
-            <strong>{actualValue} {indicatorUnit}</strong> (meta: {indicatorTarget} {indicatorUnit}, 
-            superação: <strong>+{Math.abs(gap).toFixed(1)}</strong>).
+            <strong>{actualValue} {indicatorUnit}</strong> (meta: {indicatorTarget} {indicatorUnit}
+            {gap !== 0 && <>, superação: <strong>+{Math.abs(gap).toFixed(1)}</strong></>}).
             Registre as ações que contribuíram para esse resultado.
           </DialogDescription>
         </DialogHeader>
