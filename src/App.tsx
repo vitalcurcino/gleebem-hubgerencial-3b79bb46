@@ -90,6 +90,9 @@ const App = () => (
             <Route path="detalhes" element={<QualidadeDetalhes />} />
             <Route path="lancamentos" element={<QualidadeLancamentos />} />
             <Route path="nao-conformidades" element={<QualidadeNaoConformidades />} />
+            <Route path="planos-de-acao" element={<QualidadePlanosAcao />} />
+            <Route path="auditorias" element={<QualidadeAuditorias />} />
+            <Route path="configuracoes" element={<QualidadeConfiguracoes />} />
           </Route>
           <Route path="/f/:slug" element={<PublicFormPage />} />
           <Route path="/pf/:slug" element={<PartnerFormPage />} />

@@ -3,7 +3,7 @@ import { DashboardSidebar } from "@/components/DashboardSidebar";
 import { Header } from "@/components/Header";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate, useLocation, Outlet } from "react-router-dom";
-import { ShieldCheck, BarChart3, ListChecks, ClipboardList, FileSearch, LineChart, AlertOctagon } from "lucide-react";
+import { ShieldCheck, BarChart3, ListChecks, ClipboardList, FileSearch, LineChart, AlertOctagon, Target, ClipboardCheck, Settings } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const subNavItems = [
@@ -12,7 +12,10 @@ const subNavItems = [
   { label: "Gráficos", path: "/qualidade/graficos", icon: LineChart },
   { label: "Detalhes", path: "/qualidade/detalhes", icon: FileSearch },
   { label: "Lançamentos", path: "/qualidade/lancamentos", icon: ClipboardList },
-  { label: "Não Conformidades", path: "/qualidade/nao-conformidades", icon: AlertOctagon },
+  { label: "NCs", path: "/qualidade/nao-conformidades", icon: AlertOctagon },
+  { label: "Planos de Ação", path: "/qualidade/planos-de-acao", icon: Target },
+  { label: "Auditorias", path: "/qualidade/auditorias", icon: ClipboardCheck },
+  { label: "Configurações", path: "/qualidade/configuracoes", icon: Settings },
 ];
 
 export default function QualidadeLayout() {
