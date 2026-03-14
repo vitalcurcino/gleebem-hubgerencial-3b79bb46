@@ -123,8 +123,8 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
       target_value: parseFloat(form.target_value) || 0,
       owner_id: ownerId,
       owner_email: selectedProfile?.email || null,
-      tolerance_lower: form.tolerance_lower ? parseFloat(form.tolerance_lower) : null,
-      tolerance_upper: form.tolerance_upper ? parseFloat(form.tolerance_upper) : null,
+      tolerance_lower: form.tolerance ? parseFloat(form.tolerance) : null,
+      tolerance_upper: null,
       area: form.area.trim() || null,
       formula: form.formula.trim() || null,
     };
