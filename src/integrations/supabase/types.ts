@@ -1595,6 +1595,81 @@ export type Database = {
           },
         ]
       }
+      quality_nonconformities: {
+        Row: {
+          action_plan: Json | null
+          area: string | null
+          closed_at: string | null
+          created_at: string
+          created_by: string
+          description: string | null
+          detected_at: string
+          entry_id: string | null
+          evidence_paths: Json | null
+          id: string
+          indicator_id: string | null
+          responsible: string | null
+          root_cause: string | null
+          severity: string
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          action_plan?: Json | null
+          area?: string | null
+          closed_at?: string | null
+          created_at?: string
+          created_by: string
+          description?: string | null
+          detected_at?: string
+          entry_id?: string | null
+          evidence_paths?: Json | null
+          id?: string
+          indicator_id?: string | null
+          responsible?: string | null
+          root_cause?: string | null
+          severity?: string
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          action_plan?: Json | null
+          area?: string | null
+          closed_at?: string | null
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          detected_at?: string
+          entry_id?: string | null
+          evidence_paths?: Json | null
+          id?: string
+          indicator_id?: string | null
+          responsible?: string | null
+          root_cause?: string | null
+          severity?: string
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quality_nonconformities_entry_id_fkey"
+            columns: ["entry_id"]
+            isOneToOne: false
+            referencedRelation: "quality_entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quality_nonconformities_indicator_id_fkey"
+            columns: ["indicator_id"]
+            isOneToOne: false
+            referencedRelation: "quality_indicators"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       revenue_by_client: {
         Row: {
           cliente_nome: string

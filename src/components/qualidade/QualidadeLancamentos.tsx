@@ -13,6 +13,7 @@ import { toast } from "@/hooks/use-toast";
 import { Plus, CheckCircle2, Clock, XCircle, ClipboardList, AlertCircle } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { NCFormDialog } from "./NCFormDialog";
 
 type Indicator = {
   id: string;
@@ -60,6 +61,11 @@ function generatePeriodOptions() {
   return options;
 }
 
+function isBelowTarget(value: number, target: number, direction: string): boolean {
+  if (direction === "higher_is_better") return value < target;
+  return value > target;
+}
+
 export function QualidadeLancamentos() {
   const [indicators, setIndicators] = useState<Indicator[]>([]);
   const [entries, setEntries] = useState<Entry[]>([]);
@@ -68,6 +74,18 @@ export function QualidadeLancamentos() {
   const [form, setForm] = useState({ indicator_id: "", period_reference: getCurrentPeriod(), actual_value: "", observation: "" });
   const [isAdmin, setIsAdmin] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
+
+  // NC dialog state
+  const [ncDialogOpen, setNcDialogOpen] = useState(false);
+  const [ncContext, setNcContext] = useState<{
+    indicatorTitle: string;
+    indicatorTarget: number;
+    indicatorUnit: string;
+    actualValue: number;
+    entryId: string | null;
+    indicatorId: string;
+    area: string | null;
+  } | null>(null);
 
   const periodOptions = generatePeriodOptions();
 
@@ -106,13 +124,11 @@ export function QualidadeLancamentos() {
 
   useEffect(() => { loadData(); }, []);
 
-  // Indicators assigned to current user
   const myIndicators = useMemo(() => {
     if (!userId) return [];
     return indicators.filter(i => i.owner_id === userId);
   }, [indicators, userId]);
 
-  // Pending indicators for current period (no entry yet)
   const currentPeriod = getCurrentPeriod();
   const pendingIndicators = useMemo(() => {
     const enteredIds = new Set(
@@ -132,21 +148,39 @@ export function QualidadeLancamentos() {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) return;
 
-    const { error } = await supabase.from("quality_entries").insert({
+    const actualValue = parseFloat(form.actual_value);
+    const selectedInd = indicators.find(i => i.id === form.indicator_id);
+
+    const { data: insertedEntry, error } = await supabase.from("quality_entries").insert({
       indicator_id: form.indicator_id,
       period_reference: form.period_reference,
-      actual_value: parseFloat(form.actual_value),
+      actual_value: actualValue,
       observation: form.observation.trim() || null,
       created_by: session.user.id,
-    });
+    }).select("id").single();
 
     if (error) {
       toast({ title: "Erro ao lançar resultado", description: error.message, variant: "destructive" });
-    } else {
-      toast({ title: "Resultado lançado com sucesso" });
-      setForm({ indicator_id: "", period_reference: currentPeriod, actual_value: "", observation: "" });
-      setDialogOpen(false);
-      loadData();
+      return;
+    }
+
+    toast({ title: "Resultado lançado com sucesso" });
+    setForm({ indicator_id: "", period_reference: currentPeriod, actual_value: "", observation: "" });
+    setDialogOpen(false);
+    loadData();
+
+    // Check if below target → open NC form
+    if (selectedInd && isBelowTarget(actualValue, selectedInd.target_value, selectedInd.direction)) {
+      setNcContext({
+        indicatorTitle: selectedInd.title,
+        indicatorTarget: selectedInd.target_value,
+        indicatorUnit: selectedInd.unit,
+        actualValue,
+        entryId: insertedEntry?.id || null,
+        indicatorId: selectedInd.id,
+        area: selectedInd.area,
+      });
+      setNcDialogOpen(true);
     }
   };
 
@@ -257,7 +291,7 @@ export function QualidadeLancamentos() {
         </Dialog>
       </div>
 
-      {/* Pending indicators card - only for users with assigned indicators */}
+      {/* Pending indicators card */}
       {myIndicators.length > 0 && (
         <Card className="border-amber-200 bg-amber-50/50 dark:border-amber-800 dark:bg-amber-900/20">
           <CardHeader className="pb-2">
@@ -373,6 +407,22 @@ export function QualidadeLancamentos() {
       )}
 
       {loading && <p className="text-muted-foreground text-sm">Carregando...</p>}
+
+      {/* NC Form Dialog - auto-opens when result is below target */}
+      {ncContext && (
+        <NCFormDialog
+          open={ncDialogOpen}
+          onOpenChange={setNcDialogOpen}
+          indicatorTitle={ncContext.indicatorTitle}
+          indicatorTarget={ncContext.indicatorTarget}
+          indicatorUnit={ncContext.indicatorUnit}
+          actualValue={ncContext.actualValue}
+          entryId={ncContext.entryId}
+          indicatorId={ncContext.indicatorId}
+          area={ncContext.area}
+          onSaved={loadData}
+        />
+      )}
     </div>
   );
 }
