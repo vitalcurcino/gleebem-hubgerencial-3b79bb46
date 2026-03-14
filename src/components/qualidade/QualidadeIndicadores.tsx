@@ -265,21 +265,23 @@ export function QualidadeIndicadores() {
           />
         </div>
         <div className="flex gap-2">
-          <SelectTrigger className="w-[160px] h-9"><SelectValue placeholder="Área" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Todas as áreas</SelectItem>
-            {categories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select value={filterStatus} onValueChange={v => setFilterStatus(v as "all" | TrafficLight)}>
-          <SelectTrigger className="w-[160px] h-9"><SelectValue placeholder="Status" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Todos os status</SelectItem>
-            <SelectItem value="green">Na meta</SelectItem>
-            <SelectItem value="yellow">Atenção</SelectItem>
-            <SelectItem value="red">Fora da meta</SelectItem>
-          </SelectContent>
-        </Select>
+          <Select value={filterCategory} onValueChange={setFilterCategory}>
+            <SelectTrigger className="w-[140px] h-9"><SelectValue placeholder="Área" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todas as áreas</SelectItem>
+              {categories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Select value={filterStatus} onValueChange={v => setFilterStatus(v as "all" | TrafficLight)}>
+            <SelectTrigger className="w-[140px] h-9"><SelectValue placeholder="Status" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos os status</SelectItem>
+              <SelectItem value="green">Na meta</SelectItem>
+              <SelectItem value="yellow">Atenção</SelectItem>
+              <SelectItem value="red">Fora da meta</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
         {(searchTerm || filterCategory !== "all" || filterStatus !== "all") && (
           <Button variant="ghost" size="sm" className="h-9 text-xs" onClick={() => { setSearchTerm(""); setFilterCategory("all"); setFilterStatus("all"); }}>
             Limpar filtros
