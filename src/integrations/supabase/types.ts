@@ -1461,44 +1461,56 @@ export type Database = {
       }
       quality_indicators: {
         Row: {
+          area: string | null
           created_at: string
           created_by: string
           description: string | null
           direction: string
+          formula: string | null
           frequency: string
           id: string
           is_active: boolean
           owner_email: string | null
           target_value: number
           title: string
+          tolerance_lower: number | null
+          tolerance_upper: number | null
           unit: string
           updated_at: string
         }
         Insert: {
+          area?: string | null
           created_at?: string
           created_by: string
           description?: string | null
           direction?: string
+          formula?: string | null
           frequency?: string
           id?: string
           is_active?: boolean
           owner_email?: string | null
           target_value?: number
           title: string
+          tolerance_lower?: number | null
+          tolerance_upper?: number | null
           unit?: string
           updated_at?: string
         }
         Update: {
+          area?: string | null
           created_at?: string
           created_by?: string
           description?: string | null
           direction?: string
+          formula?: string | null
           frequency?: string
           id?: string
           is_active?: boolean
           owner_email?: string | null
           target_value?: number
           title?: string
+          tolerance_lower?: number | null
+          tolerance_upper?: number | null
           unit?: string
           updated_at?: string
         }
