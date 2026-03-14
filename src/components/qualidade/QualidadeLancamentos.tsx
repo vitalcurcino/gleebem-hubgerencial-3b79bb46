@@ -99,6 +99,18 @@ export function QualidadeLancamentos() {
     area: string | null;
   } | null>(null);
 
+  // Action Plan dialog state (within tolerance)
+  const [apDialogOpen, setApDialogOpen] = useState(false);
+  const [apContext, setApContext] = useState<{
+    indicatorTitle: string;
+    indicatorTarget: number;
+    indicatorUnit: string;
+    actualValue: number;
+    entryId: string | null;
+    indicatorId: string;
+    area: string | null;
+  } | null>(null);
+
   const periodOptions = generatePeriodOptions();
 
   const loadData = async () => {
