@@ -69,6 +69,15 @@ function isBelowTarget(value: number, target: number, direction: string): boolea
   return value > target;
 }
 
+function isWithinTolerance(value: number, target: number, direction: string, tolerancePct: number | null): boolean {
+  if (tolerancePct == null || tolerancePct <= 0) return false;
+  const toleranceAbs = target * (tolerancePct / 100);
+  if (direction === "higher_is_better") {
+    return value >= (target - toleranceAbs);
+  }
+  return value <= (target + toleranceAbs);
+}
+
 export function QualidadeLancamentos() {
   const [indicators, setIndicators] = useState<Indicator[]>([]);
   const [entries, setEntries] = useState<Entry[]>([]);
