@@ -89,6 +89,22 @@ export function NCFormDialog({
       if (!error) evidencePaths.push(path);
     }
 
+    // First, create the pending entry
+    let entryId: string | null = null;
+    if (pendingEntry) {
+      const { data: insertedEntry, error: entryError } = await supabase.from("quality_entries").insert({
+        ...pendingEntry,
+        created_by: session.user.id,
+      }).select("id").single();
+
+      if (entryError) {
+        toast({ title: "Erro ao lançar resultado", description: entryError.message, variant: "destructive" });
+        setSaving(false);
+        return;
+      }
+      entryId = insertedEntry?.id || null;
+    }
+
     const gap = indicatorTarget - actualValue;
     const title = `${indicatorTitle} – resultado ${actualValue}${indicatorUnit} (meta: ${indicatorTarget}${indicatorUnit}, desvio: ${gap > 0 ? "-" : "+"}${Math.abs(gap).toFixed(1)})`;
 
