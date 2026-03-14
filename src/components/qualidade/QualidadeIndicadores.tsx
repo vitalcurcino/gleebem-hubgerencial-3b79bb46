@@ -262,12 +262,12 @@ export function QualidadeIndicadores() {
             <TableBody>
               {filtered.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                  <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
                     Nenhum indicador encontrado com os filtros selecionados.
                   </TableCell>
                 </TableRow>
               ) : (
-                filtered.map(ind => <IndicatorRow key={ind.id} indicator={ind} />)
+                filtered.map(ind => <IndicatorRow key={ind.id} indicator={ind} onEdit={handleEditMock} />)
               )}
             </TableBody>
           </Table>
