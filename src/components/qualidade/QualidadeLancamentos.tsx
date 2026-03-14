@@ -260,7 +260,24 @@ export function QualidadeLancamentos() {
       return;
     }
 
-    // On target — insert entry directly
+    // Check if target was exceeded — defer entry until success actions are filled
+    if (selectedInd && isAboveTarget(actualValue, selectedInd.target_value, selectedInd.direction)) {
+      setPendingEntry(entryData);
+      setDialogOpen(false);
+
+      setSuccessContext({
+        indicatorTitle: selectedInd.title,
+        indicatorTarget: selectedInd.target_value,
+        indicatorUnit: selectedInd.unit,
+        actualValue,
+        indicatorId: selectedInd.id,
+        area: selectedInd.area,
+      });
+      setSuccessDialogOpen(true);
+      return;
+    }
+
+    // Exactly on target — insert entry directly
     const { error } = await supabase.from("quality_entries").insert({
       ...entryData,
       created_by: session.user.id,
