@@ -27,6 +27,7 @@ type Indicator = {
   owner_email: string | null;
   area: string | null;
   updated_at?: string;
+  tolerance_lower: number | null;
 };
 
 type Entry = {
