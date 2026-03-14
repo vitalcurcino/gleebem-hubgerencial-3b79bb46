@@ -23,11 +23,18 @@ type DbIndicator = {
   direction: string;
   target_value: number;
   owner_email: string | null;
+  owner_id: string | null;
   is_active: boolean;
   tolerance_lower: number | null;
   tolerance_upper: number | null;
   area: string | null;
   formula: string | null;
+};
+
+type Profile = {
+  id: string;
+  email: string | null;
+  name: string | null;
 };
 
 const trafficLabels: Record<TrafficLight, string> = { green: "Na meta", yellow: "Atenção", red: "Fora da meta" };
@@ -37,6 +44,7 @@ const owners = [...new Set(qualityIndicators.map(i => i.owner))];
 
 export function QualidadeIndicadores() {
   const [dbIndicators, setDbIndicators] = useState<DbIndicator[]>([]);
+  const [profiles, setProfiles] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -47,12 +55,12 @@ export function QualidadeIndicadores() {
   const [filterStatus, setFilterStatus] = useState<"all" | TrafficLight>("all");
   const [form, setForm] = useState({
     title: "", description: "", unit: "%", frequency: "mensal",
-    direction: "higher_is_better", target_value: "", owner_email: "",
+    direction: "higher_is_better", target_value: "", owner_id: "",
     tolerance_lower: "", tolerance_upper: "", area: "", formula: "",
   });
   const emptyForm = {
     title: "", description: "", unit: "%", frequency: "mensal",
-    direction: "higher_is_better", target_value: "", owner_email: "",
+    direction: "higher_is_better", target_value: "", owner_id: "",
     tolerance_lower: "", tolerance_upper: "", area: "", formula: "",
   };
 
@@ -66,6 +74,12 @@ export function QualidadeIndicadores() {
 
   useEffect(() => { loadDbIndicators(); }, []);
 
+  useEffect(() => {
+    supabase.from("profiles").select("id, email, name").then(({ data }) => {
+      if (data) setProfiles(data as Profile[]);
+    });
+  }, []);
+
   const handleCreate = async () => {
     if (!form.title.trim()) {
       toast({ title: "Título obrigatório", variant: "destructive" });
@@ -74,12 +88,14 @@ export function QualidadeIndicadores() {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) return;
 
+    const selectedProfile = profiles.find(p => p.id === form.owner_id);
     const { error } = await supabase.from("quality_indicators").insert({
       title: form.title.trim(),
       description: form.description.trim() || null,
       unit: form.unit, frequency: form.frequency, direction: form.direction,
       target_value: parseFloat(form.target_value) || 0,
-      owner_email: form.owner_email.trim() || null,
+      owner_id: form.owner_id || null,
+      owner_email: selectedProfile?.email || null,
       tolerance_lower: form.tolerance_lower ? parseFloat(form.tolerance_lower) : null,
       tolerance_upper: form.tolerance_upper ? parseFloat(form.tolerance_upper) : null,
       area: form.area.trim() || null,
@@ -196,8 +212,18 @@ export function QualidadeIndicadores() {
                   <Input value={form.area} onChange={e => setForm(f => ({ ...f, area: e.target.value }))} placeholder="Ex: Operações, CS, RH" maxLength={60} />
                 </div>
                 <div>
-                  <Label>Responsável (e-mail)</Label>
-                  <Input type="email" value={form.owner_email} onChange={e => setForm(f => ({ ...f, owner_email: e.target.value }))} placeholder="nome@empresa.com" maxLength={120} />
+                  <Label>Responsável</Label>
+                  <Select value={form.owner_id} onValueChange={v => setForm(f => ({ ...f, owner_id: v }))}>
+                    <SelectTrigger><SelectValue placeholder="Selecione um colaborador" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="">Nenhum</SelectItem>
+                      {profiles.map(p => (
+                        <SelectItem key={p.id} value={p.id}>
+                          {p.name || p.email || "Sem nome"}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
 
