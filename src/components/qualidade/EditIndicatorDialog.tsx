@@ -146,6 +146,31 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) { setSaving(false); return; }
 
+      // Check if a DB record with same title already exists to avoid duplicates
+      const { data: existing } = await supabase
+        .from("quality_indicators")
+        .select("id")
+        .eq("title", payload.title)
+        .eq("is_active", true)
+        .limit(1);
+
+      if (existing && existing.length > 0) {
+        const { error } = await supabase
+          .from("quality_indicators")
+          .update(payload as any)
+          .eq("id", existing[0].id);
+
+        if (error) {
+          toast({ title: "Erro ao atualizar", description: error.message, variant: "destructive" });
+        } else {
+          toast({ title: "Indicador atualizado com sucesso" });
+          onOpenChange(false);
+          onSaved();
+        }
+        setSaving(false);
+        return;
+      }
+
       const { error } = await supabase.from("quality_indicators").insert({
         ...payload,
         created_by: session.user.id,
