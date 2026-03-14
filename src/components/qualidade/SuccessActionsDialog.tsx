@@ -112,7 +112,7 @@ export function SuccessActionsDialog({
           {/* Resumo */}
           <div>
             <Label className="text-sm font-semibold">Resumo do Resultado</Label>
-            <p className="text-xs text-muted-foreground mb-1.5">Descreva brevemente o que contribuiu para superar a meta.</p>
+            <p className="text-xs text-muted-foreground mb-1.5">Descreva brevemente o que contribuiu para atingir a meta.</p>
             <Textarea
               value={summary}
               onChange={e => setSummary(e.target.value)}
