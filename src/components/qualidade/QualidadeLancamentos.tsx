@@ -212,13 +212,42 @@ export function QualidadeLancamentos() {
     const actualValue = parseFloat(form.actual_value);
     const selectedInd = indicators.find(i => i.id === form.indicator_id);
 
-    const { data: insertedEntry, error } = await supabase.from("quality_entries").insert({
+    const entryData = {
       indicator_id: form.indicator_id,
       period_reference: form.period_reference,
       actual_value: actualValue,
       observation: form.observation.trim() || null,
+    };
+
+    // Check if below target — if so, defer entry creation until NC/AP is completed
+    if (selectedInd && isBelowTarget(actualValue, selectedInd.target_value, selectedInd.direction)) {
+      setPendingEntry(entryData);
+      setDialogOpen(false);
+
+      const ctx = {
+        indicatorTitle: selectedInd.title,
+        indicatorTarget: selectedInd.target_value,
+        indicatorUnit: selectedInd.unit,
+        actualValue,
+        indicatorId: selectedInd.id,
+        area: selectedInd.area,
+      };
+
+      if (isWithinTolerance(actualValue, selectedInd.target_value, selectedInd.direction, selectedInd.tolerance_lower)) {
+        setApContext(ctx);
+        setApDialogOpen(true);
+      } else {
+        setNcContext(ctx);
+        setNcDialogOpen(true);
+      }
+      return;
+    }
+
+    // On target — insert entry directly
+    const { error } = await supabase.from("quality_entries").insert({
+      ...entryData,
       created_by: session.user.id,
-    }).select("id").single();
+    });
 
     if (error) {
       toast({ title: "Erro ao lançar resultado", description: error.message, variant: "destructive" });
@@ -229,31 +258,31 @@ export function QualidadeLancamentos() {
     setForm({ indicator_id: "", period_reference: currentPeriod, actual_value: "", observation: "" });
     setDialogOpen(false);
     loadData();
+  };
 
-    // Check if below target
-    if (selectedInd && isBelowTarget(actualValue, selectedInd.target_value, selectedInd.direction)) {
-      const ctx = {
-        indicatorTitle: selectedInd.title,
-        indicatorTarget: selectedInd.target_value,
-        indicatorUnit: selectedInd.unit,
-        actualValue,
-        entryId: insertedEntry?.id || null,
-        indicatorId: selectedInd.id,
-        area: selectedInd.area,
-      };
+  // Called when NC or AP dialog completes — creates the entry + reloads
+  const handleDeviationSaved = async (entryIdFromDialog: string | null) => {
+    setPendingEntry(null);
+    setForm({ indicator_id: "", period_reference: currentPeriod, actual_value: "", observation: "" });
+    loadData();
+  };
 
-      // Within tolerance → Action Plan only; outside tolerance → full NC
-      if (isWithinTolerance(actualValue, selectedInd.target_value, selectedInd.direction, selectedInd.tolerance_lower)) {
-        setApContext(ctx);
-        setApDialogOpen(true);
-      } else {
-        setNcContext(ctx);
-        setNcDialogOpen(true);
-      }
+  // Called when NC or AP dialog is dismissed without saving — discard pending entry
+  const handleNcDialogChange = (open: boolean) => {
+    setNcDialogOpen(open);
+    if (!open) {
+      setPendingEntry(null);
+      toast({ title: "Lançamento cancelado", description: "O resultado não foi registrado pois a NC não foi preenchida.", variant: "destructive" });
     }
   };
 
-  const handleQuickEntry = (indicatorId: string) => {
+  const handleApDialogChange = (open: boolean) => {
+    setApDialogOpen(open);
+    if (!open) {
+      setPendingEntry(null);
+      toast({ title: "Lançamento cancelado", description: "O resultado não foi registrado pois o plano de ação não foi preenchido.", variant: "destructive" });
+    }
+  };
     setForm({ indicator_id: indicatorId, period_reference: currentPeriod, actual_value: "", observation: "" });
     setDialogOpen(true);
   };
