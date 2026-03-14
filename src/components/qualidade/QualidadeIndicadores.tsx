@@ -10,8 +10,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toast } from "@/hooks/use-toast";
-import { Plus, TrendingUp, TrendingDown, Minus, Search } from "lucide-react";
+import { Plus, TrendingUp, TrendingDown, Minus, Search, Pencil } from "lucide-react";
 import { qualityIndicators, getTrafficLight, getTrend, trafficLightColors, type TrafficLight, type QualityIndicatorMock } from "@/data/qualidadeMockData";
+import { EditIndicatorDialog } from "./EditIndicatorDialog";
 
 type DbIndicator = {
   id: string;
