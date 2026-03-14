@@ -1409,6 +1409,42 @@ export type Database = {
           },
         ]
       }
+      quality_area_managers: {
+        Row: {
+          area_id: string
+          created_at: string
+          id: string
+          manager_id: string
+        }
+        Insert: {
+          area_id: string
+          created_at?: string
+          id?: string
+          manager_id: string
+        }
+        Update: {
+          area_id?: string
+          created_at?: string
+          id?: string
+          manager_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quality_area_managers_area_id_fkey"
+            columns: ["area_id"]
+            isOneToOne: false
+            referencedRelation: "quality_areas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quality_area_managers_manager_id_fkey"
+            columns: ["manager_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       quality_areas: {
         Row: {
           created_at: string
