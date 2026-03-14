@@ -10,8 +10,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toast } from "@/hooks/use-toast";
-import { Plus, TrendingUp, TrendingDown, Minus, Search } from "lucide-react";
+import { Plus, TrendingUp, TrendingDown, Minus, Search, Pencil } from "lucide-react";
 import { qualityIndicators, getTrafficLight, getTrend, trafficLightColors, type TrafficLight, type QualityIndicatorMock } from "@/data/qualidadeMockData";
+import { EditIndicatorDialog } from "./EditIndicatorDialog";
 
 type DbIndicator = {
   id: string;
@@ -23,6 +24,10 @@ type DbIndicator = {
   target_value: number;
   owner_email: string | null;
   is_active: boolean;
+  tolerance_lower: number | null;
+  tolerance_upper: number | null;
+  area: string | null;
+  formula: string | null;
 };
 
 const trafficLabels: Record<TrafficLight, string> = { green: "Na meta", yellow: "Atenção", red: "Fora da meta" };
@@ -34,6 +39,9 @@ export function QualidadeIndicadores() {
   const [dbIndicators, setDbIndicators] = useState<DbIndicator[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  const [editIndicator, setEditIndicator] = useState<QualityIndicatorMock | DbIndicator | null>(null);
+  const [editIsDb, setEditIsDb] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterCategory, setFilterCategory] = useState("all");
   const [filterStatus, setFilterStatus] = useState<"all" | TrafficLight>("all");
@@ -98,7 +106,11 @@ export function QualidadeIndicadores() {
     });
   }, [searchTerm, filterCategory, filterStatus]);
 
-  const freqLabel = (f: string) => ({ mensal: "Mensal", semanal: "Semanal", trimestral: "Trimestral", anual: "Anual" }[f] || f);
+  const handleEditMock = (ind: QualityIndicatorMock) => {
+    setEditIndicator(ind);
+    setEditIsDb(false);
+    setEditOpen(true);
+  };
 
   return (
     <div className="space-y-4">
@@ -249,17 +261,18 @@ export function QualidadeIndicadores() {
                 <TableHead className="text-right">Atual</TableHead>
                 <TableHead className="text-center">Tendência</TableHead>
                 <TableHead>Frequência</TableHead>
+                <TableHead className="w-10"></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filtered.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                  <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
                     Nenhum indicador encontrado com os filtros selecionados.
                   </TableCell>
                 </TableRow>
               ) : (
-                filtered.map(ind => <IndicatorRow key={ind.id} indicator={ind} />)
+                filtered.map(ind => <IndicatorRow key={ind.id} indicator={ind} onEdit={handleEditMock} />)
               )}
             </TableBody>
           </Table>
@@ -270,11 +283,19 @@ export function QualidadeIndicadores() {
       <p className="text-xs text-muted-foreground">
         Exibindo {filtered.length} de {qualityIndicators.length} indicadores
       </p>
+
+      <EditIndicatorDialog
+        open={editOpen}
+        onOpenChange={setEditOpen}
+        indicator={editIndicator}
+        isDbIndicator={editIsDb}
+        onSaved={loadDbIndicators}
+      />
     </div>
   );
 }
 
-function IndicatorRow({ indicator }: { indicator: QualityIndicatorMock }) {
+function IndicatorRow({ indicator, onEdit }: { indicator: QualityIndicatorMock; onEdit: (ind: QualityIndicatorMock) => void }) {
   const tl = getTrafficLight(indicator);
   const trend = getTrend(indicator);
   const current = indicator.history[indicator.history.length - 1];
@@ -315,6 +336,11 @@ function IndicatorRow({ indicator }: { indicator: QualityIndicatorMock }) {
       </TableCell>
       <TableCell>
         <Badge variant="secondary" className="text-[10px]">{indicator.frequency}</Badge>
+      </TableCell>
+      <TableCell>
+        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onEdit(indicator)}>
+          <Pencil className="h-3.5 w-3.5" />
+        </Button>
       </TableCell>
     </TableRow>
   );
