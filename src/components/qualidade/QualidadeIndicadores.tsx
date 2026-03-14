@@ -258,6 +258,8 @@ export function QualidadeIndicadores() {
                 <TableHead className="text-center">Tendência</TableHead>
                 <TableHead>Frequência</TableHead>
                 <TableHead className="w-10"></TableHead>
+              </TableRow>
+            </TableHeader>
             <TableBody>
               {filtered.length === 0 ? (
                 <TableRow>
@@ -277,6 +279,14 @@ export function QualidadeIndicadores() {
       <p className="text-xs text-muted-foreground">
         Exibindo {filtered.length} de {qualityIndicators.length} indicadores
       </p>
+
+      <EditIndicatorDialog
+        open={editOpen}
+        onOpenChange={setEditOpen}
+        indicator={editIndicator}
+        isDbIndicator={editIsDb}
+        onSaved={loadDbIndicators}
+      />
     </div>
   );
 }
