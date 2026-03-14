@@ -486,6 +486,22 @@ export function QualidadeLancamentos() {
           onSaved={loadData}
         />
       )}
+
+      {/* Action Plan Dialog - auto-opens when result is below target but within tolerance */}
+      {apContext && (
+        <ActionPlanDialog
+          open={apDialogOpen}
+          onOpenChange={setApDialogOpen}
+          indicatorTitle={apContext.indicatorTitle}
+          indicatorTarget={apContext.indicatorTarget}
+          indicatorUnit={apContext.indicatorUnit}
+          actualValue={apContext.actualValue}
+          entryId={apContext.entryId}
+          indicatorId={apContext.indicatorId}
+          area={apContext.area}
+          onSaved={loadData}
+        />
+      )}
     </div>
   );
 }
