@@ -261,7 +261,7 @@ export function QualidadeLancamentos() {
   };
 
   // Called when NC or AP dialog completes — creates the entry + reloads
-  const handleDeviationSaved = async (entryIdFromDialog: string | null) => {
+  const handleDeviationSaved = async () => {
     setPendingEntry(null);
     setForm({ indicator_id: "", period_reference: currentPeriod, actual_value: "", observation: "" });
     loadData();
