@@ -410,13 +410,13 @@ export function QualidadeLancamentos() {
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
-          <h2 className="text-lg font-semibold text-foreground">Lançamento de Resultados</h2>
-          <p className="text-sm text-muted-foreground">Registre o valor realizado de cada indicador no período.</p>
+          <h2 className="text-base md:text-lg font-semibold text-foreground">Lançamento de Resultados</h2>
+          <p className="text-xs md:text-sm text-muted-foreground">Registre o valor realizado de cada indicador no período.</p>
         </div>
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <Button size="sm" onClick={() => setDialogOpen(true)} disabled={uniqueIndicators.length === 0}>
+          <Button size="sm" onClick={() => setDialogOpen(true)} disabled={uniqueIndicators.length === 0} className="w-full sm:w-auto">
             <Plus className="h-4 w-4 mr-1" /> Novo Lançamento
           </Button>
           <DialogContent>
