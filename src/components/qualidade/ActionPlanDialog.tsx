@@ -22,6 +22,13 @@ type ActionItem = {
 
 const emptyAction: ActionItem = { what: "", why: "", who: "", when: "", where: "", how: "", how_much: "" };
 
+type PendingEntry = {
+  indicator_id: string;
+  period_reference: string;
+  actual_value: number;
+  observation: string | null;
+};
+
 type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -29,7 +36,7 @@ type Props = {
   indicatorTarget: number;
   indicatorUnit: string;
   actualValue: number;
-  entryId: string | null;
+  pendingEntry: PendingEntry | null;
   indicatorId: string;
   area?: string | null;
   onSaved: () => void;
@@ -37,7 +44,7 @@ type Props = {
 
 export function ActionPlanDialog({
   open, onOpenChange, indicatorTitle, indicatorTarget, indicatorUnit,
-  actualValue, entryId, indicatorId, area, onSaved,
+  actualValue, pendingEntry, indicatorId, area, onSaved,
 }: Props) {
   const [observation, setObservation] = useState("");
   const [actions, setActions] = useState<ActionItem[]>([{ ...emptyAction }]);
