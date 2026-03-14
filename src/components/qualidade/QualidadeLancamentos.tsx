@@ -283,6 +283,8 @@ export function QualidadeLancamentos() {
       toast({ title: "Lançamento cancelado", description: "O resultado não foi registrado pois o plano de ação não foi preenchido.", variant: "destructive" });
     }
   };
+
+  const handleQuickEntry = (indicatorId: string) => {
     setForm({ indicator_id: indicatorId, period_reference: currentPeriod, actual_value: "", observation: "" });
     setDialogOpen(true);
   };
