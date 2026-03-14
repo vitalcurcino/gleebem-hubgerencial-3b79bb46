@@ -212,8 +212,18 @@ export function QualidadeIndicadores() {
                   <Input value={form.area} onChange={e => setForm(f => ({ ...f, area: e.target.value }))} placeholder="Ex: Operações, CS, RH" maxLength={60} />
                 </div>
                 <div>
-                  <Label>Responsável (e-mail)</Label>
-                  <Input type="email" value={form.owner_email} onChange={e => setForm(f => ({ ...f, owner_email: e.target.value }))} placeholder="nome@empresa.com" maxLength={120} />
+                  <Label>Responsável</Label>
+                  <Select value={form.owner_id} onValueChange={v => setForm(f => ({ ...f, owner_id: v }))}>
+                    <SelectTrigger><SelectValue placeholder="Selecione um colaborador" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="">Nenhum</SelectItem>
+                      {profiles.map(p => (
+                        <SelectItem key={p.id} value={p.id}>
+                          {p.name || p.email || "Sem nome"}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
 
