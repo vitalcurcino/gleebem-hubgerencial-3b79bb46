@@ -19,6 +19,7 @@ const mainItems: SidebarItem[] = [
   { title: "Marketing", icon: Megaphone, path: "/marketing" },
   { title: "Financeiro", icon: DollarSign, path: "/receita", adminOnly: true },
   { title: "PDI", icon: Target, path: "/pdi" },
+  { title: "Qualidade", icon: ShieldCheck, path: "/qualidade" },
   { title: "Relatorios", icon: BarChart3, path: "/relatorio-saude" },
   { title: "Assinaturas", icon: CreditCard, path: "/assinatura/b2c" }
 ];
