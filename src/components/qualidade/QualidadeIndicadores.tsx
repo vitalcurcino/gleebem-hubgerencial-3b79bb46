@@ -44,6 +44,7 @@ const owners = [...new Set(qualityIndicators.map(i => i.owner))];
 
 export function QualidadeIndicadores() {
   const [dbIndicators, setDbIndicators] = useState<DbIndicator[]>([]);
+  const [profiles, setProfiles] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -51,6 +52,7 @@ export function QualidadeIndicadores() {
   const [editIsDb, setEditIsDb] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterCategory, setFilterCategory] = useState("all");
+  const [filterStatus, setFilterStatus] = useState<"all" | TrafficLight>("all");
   const [filterStatus, setFilterStatus] = useState<"all" | TrafficLight>("all");
   const [form, setForm] = useState({
     title: "", description: "", unit: "%", frequency: "mensal",
