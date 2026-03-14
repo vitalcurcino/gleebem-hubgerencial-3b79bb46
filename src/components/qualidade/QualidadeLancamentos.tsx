@@ -15,6 +15,7 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { NCFormDialog } from "./NCFormDialog";
 import { ActionPlanDialog } from "./ActionPlanDialog";
+import { SuccessActionsDialog } from "./SuccessActionsDialog";
 
 type Indicator = {
   id: string;
