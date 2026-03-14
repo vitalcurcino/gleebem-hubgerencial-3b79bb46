@@ -1527,6 +1527,51 @@ export type Database = {
           },
         ]
       }
+      quality_entry_deletions: {
+        Row: {
+          actual_value: number
+          deleted_at: string
+          deleted_by: string
+          deleted_by_email: string | null
+          entry_id: string
+          id: string
+          indicator_id: string
+          indicator_title: string
+          observation: string | null
+          original_status: string
+          period_reference: string
+          reason: string
+        }
+        Insert: {
+          actual_value: number
+          deleted_at?: string
+          deleted_by: string
+          deleted_by_email?: string | null
+          entry_id: string
+          id?: string
+          indicator_id: string
+          indicator_title: string
+          observation?: string | null
+          original_status: string
+          period_reference: string
+          reason: string
+        }
+        Update: {
+          actual_value?: number
+          deleted_at?: string
+          deleted_by?: string
+          deleted_by_email?: string | null
+          entry_id?: string
+          id?: string
+          indicator_id?: string
+          indicator_title?: string
+          observation?: string | null
+          original_status?: string
+          period_reference?: string
+          reason?: string
+        }
+        Relationships: []
+      }
       quality_indicators: {
         Row: {
           area: string | null
