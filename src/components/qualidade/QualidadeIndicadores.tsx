@@ -56,12 +56,12 @@ export function QualidadeIndicadores() {
   const [form, setForm] = useState({
     title: "", description: "", unit: "%", frequency: "mensal",
     direction: "higher_is_better", target_value: "", owner_id: "",
-    tolerance_lower: "", tolerance_upper: "", area: "", formula: "",
+    tolerance: "", area: "", formula: "",
   });
   const emptyForm = {
     title: "", description: "", unit: "%", frequency: "mensal",
     direction: "higher_is_better", target_value: "", owner_id: "",
-    tolerance_lower: "", tolerance_upper: "", area: "", formula: "",
+    tolerance: "", area: "", formula: "",
   };
 
   const loadDbIndicators = async () => {
