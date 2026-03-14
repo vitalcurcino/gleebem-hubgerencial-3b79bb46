@@ -40,6 +40,8 @@ import { QualidadeOverview } from "./components/qualidade/QualidadeOverview";
 import { QualidadeIndicadores } from "./components/qualidade/QualidadeIndicadores";
 import { QualidadeDetalhes } from "./components/qualidade/QualidadeDetalhes";
 import { QualidadeLancamentos } from "./components/qualidade/QualidadeLancamentos";
+import { QualidadeGraficos } from "./components/qualidade/QualidadeGraficos";
+import { QualidadeNaoConformidades } from "./components/qualidade/QualidadeNaoConformidades";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -81,8 +83,10 @@ const App = () => (
           <Route path="/qualidade" element={<QualidadeLayout />}>
             <Route index element={<QualidadeOverview />} />
             <Route path="indicadores" element={<QualidadeIndicadores />} />
+            <Route path="graficos" element={<QualidadeGraficos />} />
             <Route path="detalhes" element={<QualidadeDetalhes />} />
             <Route path="lancamentos" element={<QualidadeLancamentos />} />
+            <Route path="nao-conformidades" element={<QualidadeNaoConformidades />} />
           </Route>
           <Route path="/f/:slug" element={<PublicFormPage />} />
           <Route path="/pf/:slug" element={<PartnerFormPage />} />

@@ -3,14 +3,16 @@ import { DashboardSidebar } from "@/components/DashboardSidebar";
 import { Header } from "@/components/Header";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate, useLocation, Outlet } from "react-router-dom";
-import { ShieldCheck, BarChart3, ListChecks, ClipboardList, FileSearch } from "lucide-react";
+import { ShieldCheck, BarChart3, ListChecks, ClipboardList, FileSearch, LineChart, AlertOctagon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const subNavItems = [
   { label: "Visão Geral", path: "/qualidade", icon: BarChart3 },
   { label: "Indicadores", path: "/qualidade/indicadores", icon: ListChecks },
+  { label: "Gráficos", path: "/qualidade/graficos", icon: LineChart },
   { label: "Detalhes", path: "/qualidade/detalhes", icon: FileSearch },
   { label: "Lançamentos", path: "/qualidade/lancamentos", icon: ClipboardList },
+  { label: "Não Conformidades", path: "/qualidade/nao-conformidades", icon: AlertOctagon },
 ];
 
 export default function QualidadeLayout() {
