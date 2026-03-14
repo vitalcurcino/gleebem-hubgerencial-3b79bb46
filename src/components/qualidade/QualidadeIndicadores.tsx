@@ -289,10 +289,10 @@ export function QualidadeIndicadores() {
         )}
       </div>
 
-      {/* Table */}
+      {/* Table — scrollable on mobile */}
       <Card className="border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <CardContent className="p-0">
-          <Table>
+        <CardContent className="p-0 overflow-x-auto">
+          <Table className="min-w-[700px]">
             <TableHeader>
               <TableRow>
                 <TableHead className="w-8">Status</TableHead>
