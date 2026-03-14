@@ -267,7 +267,7 @@ export function QualidadeLancamentos() {
     }
 
     // Check if target was exceeded — defer entry until success actions are filled
-    if (selectedInd && isAboveTarget(actualValue, selectedInd.target_value, selectedInd.direction)) {
+    if (selectedInd && isTargetMetOrExceeded(actualValue, selectedInd.target_value, selectedInd.direction)) {
       setPendingEntry(entryData);
       setDialogOpen(false);
 
