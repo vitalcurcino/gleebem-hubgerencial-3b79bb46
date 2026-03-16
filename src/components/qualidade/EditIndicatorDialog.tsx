@@ -115,6 +115,7 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
         tolerance: indicator.tolerance_lower != null ? String(indicator.tolerance_lower) : "",
         area: indicator.area || "",
         formula: indicator.formula || "",
+        started_at: indicator.started_at ? new Date(indicator.started_at) : undefined,
       });
       return;
     }
