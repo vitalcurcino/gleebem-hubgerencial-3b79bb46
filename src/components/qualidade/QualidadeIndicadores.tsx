@@ -76,6 +76,7 @@ export function QualidadeIndicadores() {
     tolerance: "",
     area: "",
     formula: "",
+    started_at: undefined as Date | undefined,
   });
   const emptyForm = useMemo(() => ({
     title: "",
@@ -88,6 +89,7 @@ export function QualidadeIndicadores() {
     tolerance: "",
     area: "",
     formula: "",
+    started_at: undefined as Date | undefined,
   }), []);
 
   const loadDbIndicators = async () => {
