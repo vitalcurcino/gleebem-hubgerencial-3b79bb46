@@ -66,12 +66,12 @@ export function PartnerCompanies({ userId, userIds }: { userId: string; userIds?
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const { data: companies, isLoading } = useQuery({
-    queryKey: ["partner-companies", userId],
+    queryKey: ["partner-companies", ...effectiveIds],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("partner_companies")
         .select("*")
-        .eq("partner_user_id", userId)
+        .in("partner_user_id", effectiveIds)
         .order("created_at", { ascending: false });
       if (error) throw error;
       return data.map(c => ({
