@@ -30,6 +30,7 @@ type Indicator = {
   area: string | null;
   updated_at?: string;
   tolerance_lower: number | null;
+  started_at: string | null;
 };
 
 type IndicatorTarget = {
