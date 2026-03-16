@@ -10,7 +10,8 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Plus, Building2, Users, ChevronRight, ArrowLeft, UserPlus, Shield, Eye, Pencil, Copy, ExternalLink, CheckCircle2 } from "lucide-react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Plus, Building2, Users, ChevronRight, ArrowLeft, UserPlus, Shield, Eye, Pencil, Copy, ExternalLink, CheckCircle2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -57,6 +58,8 @@ export function PartnersManager() {
   const [orgForm, setOrgForm] = useState(defaultOrgForm);
   const [userForm, setUserForm] = useState(defaultUserForm);
   const [copiedLogin, setCopiedLogin] = useState(false);
+  const [deleteUserTarget, setDeleteUserTarget] = useState<PartnerUser | null>(null);
+  const [deleteOrgTarget, setDeleteOrgTarget] = useState<PartnerOrg | null>(null);
 
   const copyLoginLink = () => {
     navigator.clipboard.writeText(PARTNER_LOGIN_URL);
@@ -272,6 +275,41 @@ export function PartnersManager() {
     onError: (e: any) => toast.error(e.message),
   });
 
+  // Delete user from org
+  const deleteUserMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("partner_users").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["partner-org-users", selectedOrg?.id] });
+      queryClient.invalidateQueries({ queryKey: ["partner-org-stats"] });
+      toast.success("Membro removido!");
+      setDeleteUserTarget(null);
+    },
+    onError: (e: any) => toast.error(e.message || "Erro ao remover membro"),
+  });
+
+  // Delete organization
+  const deleteOrgMutation = useMutation({
+    mutationFn: async (id: string) => {
+      // First delete all users in this org
+      const { error: usersError } = await supabase.from("partner_users").delete().eq("organization_id", id);
+      if (usersError) throw usersError;
+      // Then delete the org
+      const { error } = await supabase.from("partner_organizations").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["partner-organizations"] });
+      queryClient.invalidateQueries({ queryKey: ["partner-org-stats"] });
+      toast.success("Organização removida!");
+      setDeleteOrgTarget(null);
+      setSelectedOrg(null);
+    },
+    onError: (e: any) => toast.error(e.message || "Erro ao remover organização"),
+  });
+
   const roleLabel = (role: string) => PARTNER_ROLES.find(r => r.value === role)?.label || role;
   const roleColor = (role: string) => {
     if (role === "admin") return "default";
@@ -315,6 +353,14 @@ export function PartnersManager() {
           >
             <Pencil className="h-4 w-4 mr-1" /> Editar
           </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            className="text-destructive hover:text-destructive"
+            onClick={() => setDeleteOrgTarget(selectedOrg)}
+          >
+            <Trash2 className="h-4 w-4 mr-1" /> Excluir
+          </Button>
         </div>
 
         <Card>
@@ -350,6 +396,7 @@ export function PartnersManager() {
                     <TableHead>Permissão</TableHead>
                     <TableHead className="hidden md:table-cell">Desde</TableHead>
                     <TableHead>Status</TableHead>
+                    <TableHead className="w-10"></TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -392,6 +439,16 @@ export function PartnersManager() {
                             toggleUserMutation.mutate({ id: user.id, is_active: checked })
                           }
                         />
+                      </TableCell>
+                      <TableCell>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 text-destructive hover:text-destructive"
+                          onClick={() => setDeleteUserTarget(user)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -516,6 +573,48 @@ export function PartnersManager() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+
+        {/* Delete User Confirmation */}
+        <AlertDialog open={!!deleteUserTarget} onOpenChange={(open) => !open && setDeleteUserTarget(null)}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Remover membro</AlertDialogTitle>
+              <AlertDialogDescription>
+                Tem certeza que deseja remover <strong>{deleteUserTarget?.name || deleteUserTarget?.email}</strong> desta organização? Esta ação não pode ser desfeita.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+              <AlertDialogAction
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                onClick={() => deleteUserTarget && deleteUserMutation.mutate(deleteUserTarget.id)}
+              >
+                {deleteUserMutation.isPending ? "Removendo..." : "Remover"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
+        {/* Delete Org Confirmation */}
+        <AlertDialog open={!!deleteOrgTarget} onOpenChange={(open) => !open && setDeleteOrgTarget(null)}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Excluir organização</AlertDialogTitle>
+              <AlertDialogDescription>
+                Tem certeza que deseja excluir a organização <strong>{deleteOrgTarget?.name}</strong>? Todos os membros vinculados também serão removidos. Esta ação não pode ser desfeita.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+              <AlertDialogAction
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                onClick={() => deleteOrgTarget && deleteOrgMutation.mutate(deleteOrgTarget.id)}
+              >
+                {deleteOrgMutation.isPending ? "Excluindo..." : "Excluir Organização"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     );
   }
