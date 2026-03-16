@@ -119,7 +119,7 @@ export function QualidadeLancamentos() {
   const [apContext, setApContext] = useState<{ indicatorTitle: string; indicatorTarget: number; indicatorUnit: string; actualValue: number; indicatorId: string; area: string | null } | null>(null);
   const [successContext, setSuccessContext] = useState<{ indicatorTitle: string; indicatorTarget: number; indicatorUnit: string; actualValue: number; indicatorId: string; area: string | null } | null>(null);
 
-  const periodOptions = generatePeriodOptions();
+  // periodOptions is now computed dynamically based on selected indicator
 
   const resolveTargetValue = (indicatorId: string, periodReference: string, fallback: number) => {
     const periodTarget = indicatorTargets.find((target) => target.indicator_id === indicatorId && target.period_reference === periodReference);
