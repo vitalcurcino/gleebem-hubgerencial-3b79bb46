@@ -58,6 +58,8 @@ export function PartnersManager() {
   const [orgForm, setOrgForm] = useState(defaultOrgForm);
   const [userForm, setUserForm] = useState(defaultUserForm);
   const [copiedLogin, setCopiedLogin] = useState(false);
+  const [deleteUserTarget, setDeleteUserTarget] = useState<PartnerUser | null>(null);
+  const [deleteOrgTarget, setDeleteOrgTarget] = useState<PartnerOrg | null>(null);
 
   const copyLoginLink = () => {
     navigator.clipboard.writeText(PARTNER_LOGIN_URL);
