@@ -1,4 +1,7 @@
 import { useEffect, useState } from "react";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { CalendarIcon } from "lucide-react";
 
 import type { QualityIndicatorMock } from "@/data/qualidadeMockData";
 import { supabase } from "@/integrations/supabase/client";
