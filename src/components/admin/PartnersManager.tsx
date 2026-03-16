@@ -10,7 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Plus, Building2, Users, ChevronRight, ArrowLeft, UserPlus, Shield, Eye, Pencil } from "lucide-react";
+import { Plus, Building2, Users, ChevronRight, ArrowLeft, UserPlus, Shield, Eye, Pencil, Copy, ExternalLink, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -44,6 +44,7 @@ const PARTNER_ROLES = [
   { value: "viewer", label: "Visualizador", description: "Apenas visualiza dados" },
 ];
 
+const PARTNER_LOGIN_URL = "https://hub-gerencial.gleebem.com.br/partner/login";
 const defaultOrgForm = { name: "", cnpj: "", phone: "", email: "" };
 const defaultUserForm = { name: "", email: "", phone: "", password: "", partner_role: "member" };
 
@@ -55,6 +56,15 @@ export function PartnersManager() {
   const [editOrgDialogOpen, setEditOrgDialogOpen] = useState(false);
   const [orgForm, setOrgForm] = useState(defaultOrgForm);
   const [userForm, setUserForm] = useState(defaultUserForm);
+  const [copiedLogin, setCopiedLogin] = useState(false);
+
+  const copyLoginLink = () => {
+    navigator.clipboard.writeText(PARTNER_LOGIN_URL);
+    setCopiedLogin(true);
+    toast.success("Link copiado!");
+    setTimeout(() => setCopiedLogin(false), 2000);
+  };
+
 
   // List organizations
   const { data: orgs, isLoading: orgsLoading } = useQuery({
@@ -512,7 +522,24 @@ export function PartnersManager() {
 
   // ─── Organizations List ───
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
+      {/* Partner Login Link Shortcut */}
+      <div className="flex items-center gap-3 rounded-lg border bg-card p-3">
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-medium text-foreground">Portal do Parceiro</p>
+          <code className="text-xs text-muted-foreground truncate block">{PARTNER_LOGIN_URL}</code>
+        </div>
+        <Button variant="outline" size="sm" onClick={copyLoginLink}>
+          {copiedLogin ? <CheckCircle2 className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
+          {copiedLogin ? "Copiado" : "Copiar"}
+        </Button>
+        <Button variant="outline" size="sm" asChild>
+          <a href={PARTNER_LOGIN_URL} target="_blank" rel="noopener noreferrer">
+            <ExternalLink className="h-4 w-4" /> Abrir
+          </a>
+        </Button>
+      </div>
+
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
