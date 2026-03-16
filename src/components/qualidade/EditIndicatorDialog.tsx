@@ -213,7 +213,7 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
     }
 
     if (targetIndicatorId) {
-      const { error: targetError } = await supabase.from("quality_indicator_targets" as any).upsert({
+      const { error: targetError } = await supabase.from("quality_indicator_targets").upsert({
         indicator_id: targetIndicatorId,
         period_reference: form.target_period,
         target_value: parseFloat(form.target_value) || 0,
