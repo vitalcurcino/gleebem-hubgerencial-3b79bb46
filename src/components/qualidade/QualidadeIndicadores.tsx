@@ -161,22 +161,83 @@ export function QualidadeIndicadores() {
     loadDbIndicators();
   };
 
-  const filtered = useMemo(() => {
-    return qualityIndicators.filter((indicator) => {
-      if (searchTerm && !indicator.title.toLowerCase().includes(searchTerm.toLowerCase())) return false;
-      if (filterCategory !== "all" && indicator.category !== filterCategory) return false;
-      if (filterStatus !== "all" && getTrafficLight(indicator) !== filterStatus) return false;
-      return true;
-    });
-  }, [filterCategory, filterStatus, searchTerm]);
+  // Merge mock + db indicators into a unified list
+  type UnifiedIndicator = {
+    id: string;
+    title: string;
+    description: string | null;
+    area: string | null;
+    owner: string | null;
+    target: number;
+    unit: string;
+    frequency: string;
+    direction: string;
+    currentValue: number | null;
+    trafficLight: TrafficLight | null;
+    trend: "up" | "down" | "stable" | null;
+    isDb: boolean;
+    raw: QualityIndicatorMock | DbIndicator;
+  };
 
-  const filteredDb = useMemo(() => {
-    return dbIndicators.filter((ind) => {
+  const allIndicators = useMemo<UnifiedIndicator[]>(() => {
+    const dbTitles = new Set(dbIndicators.map((d) => d.title.toLowerCase()));
+    const freqLabel: Record<string, string> = { diario: "Diário", semanal: "Semanal", mensal: "Mensal", trimestral: "Trimestral", anual: "Anual" };
+
+    const fromMock: UnifiedIndicator[] = qualityIndicators
+      .filter((m) => !dbTitles.has(m.title.toLowerCase()))
+      .map((m) => {
+        const current = m.history[m.history.length - 1];
+        return {
+          id: m.id,
+          title: m.title,
+          description: m.description,
+          area: m.category,
+          owner: m.owner,
+          target: m.target,
+          unit: m.unit,
+          frequency: m.frequency,
+          direction: m.direction,
+          currentValue: current.value,
+          trafficLight: getTrafficLight(m),
+          trend: getTrend(m),
+          isDb: false,
+          raw: m,
+        };
+      });
+
+    const fromDb: UnifiedIndicator[] = dbIndicators.map((d) => {
+      const ownerProfile = profiles.find((p) => p.id === d.owner_id);
+      return {
+        id: d.id,
+        title: d.title,
+        description: d.description,
+        area: d.area,
+        owner: ownerProfile?.name || ownerProfile?.email || null,
+        target: d.target_value,
+        unit: d.unit,
+        frequency: freqLabel[d.frequency] || d.frequency,
+        direction: d.direction,
+        currentValue: null,
+        trafficLight: null,
+        trend: null,
+        isDb: true,
+        raw: d,
+      };
+    });
+
+    return [...fromDb, ...fromMock];
+  }, [dbIndicators, profiles]);
+
+  const filtered = useMemo(() => {
+    return allIndicators.filter((ind) => {
       if (searchTerm && !ind.title.toLowerCase().includes(searchTerm.toLowerCase())) return false;
       if (filterCategory !== "all" && ind.area !== filterCategory) return false;
+      if (filterStatus !== "all") {
+        if (!ind.trafficLight || ind.trafficLight !== filterStatus) return false;
+      }
       return true;
     });
-  }, [dbIndicators, searchTerm, filterCategory]);
+  }, [allIndicators, filterCategory, filterStatus, searchTerm]);
 
   const handleEditMock = (indicator: QualityIndicatorMock) => {
     setEditIndicator(indicator);
