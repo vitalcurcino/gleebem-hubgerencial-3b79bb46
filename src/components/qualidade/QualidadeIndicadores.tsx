@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { format } from "date-fns";
-import { Minus, Pencil, Plus, Search, TrendingDown, TrendingUp } from "lucide-react";
+import { ptBR } from "date-fns/locale";
+import { CalendarIcon, Minus, Pencil, Plus, Search, TrendingDown, TrendingUp } from "lucide-react";
 
 import { qualityIndicators, getTrafficLight, getTrend, trafficLightColors, type TrafficLight, type QualityIndicatorMock } from "@/data/qualidadeMockData";
 import { supabase } from "@/integrations/supabase/client";
