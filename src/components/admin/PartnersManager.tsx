@@ -388,6 +388,7 @@ export function PartnersManager() {
                     <TableHead>Permissão</TableHead>
                     <TableHead className="hidden md:table-cell">Desde</TableHead>
                     <TableHead>Status</TableHead>
+                    <TableHead className="w-10"></TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -430,6 +431,16 @@ export function PartnersManager() {
                             toggleUserMutation.mutate({ id: user.id, is_active: checked })
                           }
                         />
+                      </TableCell>
+                      <TableCell>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 text-destructive hover:text-destructive"
+                          onClick={() => setDeleteUserTarget(user)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
                       </TableCell>
                     </TableRow>
                   ))}
