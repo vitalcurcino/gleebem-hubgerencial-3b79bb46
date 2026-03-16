@@ -169,7 +169,7 @@ serve(async (req) => {
         );
       } catch (error) {
         lastError = error as Error;
-        console.error(`❌ Attempt ${attempt} failed:`, error.message);
+        console.error(`❌ Attempt ${attempt} failed:`, (error as Error).message);
         
         if (attempt < 2) {
           console.log('🔄 Retrying in 1 second...');

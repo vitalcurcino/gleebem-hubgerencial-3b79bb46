@@ -116,8 +116,8 @@ export function QualidadeIndicadores() {
   }, []);
 
   useEffect(() => {
-    supabase.from("quality_areas" as any).select("id, name").order("name").then(({ data }) => {
-      if (data) setAreas(data as QualityArea[]);
+    supabase.from("quality_areas").select("id, name").order("name").then(({ data }) => {
+      if (data) setAreas(data as unknown as QualityArea[]);
     });
   }, []);
 

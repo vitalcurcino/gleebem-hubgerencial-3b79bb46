@@ -99,8 +99,8 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
     supabase.from("profiles").select("id, email, name").then(({ data }) => {
       if (data) setProfiles(data as Profile[]);
     });
-    supabase.from("quality_areas" as any).select("id, name").order("name").then(({ data }) => {
-      if (data) setAreas(data as QualityArea[]);
+    supabase.from("quality_areas").select("id, name").order("name").then(({ data }) => {
+      if (data) setAreas(data as unknown as QualityArea[]);
     });
   }, []);
 
