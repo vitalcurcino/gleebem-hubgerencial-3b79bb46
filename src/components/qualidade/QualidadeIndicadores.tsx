@@ -145,16 +145,7 @@ export function QualidadeIndicadores() {
       return;
     }
 
-    const { error: targetError } = await supabase.from("quality_indicator_targets").upsert({
-      indicator_id: createdIndicator.id,
-      period_reference: form.target_period,
-      target_value: parseFloat(form.target_value) || 0,
-    } as any, { onConflict: "indicator_id,period_reference" });
-
-    if (targetError) {
-      toast({ title: "Indicador criado, mas houve erro ao salvar a meta mensal", description: targetError.message, variant: "destructive" });
-      return;
-    }
+    // Monthly targets managed separately via MonthlyTargetsEditor in edit dialog
 
     toast({ title: "Indicador criado com sucesso" });
     setForm(emptyForm);
