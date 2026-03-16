@@ -64,9 +64,7 @@ export function PartnersManager() {
     toast.success("Link copiado!");
     setTimeout(() => setCopiedLogin(false), 2000);
   };
-  const [editOrgDialogOpen, setEditOrgDialogOpen] = useState(false);
-  const [orgForm, setOrgForm] = useState(defaultOrgForm);
-  const [userForm, setUserForm] = useState(defaultUserForm);
+
 
   // List organizations
   const { data: orgs, isLoading: orgsLoading } = useQuery({
