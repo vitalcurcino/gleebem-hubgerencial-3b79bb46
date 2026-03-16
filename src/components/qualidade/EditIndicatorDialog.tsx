@@ -104,7 +104,6 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
         frequency: indicator.frequency,
         direction: indicator.direction,
         target_value: String(indicator.target_value),
-        target_period: format(new Date(), "yyyy-MM"),
         owner_id: indicator.owner_id || "",
         tolerance: indicator.tolerance_lower != null ? String(indicator.tolerance_lower) : "",
         area: indicator.area || "",
