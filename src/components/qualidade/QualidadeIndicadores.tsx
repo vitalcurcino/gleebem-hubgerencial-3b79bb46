@@ -35,6 +35,7 @@ type DbIndicator = {
   tolerance_upper: number | null;
   area: string | null;
   formula: string | null;
+  started_at: string | null;
 };
 
 type Profile = {
