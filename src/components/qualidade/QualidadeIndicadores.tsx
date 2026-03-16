@@ -218,17 +218,9 @@ export function QualidadeIndicadores() {
                   </Select>
                 </div>
                 <div>
-                  <Label>Mes da Meta</Label>
-                  <Select value={form.target_period} onValueChange={(value) => setForm((state) => ({ ...state, target_period: value }))}>
-                    <SelectTrigger><SelectValue placeholder="Selecione o mes" /></SelectTrigger>
-                    <SelectContent>
-                      {targetPeriods.map((period) => (
-                        <SelectItem key={period.value} value={period.value}>
-                          {period.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Label>Meta Padrao *</Label>
+                  <Input type="number" step="any" value={form.target_value} onChange={(event) => setForm((state) => ({ ...state, target_value: event.target.value }))} placeholder="0" />
+                  <p className="mt-0.5 text-[10px] text-muted-foreground">Apos criar, defina metas mensais na edicao</p>
                 </div>
               </div>
 
