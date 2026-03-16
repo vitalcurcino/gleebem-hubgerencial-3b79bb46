@@ -513,9 +513,16 @@ export function QualidadeIndicadores() {
                         <Badge variant="secondary" className="text-[10px]">{ind.frequency}</Badge>
                       </TableCell>
                       <TableCell>
-                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleEditItem(ind)}>
-                          <Pencil className="h-3.5 w-3.5" />
-                        </Button>
+                        <div className="flex items-center gap-0.5">
+                          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleEditItem(ind)}>
+                            <Pencil className="h-3.5 w-3.5" />
+                          </Button>
+                          {ind.isDb && (
+                            <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => handleDelete(ind)}>
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          )}
+                        </div>
                       </TableCell>
                     </TableRow>
                   );
