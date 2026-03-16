@@ -87,6 +87,7 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
     tolerance: "",
     area: "",
     formula: "",
+    started_at: undefined,
   });
   const [saving, setSaving] = useState(false);
 
