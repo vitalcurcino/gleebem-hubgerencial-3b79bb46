@@ -260,11 +260,11 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
               unit={form.unit}
             />
           )}
-            <div>
-              <Label>Tolerancia (%)</Label>
-              <Input type="number" step="any" value={form.tolerance} onChange={(event) => setForm((state) => ({ ...state, tolerance: event.target.value }))} placeholder="Ex: 5" />
-              <p className="mt-0.5 text-[10px] text-muted-foreground">Desvio aceitavel em relacao a meta</p>
-            </div>
+
+          <div>
+            <Label>Tolerancia (%)</Label>
+            <Input type="number" step="any" value={form.tolerance} onChange={(event) => setForm((state) => ({ ...state, tolerance: event.target.value }))} placeholder="Ex: 5" />
+            <p className="mt-0.5 text-[10px] text-muted-foreground">Desvio aceitavel em relacao a meta</p>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
