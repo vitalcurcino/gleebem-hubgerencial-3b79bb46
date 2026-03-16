@@ -239,9 +239,9 @@ export function QualidadeIndicadores() {
     });
   }, [allIndicators, filterCategory, filterStatus, searchTerm]);
 
-  const handleEditMock = (indicator: QualityIndicatorMock) => {
-    setEditIndicator(indicator);
-    setEditIsDb(false);
+  const handleEditItem = (ind: typeof allIndicators[number]) => {
+    setEditIndicator(ind.raw);
+    setEditIsDb(ind.isDb);
     setEditOpen(true);
   };
 
