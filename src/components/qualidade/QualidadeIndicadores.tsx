@@ -142,6 +142,7 @@ export function QualidadeIndicadores() {
         area: form.area.trim() || null,
         formula: form.formula.trim() || null,
         created_by: session.user.id,
+        started_at: form.started_at ? format(form.started_at, "yyyy-MM-dd") : null,
       } as any)
       .select("id")
       .single();
