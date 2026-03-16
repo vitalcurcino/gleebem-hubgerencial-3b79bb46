@@ -23,7 +23,8 @@ type PartnerForm = {
   partner_companies?: { name: string } | null;
 };
 
-export function PartnerForms({ userId }: { userId: string }) {
+export function PartnerForms({ userId, userIds }: { userId: string; userIds?: string[] }) {
+  const effectiveIds = userIds || [userId];
   const queryClient = useQueryClient();
   const [copiedId, setCopiedId] = useState<string | null>(null);
 

@@ -31,7 +31,8 @@ type Registration = {
   rejection_reason: string | null;
 };
 
-export function PartnerRegistrations({ userId }: { userId: string }) {
+export function PartnerRegistrations({ userId, userIds }: { userId: string; userIds?: string[] }) {
+  const effectiveIds = userIds || [userId];
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [selected, setSelected] = useState<Registration | null>(null);

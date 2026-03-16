@@ -56,7 +56,8 @@ const defaultForm = {
   services: [] as string[],
 };
 
-export function PartnerCompanies({ userId }: { userId: string }) {
+export function PartnerCompanies({ userId, userIds }: { userId: string; userIds?: string[] }) {
+  const effectiveIds = userIds || [userId];
   const queryClient = useQueryClient();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingCompany, setEditingCompany] = useState<PartnerCompany | null>(null);
