@@ -245,6 +245,23 @@ export function QualidadeIndicadores() {
     setEditOpen(true);
   };
 
+  const handleDelete = async (ind: typeof allIndicators[number]) => {
+    if (!ind.isDb) {
+      toast({ title: "Indicadores modelo não podem ser excluídos", variant: "destructive" });
+      return;
+    }
+    const confirmed = window.confirm(`Tem certeza que deseja excluir o indicador "${ind.title}"? Esta ação não pode ser desfeita.`);
+    if (!confirmed) return;
+
+    const { error } = await supabase.from("quality_indicators").update({ is_active: false } as any).eq("id", ind.id);
+    if (error) {
+      toast({ title: "Erro ao excluir", description: error.message, variant: "destructive" });
+      return;
+    }
+    toast({ title: "Indicador excluído com sucesso" });
+    loadDbIndicators();
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
