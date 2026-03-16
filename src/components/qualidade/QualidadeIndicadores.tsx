@@ -386,10 +386,82 @@ export function QualidadeIndicadores() {
         </CardContent>
       </Card>
 
-      <p className="text-xs text-muted-foreground">Exibindo {filtered.length} de {qualityIndicators.length} indicadores</p>
+      <p className="text-xs text-muted-foreground">Exibindo {filtered.length} de {qualityIndicators.length} indicadores modelo</p>
+
+      {/* DB Indicators Section */}
+      {loading ? (
+        <p className="text-sm text-muted-foreground">Carregando indicadores do banco...</p>
+      ) : (
+        <>
+          <div className="flex items-center justify-between pt-4">
+            <h2 className="text-lg font-semibold text-foreground">Indicadores Criados</h2>
+            <Badge variant="secondary">{filteredDb.length}</Badge>
+          </div>
+          <Card className="border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <CardContent className="overflow-x-auto p-0">
+              <Table className="min-w-[700px]">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Indicador</TableHead>
+                    <TableHead>Area</TableHead>
+                    <TableHead>Responsavel</TableHead>
+                    <TableHead className="text-right">Meta</TableHead>
+                    <TableHead>Unidade</TableHead>
+                    <TableHead>Frequencia</TableHead>
+                    <TableHead>Direcao</TableHead>
+                    <TableHead className="w-10"></TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredDb.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={8} className="py-8 text-center text-muted-foreground">
+                        Nenhum indicador criado ainda. Clique em "Novo Indicador" para comecar.
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    filteredDb.map((ind) => (
+                      <DbIndicatorRow key={ind.id} indicator={ind} profiles={profiles} onEdit={() => { setEditIndicator(ind); setEditIsDb(true); setEditOpen(true); }} />
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </>
+      )}
 
       <EditIndicatorDialog open={editOpen} onOpenChange={setEditOpen} indicator={editIndicator} isDbIndicator={editIsDb} onSaved={loadDbIndicators} />
     </div>
+  );
+}
+
+function DbIndicatorRow({ indicator, profiles, onEdit }: { indicator: DbIndicator; profiles: Profile[]; onEdit: () => void }) {
+  const owner = profiles.find((p) => p.id === indicator.owner_id);
+  const freqLabel: Record<string, string> = { diario: "Diário", semanal: "Semanal", mensal: "Mensal", trimestral: "Trimestral", anual: "Anual" };
+
+  return (
+    <TableRow>
+      <TableCell>
+        <div>
+          <p className="text-sm font-medium text-foreground">{indicator.title}</p>
+          {indicator.description && <p className="line-clamp-1 text-xs text-muted-foreground">{indicator.description}</p>}
+        </div>
+      </TableCell>
+      <TableCell>
+        {indicator.area ? <Badge variant="outline" className="text-[10px]">{indicator.area}</Badge> : <span className="text-xs text-muted-foreground">—</span>}
+      </TableCell>
+      <TableCell className="text-sm text-muted-foreground">{owner?.name || owner?.email || "—"}</TableCell>
+      <TableCell className="text-right text-sm font-medium text-muted-foreground">{indicator.target_value} {indicator.unit}</TableCell>
+      <TableCell><Badge variant="secondary" className="text-[10px]">{indicator.unit}</Badge></TableCell>
+      <TableCell><Badge variant="secondary" className="text-[10px]">{freqLabel[indicator.frequency] || indicator.frequency}</Badge></TableCell>
+      <TableCell className="text-xs text-muted-foreground">{indicator.direction === "higher_is_better" ? "↑ Maior" : "↓ Menor"}</TableCell>
+      <TableCell>
+        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={onEdit}>
+          <Pencil className="h-3.5 w-3.5" />
+        </Button>
+      </TableCell>
+    </TableRow>
   );
 }
 
