@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { addMonths, format } from "date-fns";
+import { format } from "date-fns";
 import { Minus, Pencil, Plus, Search, TrendingDown, TrendingUp } from "lucide-react";
 
 import { qualityIndicators, getTrafficLight, getTrend, trafficLightColors, type TrafficLight, type QualityIndicatorMock } from "@/data/qualidadeMockData";
