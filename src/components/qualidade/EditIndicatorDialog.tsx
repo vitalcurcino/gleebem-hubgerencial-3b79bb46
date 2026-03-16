@@ -336,6 +336,22 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
             <Label>Formula de Calculo</Label>
             <Textarea value={form.formula} onChange={(event) => setForm((state) => ({ ...state, formula: event.target.value }))} maxLength={300} rows={2} />
           </div>
+
+          <div>
+            <Label>Inicio do Indicador</Label>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" className={cn("w-full justify-start text-left font-normal", !form.started_at && "text-muted-foreground")}>
+                  <CalendarIcon className="mr-2 h-4 w-4" />
+                  {form.started_at ? format(form.started_at, "dd/MM/yyyy") : "Selecione a data de inicio"}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar mode="single" selected={form.started_at} onSelect={(date) => setForm((s) => ({ ...s, started_at: date || undefined }))} initialFocus className="p-3 pointer-events-auto" locale={ptBR} />
+              </PopoverContent>
+            </Popover>
+            <p className="mt-0.5 text-[10px] text-muted-foreground">Permite lancamentos retroativos a partir desta data</p>
+          </div>
           <Button onClick={handleSave} disabled={saving} className="w-full">
             {saving ? "Salvando..." : "Salvar Alteracoes"}
           </Button>
