@@ -424,7 +424,7 @@ export function QualidadeIndicadores() {
         )}
       </div>
 
-      <Card className="border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <Card className="border-border bg-card shadow-sm">
         <CardContent className="overflow-x-auto p-0">
           <Table className="min-w-[700px]">
             <TableHeader>
@@ -441,136 +441,77 @@ export function QualidadeIndicadores() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filtered.length === 0 ? (
+              {loading ? (
+                <TableRow>
+                  <TableCell colSpan={9} className="py-8 text-center text-muted-foreground">Carregando...</TableCell>
+                </TableRow>
+              ) : filtered.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={9} className="py-8 text-center text-muted-foreground">
                     Nenhum indicador encontrado com os filtros selecionados.
                   </TableCell>
                 </TableRow>
               ) : (
-                filtered.map((indicator) => <IndicatorRow key={indicator.id} indicator={indicator} onEdit={handleEditMock} />)
+                filtered.map((ind) => {
+                  const TrendIcon = ind.trend === "up" ? TrendingUp : ind.trend === "down" ? TrendingDown : Minus;
+                  const trendIsGood = ind.direction === "higher_is_better" ? ind.trend === "up" : ind.trend === "down";
+
+                  return (
+                    <TableRow key={ind.id}>
+                      <TableCell>
+                        {ind.trafficLight ? (
+                          <div className="mx-auto h-3 w-3 rounded-full" style={{ backgroundColor: trafficLightColors[ind.trafficLight] }} title={trafficLabels[ind.trafficLight]} />
+                        ) : (
+                          <div className="mx-auto h-3 w-3 rounded-full bg-muted" title="Sem lançamento" />
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <div>
+                          <p className="text-sm font-medium text-foreground">{ind.title}</p>
+                          {ind.description && <p className="line-clamp-1 text-xs text-muted-foreground">{ind.description}</p>}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        {ind.area ? <Badge variant="outline" className="text-[10px]">{ind.area}</Badge> : <span className="text-xs text-muted-foreground">—</span>}
+                      </TableCell>
+                      <TableCell className="text-sm text-muted-foreground">{ind.owner || "—"}</TableCell>
+                      <TableCell className="text-right text-sm font-medium text-muted-foreground">{ind.target} {ind.unit}</TableCell>
+                      <TableCell className="text-right">
+                        {ind.currentValue != null ? (
+                          <span className="text-sm font-bold" style={{ color: ind.trafficLight ? trafficLightColors[ind.trafficLight] : undefined }}>
+                            {ind.currentValue} {ind.unit}
+                          </span>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">—</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-center">
+                        {ind.trend ? (
+                          <TrendIcon className={`mx-auto h-4 w-4 ${trendIsGood ? "text-green-600" : ind.trend === "stable" ? "text-muted-foreground" : "text-red-500"}`} />
+                        ) : (
+                          <Minus className="mx-auto h-4 w-4 text-muted-foreground" />
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="secondary" className="text-[10px]">{ind.frequency}</Badge>
+                      </TableCell>
+                      <TableCell>
+                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleEditItem(ind)}>
+                          <Pencil className="h-3.5 w-3.5" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
               )}
             </TableBody>
           </Table>
         </CardContent>
       </Card>
 
-      <p className="text-xs text-muted-foreground">Exibindo {filtered.length} de {qualityIndicators.length} indicadores modelo</p>
-
-      {/* DB Indicators Section */}
-      {loading ? (
-        <p className="text-sm text-muted-foreground">Carregando indicadores do banco...</p>
-      ) : (
-        <>
-          <div className="flex items-center justify-between pt-4">
-            <h2 className="text-lg font-semibold text-foreground">Indicadores Criados</h2>
-            <Badge variant="secondary">{filteredDb.length}</Badge>
-          </div>
-          <Card className="border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <CardContent className="overflow-x-auto p-0">
-              <Table className="min-w-[700px]">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Indicador</TableHead>
-                    <TableHead>Area</TableHead>
-                    <TableHead>Responsavel</TableHead>
-                    <TableHead className="text-right">Meta</TableHead>
-                    <TableHead>Unidade</TableHead>
-                    <TableHead>Frequencia</TableHead>
-                    <TableHead>Direcao</TableHead>
-                    <TableHead className="w-10"></TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredDb.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={8} className="py-8 text-center text-muted-foreground">
-                        Nenhum indicador criado ainda. Clique em "Novo Indicador" para comecar.
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    filteredDb.map((ind) => (
-                      <DbIndicatorRow key={ind.id} indicator={ind} profiles={profiles} onEdit={() => { setEditIndicator(ind); setEditIsDb(true); setEditOpen(true); }} />
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-        </>
-      )}
+      <p className="text-xs text-muted-foreground">Exibindo {filtered.length} indicadores</p>
 
       <EditIndicatorDialog open={editOpen} onOpenChange={setEditOpen} indicator={editIndicator} isDbIndicator={editIsDb} onSaved={loadDbIndicators} />
     </div>
-  );
-}
-
-function DbIndicatorRow({ indicator, profiles, onEdit }: { indicator: DbIndicator; profiles: Profile[]; onEdit: () => void }) {
-  const owner = profiles.find((p) => p.id === indicator.owner_id);
-  const freqLabel: Record<string, string> = { diario: "Diário", semanal: "Semanal", mensal: "Mensal", trimestral: "Trimestral", anual: "Anual" };
-
-  return (
-    <TableRow>
-      <TableCell>
-        <div>
-          <p className="text-sm font-medium text-foreground">{indicator.title}</p>
-          {indicator.description && <p className="line-clamp-1 text-xs text-muted-foreground">{indicator.description}</p>}
-        </div>
-      </TableCell>
-      <TableCell>
-        {indicator.area ? <Badge variant="outline" className="text-[10px]">{indicator.area}</Badge> : <span className="text-xs text-muted-foreground">—</span>}
-      </TableCell>
-      <TableCell className="text-sm text-muted-foreground">{owner?.name || owner?.email || "—"}</TableCell>
-      <TableCell className="text-right text-sm font-medium text-muted-foreground">{indicator.target_value} {indicator.unit}</TableCell>
-      <TableCell><Badge variant="secondary" className="text-[10px]">{indicator.unit}</Badge></TableCell>
-      <TableCell><Badge variant="secondary" className="text-[10px]">{freqLabel[indicator.frequency] || indicator.frequency}</Badge></TableCell>
-      <TableCell className="text-xs text-muted-foreground">{indicator.direction === "higher_is_better" ? "↑ Maior" : "↓ Menor"}</TableCell>
-      <TableCell>
-        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={onEdit}>
-          <Pencil className="h-3.5 w-3.5" />
-        </Button>
-      </TableCell>
-    </TableRow>
-  );
-}
-
-function IndicatorRow({ indicator, onEdit }: { indicator: QualityIndicatorMock; onEdit: (indicator: QualityIndicatorMock) => void }) {
-  const tl = getTrafficLight(indicator);
-  const trend = getTrend(indicator);
-  const current = indicator.history[indicator.history.length - 1];
-  const TrendIcon = trend === "up" ? TrendingUp : trend === "down" ? TrendingDown : Minus;
-  const trendIsGood = indicator.direction === "higher_is_better" ? trend === "up" : trend === "down";
-
-  return (
-    <TableRow>
-      <TableCell>
-        <div className="mx-auto h-3 w-3 rounded-full" style={{ backgroundColor: trafficLightColors[tl] }} title={trafficLabels[tl]} />
-      </TableCell>
-      <TableCell>
-        <div>
-          <p className="text-sm font-medium text-foreground">{indicator.title}</p>
-          <p className="line-clamp-1 text-xs text-muted-foreground">{indicator.description}</p>
-        </div>
-      </TableCell>
-      <TableCell>
-        <Badge variant="outline" className="text-[10px]">{indicator.category}</Badge>
-      </TableCell>
-      <TableCell className="text-sm text-muted-foreground">{indicator.owner}</TableCell>
-      <TableCell className="text-right text-sm font-medium text-muted-foreground">{indicator.target} {indicator.unit}</TableCell>
-      <TableCell className="text-right">
-        <span className="text-sm font-bold" style={{ color: trafficLightColors[tl] }}>{current.value} {indicator.unit}</span>
-      </TableCell>
-      <TableCell className="text-center">
-        <TrendIcon className={`mx-auto h-4 w-4 ${trendIsGood ? "text-green-600" : trend === "stable" ? "text-muted-foreground" : "text-red-500"}`} />
-      </TableCell>
-      <TableCell>
-        <Badge variant="secondary" className="text-[10px]">{indicator.frequency}</Badge>
-      </TableCell>
-      <TableCell>
-        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onEdit(indicator)}>
-          <Pencil className="h-3.5 w-3.5" />
-        </Button>
-      </TableCell>
-    </TableRow>
   );
 }
