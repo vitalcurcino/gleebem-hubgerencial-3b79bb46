@@ -63,12 +63,23 @@ function getCurrentPeriod() {
   return format(new Date(), "yyyy-MM");
 }
 
-function generatePeriodOptions() {
+function generatePeriodOptions(startedAt?: string | null) {
   const options: string[] = [];
   const now = new Date();
-  for (let index = 0; index < 12; index += 1) {
-    const date = new Date(now.getFullYear(), now.getMonth() - index, 1);
-    options.push(format(date, "yyyy-MM"));
+  const endDate = new Date(now.getFullYear(), now.getMonth(), 1);
+
+  let startDate: Date;
+  if (startedAt) {
+    startDate = new Date(startedAt + "T00:00:00");
+    startDate = new Date(startDate.getFullYear(), startDate.getMonth(), 1);
+  } else {
+    startDate = new Date(now.getFullYear(), now.getMonth() - 11, 1);
+  }
+
+  const cursor = new Date(endDate);
+  while (cursor >= startDate) {
+    options.push(format(cursor, "yyyy-MM"));
+    cursor.setMonth(cursor.getMonth() - 1);
   }
   return options;
 }
