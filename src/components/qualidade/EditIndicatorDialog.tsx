@@ -27,6 +27,7 @@ type IndicatorFormData = {
   tolerance: string;
   area: string;
   formula: string;
+  started_at: Date | undefined;
 };
 
 type DbIndicator = {
