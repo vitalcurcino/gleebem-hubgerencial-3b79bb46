@@ -199,19 +199,7 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
       }
     }
 
-    if (targetIndicatorId) {
-      const { error: targetError } = await supabase.from("quality_indicator_targets").upsert({
-        indicator_id: targetIndicatorId,
-        period_reference: form.target_period,
-        target_value: parseFloat(form.target_value) || 0,
-      } as any, { onConflict: "indicator_id,period_reference" });
-
-      if (targetError) {
-        toast({ title: "Meta mensal nao foi salva", description: targetError.message, variant: "destructive" });
-        setSaving(false);
-        return;
-      }
-    }
+    // Monthly targets are now managed via MonthlyTargetsEditor
 
     toast({ title: "Indicador atualizado com sucesso" });
     onOpenChange(false);
