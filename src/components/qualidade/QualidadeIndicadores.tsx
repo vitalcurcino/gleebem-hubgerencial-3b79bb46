@@ -170,6 +170,14 @@ export function QualidadeIndicadores() {
     });
   }, [filterCategory, filterStatus, searchTerm]);
 
+  const filteredDb = useMemo(() => {
+    return dbIndicators.filter((ind) => {
+      if (searchTerm && !ind.title.toLowerCase().includes(searchTerm.toLowerCase())) return false;
+      if (filterCategory !== "all" && ind.area !== filterCategory) return false;
+      return true;
+    });
+  }, [dbIndicators, searchTerm, filterCategory]);
+
   const handleEditMock = (indicator: QualityIndicatorMock) => {
     setEditIndicator(indicator);
     setEditIsDb(false);
