@@ -524,7 +524,24 @@ export function PartnersManager() {
 
   // ─── Organizations List ───
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
+      {/* Partner Login Link Shortcut */}
+      <div className="flex items-center gap-3 rounded-lg border bg-card p-3">
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-medium text-foreground">Portal do Parceiro</p>
+          <code className="text-xs text-muted-foreground truncate block">{PARTNER_LOGIN_URL}</code>
+        </div>
+        <Button variant="outline" size="sm" onClick={copyLoginLink}>
+          {copiedLogin ? <CheckCircle2 className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
+          {copiedLogin ? "Copiado" : "Copiar"}
+        </Button>
+        <Button variant="outline" size="sm" asChild>
+          <a href={PARTNER_LOGIN_URL} target="_blank" rel="noopener noreferrer">
+            <ExternalLink className="h-4 w-4" /> Abrir
+          </a>
+        </Button>
+      </div>
+
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
