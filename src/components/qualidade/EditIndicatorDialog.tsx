@@ -159,6 +159,7 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
       tolerance_upper: null,
       area: form.area.trim() || null,
       formula: form.formula.trim() || null,
+      started_at: form.started_at ? format(form.started_at, "yyyy-MM-dd") : null,
     };
 
     let targetIndicatorId: string | null = null;
