@@ -246,24 +246,20 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
               </Select>
             </div>
             <div>
-              <Label>Mes da Meta</Label>
-              <Select value={form.target_period} onValueChange={(value) => setForm((state) => ({ ...state, target_period: value }))}>
-                <SelectTrigger><SelectValue placeholder="Selecione o mes" /></SelectTrigger>
-                <SelectContent>
-                  {targetPeriods.map((period) => (
-                    <SelectItem key={period.value} value={period.value}>
-                      {period.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Label>Meta Padrao *</Label>
+              <Input type="number" step="any" value={form.target_value} onChange={(event) => setForm((state) => ({ ...state, target_value: event.target.value }))} />
+              <p className="mt-0.5 text-[10px] text-muted-foreground">Usada quando nao houver meta mensal</p>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <Label>Meta *</Label>
-              <Input type="number" step="any" value={form.target_value} onChange={(event) => setForm((state) => ({ ...state, target_value: event.target.value }))} />
-            </div>
+
+          {isDbIndicator && indicator && (
+            <MonthlyTargetsEditor
+              indicatorId={indicator.id}
+              indicatorTitle={form.title}
+              defaultTarget={parseFloat(form.target_value) || 0}
+              unit={form.unit}
+            />
+          )}
             <div>
               <Label>Tolerancia (%)</Label>
               <Input type="number" step="any" value={form.tolerance} onChange={(event) => setForm((state) => ({ ...state, tolerance: event.target.value }))} placeholder="Ex: 5" />
