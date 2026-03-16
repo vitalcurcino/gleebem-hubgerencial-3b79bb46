@@ -7,12 +7,23 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Plus, Building2, Users, ExternalLink } from "lucide-react";
+import { Plus, Building2, Users, ChevronRight, ArrowLeft, UserPlus, Shield, Eye, Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+
+type PartnerOrg = {
+  id: string;
+  name: string;
+  cnpj: string | null;
+  phone: string | null;
+  email: string | null;
+  is_active: boolean;
+  created_at: string;
+};
 
 type PartnerUser = {
   id: string;
@@ -22,66 +33,166 @@ type PartnerUser = {
   company_name: string | null;
   phone: string | null;
   is_active: boolean;
+  partner_role: string;
+  organization_id: string | null;
   created_at: string;
 };
 
-const defaultForm = {
-  name: "",
-  email: "",
-  company_name: "",
-  phone: "",
-  password: "",
-};
+const PARTNER_ROLES = [
+  { value: "admin", label: "Administrador", description: "Acesso total: gerencia empresas, links e cadastros" },
+  { value: "member", label: "Membro", description: "Pode criar cadastros e ver empresas" },
+  { value: "viewer", label: "Visualizador", description: "Apenas visualiza dados" },
+];
+
+const defaultOrgForm = { name: "", cnpj: "", phone: "", email: "" };
+const defaultUserForm = { name: "", email: "", phone: "", password: "", partner_role: "member" };
 
 export function PartnersManager() {
   const queryClient = useQueryClient();
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [formData, setFormData] = useState(defaultForm);
-  const [selectedPartner, setSelectedPartner] = useState<PartnerUser | null>(null);
+  const [selectedOrg, setSelectedOrg] = useState<PartnerOrg | null>(null);
+  const [orgDialogOpen, setOrgDialogOpen] = useState(false);
+  const [userDialogOpen, setUserDialogOpen] = useState(false);
+  const [editOrgDialogOpen, setEditOrgDialogOpen] = useState(false);
+  const [orgForm, setOrgForm] = useState(defaultOrgForm);
+  const [userForm, setUserForm] = useState(defaultUserForm);
 
-  const { data: partners, isLoading } = useQuery({
-    queryKey: ["partner-users-admin"],
+  // List organizations
+  const { data: orgs, isLoading: orgsLoading } = useQuery({
+    queryKey: ["partner-organizations"],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("partner_users")
+        .from("partner_organizations")
         .select("*")
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return data as PartnerUser[];
+      return data as PartnerOrg[];
     },
   });
 
-  const { data: partnerStats } = useQuery({
-    queryKey: ["partner-stats"],
+  // List users for selected org
+  const { data: orgUsers, isLoading: usersLoading } = useQuery({
+    queryKey: ["partner-org-users", selectedOrg?.id],
     queryFn: async () => {
-      if (!partners?.length) return {};
-      const stats: Record<string, { companies: number; registrations: number }> = {};
+      if (!selectedOrg) return [];
+      const { data, error } = await supabase
+        .from("partner_users")
+        .select("*")
+        .eq("organization_id", selectedOrg.id)
+        .order("created_at", { ascending: true });
+      if (error) throw error;
+      return data as PartnerUser[];
+    },
+    enabled: !!selectedOrg,
+  });
+
+  // Stats per org (count users)
+  const { data: orgStats } = useQuery({
+    queryKey: ["partner-org-stats"],
+    queryFn: async () => {
+      if (!orgs?.length) return {};
+      const stats: Record<string, { users: number; companies: number }> = {};
       await Promise.all(
-        partners.map(async (p) => {
-          const [{ count: companies }, { count: registrations }] = await Promise.all([
+        orgs.map(async (org) => {
+          const [{ count: users }, { count: companies }] = await Promise.all([
+            supabase
+              .from("partner_users")
+              .select("*", { count: "exact", head: true })
+              .eq("organization_id", org.id),
             supabase
               .from("partner_companies")
               .select("*", { count: "exact", head: true })
-              .eq("partner_user_id", p.user_id),
-            supabase
-              .from("vida_registrations")
-              .select("*", { count: "exact", head: true })
-              .eq("partner_user_id", p.user_id),
+              .in("partner_user_id", 
+                (await supabase
+                  .from("partner_users")
+                  .select("user_id")
+                  .eq("organization_id", org.id)
+                ).data?.map(u => u.user_id) || []
+              ),
           ]);
-          stats[p.user_id] = { companies: companies || 0, registrations: registrations || 0 };
+          stats[org.id] = { users: users || 0, companies: companies || 0 };
         })
       );
       return stats;
     },
-    enabled: !!partners?.length,
+    enabled: !!orgs?.length,
   });
 
-  const createMutation = useMutation({
-    mutationFn: async (data: typeof defaultForm) => {
-      // Get current user for created_by
+  // Create organization
+  const createOrgMutation = useMutation({
+    mutationFn: async (data: typeof defaultOrgForm) => {
+      const { data: { session } } = await supabase.auth.getSession();
+      const { error } = await supabase.from("partner_organizations").insert({
+        name: data.name,
+        cnpj: data.cnpj || null,
+        phone: data.phone || null,
+        email: data.email || null,
+        created_by: session?.user.id,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["partner-organizations"] });
+      toast.success("Organização parceira criada!");
+      setOrgDialogOpen(false);
+      setOrgForm(defaultOrgForm);
+    },
+    onError: (e: any) => toast.error(e.message || "Erro ao criar organização"),
+  });
+
+  // Update organization
+  const updateOrgMutation = useMutation({
+    mutationFn: async (data: typeof defaultOrgForm & { id: string }) => {
+      const { error } = await supabase
+        .from("partner_organizations")
+        .update({
+          name: data.name,
+          cnpj: data.cnpj || null,
+          phone: data.phone || null,
+          email: data.email || null,
+        })
+        .eq("id", data.id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["partner-organizations"] });
+      toast.success("Organização atualizada!");
+      setEditOrgDialogOpen(false);
+      if (selectedOrg) {
+        setSelectedOrg({
+          ...selectedOrg,
+          name: orgForm.name,
+          cnpj: orgForm.cnpj,
+          phone: orgForm.phone,
+          email: orgForm.email,
+        });
+      }
+    },
+    onError: (e: any) => toast.error(e.message || "Erro ao atualizar"),
+  });
+
+  // Toggle org active
+  const toggleOrgMutation = useMutation({
+    mutationFn: async ({ id, is_active }: { id: string; is_active: boolean }) => {
+      const { error } = await supabase
+        .from("partner_organizations")
+        .update({ is_active })
+        .eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["partner-organizations"] });
+      toast.success("Status atualizado!");
+    },
+    onError: (e: any) => toast.error(e.message),
+  });
+
+  // Add user to org
+  const addUserMutation = useMutation({
+    mutationFn: async (data: typeof defaultUserForm) => {
+      if (!selectedOrg) throw new Error("Nenhuma organização selecionada");
       const { data: { session } } = await supabase.auth.getSession();
 
-      // Create user via admin function
+      // Create auth user via edge function
       const { data: result, error } = await supabase.functions.invoke("admin-manage-users", {
         body: {
           action: "create-user",
@@ -93,31 +204,34 @@ export function PartnersManager() {
       });
       if (error) throw error;
       if (result?.error) throw new Error(result.error);
-
       const newUserId = result.user?.id;
       if (!newUserId) throw new Error("Usuário não criado");
 
-      // Create partner_users entry
+      // Create partner_users entry linked to org
       const { error: partnerError } = await supabase.from("partner_users").insert({
         user_id: newUserId,
         email: data.email,
         name: data.name,
-        company_name: data.company_name,
-        phone: data.phone,
+        company_name: selectedOrg.name,
+        phone: data.phone || null,
+        partner_role: data.partner_role,
+        organization_id: selectedOrg.id,
         created_by: session?.user.id,
       });
       if (partnerError) throw partnerError;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["partner-users-admin"] });
-      toast.success("Parceiro criado com sucesso!");
-      setDialogOpen(false);
-      setFormData(defaultForm);
+      queryClient.invalidateQueries({ queryKey: ["partner-org-users", selectedOrg?.id] });
+      queryClient.invalidateQueries({ queryKey: ["partner-org-stats"] });
+      toast.success("Usuário adicionado ao parceiro!");
+      setUserDialogOpen(false);
+      setUserForm(defaultUserForm);
     },
-    onError: (e: any) => toast.error(e.message || "Erro ao criar parceiro"),
+    onError: (e: any) => toast.error(e.message || "Erro ao criar usuário"),
   });
 
-  const toggleActiveMutation = useMutation({
+  // Toggle user active
+  const toggleUserMutation = useMutation({
     mutationFn: async ({ id, is_active }: { id: string; is_active: boolean }) => {
       const { error } = await supabase
         .from("partner_users")
@@ -126,91 +240,350 @@ export function PartnersManager() {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["partner-users-admin"] });
-      toast.success("Status atualizado!");
+      queryClient.invalidateQueries({ queryKey: ["partner-org-users", selectedOrg?.id] });
+      toast.success("Status do usuário atualizado!");
     },
-    onError: (e: any) => toast.error(e.message || "Erro ao atualizar"),
+    onError: (e: any) => toast.error(e.message),
   });
 
+  // Update user role
+  const updateRoleMutation = useMutation({
+    mutationFn: async ({ id, partner_role }: { id: string; partner_role: string }) => {
+      const { error } = await supabase
+        .from("partner_users")
+        .update({ partner_role })
+        .eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["partner-org-users", selectedOrg?.id] });
+      toast.success("Permissão atualizada!");
+    },
+    onError: (e: any) => toast.error(e.message),
+  });
+
+  const roleLabel = (role: string) => PARTNER_ROLES.find(r => r.value === role)?.label || role;
+  const roleColor = (role: string) => {
+    if (role === "admin") return "default";
+    if (role === "member") return "secondary";
+    return "outline";
+  };
+
+  // ─── Detail View (selected org) ───
+  if (selectedOrg) {
+    return (
+      <div className="space-y-6">
+        <div className="flex items-center gap-3">
+          <Button variant="ghost" size="sm" onClick={() => setSelectedOrg(null)}>
+            <ArrowLeft className="h-4 w-4 mr-1" /> Voltar
+          </Button>
+          <div className="flex-1">
+            <div className="flex items-center gap-2">
+              <h2 className="text-xl font-bold">{selectedOrg.name}</h2>
+              <Badge variant={selectedOrg.is_active ? "default" : "secondary"}>
+                {selectedOrg.is_active ? "Ativo" : "Inativo"}
+              </Badge>
+            </div>
+            <div className="flex items-center gap-4 text-sm text-muted-foreground">
+              {selectedOrg.email && <span>{selectedOrg.email}</span>}
+              {selectedOrg.phone && <span>{selectedOrg.phone}</span>}
+              {selectedOrg.cnpj && <span>CNPJ: {selectedOrg.cnpj}</span>}
+            </div>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setOrgForm({
+                name: selectedOrg.name,
+                cnpj: selectedOrg.cnpj || "",
+                phone: selectedOrg.phone || "",
+                email: selectedOrg.email || "",
+              });
+              setEditOrgDialogOpen(true);
+            }}
+          >
+            <Pencil className="h-4 w-4 mr-1" /> Editar
+          </Button>
+        </div>
+
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle className="text-base">Usuários com Acesso</CardTitle>
+                <CardDescription>
+                  Gerencie quem tem acesso ao Portal do Parceiro desta organização
+                </CardDescription>
+              </div>
+              <Button onClick={() => { setUserForm(defaultUserForm); setUserDialogOpen(true); }}>
+                <UserPlus className="h-4 w-4 mr-2" /> Novo Usuário
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {usersLoading ? (
+              <div className="text-center py-8 text-muted-foreground">Carregando...</div>
+            ) : !orgUsers?.length ? (
+              <div className="flex flex-col items-center justify-center py-12 text-center">
+                <Users className="h-12 w-12 text-muted-foreground/30 mb-4" />
+                <p className="text-muted-foreground">Nenhum usuário cadastrado nesta organização.</p>
+                <Button className="mt-4" onClick={() => { setUserForm(defaultUserForm); setUserDialogOpen(true); }}>
+                  <UserPlus className="h-4 w-4 mr-2" /> Adicionar Primeiro Usuário
+                </Button>
+              </div>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Usuário</TableHead>
+                    <TableHead>Permissão</TableHead>
+                    <TableHead className="hidden md:table-cell">Desde</TableHead>
+                    <TableHead>Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {orgUsers.map((user) => (
+                    <TableRow key={user.id}>
+                      <TableCell>
+                        <p className="font-medium">{user.name || "-"}</p>
+                        <p className="text-xs text-muted-foreground">{user.email}</p>
+                        {user.phone && <p className="text-xs text-muted-foreground">{user.phone}</p>}
+                      </TableCell>
+                      <TableCell>
+                        <Select
+                          value={user.partner_role}
+                          onValueChange={(val) => updateRoleMutation.mutate({ id: user.id, partner_role: val })}
+                        >
+                          <SelectTrigger className="w-[150px] h-8">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {PARTNER_ROLES.map((role) => (
+                              <SelectItem key={role.value} value={role.value}>
+                                <div className="flex items-center gap-2">
+                                  {role.value === "admin" && <Shield className="h-3 w-3" />}
+                                  {role.value === "member" && <Users className="h-3 w-3" />}
+                                  {role.value === "viewer" && <Eye className="h-3 w-3" />}
+                                  {role.label}
+                                </div>
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </TableCell>
+                      <TableCell className="hidden md:table-cell text-sm text-muted-foreground">
+                        {format(new Date(user.created_at), "dd/MM/yyyy", { locale: ptBR })}
+                      </TableCell>
+                      <TableCell>
+                        <Switch
+                          checked={user.is_active}
+                          onCheckedChange={(checked) =>
+                            toggleUserMutation.mutate({ id: user.id, is_active: checked })
+                          }
+                        />
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Add User Dialog */}
+        <Dialog open={userDialogOpen} onOpenChange={setUserDialogOpen}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>Novo Usuário</DialogTitle>
+              <DialogDescription>Adicionar usuário à organização {selectedOrg.name}</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label>Nome *</Label>
+                <Input
+                  value={userForm.name}
+                  onChange={(e) => setUserForm(p => ({ ...p, name: e.target.value }))}
+                  placeholder="Nome completo"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Email *</Label>
+                <Input
+                  type="email"
+                  value={userForm.email}
+                  onChange={(e) => setUserForm(p => ({ ...p, email: e.target.value }))}
+                  placeholder="usuario@empresa.com"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Telefone</Label>
+                <Input
+                  value={userForm.phone}
+                  onChange={(e) => setUserForm(p => ({ ...p, phone: e.target.value }))}
+                  placeholder="(00) 00000-0000"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Senha Provisória *</Label>
+                <Input
+                  type="password"
+                  value={userForm.password}
+                  onChange={(e) => setUserForm(p => ({ ...p, password: e.target.value }))}
+                  placeholder="Mínimo 8 caracteres"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Nível de Acesso</Label>
+                <Select
+                  value={userForm.partner_role}
+                  onValueChange={(val) => setUserForm(p => ({ ...p, partner_role: val }))}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {PARTNER_ROLES.map((role) => (
+                      <SelectItem key={role.value} value={role.value}>
+                        <div>
+                          <span className="font-medium">{role.label}</span>
+                          <span className="ml-2 text-xs text-muted-foreground">{role.description}</span>
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                O usuário poderá acessar em <strong>/partner/login</strong>.
+              </p>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setUserDialogOpen(false)}>Cancelar</Button>
+              <Button
+                onClick={() => addUserMutation.mutate(userForm)}
+                disabled={!userForm.name || !userForm.email || !userForm.password || addUserMutation.isPending}
+              >
+                {addUserMutation.isPending ? "Criando..." : "Adicionar Usuário"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Edit Org Dialog */}
+        <Dialog open={editOrgDialogOpen} onOpenChange={setEditOrgDialogOpen}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>Editar Organização</DialogTitle>
+              <DialogDescription>Atualize os dados da organização parceira</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label>Nome da Organização *</Label>
+                <Input value={orgForm.name} onChange={(e) => setOrgForm(p => ({ ...p, name: e.target.value }))} />
+              </div>
+              <div className="space-y-2">
+                <Label>CNPJ</Label>
+                <Input value={orgForm.cnpj} onChange={(e) => setOrgForm(p => ({ ...p, cnpj: e.target.value }))} />
+              </div>
+              <div className="space-y-2">
+                <Label>Email</Label>
+                <Input type="email" value={orgForm.email} onChange={(e) => setOrgForm(p => ({ ...p, email: e.target.value }))} />
+              </div>
+              <div className="space-y-2">
+                <Label>Telefone</Label>
+                <Input value={orgForm.phone} onChange={(e) => setOrgForm(p => ({ ...p, phone: e.target.value }))} />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setEditOrgDialogOpen(false)}>Cancelar</Button>
+              <Button
+                onClick={() => updateOrgMutation.mutate({ ...orgForm, id: selectedOrg.id })}
+                disabled={!orgForm.name || updateOrgMutation.isPending}
+              >
+                {updateOrgMutation.isPending ? "Salvando..." : "Salvar"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </div>
+    );
+  }
+
+  // ─── Organizations List ───
   return (
     <div className="space-y-6">
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle>Parceiros</CardTitle>
+              <CardTitle>Organizações Parceiras</CardTitle>
               <CardDescription>
-                Gerencie os parceiros com acesso ao Portal do Parceiro
+                Cada organização pode ter múltiplos usuários com diferentes níveis de acesso
               </CardDescription>
             </div>
-            <Button onClick={() => { setFormData(defaultForm); setDialogOpen(true); }}>
-              <Plus className="h-4 w-4 mr-2" />
-              Novo Parceiro
+            <Button onClick={() => { setOrgForm(defaultOrgForm); setOrgDialogOpen(true); }}>
+              <Plus className="h-4 w-4 mr-2" /> Nova Organização
             </Button>
           </div>
         </CardHeader>
         <CardContent>
-          {isLoading ? (
+          {orgsLoading ? (
             <div className="text-center py-8 text-muted-foreground">Carregando...</div>
-          ) : !partners?.length ? (
+          ) : !orgs?.length ? (
             <div className="flex flex-col items-center justify-center py-12 text-center">
-              <Users className="h-12 w-12 text-muted-foreground/30 mb-4" />
-              <p className="text-muted-foreground">Nenhum parceiro cadastrado.</p>
+              <Building2 className="h-12 w-12 text-muted-foreground/30 mb-4" />
+              <p className="text-muted-foreground">Nenhuma organização parceira cadastrada.</p>
             </div>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Parceiro</TableHead>
-                  <TableHead className="hidden md:table-cell">Empresa</TableHead>
-                  <TableHead className="hidden md:table-cell">Empresas</TableHead>
-                  <TableHead className="hidden md:table-cell">Cadastros</TableHead>
+                  <TableHead>Organização</TableHead>
+                  <TableHead className="hidden md:table-cell">Usuários</TableHead>
+                  <TableHead className="hidden md:table-cell">Empresas Clientes</TableHead>
                   <TableHead className="hidden md:table-cell">Desde</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="text-right">Ações</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {partners.map((partner) => {
-                  const stats = partnerStats?.[partner.user_id];
+                {orgs.map((org) => {
+                  const stats = orgStats?.[org.id];
                   return (
-                    <TableRow key={partner.id}>
+                    <TableRow key={org.id} className="cursor-pointer" onClick={() => setSelectedOrg(org)}>
                       <TableCell>
-                        <div>
-                          <p className="font-medium">{partner.name || "-"}</p>
-                          <p className="text-xs text-muted-foreground">{partner.email}</p>
+                        <div className="flex items-center gap-2">
+                          <Building2 className="h-4 w-4 text-muted-foreground" />
+                          <div>
+                            <p className="font-medium">{org.name}</p>
+                            {org.email && <p className="text-xs text-muted-foreground">{org.email}</p>}
+                          </div>
                         </div>
                       </TableCell>
                       <TableCell className="hidden md:table-cell">
-                        <div className="flex items-center gap-1 text-sm">
-                          <Building2 className="h-3 w-3 text-muted-foreground" />
-                          {partner.company_name || "-"}
-                        </div>
+                        <Badge variant="secondary">
+                          <Users className="h-3 w-3 mr-1" />
+                          {stats?.users ?? "-"}
+                        </Badge>
                       </TableCell>
                       <TableCell className="hidden md:table-cell">
                         <Badge variant="secondary">{stats?.companies ?? "-"}</Badge>
                       </TableCell>
-                      <TableCell className="hidden md:table-cell">
-                        <Badge variant="secondary">{stats?.registrations ?? "-"}</Badge>
-                      </TableCell>
                       <TableCell className="hidden md:table-cell text-sm text-muted-foreground">
-                        {format(new Date(partner.created_at), "dd/MM/yyyy", { locale: ptBR })}
+                        {format(new Date(org.created_at), "dd/MM/yyyy", { locale: ptBR })}
                       </TableCell>
-                      <TableCell>
+                      <TableCell onClick={(e) => e.stopPropagation()}>
                         <Switch
-                          checked={partner.is_active}
+                          checked={org.is_active}
                           onCheckedChange={(checked) =>
-                            toggleActiveMutation.mutate({ id: partner.id, is_active: checked })
+                            toggleOrgMutation.mutate({ id: org.id, is_active: checked })
                           }
                         />
                       </TableCell>
                       <TableCell className="text-right">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setSelectedPartner(partner)}
-                        >
-                          <ExternalLink className="h-4 w-4" />
+                        <Button variant="ghost" size="sm">
+                          <ChevronRight className="h-4 w-4" />
                         </Button>
                       </TableCell>
                     </TableRow>
@@ -222,107 +595,57 @@ export function PartnersManager() {
         </CardContent>
       </Card>
 
-      {/* Create Partner Dialog */}
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+      {/* Create Org Dialog */}
+      <Dialog open={orgDialogOpen} onOpenChange={setOrgDialogOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Novo Parceiro</DialogTitle>
+            <DialogTitle>Nova Organização Parceira</DialogTitle>
+            <DialogDescription>Crie uma organização e depois adicione os usuários com acesso</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>Nome *</Label>
+              <Label>Nome da Organização *</Label>
               <Input
-                value={formData.name}
-                onChange={(e) => setFormData(p => ({ ...p, name: e.target.value }))}
-                placeholder="Nome do responsável"
+                value={orgForm.name}
+                onChange={(e) => setOrgForm(p => ({ ...p, name: e.target.value }))}
+                placeholder="Nome do parceiro ou empresa"
               />
             </div>
             <div className="space-y-2">
-              <Label>Email *</Label>
+              <Label>CNPJ</Label>
+              <Input
+                value={orgForm.cnpj}
+                onChange={(e) => setOrgForm(p => ({ ...p, cnpj: e.target.value }))}
+                placeholder="00.000.000/0000-00"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Email</Label>
               <Input
                 type="email"
-                value={formData.email}
-                onChange={(e) => setFormData(p => ({ ...p, email: e.target.value }))}
-                placeholder="parceiro@empresa.com"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>Empresa do Parceiro</Label>
-              <Input
-                value={formData.company_name}
-                onChange={(e) => setFormData(p => ({ ...p, company_name: e.target.value }))}
-                placeholder="Nome da empresa parceira"
+                value={orgForm.email}
+                onChange={(e) => setOrgForm(p => ({ ...p, email: e.target.value }))}
+                placeholder="contato@parceiro.com"
               />
             </div>
             <div className="space-y-2">
               <Label>Telefone</Label>
               <Input
-                value={formData.phone}
-                onChange={(e) => setFormData(p => ({ ...p, phone: e.target.value }))}
+                value={orgForm.phone}
+                onChange={(e) => setOrgForm(p => ({ ...p, phone: e.target.value }))}
                 placeholder="(00) 00000-0000"
               />
             </div>
-            <div className="space-y-2">
-              <Label>Senha Provisória *</Label>
-              <Input
-                type="password"
-                value={formData.password}
-                onChange={(e) => setFormData(p => ({ ...p, password: e.target.value }))}
-                placeholder="Mínimo 8 caracteres"
-              />
-            </div>
-            <p className="text-xs text-muted-foreground">
-              O parceiro poderá alterar a senha após o primeiro acesso em{" "}
-              <strong>/partner/login</strong>.
-            </p>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancelar</Button>
+            <Button variant="outline" onClick={() => setOrgDialogOpen(false)}>Cancelar</Button>
             <Button
-              onClick={() => createMutation.mutate(formData)}
-              disabled={!formData.name || !formData.email || !formData.password || createMutation.isPending}
+              onClick={() => createOrgMutation.mutate(orgForm)}
+              disabled={!orgForm.name || createOrgMutation.isPending}
             >
-              {createMutation.isPending ? "Criando..." : "Criar Parceiro"}
+              {createOrgMutation.isPending ? "Criando..." : "Criar Organização"}
             </Button>
           </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Partner Detail Dialog */}
-      <Dialog open={!!selectedPartner} onOpenChange={() => setSelectedPartner(null)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Detalhes do Parceiro</DialogTitle>
-          </DialogHeader>
-          {selectedPartner && (
-            <div className="space-y-3 text-sm">
-              {[
-                { label: "Nome", value: selectedPartner.name },
-                { label: "Email", value: selectedPartner.email },
-                { label: "Empresa", value: selectedPartner.company_name },
-                { label: "Telefone", value: selectedPartner.phone },
-                {
-                  label: "Status",
-                  value: selectedPartner.is_active ? "Ativo" : "Inativo"
-                },
-                {
-                  label: "Criado em",
-                  value: format(new Date(selectedPartner.created_at), "dd/MM/yyyy", { locale: ptBR })
-                },
-              ].map(({ label, value }) => (
-                <div key={label} className="flex justify-between">
-                  <span className="text-muted-foreground">{label}</span>
-                  <span className="font-medium">{value || "-"}</span>
-                </div>
-              ))}
-              <div className="pt-2">
-                <p className="text-xs text-muted-foreground mb-2">Link de acesso do parceiro:</p>
-                <code className="text-xs bg-muted px-2 py-1 rounded block">
-                  https://hub-gerencial.gleebem.com.br/partner/login
-                </code>
-              </div>
-            </div>
-          )}
         </DialogContent>
       </Dialog>
     </div>
