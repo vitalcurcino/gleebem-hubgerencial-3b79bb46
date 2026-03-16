@@ -77,14 +77,12 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
     frequency: "mensal",
     direction: "higher_is_better",
     target_value: "",
-    target_period: format(new Date(), "yyyy-MM"),
     owner_id: "",
     tolerance: "",
     area: "",
     formula: "",
   });
   const [saving, setSaving] = useState(false);
-  const targetPeriods = useMemo(() => generateTargetPeriods(), []);
 
   useEffect(() => {
     supabase.from("profiles").select("id, email, name").then(({ data }) => {
