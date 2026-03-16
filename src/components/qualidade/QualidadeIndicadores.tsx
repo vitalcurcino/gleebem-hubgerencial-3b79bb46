@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { CalendarIcon, Minus, Pencil, Plus, Search, TrendingDown, TrendingUp } from "lucide-react";
+import { CalendarIcon, Minus, Pencil, Plus, Search, Trash2, TrendingDown, TrendingUp } from "lucide-react";
 
 import { qualityIndicators, getTrafficLight, getTrend, trafficLightColors, type TrafficLight, type QualityIndicatorMock } from "@/data/qualidadeMockData";
 import { supabase } from "@/integrations/supabase/client";
@@ -95,7 +95,7 @@ export function QualidadeIndicadores() {
 
   const loadDbIndicators = async () => {
     setLoading(true);
-    const { data } = await supabase.from("quality_indicators").select("*").order("created_at", { ascending: false });
+    const { data } = await supabase.from("quality_indicators").select("*").eq("is_active", true).order("created_at", { ascending: false });
     if (data) setDbIndicators(data as DbIndicator[]);
     setLoading(false);
   };
@@ -243,6 +243,23 @@ export function QualidadeIndicadores() {
     setEditIndicator(ind.raw);
     setEditIsDb(ind.isDb);
     setEditOpen(true);
+  };
+
+  const handleDelete = async (ind: typeof allIndicators[number]) => {
+    if (!ind.isDb) {
+      toast({ title: "Indicadores modelo não podem ser excluídos", variant: "destructive" });
+      return;
+    }
+    const confirmed = window.confirm(`Tem certeza que deseja excluir o indicador "${ind.title}"? Esta ação não pode ser desfeita.`);
+    if (!confirmed) return;
+
+    const { error } = await supabase.from("quality_indicators").update({ is_active: false } as any).eq("id", ind.id);
+    if (error) {
+      toast({ title: "Erro ao excluir", description: error.message, variant: "destructive" });
+      return;
+    }
+    toast({ title: "Indicador excluído com sucesso" });
+    loadDbIndicators();
   };
 
   return (
@@ -496,9 +513,16 @@ export function QualidadeIndicadores() {
                         <Badge variant="secondary" className="text-[10px]">{ind.frequency}</Badge>
                       </TableCell>
                       <TableCell>
-                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleEditItem(ind)}>
-                          <Pencil className="h-3.5 w-3.5" />
-                        </Button>
+                        <div className="flex items-center gap-0.5">
+                          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleEditItem(ind)}>
+                            <Pencil className="h-3.5 w-3.5" />
+                          </Button>
+                          {ind.isDb && (
+                            <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive" onClick={() => handleDelete(ind)}>
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          )}
+                        </div>
                       </TableCell>
                     </TableRow>
                   );
