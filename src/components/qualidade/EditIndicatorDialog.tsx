@@ -133,6 +133,7 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
       tolerance: "",
       area: mock.category,
       formula: "",
+      started_at: undefined,
     });
   }, [indicator, isDbIndicator]);
 
