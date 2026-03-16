@@ -29,12 +29,12 @@ export function PartnerForms({ userId, userIds }: { userId: string; userIds?: st
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const { data: forms, isLoading } = useQuery({
-    queryKey: ["partner-forms", userId],
+    queryKey: ["partner-forms", ...effectiveIds],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("partner_forms")
         .select("*, partner_companies(name)")
-        .eq("partner_user_id", userId)
+        .in("partner_user_id", effectiveIds)
         .order("created_at", { ascending: false });
       if (error) throw error;
       return data as PartnerForm[];

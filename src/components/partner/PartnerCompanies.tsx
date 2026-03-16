@@ -82,12 +82,12 @@ export function PartnerCompanies({ userId, userIds }: { userId: string; userIds?
   });
 
   const { data: forms } = useQuery({
-    queryKey: ["partner-forms-by-company", userId],
+    queryKey: ["partner-forms-by-company", ...effectiveIds],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("partner_forms")
         .select("id, slug, name, is_active, partner_company_id")
-        .eq("partner_user_id", userId);
+        .in("partner_user_id", effectiveIds);
       if (error) throw error;
       return data as PartnerForm[];
     },

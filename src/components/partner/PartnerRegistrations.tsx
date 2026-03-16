@@ -38,12 +38,12 @@ export function PartnerRegistrations({ userId, userIds }: { userId: string; user
   const [selected, setSelected] = useState<Registration | null>(null);
 
   const { data: registrations, isLoading } = useQuery({
-    queryKey: ["partner-registrations", userId, statusFilter],
+    queryKey: ["partner-registrations", ...effectiveIds, statusFilter],
     queryFn: async () => {
       let query = supabase
         .from("vida_registrations")
         .select("*")
-        .eq("partner_user_id", userId)
+        .in("partner_user_id", effectiveIds)
         .order("created_at", { ascending: false });
       if (statusFilter !== "all") query = query.eq("status", statusFilter);
       const { data, error } = await query;
