@@ -6,6 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ShieldCheck, CheckCircle2, AlertTriangle, XCircle, ClipboardList, Wrench, TrendingUp, TrendingDown, Minus, ChevronRight } from "lucide-react";
 import { qualityIndicators, getTrafficLight, getTrend, trafficLightColors, type TrafficLight, type QualityIndicatorMock } from "@/data/qualidadeMockData";
 import { QualidadePerformanceChart } from "./QualidadePerformanceChart";
+import { QualidadeStatCard } from "./QualidadeStatCard";
 
 const trafficLabels: Record<TrafficLight, string> = { green: "Na meta", yellow: "Atenção", red: "Fora da meta" };
 
@@ -40,17 +41,17 @@ export function QualidadeOverview() {
       {/* KPI Cards */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
         {kpiCards.map(card => (
-          <Card key={card.label} className="border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <CardContent className="p-4 flex items-center gap-3">
-              <div className={`h-10 w-10 rounded-lg flex items-center justify-center flex-shrink-0 ${card.bgClass}`}>
-                <card.icon className={`h-5 w-5 ${card.textClass}`} />
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-foreground">{card.value}</p>
-                <p className="text-[11px] text-muted-foreground leading-tight">{card.label}</p>
-              </div>
-            </CardContent>
-          </Card>
+          <QualidadeStatCard
+            key={card.label}
+            icon={card.icon}
+            count={card.value}
+            label={card.label}
+            colorClass={card.bgClass}
+            iconClassName={`h-5 w-5 ${card.textClass}`}
+            iconWrapperClassName="h-10 w-10 flex-shrink-0"
+            countClassName="text-2xl"
+            labelClassName="leading-tight"
+          />
         ))}
       </div>
 

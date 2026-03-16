@@ -9,10 +9,13 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Plus, Search, AlertTriangle, Clock, CheckCircle2, FileSearch, ChevronRight } from "lucide-react";
+import { Plus, AlertTriangle, Clock, CheckCircle2, FileSearch, ChevronRight } from "lucide-react";
 import { format, subDays, subMonths } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { toast } from "sonner";
+import { QualidadeSearchInput } from "./QualidadeSearchInput";
+import { QualidadeStatCard } from "./QualidadeStatCard";
+import { QualidadeTableCard } from "./QualidadeTableCard";
 
 type NCStatus = "aberta" | "em_analise" | "em_tratamento" | "encerrada";
 type NCSeverity = "baixa" | "media" | "alta" | "critica";
@@ -151,17 +154,15 @@ export function QualidadeNaoConformidades() {
         {(Object.entries(statusConfig) as [NCStatus, typeof statusConfig.aberta][]).map(([key, cfg]) => {
           const Icon = cfg.icon;
           return (
-            <Card key={key} className="border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 cursor-pointer hover:shadow-md transition-shadow" onClick={() => setFilterStatus(filterStatus === key ? "all" : key)}>
-              <CardContent className="p-4 flex items-center gap-3">
-                <div className={`h-9 w-9 rounded-lg flex items-center justify-center ${cfg.className}`}>
-                  <Icon className="h-4 w-4" />
-                </div>
-                <div>
-                  <p className="text-xl font-bold text-foreground">{statusCounts[key]}</p>
-                  <p className="text-[11px] text-muted-foreground">{cfg.label}</p>
-                </div>
-              </CardContent>
-            </Card>
+            <QualidadeStatCard
+              key={key}
+              icon={Icon}
+              count={statusCounts[key]}
+              label={cfg.label}
+              colorClass={cfg.className}
+              onClick={() => setFilterStatus(filterStatus === key ? "all" : key)}
+              active={filterStatus === key}
+            />
           );
         })}
       </div>
@@ -169,10 +170,7 @@ export function QualidadeNaoConformidades() {
       {/* Filters + New NC button */}
       <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
         <div className="flex flex-col gap-2 md:flex-row md:items-center">
-          <div className="relative max-w-xs">
-            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input placeholder="Buscar NC..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="pl-9 h-9" />
-          </div>
+          <QualidadeSearchInput value={searchTerm} onChange={setSearchTerm} placeholder="Buscar NC..." />
           <Select value={filterSeverity} onValueChange={v => setFilterSeverity(v as "all" | NCSeverity)}>
             <SelectTrigger className="w-[140px] h-9"><SelectValue placeholder="Severidade" /></SelectTrigger>
             <SelectContent>
@@ -241,8 +239,7 @@ export function QualidadeNaoConformidades() {
       </div>
 
       {/* Table */}
-      <Card className="border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <CardContent className="p-0">
+      <QualidadeTableCard>
           <Table>
             <TableHeader>
               <TableRow>
@@ -289,8 +286,7 @@ export function QualidadeNaoConformidades() {
               )}
             </TableBody>
           </Table>
-        </CardContent>
-      </Card>
+      </QualidadeTableCard>
 
       <p className="text-xs text-muted-foreground">Exibindo {filtered.length} de {ncs.length} não conformidades</p>
 

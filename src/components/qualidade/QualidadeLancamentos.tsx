@@ -1,20 +1,21 @@
-import { useState, useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { AlertCircle, CheckCircle2, ClipboardList, Clock, Plus, Trash2, XCircle } from "lucide-react";
+
 import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { toast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { toast } from "@/hooks/use-toast";
-import { Plus, CheckCircle2, Clock, XCircle, ClipboardList, AlertCircle, Trash2 } from "lucide-react";
-import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
-import { NCFormDialog } from "./NCFormDialog";
+import { Textarea } from "@/components/ui/textarea";
 import { ActionPlanDialog } from "./ActionPlanDialog";
+import { NCFormDialog } from "./NCFormDialog";
 import { SuccessActionsDialog } from "./SuccessActionsDialog";
 
 type Indicator = {
@@ -29,6 +30,12 @@ type Indicator = {
   area: string | null;
   updated_at?: string;
   tolerance_lower: number | null;
+};
+
+type IndicatorTarget = {
+  indicator_id: string;
+  period_reference: string;
+  target_value: number;
 };
 
 type Entry = {
@@ -58,89 +65,54 @@ function getCurrentPeriod() {
 function generatePeriodOptions() {
   const options: string[] = [];
   const now = new Date();
-  for (let i = 0; i < 12; i++) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    options.push(format(d, "yyyy-MM"));
+  for (let index = 0; index < 12; index += 1) {
+    const date = new Date(now.getFullYear(), now.getMonth() - index, 1);
+    options.push(format(date, "yyyy-MM"));
   }
   return options;
 }
 
-function isBelowTarget(value: number, target: number, direction: string): boolean {
-  if (direction === "higher_is_better") return value < target;
-  return value > target;
+function isBelowTarget(value: number, target: number, direction: string) {
+  return direction === "higher_is_better" ? value < target : value > target;
 }
 
-function isTargetMetOrExceeded(value: number, target: number, direction: string): boolean {
-  if (direction === "higher_is_better") return value >= target;
-  return value <= target;
+function isTargetMetOrExceeded(value: number, target: number, direction: string) {
+  return direction === "higher_is_better" ? value >= target : value <= target;
 }
 
-function isWithinTolerance(value: number, target: number, direction: string, tolerancePct: number | null): boolean {
+function isWithinTolerance(value: number, target: number, direction: string, tolerancePct: number | null) {
   if (tolerancePct == null || tolerancePct <= 0) return false;
   const toleranceAbs = target * (tolerancePct / 100);
-  if (direction === "higher_is_better") {
-    return value >= (target - toleranceAbs);
-  }
-  return value <= (target + toleranceAbs);
+  return direction === "higher_is_better" ? value >= target - toleranceAbs : value <= target + toleranceAbs;
 }
 
 export function QualidadeLancamentos() {
   const [indicators, setIndicators] = useState<Indicator[]>([]);
+  const [indicatorTargets, setIndicatorTargets] = useState<IndicatorTarget[]>([]);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [form, setForm] = useState({ indicator_id: "", period_reference: getCurrentPeriod(), actual_value: "", observation: "" });
   const [isAdmin, setIsAdmin] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
-
-  // Pending entry data — stored when result is below target so entry is only created after NC/AP completion
-  const [pendingEntry, setPendingEntry] = useState<{
-    indicator_id: string;
-    period_reference: string;
-    actual_value: number;
-    observation: string | null;
-  } | null>(null);
-
-  // NC dialog state
+  const [pendingEntry, setPendingEntry] = useState<{ indicator_id: string; period_reference: string; actual_value: number; observation: string | null } | null>(null);
   const [ncDialogOpen, setNcDialogOpen] = useState(false);
-  const [ncContext, setNcContext] = useState<{
-    indicatorTitle: string;
-    indicatorTarget: number;
-    indicatorUnit: string;
-    actualValue: number;
-    indicatorId: string;
-    area: string | null;
-  } | null>(null);
-
-  // Action Plan dialog state (within tolerance)
   const [apDialogOpen, setApDialogOpen] = useState(false);
-  const [apContext, setApContext] = useState<{
-    indicatorTitle: string;
-    indicatorTarget: number;
-    indicatorUnit: string;
-    actualValue: number;
-    indicatorId: string;
-    area: string | null;
-  } | null>(null);
-
-  // Success Actions dialog state (target exceeded)
   const [successDialogOpen, setSuccessDialogOpen] = useState(false);
-  const [successContext, setSuccessContext] = useState<{
-    indicatorTitle: string;
-    indicatorTarget: number;
-    indicatorUnit: string;
-    actualValue: number;
-    indicatorId: string;
-    area: string | null;
-  } | null>(null);
-
-  // Delete entry dialog state
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Entry | null>(null);
   const [deleteReason, setDeleteReason] = useState("");
   const [deleting, setDeleting] = useState(false);
+  const [ncContext, setNcContext] = useState<{ indicatorTitle: string; indicatorTarget: number; indicatorUnit: string; actualValue: number; indicatorId: string; area: string | null } | null>(null);
+  const [apContext, setApContext] = useState<{ indicatorTitle: string; indicatorTarget: number; indicatorUnit: string; actualValue: number; indicatorId: string; area: string | null } | null>(null);
+  const [successContext, setSuccessContext] = useState<{ indicatorTitle: string; indicatorTarget: number; indicatorUnit: string; actualValue: number; indicatorId: string; area: string | null } | null>(null);
 
   const periodOptions = generatePeriodOptions();
+
+  const resolveTargetValue = (indicatorId: string, periodReference: string, fallback: number) => {
+    const periodTarget = indicatorTargets.find((target) => target.indicator_id === indicatorId && target.period_reference === periodReference);
+    return periodTarget?.target_value ?? fallback;
+  };
 
   const loadData = async () => {
     setLoading(true);
@@ -149,83 +121,93 @@ export function QualidadeLancamentos() {
     if (session) {
       setUserId(session.user.id);
       const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", session.user.id);
-      setIsAdmin(Boolean(roles?.some(r => r.role === "admin" || r.role === "colaborador")));
+      setIsAdmin(Boolean(roles?.some((role) => role.role === "admin" || role.role === "colaborador")));
     }
 
-    const [indRes, entRes] = await Promise.all([
+    const [indicatorResponse, entryResponse, targetResponse] = await Promise.all([
       supabase.from("quality_indicators").select("id, title, unit, target_value, direction, frequency, owner_id, owner_email, area, updated_at, tolerance_lower").eq("is_active", true).order("title"),
       supabase.from("quality_entries").select("*").order("created_at", { ascending: false }).limit(200),
+      supabase.from("quality_indicator_targets" as any).select("indicator_id, period_reference, target_value"),
     ]);
 
-    const inds = (indRes.data || []) as Indicator[];
-    setIndicators(inds);
+    const loadedIndicators = (indicatorResponse.data || []) as Indicator[];
+    const loadedTargets = (targetResponse.data || []) as IndicatorTarget[];
+    setIndicators(loadedIndicators);
+    setIndicatorTargets(loadedTargets);
 
-    const indMap = new Map(inds.map(i => [i.id, i]));
-    const mapped = ((entRes.data || []) as Entry[]).map(e => {
-      const ind = indMap.get(e.indicator_id);
+    const indicatorMap = new Map(loadedIndicators.map((indicator) => [indicator.id, indicator]));
+    const mappedEntries = ((entryResponse.data || []) as Entry[]).map((entry) => {
+      const indicator = indicatorMap.get(entry.indicator_id);
       return {
-        ...e,
-        indicator_title: ind?.title || "—",
-        indicator_unit: ind?.unit || "",
-        indicator_target: ind?.target_value ?? 0,
-        indicator_direction: ind?.direction || "higher_is_better",
+        ...entry,
+        indicator_title: indicator?.title || "—",
+        indicator_unit: indicator?.unit || "",
+        indicator_target: indicator ? resolveTargetValue(entry.indicator_id, entry.period_reference, indicator.target_value) : 0,
+        indicator_direction: indicator?.direction || "higher_is_better",
       };
     });
-    setEntries(mapped);
+
+    setEntries(mappedEntries);
     setLoading(false);
   };
 
-  useEffect(() => { loadData(); }, []);
+  useEffect(() => {
+    loadData();
+  }, []);
 
   const myIndicators = useMemo(() => {
     if (!userId) return [];
-    return indicators.filter(i => i.owner_id === userId);
+    return indicators.filter((indicator) => indicator.owner_id === userId);
   }, [indicators, userId]);
 
   const uniqueIndicators = useMemo(() => {
-    const byTitle = new Map<string, Indicator>();
+    const indicatorsByTitle = new Map<string, Indicator>();
 
     for (const indicator of indicators) {
       const key = indicator.title.trim().toLowerCase();
-      const existing = byTitle.get(key);
+      const existing = indicatorsByTitle.get(key);
 
       if (!existing) {
-        byTitle.set(key, indicator);
+        indicatorsByTitle.set(key, indicator);
         continue;
       }
 
       const existingIsMine = existing.owner_id === userId;
       const currentIsMine = indicator.owner_id === userId;
-
       if (currentIsMine && !existingIsMine) {
-        byTitle.set(key, indicator);
+        indicatorsByTitle.set(key, indicator);
         continue;
       }
 
       const existingUpdatedAt = existing.updated_at ? new Date(existing.updated_at).getTime() : 0;
       const currentUpdatedAt = indicator.updated_at ? new Date(indicator.updated_at).getTime() : 0;
-
       if (currentUpdatedAt > existingUpdatedAt) {
-        byTitle.set(key, indicator);
+        indicatorsByTitle.set(key, indicator);
       }
     }
 
-    return Array.from(byTitle.values());
+    return Array.from(indicatorsByTitle.values());
   }, [indicators, userId]);
 
   const currentPeriod = getCurrentPeriod();
   const pendingIndicators = useMemo(() => {
-    const enteredIds = new Set(
-      entries
-        .filter(e => e.period_reference === currentPeriod)
-        .map(e => e.indicator_id)
-    );
-    return myIndicators.filter(i => !enteredIds.has(i.id));
-  }, [myIndicators, entries, currentPeriod]);
+    const enteredIds = new Set(entries.filter((entry) => entry.period_reference === currentPeriod).map((entry) => entry.indicator_id));
+    return myIndicators.filter((indicator) => !enteredIds.has(indicator.id));
+  }, [currentPeriod, entries, myIndicators]);
+
+  const selectedTarget = useMemo(() => {
+    if (!form.indicator_id) return null;
+    const indicator = indicators.find((item) => item.id === form.indicator_id);
+    if (!indicator) return null;
+    return {
+      ...indicator,
+      target_value: resolveTargetValue(indicator.id, form.period_reference, indicator.target_value),
+    };
+  }, [form.indicator_id, form.period_reference, indicatorTargets, indicators]);
 
   const handleCreate = async () => {
     if (!form.indicator_id || !form.period_reference || !form.actual_value) {
-      toast({ title: "Preencha todos os campos obrigatórios", variant: "destructive" });
+      toast({ title: "Preencha todos os campos obrigatorios", variant: "destructive" });
       return;
     }
 
@@ -233,8 +215,7 @@ export function QualidadeLancamentos() {
     if (!session) return;
 
     const actualValue = parseFloat(form.actual_value);
-    const selectedInd = indicators.find(i => i.id === form.indicator_id);
-
+    const selectedIndicator = selectedTarget;
     const entryData = {
       indicator_id: form.indicator_id,
       period_reference: form.period_reference,
@@ -242,77 +223,67 @@ export function QualidadeLancamentos() {
       observation: form.observation.trim() || null,
     };
 
-    // Check if below target — if so, defer entry creation until NC/AP is completed
-    if (selectedInd && isBelowTarget(actualValue, selectedInd.target_value, selectedInd.direction)) {
+    if (selectedIndicator && isBelowTarget(actualValue, selectedIndicator.target_value, selectedIndicator.direction)) {
       setPendingEntry(entryData);
       setDialogOpen(false);
 
-      const ctx = {
-        indicatorTitle: selectedInd.title,
-        indicatorTarget: selectedInd.target_value,
-        indicatorUnit: selectedInd.unit,
+      const context = {
+        indicatorTitle: selectedIndicator.title,
+        indicatorTarget: selectedIndicator.target_value,
+        indicatorUnit: selectedIndicator.unit,
         actualValue,
-        indicatorId: selectedInd.id,
-        area: selectedInd.area,
+        indicatorId: selectedIndicator.id,
+        area: selectedIndicator.area,
       };
 
-      if (isWithinTolerance(actualValue, selectedInd.target_value, selectedInd.direction, selectedInd.tolerance_lower)) {
-        setApContext(ctx);
+      if (isWithinTolerance(actualValue, selectedIndicator.target_value, selectedIndicator.direction, selectedIndicator.tolerance_lower)) {
+        setApContext(context);
         setApDialogOpen(true);
       } else {
-        setNcContext(ctx);
+        setNcContext(context);
         setNcDialogOpen(true);
       }
       return;
     }
 
-    // Check if target was exceeded — defer entry until success actions are filled
-    if (selectedInd && isTargetMetOrExceeded(actualValue, selectedInd.target_value, selectedInd.direction)) {
+    if (selectedIndicator && isTargetMetOrExceeded(actualValue, selectedIndicator.target_value, selectedIndicator.direction)) {
       setPendingEntry(entryData);
       setDialogOpen(false);
-
       setSuccessContext({
-        indicatorTitle: selectedInd.title,
-        indicatorTarget: selectedInd.target_value,
-        indicatorUnit: selectedInd.unit,
+        indicatorTitle: selectedIndicator.title,
+        indicatorTarget: selectedIndicator.target_value,
+        indicatorUnit: selectedIndicator.unit,
         actualValue,
-        indicatorId: selectedInd.id,
-        area: selectedInd.area,
+        indicatorId: selectedIndicator.id,
+        area: selectedIndicator.area,
       });
       setSuccessDialogOpen(true);
       return;
     }
 
-    // Exactly on target — insert entry directly
-    const { error } = await supabase.from("quality_entries").insert({
-      ...entryData,
-      created_by: session.user.id,
-    });
-
+    const { error } = await supabase.from("quality_entries").insert({ ...entryData, created_by: session.user.id });
     if (error) {
-      toast({ title: "Erro ao lançar resultado", description: error.message, variant: "destructive" });
+      toast({ title: "Erro ao lancar resultado", description: error.message, variant: "destructive" });
       return;
     }
 
-    toast({ title: "Resultado lançado com sucesso" });
+    toast({ title: "Resultado lancado com sucesso" });
     setForm({ indicator_id: "", period_reference: currentPeriod, actual_value: "", observation: "" });
     setDialogOpen(false);
     loadData();
   };
 
-  // Called when NC or AP dialog completes — creates the entry + reloads
   const handleDeviationSaved = async () => {
     setPendingEntry(null);
     setForm({ indicator_id: "", period_reference: currentPeriod, actual_value: "", observation: "" });
     loadData();
   };
 
-  // Called when NC or AP dialog is dismissed without saving — discard pending entry
   const handleNcDialogChange = (open: boolean) => {
     setNcDialogOpen(open);
     if (!open) {
       setPendingEntry(null);
-      toast({ title: "Lançamento cancelado", description: "O resultado não foi registrado pois a NC não foi preenchida.", variant: "destructive" });
+      toast({ title: "Lancamento cancelado", description: "O resultado nao foi registrado pois a NC nao foi preenchida.", variant: "destructive" });
     }
   };
 
@@ -320,7 +291,7 @@ export function QualidadeLancamentos() {
     setApDialogOpen(open);
     if (!open) {
       setPendingEntry(null);
-      toast({ title: "Lançamento cancelado", description: "O resultado não foi registrado pois o plano de ação não foi preenchido.", variant: "destructive" });
+      toast({ title: "Lancamento cancelado", description: "O resultado nao foi registrado pois o plano de acao nao foi preenchido.", variant: "destructive" });
     }
   };
 
@@ -328,7 +299,7 @@ export function QualidadeLancamentos() {
     setSuccessDialogOpen(open);
     if (!open) {
       setPendingEntry(null);
-      toast({ title: "Lançamento cancelado", description: "O resultado não foi registrado pois as ações não foram preenchidas.", variant: "destructive" });
+      toast({ title: "Lancamento cancelado", description: "O resultado nao foi registrado pois as acoes nao foram preenchidas.", variant: "destructive" });
     }
   };
 
@@ -350,22 +321,26 @@ export function QualidadeLancamentos() {
     const { error } = await supabase.from("quality_entries").update(updateData).eq("id", entryId);
     if (error) {
       toast({ title: "Erro ao atualizar status", variant: "destructive" });
-    } else {
-      toast({ title: `Status atualizado para ${newStatus}` });
-      loadData();
+      return;
     }
+
+    toast({ title: `Status atualizado para ${newStatus}` });
+    loadData();
   };
 
   const handleDeleteEntry = async () => {
     if (!deleteTarget || !deleteReason.trim()) {
-      toast({ title: "Informe o motivo da exclusão", variant: "destructive" });
+      toast({ title: "Informe o motivo da exclusao", variant: "destructive" });
       return;
     }
+
     setDeleting(true);
     const { data: { session } } = await supabase.auth.getSession();
-    if (!session) { setDeleting(false); return; }
+    if (!session) {
+      setDeleting(false);
+      return;
+    }
 
-    // Log the deletion
     const { error: auditError } = await supabase.from("quality_entry_deletions").insert({
       entry_id: deleteTarget.id,
       indicator_id: deleteTarget.indicator_id,
@@ -380,19 +355,19 @@ export function QualidadeLancamentos() {
     });
 
     if (auditError) {
-      toast({ title: "Erro ao registrar exclusão", description: auditError.message, variant: "destructive" });
+      toast({ title: "Erro ao registrar exclusao", description: auditError.message, variant: "destructive" });
       setDeleting(false);
       return;
     }
 
-    // Delete the entry
     const { error } = await supabase.from("quality_entries").delete().eq("id", deleteTarget.id);
     if (error) {
-      toast({ title: "Erro ao excluir lançamento", description: error.message, variant: "destructive" });
+      toast({ title: "Erro ao excluir lancamento", description: error.message, variant: "destructive" });
     } else {
-      toast({ title: "Lançamento excluído", description: "A exclusão foi registrada no histórico." });
+      toast({ title: "Lancamento excluido", description: "A exclusao foi registrada no historico." });
       loadData();
     }
+
     setDeleteDialogOpen(false);
     setDeleteTarget(null);
     setDeleteReason("");
@@ -401,49 +376,47 @@ export function QualidadeLancamentos() {
 
   const isOnTarget = (entry: Entry) => {
     const target = entry.indicator_target ?? 0;
-    if (entry.indicator_direction === "higher_is_better") return entry.actual_value >= target;
-    return entry.actual_value <= target;
+    return entry.indicator_direction === "higher_is_better" ? entry.actual_value >= target : entry.actual_value <= target;
   };
 
-  const periodLabel = format(new Date(currentPeriod + "-01"), "MMMM yyyy", { locale: ptBR });
+  const periodLabel = format(new Date(`${currentPeriod}-01`), "MMMM yyyy", { locale: ptBR });
 
   return (
     <div className="space-y-5">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-base md:text-lg font-semibold text-foreground">Lançamento de Resultados</h2>
-          <p className="text-xs md:text-sm text-muted-foreground">Registre o valor realizado de cada indicador no período.</p>
+          <h2 className="text-base font-semibold text-foreground md:text-lg">Lancamento de Resultados</h2>
+          <p className="text-xs text-muted-foreground md:text-sm">Registre o valor realizado de cada indicador no periodo.</p>
         </div>
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <Button size="sm" onClick={() => setDialogOpen(true)} disabled={uniqueIndicators.length === 0} className="w-full sm:w-auto">
-            <Plus className="h-4 w-4 mr-1" /> Novo Lançamento
+            <Plus className="mr-1 h-4 w-4" />
+            Novo Lancamento
           </Button>
           <DialogContent>
-            <DialogHeader><DialogTitle>Lançar Resultado</DialogTitle></DialogHeader>
+            <DialogHeader><DialogTitle>Lancar Resultado</DialogTitle></DialogHeader>
             <div className="space-y-3">
               <div>
                 <Label>Indicador *</Label>
-                <Select value={form.indicator_id} onValueChange={v => setForm(f => ({ ...f, indicator_id: v }))}>
+                <Select value={form.indicator_id} onValueChange={(value) => setForm((state) => ({ ...state, indicator_id: value }))}>
                   <SelectTrigger><SelectValue placeholder="Selecione o indicador" /></SelectTrigger>
                   <SelectContent>
-                    {uniqueIndicators.map(ind => (
-                      <SelectItem key={ind.id} value={ind.id}>
-                        {ind.title} ({ind.unit})
-                        {ind.owner_id === userId && <span className="ml-1 text-muted-foreground">• meu</span>}
+                    {uniqueIndicators.map((indicator) => (
+                      <SelectItem key={indicator.id} value={indicator.id}>
+                        {indicator.title} ({indicator.unit})
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
               <div>
-                <Label>Período *</Label>
-                <Select value={form.period_reference} onValueChange={v => setForm(f => ({ ...f, period_reference: v }))}>
-                  <SelectTrigger><SelectValue placeholder="Selecione o período" /></SelectTrigger>
+                <Label>Periodo *</Label>
+                <Select value={form.period_reference} onValueChange={(value) => setForm((state) => ({ ...state, period_reference: value }))}>
+                  <SelectTrigger><SelectValue placeholder="Selecione o periodo" /></SelectTrigger>
                   <SelectContent>
-                    {periodOptions.map(p => (
-                      <SelectItem key={p} value={p}>
-                        {format(new Date(p + "-01"), "MMMM yyyy", { locale: ptBR })}
+                    {periodOptions.map((period) => (
+                      <SelectItem key={period} value={period}>
+                        {format(new Date(`${period}-01`), "MMMM yyyy", { locale: ptBR })}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -451,209 +424,142 @@ export function QualidadeLancamentos() {
               </div>
               <div>
                 <Label>Valor Realizado *</Label>
-                <Input
-                  type="number"
-                  step="any"
-                  value={form.actual_value}
-                  onChange={e => setForm(f => ({ ...f, actual_value: e.target.value }))}
-                  placeholder="0"
-                />
-                {form.indicator_id && (() => {
-                  const sel = indicators.find(i => i.id === form.indicator_id);
-                  return sel ? (
-                    <p className="text-xs text-muted-foreground mt-1">
-                      Meta: <strong>{sel.target_value} {sel.unit}</strong> • {sel.direction === "higher_is_better" ? "Maior é melhor" : "Menor é melhor"}
-                    </p>
-                  ) : null;
-                })()}
+                <Input type="number" step="any" value={form.actual_value} onChange={(event) => setForm((state) => ({ ...state, actual_value: event.target.value }))} placeholder="0" />
+                {selectedTarget ? (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Meta: <strong>{selectedTarget.target_value} {selectedTarget.unit}</strong> • {selectedTarget.direction === "higher_is_better" ? "Maior e melhor" : "Menor e melhor"}
+                  </p>
+                ) : null}
               </div>
               <div>
-                <Label>Observação</Label>
-                <Textarea
-                  value={form.observation}
-                  onChange={e => setForm(f => ({ ...f, observation: e.target.value }))}
-                  placeholder="Observações sobre este resultado..."
-                  maxLength={500}
-                />
+                <Label>Observacao</Label>
+                <Textarea value={form.observation} onChange={(event) => setForm((state) => ({ ...state, observation: event.target.value }))} placeholder="Observacoes sobre este resultado..." maxLength={500} />
               </div>
-              <Button onClick={handleCreate} className="w-full">Lançar Resultado</Button>
+              <Button onClick={handleCreate} className="w-full">Lancar Resultado</Button>
             </div>
           </DialogContent>
         </Dialog>
       </div>
 
-      {/* Pending indicators card */}
-      {myIndicators.length > 0 && (
+      {myIndicators.length > 0 ? (
         <Card className="border-amber-200 bg-amber-50/50 dark:border-amber-800 dark:bg-amber-900/20">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm flex items-center gap-2 text-amber-800 dark:text-amber-300">
+            <CardTitle className="flex items-center gap-2 text-sm text-amber-800 dark:text-amber-300">
               <AlertCircle className="h-4 w-4" />
-              Seus indicadores pendentes — {periodLabel}
+              Seus indicadores pendentes - {periodLabel}
             </CardTitle>
             <CardDescription className="text-xs text-amber-700/80 dark:text-amber-400/80">
-              {pendingIndicators.length === 0
-                ? "Todos os seus indicadores já foram preenchidos neste período. ✓"
-                : `Você tem ${pendingIndicators.length} indicador(es) aguardando lançamento.`
-              }
+              {pendingIndicators.length === 0 ? "Todos os seus indicadores ja foram preenchidos neste periodo." : `Voce tem ${pendingIndicators.length} indicador(es) aguardando lancamento.`}
             </CardDescription>
           </CardHeader>
-          {pendingIndicators.length > 0 && (
+          {pendingIndicators.length > 0 ? (
             <CardContent className="pt-0">
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                {pendingIndicators.map(ind => (
-                  <div key={ind.id} className="flex items-center justify-between gap-2 rounded-lg border border-amber-200 bg-white p-3 dark:border-amber-700 dark:bg-amber-950/30">
+                {pendingIndicators.map((indicator) => (
+                  <div key={indicator.id} className="flex items-center justify-between gap-2 rounded-lg border border-amber-200 bg-white p-3 dark:border-amber-700 dark:bg-amber-950/30">
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium text-foreground truncate">{ind.title}</p>
-                      <p className="text-xs text-muted-foreground">Meta: {ind.target_value} {ind.unit}</p>
+                      <p className="truncate text-sm font-medium text-foreground">{indicator.title}</p>
+                      <p className="text-xs text-muted-foreground">Meta: {resolveTargetValue(indicator.id, currentPeriod, indicator.target_value)} {indicator.unit}</p>
                     </div>
-                    <Button size="sm" variant="outline" className="shrink-0 h-8 text-xs border-amber-300 hover:bg-amber-100" onClick={() => handleQuickEntry(ind.id)}>
-                      <ClipboardList className="h-3.5 w-3.5 mr-1" />
-                      Lançar
+                    <Button size="sm" variant="outline" className="h-8 shrink-0 border-amber-300 text-xs hover:bg-amber-100" onClick={() => handleQuickEntry(indicator.id)}>
+                      <ClipboardList className="mr-1 h-3.5 w-3.5" />
+                      Lancar
                     </Button>
                   </div>
                 ))}
               </div>
             </CardContent>
-          )}
+          ) : null}
         </Card>
-      )}
+      ) : null}
 
-      {/* Empty states */}
-      {indicators.length === 0 && !loading && (
+      {indicators.length === 0 && !loading ? (
         <Card>
           <CardContent className="py-8 text-center text-muted-foreground">
-            <ClipboardList className="h-8 w-8 mx-auto mb-2 opacity-40" />
-            <p className="font-medium">Nenhum indicador atribuído a você</p>
-            <p className="text-xs mt-1">Peça ao seu gestor para vincular indicadores ao seu perfil na aba "Indicadores".</p>
+            <ClipboardList className="mx-auto mb-2 h-8 w-8 opacity-40" />
+            <p className="font-medium">Nenhum indicador atribuido a voce</p>
+            <p className="mt-1 text-xs">Peca ao seu gestor para vincular indicadores ao seu perfil na aba Indicadores.</p>
           </CardContent>
         </Card>
-      )}
+      ) : null}
 
-      {/* History table */}
-      {!loading && entries.length > 0 && (
+      {!loading && entries.length > 0 ? (
         <Card className="border-border bg-card shadow-sm">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm">Histórico de Lançamentos</CardTitle>
+            <CardTitle className="text-sm">Historico de Lancamentos</CardTitle>
           </CardHeader>
           <CardContent className="p-0">
-            {/* Mobile card view */}
             <div className="md:hidden divide-y divide-border">
-              {entries.map(entry => {
+              {entries.map((entry) => {
                 const onTarget = isOnTarget(entry);
-                const sc = statusConfig[entry.status] || statusConfig.pendente;
-                const StatusIcon = sc.icon;
+                const status = statusConfig[entry.status] || statusConfig.pendente;
+                const StatusIcon = status.icon;
                 return (
-                  <div key={entry.id} className="p-3 space-y-1.5">
+                  <div key={entry.id} className="space-y-1.5 p-3">
                     <div className="flex items-start justify-between gap-2">
                       <p className="text-sm font-medium text-foreground">{entry.indicator_title}</p>
-                      <Badge variant="outline" className={`text-[10px] shrink-0 ${sc.className}`}>
-                        <StatusIcon className="h-3 w-3 mr-1" />
-                        {sc.label}
+                      <Badge variant="outline" className={`shrink-0 text-[10px] ${status.className}`}>
+                        <StatusIcon className="mr-1 h-3 w-3" />
+                        {status.label}
                       </Badge>
                     </div>
                     <div className="flex items-center gap-3 text-xs">
-                      <span className="text-muted-foreground">
-                        {format(new Date(entry.period_reference + "-01"), "MMM yyyy", { locale: ptBR })}
-                      </span>
-                      <span className={`font-semibold ${onTarget ? "text-green-700" : "text-red-600"}`}>
-                        {entry.actual_value} {entry.indicator_unit}
-                      </span>
+                      <span className="text-muted-foreground">{format(new Date(`${entry.period_reference}-01`), "MMM yyyy", { locale: ptBR })}</span>
+                      <span className={`font-semibold ${onTarget ? "text-green-700" : "text-red-600"}`}>{entry.actual_value} {entry.indicator_unit}</span>
                       <span className="text-muted-foreground">Meta: {entry.indicator_target} {entry.indicator_unit}</span>
                     </div>
-                    {entry.observation && (
-                      <p className="text-[11px] text-muted-foreground line-clamp-2">{entry.observation}</p>
-                    )}
-                    {isAdmin && (
-                      <div className="flex gap-1 pt-1">
-                        {entry.status === "pendente" && (
-                          <>
-                            <Button size="sm" variant="ghost" className="h-7 text-xs text-green-700" onClick={() => handleStatusChange(entry.id, "aprovado")}>
-                              Aprovar
-                            </Button>
-                            <Button size="sm" variant="ghost" className="h-7 text-xs text-red-600" onClick={() => handleStatusChange(entry.id, "rejeitado")}>
-                              Rejeitar
-                            </Button>
-                          </>
-                        )}
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive ml-auto"
-                          onClick={() => { setDeleteTarget(entry); setDeleteReason(""); setDeleteDialogOpen(true); }}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
-                      </div>
-                    )}
+                    {entry.observation ? <p className="line-clamp-2 text-[11px] text-muted-foreground">{entry.observation}</p> : null}
                   </div>
                 );
               })}
             </div>
 
-            {/* Desktop table view */}
             <div className="hidden md:block">
               <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Indicador</TableHead>
-                    <TableHead>Período</TableHead>
+                    <TableHead>Periodo</TableHead>
                     <TableHead className="text-right">Realizado</TableHead>
                     <TableHead className="text-right">Meta</TableHead>
                     <TableHead>Status</TableHead>
-                    <TableHead>Observação</TableHead>
-                    {isAdmin && <TableHead className="text-right">Ações</TableHead>}
+                    <TableHead>Observacao</TableHead>
+                    {isAdmin ? <TableHead className="text-right">Acoes</TableHead> : null}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {entries.map(entry => {
+                  {entries.map((entry) => {
                     const onTarget = isOnTarget(entry);
-                    const sc = statusConfig[entry.status] || statusConfig.pendente;
-                    const StatusIcon = sc.icon;
+                    const status = statusConfig[entry.status] || statusConfig.pendente;
+                    const StatusIcon = status.icon;
                     return (
                       <TableRow key={entry.id}>
-                        <TableCell className="font-medium text-sm">{entry.indicator_title}</TableCell>
-                        <TableCell className="text-sm">
-                          {format(new Date(entry.period_reference + "-01"), "MMM yyyy", { locale: ptBR })}
-                        </TableCell>
-                        <TableCell className={`text-right text-sm font-semibold ${onTarget ? "text-green-700" : "text-red-600"}`}>
-                          {entry.actual_value} {entry.indicator_unit}
-                        </TableCell>
-                        <TableCell className="text-right text-sm text-muted-foreground">
-                          {entry.indicator_target} {entry.indicator_unit}
-                        </TableCell>
+                        <TableCell className="text-sm font-medium">{entry.indicator_title}</TableCell>
+                        <TableCell className="text-sm">{format(new Date(`${entry.period_reference}-01`), "MMM yyyy", { locale: ptBR })}</TableCell>
+                        <TableCell className={`text-right text-sm font-semibold ${onTarget ? "text-green-700" : "text-red-600"}`}>{entry.actual_value} {entry.indicator_unit}</TableCell>
+                        <TableCell className="text-right text-sm text-muted-foreground">{entry.indicator_target} {entry.indicator_unit}</TableCell>
                         <TableCell>
-                          <Badge variant="outline" className={`text-[10px] ${sc.className}`}>
-                            <StatusIcon className="h-3 w-3 mr-1" />
-                            {sc.label}
+                          <Badge variant="outline" className={`text-[10px] ${status.className}`}>
+                            <StatusIcon className="mr-1 h-3 w-3" />
+                            {status.label}
                           </Badge>
                         </TableCell>
-                        <TableCell className="text-xs text-muted-foreground max-w-[200px] truncate">
-                          {entry.observation || "—"}
-                        </TableCell>
-                        {isAdmin && (
+                        <TableCell className="max-w-[200px] truncate text-xs text-muted-foreground">{entry.observation || "—"}</TableCell>
+                        {isAdmin ? (
                           <TableCell className="text-right">
-                            <div className="flex gap-1 justify-end">
-                              {entry.status === "pendente" && (
+                            <div className="flex justify-end gap-1">
+                              {entry.status === "pendente" ? (
                                 <>
-                                  <Button size="sm" variant="ghost" className="h-7 text-xs text-green-700" onClick={() => handleStatusChange(entry.id, "aprovado")}>
-                                    Aprovar
-                                  </Button>
-                                  <Button size="sm" variant="ghost" className="h-7 text-xs text-red-600" onClick={() => handleStatusChange(entry.id, "rejeitado")}>
-                                    Rejeitar
-                                  </Button>
+                                  <Button size="sm" variant="ghost" className="h-7 text-xs text-green-700" onClick={() => handleStatusChange(entry.id, "aprovado")}>Aprovar</Button>
+                                  <Button size="sm" variant="ghost" className="h-7 text-xs text-red-600" onClick={() => handleStatusChange(entry.id, "rejeitado")}>Rejeitar</Button>
                                 </>
-                              )}
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
-                                onClick={() => { setDeleteTarget(entry); setDeleteReason(""); setDeleteDialogOpen(true); }}
-                              >
+                              ) : null}
+                              <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive" onClick={() => { setDeleteTarget(entry); setDeleteReason(""); setDeleteDialogOpen(true); }}>
                                 <Trash2 className="h-3.5 w-3.5" />
                               </Button>
                             </div>
                           </TableCell>
-                        )}
+                        ) : null}
                       </TableRow>
                     );
                   })}
@@ -662,93 +568,46 @@ export function QualidadeLancamentos() {
             </div>
           </CardContent>
         </Card>
-      )}
+      ) : null}
 
-      {loading && <p className="text-muted-foreground text-sm">Carregando...</p>}
+      {loading ? <p className="text-sm text-muted-foreground">Carregando...</p> : null}
 
-      {/* NC Form Dialog - auto-opens when result is outside tolerance */}
-      {ncContext && (
-        <NCFormDialog
-          open={ncDialogOpen}
-          onOpenChange={handleNcDialogChange}
-          indicatorTitle={ncContext.indicatorTitle}
-          indicatorTarget={ncContext.indicatorTarget}
-          indicatorUnit={ncContext.indicatorUnit}
-          actualValue={ncContext.actualValue}
-          pendingEntry={pendingEntry}
-          indicatorId={ncContext.indicatorId}
-          area={ncContext.area}
-          onSaved={handleDeviationSaved}
-        />
-      )}
+      {ncContext ? (
+        <NCFormDialog open={ncDialogOpen} onOpenChange={handleNcDialogChange} indicatorTitle={ncContext.indicatorTitle} indicatorTarget={ncContext.indicatorTarget} indicatorUnit={ncContext.indicatorUnit} actualValue={ncContext.actualValue} pendingEntry={pendingEntry} indicatorId={ncContext.indicatorId} area={ncContext.area} onSaved={handleDeviationSaved} />
+      ) : null}
 
-      {/* Action Plan Dialog - auto-opens when result is within tolerance */}
-      {apContext && (
-        <ActionPlanDialog
-          open={apDialogOpen}
-          onOpenChange={handleApDialogChange}
-          indicatorTitle={apContext.indicatorTitle}
-          indicatorTarget={apContext.indicatorTarget}
-          indicatorUnit={apContext.indicatorUnit}
-          actualValue={apContext.actualValue}
-          pendingEntry={pendingEntry}
-          indicatorId={apContext.indicatorId}
-          area={apContext.area}
-          onSaved={handleDeviationSaved}
-        />
-      )}
+      {apContext ? (
+        <ActionPlanDialog open={apDialogOpen} onOpenChange={handleApDialogChange} indicatorTitle={apContext.indicatorTitle} indicatorTarget={apContext.indicatorTarget} indicatorUnit={apContext.indicatorUnit} actualValue={apContext.actualValue} pendingEntry={pendingEntry} indicatorId={apContext.indicatorId} area={apContext.area} onSaved={handleDeviationSaved} />
+      ) : null}
 
-      {/* Success Actions Dialog - auto-opens when target is exceeded */}
-      {successContext && (
-        <SuccessActionsDialog
-          open={successDialogOpen}
-          onOpenChange={handleSuccessDialogChange}
-          indicatorTitle={successContext.indicatorTitle}
-          indicatorTarget={successContext.indicatorTarget}
-          indicatorUnit={successContext.indicatorUnit}
-          actualValue={successContext.actualValue}
-          pendingEntry={pendingEntry}
-          indicatorId={successContext.indicatorId}
-          area={successContext.area}
-          onSaved={handleDeviationSaved}
-        />
-      )}
+      {successContext ? (
+        <SuccessActionsDialog open={successDialogOpen} onOpenChange={handleSuccessDialogChange} indicatorTitle={successContext.indicatorTitle} indicatorTarget={successContext.indicatorTarget} indicatorUnit={successContext.indicatorUnit} actualValue={successContext.actualValue} pendingEntry={pendingEntry} indicatorId={successContext.indicatorId} area={successContext.area} onSaved={handleDeviationSaved} />
+      ) : null}
 
-      {/* Delete Entry Confirmation Dialog */}
       <Dialog open={deleteDialogOpen} onOpenChange={(open) => { if (!open) { setDeleteDialogOpen(false); setDeleteTarget(null); setDeleteReason(""); } }}>
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-destructive">
               <Trash2 className="h-4 w-4" />
-              Excluir Lançamento
+              Excluir Lancamento
             </DialogTitle>
             <DialogDescription>
-              {deleteTarget && (
+              {deleteTarget ? (
                 <>
-                  Excluir o lançamento de <strong>{deleteTarget.indicator_title}</strong> — período{" "}
-                  <strong>{deleteTarget.period_reference}</strong> (valor: {deleteTarget.actual_value} {deleteTarget.indicator_unit})?
-                  Esta ação será registrada no histórico de auditoria.
+                  Excluir o lancamento de <strong>{deleteTarget.indicator_title}</strong> - periodo <strong>{deleteTarget.period_reference}</strong> (valor: {deleteTarget.actual_value} {deleteTarget.indicator_unit})?
+                  Esta acao sera registrada no historico de auditoria.
                 </>
-              )}
+              ) : null}
             </DialogDescription>
           </DialogHeader>
           <div>
-            <Label className="text-sm font-semibold">Motivo da exclusão *</Label>
-            <Textarea
-              value={deleteReason}
-              onChange={e => setDeleteReason(e.target.value)}
-              placeholder="Ex: Valor lançado incorretamente, duplicidade, etc."
-              rows={3}
-              maxLength={500}
-              className="mt-1.5"
-            />
+            <Label className="text-sm font-semibold">Motivo da exclusao *</Label>
+            <Textarea value={deleteReason} onChange={(event) => setDeleteReason(event.target.value)} placeholder="Ex: Valor lancado incorretamente, duplicidade, etc." rows={3} maxLength={500} className="mt-1.5" />
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => { setDeleteDialogOpen(false); setDeleteTarget(null); setDeleteReason(""); }}>
-              Cancelar
-            </Button>
+            <Button variant="outline" onClick={() => { setDeleteDialogOpen(false); setDeleteTarget(null); setDeleteReason(""); }}>Cancelar</Button>
             <Button variant="destructive" onClick={handleDeleteEntry} disabled={deleting || !deleteReason.trim()}>
-              {deleting ? "Excluindo..." : "Excluir Lançamento"}
+              {deleting ? "Excluindo..." : "Excluir Lancamento"}
             </Button>
           </DialogFooter>
         </DialogContent>

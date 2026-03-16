@@ -1,13 +1,15 @@
-import { useState, useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { addMonths, format } from "date-fns";
+
+import type { QualityIndicatorMock } from "@/data/qualidadeMockData";
 import { supabase } from "@/integrations/supabase/client";
+import { toast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { toast } from "@/hooks/use-toast";
-import type { QualityIndicatorMock } from "@/data/qualidadeMockData";
 
 type IndicatorFormData = {
   title: string;
@@ -16,6 +18,7 @@ type IndicatorFormData = {
   frequency: string;
   direction: string;
   target_value: string;
+  target_period: string;
   owner_id: string;
   tolerance: string;
   area: string;
@@ -45,6 +48,11 @@ type Profile = {
   name: string | null;
 };
 
+type QualityArea = {
+  id: string;
+  name: string;
+};
+
 type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -53,27 +61,52 @@ type Props = {
   onSaved: () => void;
 };
 
-function isDbInd(ind: QualityIndicatorMock | DbIndicator, isDb: boolean): ind is DbIndicator {
+function generateTargetPeriods() {
+  const base = new Date(new Date().getFullYear(), 0, 1);
+  return Array.from({ length: 24 }, (_, index) => {
+    const date = addMonths(base, index);
+    return {
+      value: format(date, "yyyy-MM"),
+      label: format(date, "MMMM yyyy"),
+    };
+  });
+}
+
+function isDbInd(indicator: QualityIndicatorMock | DbIndicator, isDb: boolean): indicator is DbIndicator {
   return isDb;
 }
 
 export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicator, onSaved }: Props) {
   const [profiles, setProfiles] = useState<Profile[]>([]);
+  const [areas, setAreas] = useState<QualityArea[]>([]);
   const [form, setForm] = useState<IndicatorFormData>({
-    title: "", description: "", unit: "%", frequency: "mensal",
-    direction: "higher_is_better", target_value: "", owner_id: "",
-    tolerance: "", area: "", formula: "",
+    title: "",
+    description: "",
+    unit: "%",
+    frequency: "mensal",
+    direction: "higher_is_better",
+    target_value: "",
+    target_period: format(new Date(), "yyyy-MM"),
+    owner_id: "",
+    tolerance: "",
+    area: "",
+    formula: "",
   });
   const [saving, setSaving] = useState(false);
+  const targetPeriods = useMemo(() => generateTargetPeriods(), []);
 
   useEffect(() => {
     supabase.from("profiles").select("id, email, name").then(({ data }) => {
       if (data) setProfiles(data as Profile[]);
     });
+    supabase.from("quality_areas" as any).select("id, name").order("name").then(({ data }) => {
+      if (data) setAreas(data as QualityArea[]);
+    });
   }, []);
 
   useEffect(() => {
     if (!indicator) return;
+
     if (isDbIndicator && isDbInd(indicator, isDbIndicator)) {
       setForm({
         title: indicator.title,
@@ -82,38 +115,41 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
         frequency: indicator.frequency,
         direction: indicator.direction,
         target_value: String(indicator.target_value),
+        target_period: format(new Date(), "yyyy-MM"),
         owner_id: indicator.owner_id || "",
         tolerance: indicator.tolerance_lower != null ? String(indicator.tolerance_lower) : "",
         area: indicator.area || "",
         formula: indicator.formula || "",
       });
-    } else {
-      const mock = indicator as QualityIndicatorMock;
-      const freqMap: Record<string, string> = { "Mensal": "mensal", "Semanal": "semanal", "Diário": "diario", "Trimestral": "trimestral" };
-      setForm({
-        title: mock.title,
-        description: mock.description,
-        unit: mock.unit,
-        frequency: freqMap[mock.frequency] || "mensal",
-        direction: mock.direction,
-        target_value: String(mock.target),
-        owner_id: "",
-        tolerance: "",
-        area: mock.category,
-        formula: "",
-      });
+      return;
     }
+
+    const mock = indicator as QualityIndicatorMock;
+    const freqMap: Record<string, string> = { Mensal: "mensal", Semanal: "semanal", Diario: "diario", Trimestral: "trimestral" };
+    setForm({
+      title: mock.title,
+      description: mock.description,
+      unit: mock.unit,
+      frequency: freqMap[mock.frequency] || "mensal",
+      direction: mock.direction,
+      target_value: String(mock.target),
+      target_period: format(new Date(), "yyyy-MM"),
+      owner_id: "",
+      tolerance: "",
+      area: mock.category,
+      formula: "",
+    });
   }, [indicator, isDbIndicator]);
 
   const handleSave = async () => {
     if (!form.title.trim()) {
-      toast({ title: "Título obrigatório", variant: "destructive" });
+      toast({ title: "Titulo obrigatorio", variant: "destructive" });
       return;
     }
-    setSaving(true);
 
+    setSaving(true);
     const ownerId = form.owner_id && form.owner_id !== "__none__" ? form.owner_id : null;
-    const selectedProfile = profiles.find(p => p.id === ownerId);
+    const selectedProfile = profiles.find((profile) => profile.id === ownerId);
     const payload = {
       title: form.title.trim(),
       description: form.description.trim() || null,
@@ -129,83 +165,92 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
       formula: form.formula.trim() || null,
     };
 
-    if (isDbIndicator && indicator) {
-      const { error } = await supabase
-        .from("quality_indicators")
-        .update(payload as any)
-        .eq("id", indicator.id);
+    let targetIndicatorId: string | null = null;
 
+    if (isDbIndicator && indicator) {
+      targetIndicatorId = indicator.id;
+      const { error } = await supabase.from("quality_indicators").update(payload as any).eq("id", indicator.id);
       if (error) {
         toast({ title: "Erro ao atualizar", description: error.message, variant: "destructive" });
-      } else {
-        toast({ title: "Indicador atualizado com sucesso" });
-        onOpenChange(false);
-        onSaved();
+        setSaving(false);
+        return;
       }
     } else {
       const { data: { session } } = await supabase.auth.getSession();
-      if (!session) { setSaving(false); return; }
-
-      // Check if a DB record with same title already exists to avoid duplicates
-      const { data: existing } = await supabase
-        .from("quality_indicators")
-        .select("id")
-        .eq("title", payload.title)
-        .eq("is_active", true)
-        .limit(1);
-
-      if (existing && existing.length > 0) {
-        const { error } = await supabase
-          .from("quality_indicators")
-          .update(payload as any)
-          .eq("id", existing[0].id);
-
-        if (error) {
-          toast({ title: "Erro ao atualizar", description: error.message, variant: "destructive" });
-        } else {
-          toast({ title: "Indicador atualizado com sucesso" });
-          onOpenChange(false);
-          onSaved();
-        }
+      if (!session) {
         setSaving(false);
         return;
       }
 
-      const { error } = await supabase.from("quality_indicators").insert({
-        ...payload,
-        created_by: session.user.id,
-      } as any);
+      const { data: existing } = await supabase.from("quality_indicators").select("id").eq("title", payload.title).eq("is_active", true).limit(1);
 
-      if (error) {
-        toast({ title: "Erro ao salvar", description: error.message, variant: "destructive" });
+      if (existing && existing.length > 0) {
+        targetIndicatorId = existing[0].id;
+        const { error } = await supabase.from("quality_indicators").update(payload as any).eq("id", existing[0].id);
+        if (error) {
+          toast({ title: "Erro ao atualizar", description: error.message, variant: "destructive" });
+          setSaving(false);
+          return;
+        }
       } else {
-        toast({ title: "Indicador salvo no banco de dados" });
-        onOpenChange(false);
-        onSaved();
+        const { data: createdIndicator, error } = await supabase
+          .from("quality_indicators")
+          .insert({
+            ...payload,
+            created_by: session.user.id,
+          } as any)
+          .select("id")
+          .single();
+
+        if (error || !createdIndicator) {
+          toast({ title: "Erro ao salvar", description: error?.message, variant: "destructive" });
+          setSaving(false);
+          return;
+        }
+
+        targetIndicatorId = createdIndicator.id;
       }
     }
+
+    if (targetIndicatorId) {
+      const { error: targetError } = await supabase.from("quality_indicator_targets" as any).upsert({
+        indicator_id: targetIndicatorId,
+        period_reference: form.target_period,
+        target_value: parseFloat(form.target_value) || 0,
+      } as any, { onConflict: "indicator_id,period_reference" });
+
+      if (targetError) {
+        toast({ title: "Meta mensal nao foi salva", description: targetError.message, variant: "destructive" });
+        setSaving(false);
+        return;
+      }
+    }
+
+    toast({ title: "Indicador atualizado com sucesso" });
+    onOpenChange(false);
+    onSaved();
     setSaving(false);
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{isDbIndicator ? "Editar Indicador" : "Editar Indicador (criará cópia no banco)"}</DialogTitle>
+          <DialogTitle>{isDbIndicator ? "Editar Indicador" : "Editar Indicador (criara copia no banco)"}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
           <div>
             <Label>Nome do Indicador *</Label>
-            <Input value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} maxLength={120} />
+            <Input value={form.title} onChange={(event) => setForm((state) => ({ ...state, title: event.target.value }))} maxLength={120} />
           </div>
           <div>
-            <Label>Descrição</Label>
-            <Textarea value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} maxLength={500} rows={3} />
+            <Label>Descricao</Label>
+            <Textarea value={form.description} onChange={(event) => setForm((state) => ({ ...state, description: event.target.value }))} maxLength={500} rows={3} />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <Label>Unidade de Medida</Label>
-              <Select value={form.unit} onValueChange={v => setForm(f => ({ ...f, unit: v }))}>
+              <Select value={form.unit} onValueChange={(value) => setForm((state) => ({ ...state, unit: value }))}>
                 <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="%">% (Percentual)</SelectItem>
@@ -220,30 +265,43 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
                   <SelectItem value="CSAT">CSAT</SelectItem>
                   <SelectItem value="kg">kg (Quilogramas)</SelectItem>
                   <SelectItem value="L">L (Litros)</SelectItem>
-                  <SelectItem value="ppm">ppm (Partes por milhão)</SelectItem>
+                  <SelectItem value="ppm">ppm (Partes por milhao)</SelectItem>
                   <SelectItem value="un/h">un/h (Unidades/hora)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div>
+              <Label>Mes da Meta</Label>
+              <Select value={form.target_period} onValueChange={(value) => setForm((state) => ({ ...state, target_period: value }))}>
+                <SelectTrigger><SelectValue placeholder="Selecione o mes" /></SelectTrigger>
+                <SelectContent>
+                  {targetPeriods.map((period) => (
+                    <SelectItem key={period.value} value={period.value}>
+                      {period.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
               <Label>Meta *</Label>
-              <Input type="number" step="any" value={form.target_value} onChange={e => setForm(f => ({ ...f, target_value: e.target.value }))} />
+              <Input type="number" step="any" value={form.target_value} onChange={(event) => setForm((state) => ({ ...state, target_value: event.target.value }))} />
+            </div>
+            <div>
+              <Label>Tolerancia (%)</Label>
+              <Input type="number" step="any" value={form.tolerance} onChange={(event) => setForm((state) => ({ ...state, tolerance: event.target.value }))} placeholder="Ex: 5" />
+              <p className="mt-0.5 text-[10px] text-muted-foreground">Desvio aceitavel em relacao a meta</p>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label>Tolerância (%)</Label>
-              <Input type="number" step="any" value={form.tolerance} onChange={e => setForm(f => ({ ...f, tolerance: e.target.value }))} placeholder="Ex: 5" />
-              <p className="text-[10px] text-muted-foreground mt-0.5">Desvio aceitável em relação à meta</p>
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <Label>Frequência</Label>
-              <Select value={form.frequency} onValueChange={v => setForm(f => ({ ...f, frequency: v }))}>
+              <Label>Frequencia</Label>
+              <Select value={form.frequency} onValueChange={(value) => setForm((state) => ({ ...state, frequency: value }))}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="diario">Diário</SelectItem>
+                  <SelectItem value="diario">Diario</SelectItem>
                   <SelectItem value="semanal">Semanal</SelectItem>
                   <SelectItem value="mensal">Mensal</SelectItem>
                   <SelectItem value="trimestral">Trimestral</SelectItem>
@@ -252,30 +310,40 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
               </Select>
             </div>
             <div>
-              <Label>Direção</Label>
-              <Select value={form.direction} onValueChange={v => setForm(f => ({ ...f, direction: v }))}>
+              <Label>Direcao</Label>
+              <Select value={form.direction} onValueChange={(value) => setForm((state) => ({ ...state, direction: value }))}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="higher_is_better">Maior é melhor</SelectItem>
-                  <SelectItem value="lower_is_better">Menor é melhor</SelectItem>
+                  <SelectItem value="higher_is_better">Maior e melhor</SelectItem>
+                  <SelectItem value="lower_is_better">Menor e melhor</SelectItem>
                 </SelectContent>
               </Select>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label>Área / Setor</Label>
-              <Input value={form.area} onChange={e => setForm(f => ({ ...f, area: e.target.value }))} maxLength={60} />
+              <Label>Area / Setor</Label>
+              <Select value={form.area || "__none__"} onValueChange={(value) => setForm((state) => ({ ...state, area: value === "__none__" ? "" : value }))}>
+                <SelectTrigger><SelectValue placeholder="Selecione a area" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none__">Nenhuma</SelectItem>
+                  {areas.map((area) => (
+                    <SelectItem key={area.id} value={area.name}>
+                      {area.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div>
-              <Label>Responsável</Label>
-              <Select value={form.owner_id} onValueChange={v => setForm(f => ({ ...f, owner_id: v }))}>
+              <Label>Responsavel</Label>
+              <Select value={form.owner_id} onValueChange={(value) => setForm((state) => ({ ...state, owner_id: value }))}>
                 <SelectTrigger><SelectValue placeholder="Selecione um colaborador" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="__none__">Nenhum</SelectItem>
-                  {profiles.map(p => (
-                    <SelectItem key={p.id} value={p.id}>
-                      {p.name || p.email || "Sem nome"}
+                  {profiles.map((profile) => (
+                    <SelectItem key={profile.id} value={profile.id}>
+                      {profile.name || profile.email || "Sem nome"}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -283,11 +351,11 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
             </div>
           </div>
           <div>
-            <Label>Fórmula de Cálculo</Label>
-            <Textarea value={form.formula} onChange={e => setForm(f => ({ ...f, formula: e.target.value }))} maxLength={300} rows={2} />
+            <Label>Formula de Calculo</Label>
+            <Textarea value={form.formula} onChange={(event) => setForm((state) => ({ ...state, formula: event.target.value }))} maxLength={300} rows={2} />
           </div>
           <Button onClick={handleSave} disabled={saving} className="w-full">
-            {saving ? "Salvando..." : "Salvar Alterações"}
+            {saving ? "Salvando..." : "Salvar Alteracoes"}
           </Button>
         </div>
       </DialogContent>

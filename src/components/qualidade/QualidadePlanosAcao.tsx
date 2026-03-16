@@ -10,10 +10,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Progress } from "@/components/ui/progress";
-import { Plus, Search, ChevronRight, Target, ListChecks, Calendar } from "lucide-react";
+import { Plus, ChevronRight, Target, ListChecks, Calendar } from "lucide-react";
 import { format, subDays, addDays, differenceInDays } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { toast } from "sonner";
+import { QualidadeSearchInput } from "./QualidadeSearchInput";
+import { QualidadeStatCard } from "./QualidadeStatCard";
+import { QualidadeTableCard } from "./QualidadeTableCard";
 
 type PlanStatus = "nao_iniciado" | "em_andamento" | "concluido" | "cancelado";
 
@@ -107,27 +110,22 @@ export function QualidadePlanosAcao() {
       {/* KPI Cards */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {(Object.entries(statusConfig) as [PlanStatus, typeof statusConfig.nao_iniciado][]).map(([key, cfg]) => (
-          <Card key={key} className="border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 cursor-pointer hover:shadow-md transition-shadow" onClick={() => setFilterStatus(filterStatus === key ? "all" : key)}>
-            <CardContent className="p-4 flex items-center gap-3">
-              <div className={`h-9 w-9 rounded-lg flex items-center justify-center ${cfg.className}`}>
-                <Target className="h-4 w-4" />
-              </div>
-              <div>
-                <p className="text-xl font-bold text-foreground">{plans.filter(p => p.status === key).length}</p>
-                <p className="text-[11px] text-muted-foreground">{cfg.label}</p>
-              </div>
-            </CardContent>
-          </Card>
+          <QualidadeStatCard
+            key={key}
+            icon={Target}
+            count={plans.filter(p => p.status === key).length}
+            label={cfg.label}
+            colorClass={cfg.className}
+            onClick={() => setFilterStatus(filterStatus === key ? "all" : key)}
+            active={filterStatus === key}
+          />
         ))}
       </div>
 
       {/* Filters */}
       <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
         <div className="flex gap-2 items-center">
-          <div className="relative max-w-xs">
-            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input placeholder="Buscar plano..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="pl-9 h-9" />
-          </div>
+          <QualidadeSearchInput value={searchTerm} onChange={setSearchTerm} placeholder="Buscar plano..." />
           {(searchTerm || filterStatus !== "all") && (
             <Button variant="ghost" size="sm" className="h-9 text-xs" onClick={() => { setSearchTerm(""); setFilterStatus("all"); }}>Limpar</Button>
           )}
@@ -153,8 +151,7 @@ export function QualidadePlanosAcao() {
       </div>
 
       {/* Table */}
-      <Card className="border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <CardContent className="p-0">
+      <QualidadeTableCard>
           <Table>
             <TableHeader>
               <TableRow>
@@ -207,8 +204,7 @@ export function QualidadePlanosAcao() {
               )}
             </TableBody>
           </Table>
-        </CardContent>
-      </Card>
+      </QualidadeTableCard>
 
       {/* Gantt-like visualization */}
       <Card className="border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
