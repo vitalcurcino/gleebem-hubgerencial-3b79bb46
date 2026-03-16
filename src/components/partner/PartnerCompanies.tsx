@@ -56,7 +56,8 @@ const defaultForm = {
   services: [] as string[],
 };
 
-export function PartnerCompanies({ userId }: { userId: string }) {
+export function PartnerCompanies({ userId, userIds }: { userId: string; userIds?: string[] }) {
+  const effectiveIds = userIds || [userId];
   const queryClient = useQueryClient();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingCompany, setEditingCompany] = useState<PartnerCompany | null>(null);
@@ -65,12 +66,12 @@ export function PartnerCompanies({ userId }: { userId: string }) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const { data: companies, isLoading } = useQuery({
-    queryKey: ["partner-companies", userId],
+    queryKey: ["partner-companies", ...effectiveIds],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("partner_companies")
         .select("*")
-        .eq("partner_user_id", userId)
+        .in("partner_user_id", effectiveIds)
         .order("created_at", { ascending: false });
       if (error) throw error;
       return data.map(c => ({
@@ -81,12 +82,12 @@ export function PartnerCompanies({ userId }: { userId: string }) {
   });
 
   const { data: forms } = useQuery({
-    queryKey: ["partner-forms-by-company", userId],
+    queryKey: ["partner-forms-by-company", ...effectiveIds],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("partner_forms")
         .select("id, slug, name, is_active, partner_company_id")
-        .eq("partner_user_id", userId);
+        .in("partner_user_id", effectiveIds);
       if (error) throw error;
       return data as PartnerForm[];
     },

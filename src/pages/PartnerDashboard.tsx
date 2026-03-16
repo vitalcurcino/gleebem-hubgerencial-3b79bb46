@@ -21,6 +21,7 @@ type PartnerProfile = {
 const PartnerDashboard = () => {
   const navigate = useNavigate();
   const [userId, setUserId] = useState<string | null>(null);
+  const [orgUserIds, setOrgUserIds] = useState<string[]>([]);
   const [profile, setProfile] = useState<PartnerProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -53,7 +54,7 @@ const PartnerDashboard = () => {
       // Load partner profile
       const { data: partnerData } = await supabase
         .from("partner_users")
-        .select("id, name, company_name, email")
+        .select("id, name, company_name, email, organization_id")
         .eq("user_id", session.user.id)
         .single();
 
@@ -63,6 +64,18 @@ const PartnerDashboard = () => {
         company_name: null,
         email: session.user.email || "",
       });
+
+      // Load all user_ids from the same organization
+      if (partnerData?.organization_id) {
+        const { data: orgMembers } = await supabase
+          .from("partner_users")
+          .select("user_id")
+          .eq("organization_id", partnerData.organization_id);
+        setOrgUserIds(orgMembers?.map(m => m.user_id) || [session.user.id]);
+      } else {
+        setOrgUserIds([session.user.id]);
+      }
+
       setLoading(false);
     };
     checkAuth();
@@ -143,15 +156,15 @@ const PartnerDashboard = () => {
           </TabsList>
 
           <TabsContent value="companies">
-            <PartnerCompanies userId={userId} />
+            <PartnerCompanies userId={userId} userIds={orgUserIds} />
           </TabsContent>
 
           <TabsContent value="links">
-            <PartnerForms userId={userId} />
+            <PartnerForms userId={userId} userIds={orgUserIds} />
           </TabsContent>
 
           <TabsContent value="registrations">
-            <PartnerRegistrations userId={userId} />
+            <PartnerRegistrations userId={userId} userIds={orgUserIds} />
           </TabsContent>
         </Tabs>
       </main>

@@ -1029,6 +1029,42 @@ export type Database = {
           },
         ]
       }
+      partner_organizations: {
+        Row: {
+          cnpj: string | null
+          created_at: string
+          created_by: string | null
+          email: string | null
+          id: string
+          is_active: boolean
+          name: string
+          phone: string | null
+          updated_at: string
+        }
+        Insert: {
+          cnpj?: string | null
+          created_at?: string
+          created_by?: string | null
+          email?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          phone?: string | null
+          updated_at?: string
+        }
+        Update: {
+          cnpj?: string | null
+          created_at?: string
+          created_by?: string | null
+          email?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          phone?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       partner_users: {
         Row: {
           company_name: string | null
@@ -1038,6 +1074,8 @@ export type Database = {
           id: string
           is_active: boolean
           name: string | null
+          organization_id: string | null
+          partner_role: string
           phone: string | null
           updated_at: string
           user_id: string
@@ -1050,6 +1088,8 @@ export type Database = {
           id?: string
           is_active?: boolean
           name?: string | null
+          organization_id?: string | null
+          partner_role?: string
           phone?: string | null
           updated_at?: string
           user_id: string
@@ -1062,11 +1102,21 @@ export type Database = {
           id?: string
           is_active?: boolean
           name?: string | null
+          organization_id?: string | null
+          partner_role?: string
           phone?: string | null
           updated_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "partner_users_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "partner_organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       pdi_authorized_managers: {
         Row: {
