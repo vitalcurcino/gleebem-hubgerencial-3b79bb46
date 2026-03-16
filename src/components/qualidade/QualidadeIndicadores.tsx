@@ -95,7 +95,7 @@ export function QualidadeIndicadores() {
 
   const loadDbIndicators = async () => {
     setLoading(true);
-    const { data } = await supabase.from("quality_indicators").select("*").order("created_at", { ascending: false });
+    const { data } = await supabase.from("quality_indicators").select("*").eq("is_active", true).order("created_at", { ascending: false });
     if (data) setDbIndicators(data as DbIndicator[]);
     setLoading(false);
   };
