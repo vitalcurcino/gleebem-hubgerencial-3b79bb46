@@ -1,0 +1,1 @@
+ALTER TABLE public.quality_indicators ADD COLUMN started_at date DEFAULT NULL;

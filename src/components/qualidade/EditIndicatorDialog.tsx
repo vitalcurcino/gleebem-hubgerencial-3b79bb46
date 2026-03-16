@@ -1,4 +1,7 @@
 import { useEffect, useState } from "react";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { CalendarIcon } from "lucide-react";
 
 import type { QualityIndicatorMock } from "@/data/qualidadeMockData";
 import { supabase } from "@/integrations/supabase/client";
@@ -9,6 +12,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { cn } from "@/lib/utils";
 import { MonthlyTargetsEditor } from "./MonthlyTargetsEditor";
 
 type IndicatorFormData = {
@@ -22,6 +28,7 @@ type IndicatorFormData = {
   tolerance: string;
   area: string;
   formula: string;
+  started_at: Date | undefined;
 };
 
 type DbIndicator = {
@@ -39,6 +46,7 @@ type DbIndicator = {
   tolerance_upper: number | null;
   area: string | null;
   formula: string | null;
+  started_at: string | null;
 };
 
 type Profile = {
@@ -80,6 +88,7 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
     tolerance: "",
     area: "",
     formula: "",
+    started_at: undefined,
   });
   const [saving, setSaving] = useState(false);
 
@@ -107,6 +116,7 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
         tolerance: indicator.tolerance_lower != null ? String(indicator.tolerance_lower) : "",
         area: indicator.area || "",
         formula: indicator.formula || "",
+        started_at: indicator.started_at ? new Date(indicator.started_at) : undefined,
       });
       return;
     }
@@ -124,6 +134,7 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
       tolerance: "",
       area: mock.category,
       formula: "",
+      started_at: undefined,
     });
   }, [indicator, isDbIndicator]);
 
@@ -149,6 +160,7 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
       tolerance_upper: null,
       area: form.area.trim() || null,
       formula: form.formula.trim() || null,
+      started_at: form.started_at ? format(form.started_at, "yyyy-MM-dd") : null,
     };
 
     let targetIndicatorId: string | null = null;
@@ -323,6 +335,22 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
           <div>
             <Label>Formula de Calculo</Label>
             <Textarea value={form.formula} onChange={(event) => setForm((state) => ({ ...state, formula: event.target.value }))} maxLength={300} rows={2} />
+          </div>
+
+          <div>
+            <Label>Inicio do Indicador</Label>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" className={cn("w-full justify-start text-left font-normal", !form.started_at && "text-muted-foreground")}>
+                  <CalendarIcon className="mr-2 h-4 w-4" />
+                  {form.started_at ? format(form.started_at, "dd/MM/yyyy") : "Selecione a data de inicio"}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar mode="single" selected={form.started_at} onSelect={(date) => setForm((s) => ({ ...s, started_at: date || undefined }))} initialFocus className="p-3 pointer-events-auto" locale={ptBR} />
+              </PopoverContent>
+            </Popover>
+            <p className="mt-0.5 text-[10px] text-muted-foreground">Permite lancamentos retroativos a partir desta data</p>
           </div>
           <Button onClick={handleSave} disabled={saving} className="w-full">
             {saving ? "Salvando..." : "Salvar Alteracoes"}

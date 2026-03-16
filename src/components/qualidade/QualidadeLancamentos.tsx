@@ -30,6 +30,7 @@ type Indicator = {
   area: string | null;
   updated_at?: string;
   tolerance_lower: number | null;
+  started_at: string | null;
 };
 
 type IndicatorTarget = {
@@ -62,12 +63,23 @@ function getCurrentPeriod() {
   return format(new Date(), "yyyy-MM");
 }
 
-function generatePeriodOptions() {
+function generatePeriodOptions(startedAt?: string | null) {
   const options: string[] = [];
   const now = new Date();
-  for (let index = 0; index < 12; index += 1) {
-    const date = new Date(now.getFullYear(), now.getMonth() - index, 1);
-    options.push(format(date, "yyyy-MM"));
+  const endDate = new Date(now.getFullYear(), now.getMonth(), 1);
+
+  let startDate: Date;
+  if (startedAt) {
+    startDate = new Date(startedAt + "T00:00:00");
+    startDate = new Date(startDate.getFullYear(), startDate.getMonth(), 1);
+  } else {
+    startDate = new Date(now.getFullYear(), now.getMonth() - 11, 1);
+  }
+
+  const cursor = new Date(endDate);
+  while (cursor >= startDate) {
+    options.push(format(cursor, "yyyy-MM"));
+    cursor.setMonth(cursor.getMonth() - 1);
   }
   return options;
 }
@@ -107,7 +119,7 @@ export function QualidadeLancamentos() {
   const [apContext, setApContext] = useState<{ indicatorTitle: string; indicatorTarget: number; indicatorUnit: string; actualValue: number; indicatorId: string; area: string | null } | null>(null);
   const [successContext, setSuccessContext] = useState<{ indicatorTitle: string; indicatorTarget: number; indicatorUnit: string; actualValue: number; indicatorId: string; area: string | null } | null>(null);
 
-  const periodOptions = generatePeriodOptions();
+  // periodOptions is now computed dynamically based on selected indicator
 
   const resolveTargetValue = (indicatorId: string, periodReference: string, fallback: number) => {
     const periodTarget = indicatorTargets.find((target) => target.indicator_id === indicatorId && target.period_reference === periodReference);
@@ -125,7 +137,7 @@ export function QualidadeLancamentos() {
     }
 
     const [indicatorResponse, entryResponse, targetResponse] = await Promise.all([
-      supabase.from("quality_indicators").select("id, title, unit, target_value, direction, frequency, owner_id, owner_email, area, updated_at, tolerance_lower").eq("is_active", true).order("title"),
+      supabase.from("quality_indicators").select("id, title, unit, target_value, direction, frequency, owner_id, owner_email, area, updated_at, tolerance_lower, started_at").eq("is_active", true).order("title"),
       supabase.from("quality_entries").select("*").order("created_at", { ascending: false }).limit(200),
       supabase.from("quality_indicator_targets").select("indicator_id, period_reference, target_value"),
     ]);
@@ -204,6 +216,11 @@ export function QualidadeLancamentos() {
       target_value: resolveTargetValue(indicator.id, form.period_reference, indicator.target_value),
     };
   }, [form.indicator_id, form.period_reference, indicatorTargets, indicators]);
+
+  const periodOptions = useMemo(() => {
+    const selectedIndicator = indicators.find((item) => item.id === form.indicator_id);
+    return generatePeriodOptions(selectedIndicator?.started_at);
+  }, [form.indicator_id, indicators]);
 
   const handleCreate = async () => {
     if (!form.indicator_id || !form.period_reference || !form.actual_value) {

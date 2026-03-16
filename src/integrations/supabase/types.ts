@@ -1620,6 +1620,7 @@ export type Database = {
           is_active: boolean
           owner_email: string | null
           owner_id: string | null
+          started_at: string | null
           target_value: number
           title: string
           tolerance_lower: number | null
@@ -1639,6 +1640,7 @@ export type Database = {
           is_active?: boolean
           owner_email?: string | null
           owner_id?: string | null
+          started_at?: string | null
           target_value?: number
           title: string
           tolerance_lower?: number | null
@@ -1658,6 +1660,7 @@ export type Database = {
           is_active?: boolean
           owner_email?: string | null
           owner_id?: string | null
+          started_at?: string | null
           target_value?: number
           title?: string
           tolerance_lower?: number | null

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { format } from "date-fns";
-import { Minus, Pencil, Plus, Search, TrendingDown, TrendingUp } from "lucide-react";
+import { ptBR } from "date-fns/locale";
+import { CalendarIcon, Minus, Pencil, Plus, Search, TrendingDown, TrendingUp } from "lucide-react";
 
 import { qualityIndicators, getTrafficLight, getTrend, trafficLightColors, type TrafficLight, type QualityIndicatorMock } from "@/data/qualidadeMockData";
 import { supabase } from "@/integrations/supabase/client";
@@ -14,6 +15,9 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { cn } from "@/lib/utils";
 import { EditIndicatorDialog } from "./EditIndicatorDialog";
 
 type DbIndicator = {
@@ -31,6 +35,7 @@ type DbIndicator = {
   tolerance_upper: number | null;
   area: string | null;
   formula: string | null;
+  started_at: string | null;
 };
 
 type Profile = {
@@ -72,6 +77,7 @@ export function QualidadeIndicadores() {
     tolerance: "",
     area: "",
     formula: "",
+    started_at: undefined as Date | undefined,
   });
   const emptyForm = useMemo(() => ({
     title: "",
@@ -84,6 +90,7 @@ export function QualidadeIndicadores() {
     tolerance: "",
     area: "",
     formula: "",
+    started_at: undefined as Date | undefined,
   }), []);
 
   const loadDbIndicators = async () => {
@@ -136,6 +143,7 @@ export function QualidadeIndicadores() {
         area: form.area.trim() || null,
         formula: form.formula.trim() || null,
         created_by: session.user.id,
+        started_at: form.started_at ? format(form.started_at, "yyyy-MM-dd") : null,
       } as any)
       .select("id")
       .single();
@@ -226,13 +234,24 @@ export function QualidadeIndicadores() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <Label>Meta *</Label>
-                  <Input type="number" step="any" value={form.target_value} onChange={(event) => setForm((state) => ({ ...state, target_value: event.target.value }))} placeholder="0" />
-                </div>
-                <div>
                   <Label>Tolerancia (%)</Label>
                   <Input type="number" step="any" value={form.tolerance} onChange={(event) => setForm((state) => ({ ...state, tolerance: event.target.value }))} placeholder="Ex: 5" />
                   <p className="mt-0.5 text-[10px] text-muted-foreground">Desvio aceitavel em relacao a meta</p>
+                </div>
+                <div>
+                  <Label>Inicio do Indicador</Label>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button variant="outline" className={cn("w-full justify-start text-left font-normal", !form.started_at && "text-muted-foreground")}>
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {form.started_at ? format(form.started_at, "dd/MM/yyyy") : "Selecione a data"}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar mode="single" selected={form.started_at} onSelect={(date) => setForm((s) => ({ ...s, started_at: date || undefined }))} initialFocus className="p-3 pointer-events-auto" locale={ptBR} />
+                    </PopoverContent>
+                  </Popover>
+                  <p className="mt-0.5 text-[10px] text-muted-foreground">Permite lancamentos retroativos</p>
                 </div>
               </div>
 
