@@ -1572,6 +1572,41 @@ export type Database = {
         }
         Relationships: []
       }
+      quality_indicator_targets: {
+        Row: {
+          created_at: string
+          id: string
+          indicator_id: string
+          period_reference: string
+          target_value: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          indicator_id: string
+          period_reference: string
+          target_value?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          indicator_id?: string
+          period_reference?: string
+          target_value?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quality_indicator_targets_indicator_id_fkey"
+            columns: ["indicator_id"]
+            isOneToOne: false
+            referencedRelation: "quality_indicators"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       quality_indicators: {
         Row: {
           area: string | null

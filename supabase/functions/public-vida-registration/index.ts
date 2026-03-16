@@ -301,7 +301,7 @@ serve(async (req) => {
 
   } catch (e) {
     console.error('Unexpected error:', e);
-    return new Response(JSON.stringify({ ok: false, error: e?.message || String(e) }), {
+    return new Response(JSON.stringify({ ok: false, error: (e as Error)?.message || String(e) }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });

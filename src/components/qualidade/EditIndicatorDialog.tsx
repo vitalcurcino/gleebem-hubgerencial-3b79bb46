@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
-import { addMonths, format } from "date-fns";
+import { useEffect, useState } from "react";
 
 import type { QualityIndicatorMock } from "@/data/qualidadeMockData";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { MonthlyTargetsEditor } from "./MonthlyTargetsEditor";
 
 type IndicatorFormData = {
   title: string;
@@ -18,7 +18,6 @@ type IndicatorFormData = {
   frequency: string;
   direction: string;
   target_value: string;
-  target_period: string;
   owner_id: string;
   tolerance: string;
   area: string;
@@ -61,16 +60,7 @@ type Props = {
   onSaved: () => void;
 };
 
-function generateTargetPeriods() {
-  const base = new Date(new Date().getFullYear(), 0, 1);
-  return Array.from({ length: 24 }, (_, index) => {
-    const date = addMonths(base, index);
-    return {
-      value: format(date, "yyyy-MM"),
-      label: format(date, "MMMM yyyy"),
-    };
-  });
-}
+// generateTargetPeriods removed — replaced by MonthlyTargetsEditor
 
 function isDbInd(indicator: QualityIndicatorMock | DbIndicator, isDb: boolean): indicator is DbIndicator {
   return isDb;
@@ -86,21 +76,19 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
     frequency: "mensal",
     direction: "higher_is_better",
     target_value: "",
-    target_period: format(new Date(), "yyyy-MM"),
     owner_id: "",
     tolerance: "",
     area: "",
     formula: "",
   });
   const [saving, setSaving] = useState(false);
-  const targetPeriods = useMemo(() => generateTargetPeriods(), []);
 
   useEffect(() => {
     supabase.from("profiles").select("id, email, name").then(({ data }) => {
       if (data) setProfiles(data as Profile[]);
     });
-    supabase.from("quality_areas" as any).select("id, name").order("name").then(({ data }) => {
-      if (data) setAreas(data as QualityArea[]);
+    supabase.from("quality_areas").select("id, name").order("name").then(({ data }) => {
+      if (data) setAreas(data as unknown as QualityArea[]);
     });
   }, []);
 
@@ -115,7 +103,6 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
         frequency: indicator.frequency,
         direction: indicator.direction,
         target_value: String(indicator.target_value),
-        target_period: format(new Date(), "yyyy-MM"),
         owner_id: indicator.owner_id || "",
         tolerance: indicator.tolerance_lower != null ? String(indicator.tolerance_lower) : "",
         area: indicator.area || "",
@@ -133,7 +120,6 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
       frequency: freqMap[mock.frequency] || "mensal",
       direction: mock.direction,
       target_value: String(mock.target),
-      target_period: format(new Date(), "yyyy-MM"),
       owner_id: "",
       tolerance: "",
       area: mock.category,
@@ -212,19 +198,7 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
       }
     }
 
-    if (targetIndicatorId) {
-      const { error: targetError } = await supabase.from("quality_indicator_targets" as any).upsert({
-        indicator_id: targetIndicatorId,
-        period_reference: form.target_period,
-        target_value: parseFloat(form.target_value) || 0,
-      } as any, { onConflict: "indicator_id,period_reference" });
-
-      if (targetError) {
-        toast({ title: "Meta mensal nao foi salva", description: targetError.message, variant: "destructive" });
-        setSaving(false);
-        return;
-      }
-    }
+    // Monthly targets are now managed via MonthlyTargetsEditor
 
     toast({ title: "Indicador atualizado com sucesso" });
     onOpenChange(false);
@@ -271,29 +245,25 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
               </Select>
             </div>
             <div>
-              <Label>Mes da Meta</Label>
-              <Select value={form.target_period} onValueChange={(value) => setForm((state) => ({ ...state, target_period: value }))}>
-                <SelectTrigger><SelectValue placeholder="Selecione o mes" /></SelectTrigger>
-                <SelectContent>
-                  {targetPeriods.map((period) => (
-                    <SelectItem key={period.value} value={period.value}>
-                      {period.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Label>Meta Padrao *</Label>
+              <Input type="number" step="any" value={form.target_value} onChange={(event) => setForm((state) => ({ ...state, target_value: event.target.value }))} />
+              <p className="mt-0.5 text-[10px] text-muted-foreground">Usada quando nao houver meta mensal</p>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <Label>Meta *</Label>
-              <Input type="number" step="any" value={form.target_value} onChange={(event) => setForm((state) => ({ ...state, target_value: event.target.value }))} />
-            </div>
-            <div>
-              <Label>Tolerancia (%)</Label>
-              <Input type="number" step="any" value={form.tolerance} onChange={(event) => setForm((state) => ({ ...state, tolerance: event.target.value }))} placeholder="Ex: 5" />
-              <p className="mt-0.5 text-[10px] text-muted-foreground">Desvio aceitavel em relacao a meta</p>
-            </div>
+
+          {isDbIndicator && indicator && (
+            <MonthlyTargetsEditor
+              indicatorId={indicator.id}
+              indicatorTitle={form.title}
+              defaultTarget={parseFloat(form.target_value) || 0}
+              unit={form.unit}
+            />
+          )}
+
+          <div>
+            <Label>Tolerancia (%)</Label>
+            <Input type="number" step="any" value={form.tolerance} onChange={(event) => setForm((state) => ({ ...state, tolerance: event.target.value }))} placeholder="Ex: 5" />
+            <p className="mt-0.5 text-[10px] text-muted-foreground">Desvio aceitavel em relacao a meta</p>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>

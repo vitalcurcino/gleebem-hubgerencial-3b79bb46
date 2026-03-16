@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { addMonths, format } from "date-fns";
+import { format } from "date-fns";
 import { Minus, Pencil, Plus, Search, TrendingDown, TrendingUp } from "lucide-react";
 
 import { qualityIndicators, getTrafficLight, getTrend, trafficLightColors, type TrafficLight, type QualityIndicatorMock } from "@/data/qualidadeMockData";
@@ -44,16 +44,7 @@ type QualityArea = {
   name: string;
 };
 
-function generateTargetPeriods() {
-  const base = new Date(new Date().getFullYear(), 0, 1);
-  return Array.from({ length: 24 }, (_, index) => {
-    const date = addMonths(base, index);
-    return {
-      value: format(date, "yyyy-MM"),
-      label: format(date, "MMMM yyyy"),
-    };
-  });
-}
+// generateTargetPeriods removed — monthly targets managed via MonthlyTargetsEditor
 
 const trafficLabels: Record<TrafficLight, string> = { green: "Na meta", yellow: "Atencao", red: "Fora da meta" };
 const categories = [...new Set(qualityIndicators.map((indicator) => indicator.category))];
@@ -77,13 +68,11 @@ export function QualidadeIndicadores() {
     frequency: "mensal",
     direction: "higher_is_better",
     target_value: "",
-    target_period: format(new Date(), "yyyy-MM"),
     owner_id: "",
     tolerance: "",
     area: "",
     formula: "",
   });
-  const targetPeriods = useMemo(() => generateTargetPeriods(), []);
   const emptyForm = useMemo(() => ({
     title: "",
     description: "",
@@ -91,7 +80,6 @@ export function QualidadeIndicadores() {
     frequency: "mensal",
     direction: "higher_is_better",
     target_value: "",
-    target_period: format(new Date(), "yyyy-MM"),
     owner_id: "",
     tolerance: "",
     area: "",
@@ -116,8 +104,8 @@ export function QualidadeIndicadores() {
   }, []);
 
   useEffect(() => {
-    supabase.from("quality_areas" as any).select("id, name").order("name").then(({ data }) => {
-      if (data) setAreas(data as QualityArea[]);
+    supabase.from("quality_areas").select("id, name").order("name").then(({ data }) => {
+      if (data) setAreas(data as unknown as QualityArea[]);
     });
   }, []);
 
@@ -157,16 +145,7 @@ export function QualidadeIndicadores() {
       return;
     }
 
-    const { error: targetError } = await supabase.from("quality_indicator_targets" as any).upsert({
-      indicator_id: createdIndicator.id,
-      period_reference: form.target_period,
-      target_value: parseFloat(form.target_value) || 0,
-    } as any, { onConflict: "indicator_id,period_reference" });
-
-    if (targetError) {
-      toast({ title: "Indicador criado, mas houve erro ao salvar a meta mensal", description: targetError.message, variant: "destructive" });
-      return;
-    }
+    // Monthly targets managed separately via MonthlyTargetsEditor in edit dialog
 
     toast({ title: "Indicador criado com sucesso" });
     setForm(emptyForm);
@@ -239,17 +218,9 @@ export function QualidadeIndicadores() {
                   </Select>
                 </div>
                 <div>
-                  <Label>Mes da Meta</Label>
-                  <Select value={form.target_period} onValueChange={(value) => setForm((state) => ({ ...state, target_period: value }))}>
-                    <SelectTrigger><SelectValue placeholder="Selecione o mes" /></SelectTrigger>
-                    <SelectContent>
-                      {targetPeriods.map((period) => (
-                        <SelectItem key={period.value} value={period.value}>
-                          {period.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Label>Meta Padrao *</Label>
+                  <Input type="number" step="any" value={form.target_value} onChange={(event) => setForm((state) => ({ ...state, target_value: event.target.value }))} placeholder="0" />
+                  <p className="mt-0.5 text-[10px] text-muted-foreground">Apos criar, defina metas mensais na edicao</p>
                 </div>
               </div>
 

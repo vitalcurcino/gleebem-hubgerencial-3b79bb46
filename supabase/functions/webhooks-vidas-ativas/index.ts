@@ -210,6 +210,6 @@ Deno.serve(async (req) => {
 
   } catch (error) {
     console.error("[webhooks-vidas-ativas] Error:", error);
-    return json({ error: error.message }, 500);
+    return json({ error: (error as Error).message }, 500);
   }
 });
