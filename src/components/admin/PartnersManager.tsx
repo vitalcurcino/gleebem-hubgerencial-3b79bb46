@@ -44,6 +44,7 @@ const PARTNER_ROLES = [
   { value: "viewer", label: "Visualizador", description: "Apenas visualiza dados" },
 ];
 
+const PARTNER_LOGIN_URL = "https://hub-gerencial.gleebem.com.br/partner/login";
 const defaultOrgForm = { name: "", cnpj: "", phone: "", email: "" };
 const defaultUserForm = { name: "", email: "", phone: "", password: "", partner_role: "member" };
 
