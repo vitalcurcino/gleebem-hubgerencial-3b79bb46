@@ -353,7 +353,14 @@ export function PartnersManager() {
           >
             <Pencil className="h-4 w-4 mr-1" /> Editar
           </Button>
-        </div>
+          <Button
+            variant="outline"
+            size="sm"
+            className="text-destructive hover:text-destructive"
+            onClick={() => setDeleteOrgTarget(selectedOrg)}
+          >
+            <Trash2 className="h-4 w-4 mr-1" /> Excluir
+          </Button>
 
         <Card>
           <CardHeader>
