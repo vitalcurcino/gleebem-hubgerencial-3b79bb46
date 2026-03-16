@@ -121,7 +121,6 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
       frequency: freqMap[mock.frequency] || "mensal",
       direction: mock.direction,
       target_value: String(mock.target),
-      target_period: format(new Date(), "yyyy-MM"),
       owner_id: "",
       tolerance: "",
       area: mock.category,
