@@ -137,7 +137,7 @@ export function QualidadeLancamentos() {
     }
 
     const [indicatorResponse, entryResponse, targetResponse] = await Promise.all([
-      supabase.from("quality_indicators").select("id, title, unit, target_value, direction, frequency, owner_id, owner_email, area, updated_at, tolerance_lower").eq("is_active", true).order("title"),
+      supabase.from("quality_indicators").select("id, title, unit, target_value, direction, frequency, owner_id, owner_email, area, updated_at, tolerance_lower, started_at").eq("is_active", true).order("title"),
       supabase.from("quality_entries").select("*").order("created_at", { ascending: false }).limit(200),
       supabase.from("quality_indicator_targets").select("indicator_id, period_reference, target_value"),
     ]);
