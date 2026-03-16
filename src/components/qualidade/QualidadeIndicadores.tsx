@@ -80,7 +80,6 @@ export function QualidadeIndicadores() {
     frequency: "mensal",
     direction: "higher_is_better",
     target_value: "",
-    target_period: format(new Date(), "yyyy-MM"),
     owner_id: "",
     tolerance: "",
     area: "",
