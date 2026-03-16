@@ -217,6 +217,11 @@ export function QualidadeLancamentos() {
     };
   }, [form.indicator_id, form.period_reference, indicatorTargets, indicators]);
 
+  const periodOptions = useMemo(() => {
+    const selectedIndicator = indicators.find((item) => item.id === form.indicator_id);
+    return generatePeriodOptions(selectedIndicator?.started_at);
+  }, [form.indicator_id, indicators]);
+
   const handleCreate = async () => {
     if (!form.indicator_id || !form.period_reference || !form.actual_value) {
       toast({ title: "Preencha todos os campos obrigatorios", variant: "destructive" });
