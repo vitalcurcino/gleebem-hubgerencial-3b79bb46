@@ -275,6 +275,41 @@ export function PartnersManager() {
     onError: (e: any) => toast.error(e.message),
   });
 
+  // Delete user from org
+  const deleteUserMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("partner_users").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["partner-org-users", selectedOrg?.id] });
+      queryClient.invalidateQueries({ queryKey: ["partner-org-stats"] });
+      toast.success("Membro removido!");
+      setDeleteUserTarget(null);
+    },
+    onError: (e: any) => toast.error(e.message || "Erro ao remover membro"),
+  });
+
+  // Delete organization
+  const deleteOrgMutation = useMutation({
+    mutationFn: async (id: string) => {
+      // First delete all users in this org
+      const { error: usersError } = await supabase.from("partner_users").delete().eq("organization_id", id);
+      if (usersError) throw usersError;
+      // Then delete the org
+      const { error } = await supabase.from("partner_organizations").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["partner-organizations"] });
+      queryClient.invalidateQueries({ queryKey: ["partner-org-stats"] });
+      toast.success("Organização removida!");
+      setDeleteOrgTarget(null);
+      setSelectedOrg(null);
+    },
+    onError: (e: any) => toast.error(e.message || "Erro ao remover organização"),
+  });
+
   const roleLabel = (role: string) => PARTNER_ROLES.find(r => r.value === role)?.label || role;
   const roleColor = (role: string) => {
     if (role === "admin") return "default";
