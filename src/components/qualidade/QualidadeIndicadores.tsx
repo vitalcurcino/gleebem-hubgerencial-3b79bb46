@@ -44,16 +44,7 @@ type QualityArea = {
   name: string;
 };
 
-function generateTargetPeriods() {
-  const base = new Date(new Date().getFullYear(), 0, 1);
-  return Array.from({ length: 24 }, (_, index) => {
-    const date = addMonths(base, index);
-    return {
-      value: format(date, "yyyy-MM"),
-      label: format(date, "MMMM yyyy"),
-    };
-  });
-}
+// generateTargetPeriods removed — monthly targets managed via MonthlyTargetsEditor
 
 const trafficLabels: Record<TrafficLight, string> = { green: "Na meta", yellow: "Atencao", red: "Fora da meta" };
 const categories = [...new Set(qualityIndicators.map((indicator) => indicator.category))];
