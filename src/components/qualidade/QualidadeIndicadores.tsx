@@ -1,17 +1,19 @@
-import { useState, useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { addMonths, format } from "date-fns";
+import { Minus, Pencil, Plus, Search, TrendingDown, TrendingUp } from "lucide-react";
+
+import { qualityIndicators, getTrafficLight, getTrend, trafficLightColors, type TrafficLight, type QualityIndicatorMock } from "@/data/qualidadeMockData";
 import { supabase } from "@/integrations/supabase/client";
+import { toast } from "@/hooks/use-toast";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { toast } from "@/hooks/use-toast";
-import { Plus, TrendingUp, TrendingDown, Minus, Search, Pencil } from "lucide-react";
-import { qualityIndicators, getTrafficLight, getTrend, trafficLightColors, type TrafficLight, type QualityIndicatorMock } from "@/data/qualidadeMockData";
+import { Textarea } from "@/components/ui/textarea";
 import { EditIndicatorDialog } from "./EditIndicatorDialog";
 
 type DbIndicator = {
@@ -37,14 +39,29 @@ type Profile = {
   name: string | null;
 };
 
-const trafficLabels: Record<TrafficLight, string> = { green: "Na meta", yellow: "Atenção", red: "Fora da meta" };
+type QualityArea = {
+  id: string;
+  name: string;
+};
 
-const categories = [...new Set(qualityIndicators.map(i => i.category))];
-const owners = [...new Set(qualityIndicators.map(i => i.owner))];
+function generateTargetPeriods() {
+  const base = new Date(new Date().getFullYear(), 0, 1);
+  return Array.from({ length: 24 }, (_, index) => {
+    const date = addMonths(base, index);
+    return {
+      value: format(date, "yyyy-MM"),
+      label: format(date, "MMMM yyyy"),
+    };
+  });
+}
+
+const trafficLabels: Record<TrafficLight, string> = { green: "Na meta", yellow: "Atencao", red: "Fora da meta" };
+const categories = [...new Set(qualityIndicators.map((indicator) => indicator.category))];
 
 export function QualidadeIndicadores() {
   const [dbIndicators, setDbIndicators] = useState<DbIndicator[]>([]);
   const [profiles, setProfiles] = useState<Profile[]>([]);
+  const [areas, setAreas] = useState<QualityArea[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -54,25 +71,43 @@ export function QualidadeIndicadores() {
   const [filterCategory, setFilterCategory] = useState("all");
   const [filterStatus, setFilterStatus] = useState<"all" | TrafficLight>("all");
   const [form, setForm] = useState({
-    title: "", description: "", unit: "%", frequency: "mensal",
-    direction: "higher_is_better", target_value: "", owner_id: "",
-    tolerance: "", area: "", formula: "",
+    title: "",
+    description: "",
+    unit: "%",
+    frequency: "mensal",
+    direction: "higher_is_better",
+    target_value: "",
+    target_period: format(new Date(), "yyyy-MM"),
+    owner_id: "",
+    tolerance: "",
+    area: "",
+    formula: "",
   });
-  const emptyForm = {
-    title: "", description: "", unit: "%", frequency: "mensal",
-    direction: "higher_is_better", target_value: "", owner_id: "",
-    tolerance: "", area: "", formula: "",
-  };
+  const targetPeriods = useMemo(() => generateTargetPeriods(), []);
+  const emptyForm = useMemo(() => ({
+    title: "",
+    description: "",
+    unit: "%",
+    frequency: "mensal",
+    direction: "higher_is_better",
+    target_value: "",
+    target_period: format(new Date(), "yyyy-MM"),
+    owner_id: "",
+    tolerance: "",
+    area: "",
+    formula: "",
+  }), []);
 
   const loadDbIndicators = async () => {
     setLoading(true);
-    const { data } = await supabase
-      .from("quality_indicators").select("*").order("created_at", { ascending: false });
+    const { data } = await supabase.from("quality_indicators").select("*").order("created_at", { ascending: false });
     if (data) setDbIndicators(data as DbIndicator[]);
     setLoading(false);
   };
 
-  useEffect(() => { loadDbIndicators(); }, []);
+  useEffect(() => {
+    loadDbIndicators();
+  }, []);
 
   useEffect(() => {
     supabase.from("profiles").select("id, email, name").then(({ data }) => {
@@ -80,84 +115,110 @@ export function QualidadeIndicadores() {
     });
   }, []);
 
+  useEffect(() => {
+    supabase.from("quality_areas" as any).select("id, name").order("name").then(({ data }) => {
+      if (data) setAreas(data as QualityArea[]);
+    });
+  }, []);
+
   const handleCreate = async () => {
     if (!form.title.trim()) {
-      toast({ title: "Título obrigatório", variant: "destructive" });
+      toast({ title: "Titulo obrigatorio", variant: "destructive" });
       return;
     }
+
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) return;
 
     const ownerId = form.owner_id && form.owner_id !== "__none__" ? form.owner_id : null;
-    const selectedProfile = profiles.find(p => p.id === ownerId);
-    const { error } = await supabase.from("quality_indicators").insert({
-      title: form.title.trim(),
-      description: form.description.trim() || null,
-      unit: form.unit, frequency: form.frequency, direction: form.direction,
-      target_value: parseFloat(form.target_value) || 0,
-      owner_id: ownerId,
-      owner_email: selectedProfile?.email || null,
-      tolerance_lower: form.tolerance ? parseFloat(form.tolerance) : null,
-      tolerance_upper: null,
-      area: form.area.trim() || null,
-      formula: form.formula.trim() || null,
-      created_by: session.user.id,
-    } as any);
+    const selectedProfile = profiles.find((profile) => profile.id === ownerId);
+    const { data: createdIndicator, error } = await supabase
+      .from("quality_indicators")
+      .insert({
+        title: form.title.trim(),
+        description: form.description.trim() || null,
+        unit: form.unit,
+        frequency: form.frequency,
+        direction: form.direction,
+        target_value: parseFloat(form.target_value) || 0,
+        owner_id: ownerId,
+        owner_email: selectedProfile?.email || null,
+        tolerance_lower: form.tolerance ? parseFloat(form.tolerance) : null,
+        tolerance_upper: null,
+        area: form.area.trim() || null,
+        formula: form.formula.trim() || null,
+        created_by: session.user.id,
+      } as any)
+      .select("id")
+      .single();
 
-    if (error) {
-      toast({ title: "Erro ao criar indicador", description: error.message, variant: "destructive" });
-    } else {
-      toast({ title: "Indicador criado com sucesso" });
-      setForm(emptyForm);
-      setDialogOpen(false);
-      loadDbIndicators();
+    if (error || !createdIndicator) {
+      toast({ title: "Erro ao criar indicador", description: error?.message, variant: "destructive" });
+      return;
     }
+
+    const { error: targetError } = await supabase.from("quality_indicator_targets" as any).upsert({
+      indicator_id: createdIndicator.id,
+      period_reference: form.target_period,
+      target_value: parseFloat(form.target_value) || 0,
+    } as any, { onConflict: "indicator_id,period_reference" });
+
+    if (targetError) {
+      toast({ title: "Indicador criado, mas houve erro ao salvar a meta mensal", description: targetError.message, variant: "destructive" });
+      return;
+    }
+
+    toast({ title: "Indicador criado com sucesso" });
+    setForm(emptyForm);
+    setDialogOpen(false);
+    loadDbIndicators();
   };
 
   const filtered = useMemo(() => {
-    return qualityIndicators.filter(ind => {
-      if (searchTerm && !ind.title.toLowerCase().includes(searchTerm.toLowerCase())) return false;
-      if (filterCategory !== "all" && ind.category !== filterCategory) return false;
-      if (filterStatus !== "all" && getTrafficLight(ind) !== filterStatus) return false;
+    return qualityIndicators.filter((indicator) => {
+      if (searchTerm && !indicator.title.toLowerCase().includes(searchTerm.toLowerCase())) return false;
+      if (filterCategory !== "all" && indicator.category !== filterCategory) return false;
+      if (filterStatus !== "all" && getTrafficLight(indicator) !== filterStatus) return false;
       return true;
     });
-  }, [searchTerm, filterCategory, filterStatus]);
+  }, [filterCategory, filterStatus, searchTerm]);
 
-  const handleEditMock = (ind: QualityIndicatorMock) => {
-    setEditIndicator(ind);
+  const handleEditMock = (indicator: QualityIndicatorMock) => {
+    setEditIndicator(indicator);
     setEditIsDb(false);
     setEditOpen(true);
   };
 
   return (
     <div className="space-y-4">
-      {/* Header with filters */}
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <h2 className="text-lg font-semibold text-foreground">Indicadores Cadastrados</h2>
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogTrigger asChild>
-            <Button size="sm"><Plus className="h-4 w-4 mr-1" /> Novo Indicador</Button>
+            <Button size="sm">
+              <Plus className="mr-1 h-4 w-4" />
+              Novo Indicador
+            </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
-            <DialogHeader><DialogTitle>Novo Indicador</DialogTitle></DialogHeader>
+          <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Novo Indicador</DialogTitle>
+            </DialogHeader>
             <div className="space-y-4">
-              {/* Nome */}
               <div>
                 <Label>Nome do Indicador *</Label>
-                <Input value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} placeholder="Ex: Taxa de defeitos" maxLength={120} />
+                <Input value={form.title} onChange={(event) => setForm((state) => ({ ...state, title: event.target.value }))} placeholder="Ex: Taxa de defeitos" maxLength={120} />
               </div>
 
-              {/* Descrição */}
               <div>
-                <Label>Descrição</Label>
-                <Textarea value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} placeholder="Descreva o objetivo e como o indicador é medido..." maxLength={500} rows={3} />
+                <Label>Descricao</Label>
+                <Textarea value={form.description} onChange={(event) => setForm((state) => ({ ...state, description: event.target.value }))} placeholder="Descreva o objetivo e como o indicador e medido..." maxLength={500} rows={3} />
               </div>
 
-              {/* Unidade + Meta */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <Label>Unidade de Medida</Label>
-                  <Select value={form.unit} onValueChange={v => setForm(f => ({ ...f, unit: v }))}>
+                  <Select value={form.unit} onValueChange={(value) => setForm((state) => ({ ...state, unit: value }))}>
                     <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="%">% (Percentual)</SelectItem>
@@ -172,34 +233,45 @@ export function QualidadeIndicadores() {
                       <SelectItem value="CSAT">CSAT</SelectItem>
                       <SelectItem value="kg">kg (Quilogramas)</SelectItem>
                       <SelectItem value="L">L (Litros)</SelectItem>
-                      <SelectItem value="ppm">ppm (Partes por milhão)</SelectItem>
+                      <SelectItem value="ppm">ppm (Partes por milhao)</SelectItem>
                       <SelectItem value="un/h">un/h (Unidades/hora)</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
                 <div>
+                  <Label>Mes da Meta</Label>
+                  <Select value={form.target_period} onValueChange={(value) => setForm((state) => ({ ...state, target_period: value }))}>
+                    <SelectTrigger><SelectValue placeholder="Selecione o mes" /></SelectTrigger>
+                    <SelectContent>
+                      {targetPeriods.map((period) => (
+                        <SelectItem key={period.value} value={period.value}>
+                          {period.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
                   <Label>Meta *</Label>
-                  <Input type="number" step="any" value={form.target_value} onChange={e => setForm(f => ({ ...f, target_value: e.target.value }))} placeholder="0" />
+                  <Input type="number" step="any" value={form.target_value} onChange={(event) => setForm((state) => ({ ...state, target_value: event.target.value }))} placeholder="0" />
+                </div>
+                <div>
+                  <Label>Tolerancia (%)</Label>
+                  <Input type="number" step="any" value={form.tolerance} onChange={(event) => setForm((state) => ({ ...state, tolerance: event.target.value }))} placeholder="Ex: 5" />
+                  <p className="mt-0.5 text-[10px] text-muted-foreground">Desvio aceitavel em relacao a meta</p>
                 </div>
               </div>
 
-              {/* Tolerâncias */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <Label>Tolerância (%)</Label>
-                  <Input type="number" step="any" value={form.tolerance} onChange={e => setForm(f => ({ ...f, tolerance: e.target.value }))} placeholder="Ex: 5" />
-                  <p className="text-[10px] text-muted-foreground mt-0.5">Desvio aceitável em relação à meta</p>
-                </div>
-              </div>
-
-              {/* Frequência + Direção */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <Label>Frequência de Coleta</Label>
-                  <Select value={form.frequency} onValueChange={v => setForm(f => ({ ...f, frequency: v }))}>
+                  <Label>Frequencia de Coleta</Label>
+                  <Select value={form.frequency} onValueChange={(value) => setForm((state) => ({ ...state, frequency: value }))}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="diario">Diário</SelectItem>
+                      <SelectItem value="diario">Diario</SelectItem>
                       <SelectItem value="semanal">Semanal</SelectItem>
                       <SelectItem value="mensal">Mensal</SelectItem>
                       <SelectItem value="trimestral">Trimestral</SelectItem>
@@ -208,32 +280,41 @@ export function QualidadeIndicadores() {
                   </Select>
                 </div>
                 <div>
-                  <Label>Direção</Label>
-                  <Select value={form.direction} onValueChange={v => setForm(f => ({ ...f, direction: v }))}>
+                  <Label>Direcao</Label>
+                  <Select value={form.direction} onValueChange={(value) => setForm((state) => ({ ...state, direction: value }))}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="higher_is_better">Maior é melhor</SelectItem>
-                      <SelectItem value="lower_is_better">Menor é melhor</SelectItem>
+                      <SelectItem value="higher_is_better">Maior e melhor</SelectItem>
+                      <SelectItem value="lower_is_better">Menor e melhor</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
               </div>
 
-              {/* Área + Responsável */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <Label>Área / Setor</Label>
-                  <Input value={form.area} onChange={e => setForm(f => ({ ...f, area: e.target.value }))} placeholder="Ex: Operações, CS, RH" maxLength={60} />
+                  <Label>Area / Setor</Label>
+                  <Select value={form.area || "__none__"} onValueChange={(value) => setForm((state) => ({ ...state, area: value === "__none__" ? "" : value }))}>
+                    <SelectTrigger><SelectValue placeholder="Selecione a area" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="__none__">Nenhuma</SelectItem>
+                      {areas.map((area) => (
+                        <SelectItem key={area.id} value={area.name}>
+                          {area.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div>
-                  <Label>Responsável</Label>
-                  <Select value={form.owner_id} onValueChange={v => setForm(f => ({ ...f, owner_id: v }))}>
+                  <Label>Responsavel</Label>
+                  <Select value={form.owner_id} onValueChange={(value) => setForm((state) => ({ ...state, owner_id: value }))}>
                     <SelectTrigger><SelectValue placeholder="Selecione um colaborador" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="__none__">Nenhum</SelectItem>
-                      {profiles.map(p => (
-                        <SelectItem key={p.id} value={p.id}>
-                          {p.name || p.email || "Sem nome"}
+                      {profiles.map((profile) => (
+                        <SelectItem key={profile.id} value={profile.id}>
+                          {profile.name || profile.email || "Sem nome"}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -241,10 +322,9 @@ export function QualidadeIndicadores() {
                 </div>
               </div>
 
-              {/* Fórmula */}
               <div>
-                <Label>Fórmula de Cálculo</Label>
-                <Textarea value={form.formula} onChange={e => setForm(f => ({ ...f, formula: e.target.value }))} placeholder="Ex: (Entregas no prazo / Total de entregas) × 100" maxLength={300} rows={2} />
+                <Label>Formula de Calculo</Label>
+                <Textarea value={form.formula} onChange={(event) => setForm((state) => ({ ...state, formula: event.target.value }))} placeholder="Ex: (Entregas no prazo / Total de entregas) x 100" maxLength={300} rows={2} />
               </div>
 
               <Button onClick={handleCreate} className="w-full">Criar Indicador</Button>
@@ -253,31 +333,27 @@ export function QualidadeIndicadores() {
         </Dialog>
       </div>
 
-      {/* Filters row */}
       <div className="flex flex-col gap-2 md:flex-row md:items-center">
         <div className="relative flex-1 md:max-w-xs">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Buscar indicador..."
-            value={searchTerm}
-            onChange={e => setSearchTerm(e.target.value)}
-            className="pl-9 h-9"
-          />
+          <Input placeholder="Buscar indicador..." value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} className="h-9 pl-9" />
         </div>
         <div className="flex gap-2">
           <Select value={filterCategory} onValueChange={setFilterCategory}>
-            <SelectTrigger className="w-[140px] h-9"><SelectValue placeholder="Área" /></SelectTrigger>
+            <SelectTrigger className="h-9 w-[140px]"><SelectValue placeholder="Area" /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Todas as áreas</SelectItem>
-              {categories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+              <SelectItem value="all">Todas as areas</SelectItem>
+              {categories.map((category) => (
+                <SelectItem key={category} value={category}>{category}</SelectItem>
+              ))}
             </SelectContent>
           </Select>
-          <Select value={filterStatus} onValueChange={v => setFilterStatus(v as "all" | TrafficLight)}>
-            <SelectTrigger className="w-[140px] h-9"><SelectValue placeholder="Status" /></SelectTrigger>
+          <Select value={filterStatus} onValueChange={(value) => setFilterStatus(value as "all" | TrafficLight)}>
+            <SelectTrigger className="h-9 w-[140px]"><SelectValue placeholder="Status" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Todos os status</SelectItem>
               <SelectItem value="green">Na meta</SelectItem>
-              <SelectItem value="yellow">Atenção</SelectItem>
+              <SelectItem value="yellow">Atencao</SelectItem>
               <SelectItem value="red">Fora da meta</SelectItem>
             </SelectContent>
           </Select>
@@ -289,55 +365,45 @@ export function QualidadeIndicadores() {
         )}
       </div>
 
-      {/* Table — scrollable on mobile */}
       <Card className="border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <CardContent className="p-0 overflow-x-auto">
+        <CardContent className="overflow-x-auto p-0">
           <Table className="min-w-[700px]">
             <TableHeader>
               <TableRow>
                 <TableHead className="w-8">Status</TableHead>
                 <TableHead>Indicador</TableHead>
-                <TableHead>Área</TableHead>
-                <TableHead>Responsável</TableHead>
+                <TableHead>Area</TableHead>
+                <TableHead>Responsavel</TableHead>
                 <TableHead className="text-right">Meta</TableHead>
                 <TableHead className="text-right">Atual</TableHead>
-                <TableHead className="text-center">Tendência</TableHead>
-                <TableHead>Frequência</TableHead>
+                <TableHead className="text-center">Tendencia</TableHead>
+                <TableHead>Frequencia</TableHead>
                 <TableHead className="w-10"></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filtered.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
+                  <TableCell colSpan={9} className="py-8 text-center text-muted-foreground">
                     Nenhum indicador encontrado com os filtros selecionados.
                   </TableCell>
                 </TableRow>
               ) : (
-                filtered.map(ind => <IndicatorRow key={ind.id} indicator={ind} onEdit={handleEditMock} />)
+                filtered.map((indicator) => <IndicatorRow key={indicator.id} indicator={indicator} onEdit={handleEditMock} />)
               )}
             </TableBody>
           </Table>
         </CardContent>
       </Card>
 
-      {/* Count */}
-      <p className="text-xs text-muted-foreground">
-        Exibindo {filtered.length} de {qualityIndicators.length} indicadores
-      </p>
+      <p className="text-xs text-muted-foreground">Exibindo {filtered.length} de {qualityIndicators.length} indicadores</p>
 
-      <EditIndicatorDialog
-        open={editOpen}
-        onOpenChange={setEditOpen}
-        indicator={editIndicator}
-        isDbIndicator={editIsDb}
-        onSaved={loadDbIndicators}
-      />
+      <EditIndicatorDialog open={editOpen} onOpenChange={setEditOpen} indicator={editIndicator} isDbIndicator={editIsDb} onSaved={loadDbIndicators} />
     </div>
   );
 }
 
-function IndicatorRow({ indicator, onEdit }: { indicator: QualityIndicatorMock; onEdit: (ind: QualityIndicatorMock) => void }) {
+function IndicatorRow({ indicator, onEdit }: { indicator: QualityIndicatorMock; onEdit: (indicator: QualityIndicatorMock) => void }) {
   const tl = getTrafficLight(indicator);
   const trend = getTrend(indicator);
   const current = indicator.history[indicator.history.length - 1];
@@ -347,34 +413,24 @@ function IndicatorRow({ indicator, onEdit }: { indicator: QualityIndicatorMock; 
   return (
     <TableRow>
       <TableCell>
-        <div
-          className="h-3 w-3 rounded-full mx-auto"
-          style={{ backgroundColor: trafficLightColors[tl] }}
-          title={trafficLabels[tl]}
-        />
+        <div className="mx-auto h-3 w-3 rounded-full" style={{ backgroundColor: trafficLightColors[tl] }} title={trafficLabels[tl]} />
       </TableCell>
       <TableCell>
         <div>
           <p className="text-sm font-medium text-foreground">{indicator.title}</p>
-          <p className="text-xs text-muted-foreground line-clamp-1">{indicator.description}</p>
+          <p className="line-clamp-1 text-xs text-muted-foreground">{indicator.description}</p>
         </div>
       </TableCell>
       <TableCell>
         <Badge variant="outline" className="text-[10px]">{indicator.category}</Badge>
       </TableCell>
       <TableCell className="text-sm text-muted-foreground">{indicator.owner}</TableCell>
-      <TableCell className="text-right text-sm font-medium text-muted-foreground">
-        {indicator.target} {indicator.unit}
-      </TableCell>
+      <TableCell className="text-right text-sm font-medium text-muted-foreground">{indicator.target} {indicator.unit}</TableCell>
       <TableCell className="text-right">
-        <span className="text-sm font-bold" style={{ color: trafficLightColors[tl] }}>
-          {current.value} {indicator.unit}
-        </span>
+        <span className="text-sm font-bold" style={{ color: trafficLightColors[tl] }}>{current.value} {indicator.unit}</span>
       </TableCell>
       <TableCell className="text-center">
-        <TrendIcon
-          className={`h-4 w-4 mx-auto ${trendIsGood ? "text-green-600" : trend === "stable" ? "text-muted-foreground" : "text-red-500"}`}
-        />
+        <TrendIcon className={`mx-auto h-4 w-4 ${trendIsGood ? "text-green-600" : trend === "stable" ? "text-muted-foreground" : "text-red-500"}`} />
       </TableCell>
       <TableCell>
         <Badge variant="secondary" className="text-[10px]">{indicator.frequency}</Badge>

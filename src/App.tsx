@@ -84,7 +84,7 @@ const App = () => (
           <Route path="/assinatura/b2c/cancelar" element={<AssinaturaCancelar />} />
           <Route path="/assinatura/b2b" element={<Empresa />} />
           <Route path="/qualidade" element={<QualidadeLayout />}>
-            <Route index element={<QualidadeOverview />} />
+            <Route path="visao-geral" element={<QualidadeOverview />} />
             <Route path="indicadores" element={<QualidadeIndicadores />} />
             <Route path="graficos" element={<QualidadeGraficos />} />
             <Route path="detalhes" element={<QualidadeDetalhes />} />
