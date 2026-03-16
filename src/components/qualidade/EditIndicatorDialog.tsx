@@ -19,7 +19,6 @@ type IndicatorFormData = {
   frequency: string;
   direction: string;
   target_value: string;
-  target_period: string;
   owner_id: string;
   tolerance: string;
   area: string;
