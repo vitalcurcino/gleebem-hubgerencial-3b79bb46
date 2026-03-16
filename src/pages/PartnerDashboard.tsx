@@ -156,15 +156,15 @@ const PartnerDashboard = () => {
           </TabsList>
 
           <TabsContent value="companies">
-            <PartnerCompanies userId={userId} />
+            <PartnerCompanies userId={userId} userIds={orgUserIds} />
           </TabsContent>
 
           <TabsContent value="links">
-            <PartnerForms userId={userId} />
+            <PartnerForms userId={userId} userIds={orgUserIds} />
           </TabsContent>
 
           <TabsContent value="registrations">
-            <PartnerRegistrations userId={userId} />
+            <PartnerRegistrations userId={userId} userIds={orgUserIds} />
           </TabsContent>
         </Tabs>
       </main>
