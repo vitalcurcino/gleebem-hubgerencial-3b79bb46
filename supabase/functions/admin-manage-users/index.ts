@@ -47,10 +47,12 @@ Deno.serve(async (req) => {
       .select('role')
       .eq('user_id', user.id)
 
-    if (rolesError || !userRoles?.some(r => r.role === 'admin')) {
-      console.error('User is not an admin:', user.id, rolesError)
+    const isAdmin = userRoles?.some(r => r.role === 'admin')
+    const isColaborador = userRoles?.some(r => r.role === 'colaborador')
+    if (rolesError || (!isAdmin && !isColaborador)) {
+      console.error('User is not an admin or colaborador:', user.id, rolesError)
       return new Response(
-        JSON.stringify({ error: 'Forbidden: Admin access required' }),
+        JSON.stringify({ error: 'Forbidden: Admin or colaborador access required' }),
         { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
