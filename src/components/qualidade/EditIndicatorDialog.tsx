@@ -61,16 +61,7 @@ type Props = {
   onSaved: () => void;
 };
 
-function generateTargetPeriods() {
-  const base = new Date(new Date().getFullYear(), 0, 1);
-  return Array.from({ length: 24 }, (_, index) => {
-    const date = addMonths(base, index);
-    return {
-      value: format(date, "yyyy-MM"),
-      label: format(date, "MMMM yyyy"),
-    };
-  });
-}
+// generateTargetPeriods removed — replaced by MonthlyTargetsEditor
 
 function isDbInd(indicator: QualityIndicatorMock | DbIndicator, isDb: boolean): indicator is DbIndicator {
   return isDb;
