@@ -97,6 +97,16 @@ export default function CISCEmpresas() {
     checkAccess();
   }, [navigate, toast]);
 
+  // Fetch churned company IDs
+  const { data: churnedIds } = useQuery({
+    queryKey: ["company-churns-ids"],
+    queryFn: async () => {
+      const { data } = await supabase.from("company_churns").select("customer_id");
+      return new Set(data?.map((c) => c.customer_id) || []);
+    },
+    enabled: hasAccess,
+  });
+
   const { data: companies, isLoading, refetch } = useQuery({
     queryKey: ["cisc-companies", searchTerm],
     queryFn: async () => {
@@ -161,16 +171,16 @@ export default function CISCEmpresas() {
     enabled: hasAccess,
   });
 
-  const grouped = useMemo(() => {
-    const result: Record<CompanyStatus, KanbanCompany[]> = {
-      "needs-attention": [],
-      waiting: [],
-      active: [],
-    };
-    companies?.forEach((c) => result[c.status].push(c));
-    return result;
-  }, [companies]);
+  const filteredCompanies = useMemo(() => {
+    if (!companies || !churnedIds) return companies || [];
+    if (showChurned) return companies;
+    return companies.filter((c) => !churnedIds.has(c.company_id));
+  }, [companies, churnedIds, showChurned]);
 
+  const churnedCount = useMemo(() => {
+    if (!companies || !churnedIds) return 0;
+    return companies.filter((c) => churnedIds.has(c.company_id)).length;
+  }, [companies, churnedIds]);
   if (!hasAccess) return null;
 
   const total = companies?.length || 0;
