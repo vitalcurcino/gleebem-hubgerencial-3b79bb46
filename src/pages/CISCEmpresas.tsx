@@ -6,10 +6,12 @@ import { getEffectiveSinistralidade } from "@/lib/sinistralidade-ideal";
 import { DashboardSidebar } from "@/components/DashboardSidebar";
 import { Header } from "@/components/Header";
 import { Input } from "@/components/ui/input";
-import { Search, AlertCircle, CheckCircle2, Clock, Filter } from "lucide-react";
+import { Search, AlertCircle, CheckCircle2, Clock, Filter, Eye, EyeOff } from "lucide-react";
 import { CompanyKanbanCard, type KanbanCompany, type CompanyStatus } from "@/components/cisc/CompanyKanbanCard";
 import { useToast } from "@/hooks/use-toast";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 
 function getCompanyStatus(
   lastContactDate: string | null,
