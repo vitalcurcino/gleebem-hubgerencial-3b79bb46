@@ -72,6 +72,7 @@ const COLUMN_CONFIG = [
 
 export default function CISCEmpresas() {
   const [searchTerm, setSearchTerm] = useState("");
+  const [showChurned, setShowChurned] = useState(false);
   const [hasAccess, setHasAccess] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
