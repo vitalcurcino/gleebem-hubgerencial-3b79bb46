@@ -6,10 +6,12 @@ import { getEffectiveSinistralidade } from "@/lib/sinistralidade-ideal";
 import { DashboardSidebar } from "@/components/DashboardSidebar";
 import { Header } from "@/components/Header";
 import { Input } from "@/components/ui/input";
-import { Search, AlertCircle, CheckCircle2, Clock, Filter } from "lucide-react";
+import { Search, AlertCircle, CheckCircle2, Clock, Filter, Eye, EyeOff } from "lucide-react";
 import { CompanyKanbanCard, type KanbanCompany, type CompanyStatus } from "@/components/cisc/CompanyKanbanCard";
 import { useToast } from "@/hooks/use-toast";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 
 function getCompanyStatus(
   lastContactDate: string | null,
@@ -70,6 +72,7 @@ const COLUMN_CONFIG = [
 
 export default function CISCEmpresas() {
   const [searchTerm, setSearchTerm] = useState("");
+  const [showChurned, setShowChurned] = useState(false);
   const [hasAccess, setHasAccess] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -93,6 +96,16 @@ export default function CISCEmpresas() {
     };
     checkAccess();
   }, [navigate, toast]);
+
+  // Fetch churned company IDs
+  const { data: churnedIds } = useQuery({
+    queryKey: ["company-churns-ids"],
+    queryFn: async () => {
+      const { data } = await supabase.from("company_churns").select("customer_id");
+      return new Set(data?.map((c) => c.customer_id) || []);
+    },
+    enabled: hasAccess,
+  });
 
   const { data: companies, isLoading, refetch } = useQuery({
     queryKey: ["cisc-companies", searchTerm],
@@ -158,19 +171,30 @@ export default function CISCEmpresas() {
     enabled: hasAccess,
   });
 
+  const filteredCompanies = useMemo(() => {
+    if (!companies || !churnedIds) return companies || [];
+    if (showChurned) return companies;
+    return companies.filter((c) => !churnedIds.has(c.company_id));
+  }, [companies, churnedIds, showChurned]);
+
+  const churnedCount = useMemo(() => {
+    if (!companies || !churnedIds) return 0;
+    return companies.filter((c) => churnedIds.has(c.company_id)).length;
+  }, [companies, churnedIds]);
+
   const grouped = useMemo(() => {
     const result: Record<CompanyStatus, KanbanCompany[]> = {
       "needs-attention": [],
       waiting: [],
       active: [],
     };
-    companies?.forEach((c) => result[c.status].push(c));
+    filteredCompanies?.forEach((c) => result[c.status].push(c));
     return result;
-  }, [companies]);
+  }, [filteredCompanies]);
 
   if (!hasAccess) return null;
 
-  const total = companies?.length || 0;
+  const total = filteredCompanies?.length || 0;
 
   return (
     <div className="flex min-h-screen w-full bg-[#f6f7f9] text-slate-800 dark:bg-slate-950 dark:text-slate-100">
@@ -196,6 +220,15 @@ export default function CISCEmpresas() {
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="pl-10"
                 />
+              </div>
+              <div className="flex items-center gap-2">
+                <Switch id="show-churned" checked={showChurned} onCheckedChange={setShowChurned} />
+                <Label htmlFor="show-churned" className="text-sm cursor-pointer whitespace-nowrap">
+                  Mostrar churns
+                </Label>
+                {churnedCount > 0 && (
+                  <Badge variant="secondary" className="text-xs">{churnedCount}</Badge>
+                )}
               </div>
             </div>
 

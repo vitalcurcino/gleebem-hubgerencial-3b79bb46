@@ -138,6 +138,54 @@ export type Database = {
           },
         ]
       }
+      company_churns: {
+        Row: {
+          churn_date: string
+          company_name: string | null
+          contract_duration_months: number | null
+          created_at: string | null
+          customer_id: string
+          details: string | null
+          id: string
+          reason: string
+          recovery_attempted: boolean | null
+          recovery_notes: string | null
+          registered_by: string
+          revenue_at_churn: number | null
+          vidas_at_churn: number | null
+        }
+        Insert: {
+          churn_date: string
+          company_name?: string | null
+          contract_duration_months?: number | null
+          created_at?: string | null
+          customer_id: string
+          details?: string | null
+          id?: string
+          reason: string
+          recovery_attempted?: boolean | null
+          recovery_notes?: string | null
+          registered_by: string
+          revenue_at_churn?: number | null
+          vidas_at_churn?: number | null
+        }
+        Update: {
+          churn_date?: string
+          company_name?: string | null
+          contract_duration_months?: number | null
+          created_at?: string | null
+          customer_id?: string
+          details?: string | null
+          id?: string
+          reason?: string
+          recovery_attempted?: boolean | null
+          recovery_notes?: string | null
+          registered_by?: string
+          revenue_at_churn?: number | null
+          vidas_at_churn?: number | null
+        }
+        Relationships: []
+      }
       company_events: {
         Row: {
           color: string | null
