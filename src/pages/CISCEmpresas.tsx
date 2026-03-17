@@ -221,6 +221,15 @@ export default function CISCEmpresas() {
                   className="pl-10"
                 />
               </div>
+              <div className="flex items-center gap-2">
+                <Switch id="show-churned" checked={showChurned} onCheckedChange={setShowChurned} />
+                <Label htmlFor="show-churned" className="text-sm cursor-pointer whitespace-nowrap">
+                  Mostrar churns
+                </Label>
+                {churnedCount > 0 && (
+                  <Badge variant="secondary" className="text-xs">{churnedCount}</Badge>
+                )}
+              </div>
             </div>
 
             {total > 0 && (
