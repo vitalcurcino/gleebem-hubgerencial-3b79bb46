@@ -40,6 +40,7 @@ const statusConfig: Record<CompanyStatus, { badge: string; variant: "destructive
 };
 
 export function CompanyKanbanCard({ company, onContactAdded, onNPSAdded }: CompanyKanbanCardProps) {
+  const [churnOpen, setChurnOpen] = useState(false);
   const config = statusConfig[company.status];
 
   const contactLabel = () => {
@@ -56,63 +57,86 @@ export function CompanyKanbanCard({ company, onContactAdded, onNPSAdded }: Compa
     : "text-muted-foreground";
 
   return (
-    <div className={cn(
-      "bg-card rounded-lg border border-l-4 p-4 space-y-3 hover:shadow-md transition-shadow",
-      config.borderColor
-    )}>
-      {/* Header */}
-      <div className="flex items-start justify-between gap-2">
-        <h3 className="font-semibold text-sm leading-tight truncate flex-1">
-          {company.company_name}
-        </h3>
-        <MoreHorizontal className="h-4 w-4 text-muted-foreground flex-shrink-0" />
-      </div>
+    <>
+      <div className={cn(
+        "bg-card rounded-lg border border-l-4 p-4 space-y-3 hover:shadow-md transition-shadow",
+        config.borderColor
+      )}>
+        {/* Header */}
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="font-semibold text-sm leading-tight truncate flex-1">
+            {company.company_name}
+          </h3>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-6 w-6 text-muted-foreground hover:text-destructive flex-shrink-0"
+                onClick={() => setChurnOpen(true)}
+              >
+                <XCircle className="h-4 w-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Registrar Churn</TooltipContent>
+          </Tooltip>
+        </div>
 
-      {/* Status + NPS badges */}
-      <div className="flex flex-wrap gap-1.5">
-        <Badge variant={config.variant} className="text-xs">
-          {config.badge}
-        </Badge>
-        {company.last_nps !== null && (
-          <Badge variant="outline" className="text-xs">
-            NPS {company.last_nps}
+        {/* Status + NPS badges */}
+        <div className="flex flex-wrap gap-1.5">
+          <Badge variant={config.variant} className="text-xs">
+            {config.badge}
           </Badge>
-        )}
+          {company.last_nps !== null && (
+            <Badge variant="outline" className="text-xs">
+              NPS {company.last_nps}
+            </Badge>
+          )}
+        </div>
+
+        {/* Last contact */}
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <ContactIcon className={cn("h-3.5 w-3.5 flex-shrink-0", contactIconColor)} />
+          <span>{contactLabel()}</span>
+        </div>
+
+        {/* Sinistralidade */}
+        {company.vidas_ativas != null && company.vidas_ativas > 0 && (() => {
+          const status = getSinistralityStatus(company.vidas_ativas, company.sinistralidade);
+          const ideal = getIdealSinistralidade(company.vidas_ativas!);
+          const color = status === "below" ? "text-destructive bg-destructive/10" : status === "ok" ? "text-emerald-600 bg-emerald-50 dark:bg-emerald-950/30" : "text-muted-foreground bg-muted";
+          return (
+            <div className={cn("rounded-md px-2 py-1.5 text-[11px]", color)}>
+              <span className="font-medium">Uso: {formatSinistralidade(company.sinistralidade)}</span>
+              {ideal != null && <span className="ml-1 opacity-70">· Ideal: ≥{ideal}%</span>}
+              <span className="ml-1 opacity-60">({company.vidas_ativas} vidas)</span>
+            </div>
+          );
+        })()}
+
+        {/* Actions */}
+        <div className="flex items-center justify-between pt-1 border-t">
+          <NPSInput
+            companyId={company.company_id}
+            companyName={company.company_name}
+            onSuccess={onNPSAdded}
+          />
+          <ContactButton
+            companyId={company.company_id}
+            companyName={company.company_name}
+            onSuccess={onContactAdded}
+          />
+        </div>
       </div>
 
-      {/* Last contact */}
-      <div className="flex items-center gap-2 text-xs text-muted-foreground">
-        <ContactIcon className={cn("h-3.5 w-3.5 flex-shrink-0", contactIconColor)} />
-        <span>{contactLabel()}</span>
-      </div>
-
-      {/* Sinistralidade */}
-      {company.vidas_ativas != null && company.vidas_ativas > 0 && (() => {
-        const status = getSinistralityStatus(company.vidas_ativas, company.sinistralidade);
-        const ideal = getIdealSinistralidade(company.vidas_ativas!);
-        const color = status === "below" ? "text-destructive bg-destructive/10" : status === "ok" ? "text-emerald-600 bg-emerald-50 dark:bg-emerald-950/30" : "text-muted-foreground bg-muted";
-        return (
-          <div className={cn("rounded-md px-2 py-1.5 text-[11px]", color)}>
-            <span className="font-medium">Uso: {formatSinistralidade(company.sinistralidade)}</span>
-            {ideal != null && <span className="ml-1 opacity-70">· Ideal: ≥{ideal}%</span>}
-            <span className="ml-1 opacity-60">({company.vidas_ativas} vidas)</span>
-          </div>
-        );
-      })()}
-
-      {/* Actions */}
-      <div className="flex items-center justify-between pt-1 border-t">
-        <NPSInput
-          companyId={company.company_id}
-          companyName={company.company_name}
-          onSuccess={onNPSAdded}
-        />
-        <ContactButton
-          companyId={company.company_id}
-          companyName={company.company_name}
-          onSuccess={onContactAdded}
-        />
-      </div>
-    </div>
+      <ChurnDialog
+        open={churnOpen}
+        onOpenChange={setChurnOpen}
+        companyId={company.company_id}
+        companyName={company.company_name}
+        vidasAtivas={company.vidas_ativas}
+        onSuccess={onContactAdded}
+      />
+    </>
   );
 }
