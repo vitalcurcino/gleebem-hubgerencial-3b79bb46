@@ -181,9 +181,20 @@ export default function CISCEmpresas() {
     if (!companies || !churnedIds) return 0;
     return companies.filter((c) => churnedIds.has(c.company_id)).length;
   }, [companies, churnedIds]);
+
+  const grouped = useMemo(() => {
+    const result: Record<CompanyStatus, KanbanCompany[]> = {
+      "needs-attention": [],
+      waiting: [],
+      active: [],
+    };
+    filteredCompanies?.forEach((c) => result[c.status].push(c));
+    return result;
+  }, [filteredCompanies]);
+
   if (!hasAccess) return null;
 
-  const total = companies?.length || 0;
+  const total = filteredCompanies?.length || 0;
 
   return (
     <div className="flex min-h-screen w-full bg-[#f6f7f9] text-slate-800 dark:bg-slate-950 dark:text-slate-100">
