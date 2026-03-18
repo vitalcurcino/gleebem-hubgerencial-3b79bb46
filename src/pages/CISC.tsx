@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { useRegistrationNotifications } from "@/hooks/useRegistrationNotifications";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
