@@ -525,6 +525,7 @@ export default function CISC() {
                                     className={`inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium ${column.key === "attention" ? "bg-blue-600 text-white hover:bg-blue-700" : "border border-slate-300 text-slate-700 hover:bg-slate-50"}`}
                                     onClick={(e) => {
                                       e.stopPropagation();
+                                      setChurnCompany(null);
                                       setDirectContactCompany(company);
                                     }}
                                   >
