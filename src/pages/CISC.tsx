@@ -185,8 +185,8 @@ export default function CISC() {
   const [showChurned, setShowChurned] = useState(false);
   const [churnCompany, setChurnCompany] = useState<CompanySummary | null>(null);
   const navigate = useNavigate();
+  const { toast } = useToast();
 
-  useEffect(() => {
     const checkAccess = async () => {
       const {
         data: { session }
