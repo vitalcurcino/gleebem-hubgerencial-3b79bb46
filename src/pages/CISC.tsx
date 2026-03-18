@@ -275,6 +275,9 @@ export default function CISC() {
   if (!hasAccess) return null;
 
   const filteredCompanies = (companies || []).filter((company) => {
+    // Filter churned companies unless toggle is on
+    if (!showChurned && churnedIds?.has(company.company_id)) return false;
+
     if (statusFilter !== "all") {
       const daysSinceContact = getDaysSinceContact(company) ?? 999;
       if (statusFilter === "needs-attention" && daysSinceContact <= 30) return false;
@@ -291,6 +294,8 @@ export default function CISC() {
 
     return true;
   });
+
+  const churnedCount = (companies || []).filter((c) => churnedIds?.has(c.company_id)).length;
 
   const columnsData = boardColumns.map((column) => ({
     ...column,
