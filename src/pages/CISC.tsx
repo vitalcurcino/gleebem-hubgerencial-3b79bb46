@@ -25,8 +25,7 @@ import {
   AlertTriangle,
   PauseCircle,
   Star,
-  MoreHorizontal,
-  XCircle
+  MoreHorizontal
 } from "lucide-react";
 import { AgentMetricsDashboard } from "@/components/cisc/AgentMetricsDashboard";
 import { NPSInput } from "@/components/cisc/NPSInput";
