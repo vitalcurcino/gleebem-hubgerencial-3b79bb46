@@ -187,6 +187,7 @@ export default function CISC() {
   const navigate = useNavigate();
   const { toast } = useToast();
 
+  useEffect(() => {
     const checkAccess = async () => {
       const {
         data: { session }
@@ -213,9 +214,17 @@ export default function CISC() {
       }
       setHasAccess(true);
     };
-
     void checkAccess();
   }, [navigate, toast]);
+
+  const { data: churnedIds } = useQuery({
+    queryKey: ["company-churns-ids"],
+    queryFn: async () => {
+      const { data } = await supabase.from("company_churns").select("customer_id");
+      return new Set(data?.map((c) => c.customer_id) || []);
+    },
+    enabled: hasAccess,
+  });
 
   const { data: companies, isLoading, refetch } = useQuery({
     queryKey: ["cisc-companies", searchTerm],
