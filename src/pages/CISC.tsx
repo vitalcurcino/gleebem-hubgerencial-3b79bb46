@@ -402,6 +402,16 @@ export default function CISC() {
                       <Users className="h-4 w-4" />
                       Contato em Massa
                     </Button>
+
+                    <div className="flex items-center gap-2">
+                      <Switch id="show-churned-cisc" checked={showChurned} onCheckedChange={setShowChurned} />
+                      <Label htmlFor="show-churned-cisc" className="text-sm cursor-pointer whitespace-nowrap">
+                        Mostrar churns
+                      </Label>
+                      {churnedCount > 0 && (
+                        <Badge variant="secondary" className="text-xs">{churnedCount}</Badge>
+                      )}
+                    </div>
                   </div>
                 </div>
 
