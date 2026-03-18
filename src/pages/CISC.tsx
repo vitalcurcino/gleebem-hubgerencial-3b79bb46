@@ -40,9 +40,14 @@ import { V3Panel } from "@/components/cisc/V3Panel";
 import { VidaFormsManager } from "@/components/admin/VidaFormsManager";
 import { VidaRegistrationsPanel } from "@/components/cisc/VidaRegistrationsPanel";
 import { PartnersManager } from "@/components/admin/PartnersManager";
+import { ChurnDialog } from "@/components/cisc/ChurnDialog";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 type CompanySummary = {
