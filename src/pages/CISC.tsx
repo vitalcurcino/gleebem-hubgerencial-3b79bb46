@@ -451,17 +451,20 @@ export default function CISC() {
                                   <h4 className="line-clamp-1 text-sm font-semibold text-slate-900">{company.company_name}</h4>
                                   <Tooltip>
                                     <TooltipTrigger asChild>
-                                      <button
+                                      <Button
                                         type="button"
-                                        className="text-muted-foreground hover:text-foreground"
+                                        variant="ghost"
+                                        size="icon"
+                                        className="h-7 w-7 shrink-0 text-muted-foreground hover:text-foreground"
                                         onClick={(e) => {
                                           e.preventDefault();
                                           e.stopPropagation();
+                                          setDirectContactCompany(null);
                                           setChurnCompany(company);
                                         }}
                                       >
                                         <MoreHorizontal className="h-4 w-4" />
-                                      </button>
+                                      </Button>
                                     </TooltipTrigger>
                                     <TooltipContent>Registrar churn</TooltipContent>
                                   </Tooltip>
