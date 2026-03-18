@@ -589,6 +589,16 @@ export default function CISC() {
               companyName={directContactCompany?.company_name || ""}
               onSuccess={refetch}
             />
+            <ChurnDialog
+              open={!!churnCompany}
+              onOpenChange={(open) => {
+                if (!open) setChurnCompany(null);
+              }}
+              companyId={churnCompany?.company_id || ""}
+              companyName={churnCompany?.company_name || ""}
+              vidasAtivas={churnCompany?.vidas_ativas ?? null}
+              onSuccess={refetch}
+            />
           </div>
         </main>
       </div>
