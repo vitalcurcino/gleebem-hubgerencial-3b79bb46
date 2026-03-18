@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { useRegistrationNotifications } from "@/hooks/useRegistrationNotifications";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -25,8 +25,7 @@ import {
   AlertTriangle,
   PauseCircle,
   Star,
-  MoreHorizontal,
-  XCircle
+  MoreHorizontal
 } from "lucide-react";
 import { AgentMetricsDashboard } from "@/components/cisc/AgentMetricsDashboard";
 import { NPSInput } from "@/components/cisc/NPSInput";
@@ -446,24 +445,25 @@ export default function CISC() {
                             {column.companies.map((company) => (
                               <div
                                 key={company.company_id}
-                                className={`cursor-pointer rounded-lg border bg-white p-3 shadow-sm ${column.key === "attention" ? "border-l-4 border-l-rose-500" : "border-slate-200"}`}
-                                onClick={() => setDirectContactCompany(company)}
+                                className={`rounded-lg border bg-white p-3 shadow-sm ${column.key === "attention" ? "border-l-4 border-l-rose-500" : "border-slate-200"}`}
                               >
                                 <div className="mb-2 flex items-start justify-between gap-2">
                                   <h4 className="line-clamp-1 text-sm font-semibold text-slate-900">{company.company_name}</h4>
                                   <Tooltip>
                                     <TooltipTrigger asChild>
                                       <button
-                                        className="text-muted-foreground hover:text-destructive"
+                                        type="button"
+                                        className="text-muted-foreground hover:text-foreground"
                                         onClick={(e) => {
+                                          e.preventDefault();
                                           e.stopPropagation();
                                           setChurnCompany(company);
                                         }}
                                       >
-                                        <XCircle className="h-4 w-4" />
+                                        <MoreHorizontal className="h-4 w-4" />
                                       </button>
                                     </TooltipTrigger>
-                                    <TooltipContent>Registrar Churn</TooltipContent>
+                                    <TooltipContent>Registrar churn</TooltipContent>
                                   </Tooltip>
                                 </div>
 
