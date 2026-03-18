@@ -465,8 +465,7 @@ export default function CISC() {
                                     </TooltipTrigger>
                                     <TooltipContent>Registrar Churn</TooltipContent>
                                   </Tooltip>
-
-                                <div className="mb-3 flex items-center gap-1.5 flex-wrap">
+                                </div>
                                   <span className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${getStatusClass(company)}`}>
                                     {getStatusLabel(company)}
                                   </span>
