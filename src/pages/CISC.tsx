@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useRegistrationNotifications } from "@/hooks/useRegistrationNotifications";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -25,7 +25,8 @@ import {
   AlertTriangle,
   PauseCircle,
   Star,
-  MoreHorizontal
+  MoreHorizontal,
+  XCircle
 } from "lucide-react";
 import { AgentMetricsDashboard } from "@/components/cisc/AgentMetricsDashboard";
 import { NPSInput } from "@/components/cisc/NPSInput";
@@ -39,9 +40,14 @@ import { V3Panel } from "@/components/cisc/V3Panel";
 import { VidaFormsManager } from "@/components/admin/VidaFormsManager";
 import { VidaRegistrationsPanel } from "@/components/cisc/VidaRegistrationsPanel";
 import { PartnersManager } from "@/components/admin/PartnersManager";
+import { ChurnDialog } from "@/components/cisc/ChurnDialog";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 type CompanySummary = {
@@ -176,6 +182,8 @@ export default function CISC() {
   const [hasAccess, setHasAccess] = useState(false);
   const [bulkContactOpen, setBulkContactOpen] = useState(false);
   const [directContactCompany, setDirectContactCompany] = useState<CompanySummary | null>(null);
+  const [showChurned, setShowChurned] = useState(false);
+  const [churnCompany, setChurnCompany] = useState<CompanySummary | null>(null);
   const navigate = useNavigate();
   const { toast } = useToast();
 
@@ -206,9 +214,17 @@ export default function CISC() {
       }
       setHasAccess(true);
     };
-
     void checkAccess();
   }, [navigate, toast]);
+
+  const { data: churnedIds } = useQuery({
+    queryKey: ["company-churns-ids"],
+    queryFn: async () => {
+      const { data } = await supabase.from("company_churns").select("customer_id");
+      return new Set(data?.map((c) => c.customer_id) || []);
+    },
+    enabled: hasAccess,
+  });
 
   const { data: companies, isLoading, refetch } = useQuery({
     queryKey: ["cisc-companies", searchTerm],
@@ -259,6 +275,9 @@ export default function CISC() {
   if (!hasAccess) return null;
 
   const filteredCompanies = (companies || []).filter((company) => {
+    // Filter churned companies unless toggle is on
+    if (!showChurned && churnedIds?.has(company.company_id)) return false;
+
     if (statusFilter !== "all") {
       const daysSinceContact = getDaysSinceContact(company) ?? 999;
       if (statusFilter === "needs-attention" && daysSinceContact <= 30) return false;
@@ -275,6 +294,8 @@ export default function CISC() {
 
     return true;
   });
+
+  const churnedCount = (companies || []).filter((c) => churnedIds?.has(c.company_id)).length;
 
   const columnsData = boardColumns.map((column) => ({
     ...column,
@@ -381,6 +402,16 @@ export default function CISC() {
                       <Users className="h-4 w-4" />
                       Contato em Massa
                     </Button>
+
+                    <div className="flex items-center gap-2">
+                      <Switch id="show-churned-cisc" checked={showChurned} onCheckedChange={setShowChurned} />
+                      <Label htmlFor="show-churned-cisc" className="text-sm cursor-pointer whitespace-nowrap">
+                        Mostrar churns
+                      </Label>
+                      {churnedCount > 0 && (
+                        <Badge variant="secondary" className="text-xs">{churnedCount}</Badge>
+                      )}
+                    </div>
                   </div>
                 </div>
 
@@ -420,9 +451,20 @@ export default function CISC() {
                               >
                                 <div className="mb-2 flex items-start justify-between gap-2">
                                   <h4 className="line-clamp-1 text-sm font-semibold text-slate-900">{company.company_name}</h4>
-                                  <button className="text-slate-400 hover:text-slate-600">
-                                    <MoreHorizontal className="h-4 w-4" />
-                                  </button>
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <button
+                                        className="text-muted-foreground hover:text-destructive"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setChurnCompany(company);
+                                        }}
+                                      >
+                                        <XCircle className="h-4 w-4" />
+                                      </button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>Registrar Churn</TooltipContent>
+                                  </Tooltip>
                                 </div>
 
                                 <div className="mb-3 flex items-center gap-1.5 flex-wrap">
@@ -545,6 +587,16 @@ export default function CISC() {
               }}
               companyId={directContactCompany?.company_id || ""}
               companyName={directContactCompany?.company_name || ""}
+              onSuccess={refetch}
+            />
+            <ChurnDialog
+              open={!!churnCompany}
+              onOpenChange={(open) => {
+                if (!open) setChurnCompany(null);
+              }}
+              companyId={churnCompany?.company_id || ""}
+              companyName={churnCompany?.company_name || ""}
+              vidasAtivas={churnCompany?.vidas_ativas ?? null}
               onSuccess={refetch}
             />
           </div>
