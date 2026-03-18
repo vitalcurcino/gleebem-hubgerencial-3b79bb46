@@ -451,10 +451,20 @@ export default function CISC() {
                               >
                                 <div className="mb-2 flex items-start justify-between gap-2">
                                   <h4 className="line-clamp-1 text-sm font-semibold text-slate-900">{company.company_name}</h4>
-                                  <button className="text-slate-400 hover:text-slate-600">
-                                    <MoreHorizontal className="h-4 w-4" />
-                                  </button>
-                                </div>
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <button
+                                        className="text-muted-foreground hover:text-destructive"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setChurnCompany(company);
+                                        }}
+                                      >
+                                        <XCircle className="h-4 w-4" />
+                                      </button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>Registrar Churn</TooltipContent>
+                                  </Tooltip>
 
                                 <div className="mb-3 flex items-center gap-1.5 flex-wrap">
                                   <span className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${getStatusClass(company)}`}>
