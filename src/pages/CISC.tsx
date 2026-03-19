@@ -179,7 +179,6 @@ export default function CISC() {
   const [npsFilter, setNpsFilter] = useState<string>("all");
   const [hasAccess, setHasAccess] = useState(false);
   const [bulkContactOpen, setBulkContactOpen] = useState(false);
-  const [directContactCompany, setDirectContactCompany] = useState<CompanySummary | null>(null);
   const [showChurned, setShowChurned] = useState(false);
   const [churnCompany, setChurnCompany] = useState<CompanySummary | null>(null);
   const navigate = useNavigate();
