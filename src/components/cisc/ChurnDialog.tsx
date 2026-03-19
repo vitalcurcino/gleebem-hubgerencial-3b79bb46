@@ -62,6 +62,7 @@ export function ChurnDialog({ open, onOpenChange, companyId, companyName, vidasA
       toast({ title: "Churn registrado", description: `${companyName} foi marcada como churn.` });
       queryClient.invalidateQueries({ queryKey: ["cisc-companies"] });
       queryClient.invalidateQueries({ queryKey: ["company-churns"] });
+      queryClient.invalidateQueries({ queryKey: ["company-churns-ids"] });
       onSuccess();
       onOpenChange(false);
       resetForm();
