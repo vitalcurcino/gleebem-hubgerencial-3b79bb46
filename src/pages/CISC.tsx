@@ -575,15 +575,6 @@ export default function CISC() {
               companies={companies?.map((c) => ({ company_id: c.company_id, company_name: c.company_name })) || []}
               onSuccess={refetch}
             />
-            <ContactDialog
-              open={!!directContactCompany}
-              onOpenChange={(open) => {
-                if (!open) setDirectContactCompany(null);
-              }}
-              companyId={directContactCompany?.company_id || ""}
-              companyName={directContactCompany?.company_name || ""}
-              onSuccess={refetch}
-            />
             <ChurnDialog
               open={!!churnCompany}
               onOpenChange={(open) => {
