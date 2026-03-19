@@ -19,7 +19,6 @@ import {
   FileCheck,
   Handshake,
   Settings,
-  Phone,
   Plus,
   CheckCircle2,
   AlertTriangle,
@@ -29,12 +28,12 @@ import {
 } from "lucide-react";
 import { AgentMetricsDashboard } from "@/components/cisc/AgentMetricsDashboard";
 import { NPSInput } from "@/components/cisc/NPSInput";
+import { ContactButton } from "@/components/cisc/ContactButton";
 import { SLAConfigPanel } from "@/components/cisc/SLAConfigPanel";
 import { CISCDashboard } from "@/components/cisc/CISCDashboard";
 import { RFMSAnalysis } from "@/components/cisc/RFMSAnalysis";
 import { ContactHistory } from "@/components/cisc/ContactHistory";
 import { BulkContactDialog } from "@/components/cisc/BulkContactDialog";
-import { ContactDialog } from "@/components/cisc/ContactDialog";
 import { V3Panel } from "@/components/cisc/V3Panel";
 import { VidaFormsManager } from "@/components/admin/VidaFormsManager";
 import { VidaRegistrationsPanel } from "@/components/cisc/VidaRegistrationsPanel";
