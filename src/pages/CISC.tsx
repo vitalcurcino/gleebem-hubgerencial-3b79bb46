@@ -19,7 +19,6 @@ import {
   FileCheck,
   Handshake,
   Settings,
-  Phone,
   Plus,
   CheckCircle2,
   AlertTriangle,
@@ -29,12 +28,12 @@ import {
 } from "lucide-react";
 import { AgentMetricsDashboard } from "@/components/cisc/AgentMetricsDashboard";
 import { NPSInput } from "@/components/cisc/NPSInput";
+import { ContactButton } from "@/components/cisc/ContactButton";
 import { SLAConfigPanel } from "@/components/cisc/SLAConfigPanel";
 import { CISCDashboard } from "@/components/cisc/CISCDashboard";
 import { RFMSAnalysis } from "@/components/cisc/RFMSAnalysis";
 import { ContactHistory } from "@/components/cisc/ContactHistory";
 import { BulkContactDialog } from "@/components/cisc/BulkContactDialog";
-import { ContactDialog } from "@/components/cisc/ContactDialog";
 import { V3Panel } from "@/components/cisc/V3Panel";
 import { VidaFormsManager } from "@/components/admin/VidaFormsManager";
 import { VidaRegistrationsPanel } from "@/components/cisc/VidaRegistrationsPanel";
@@ -180,7 +179,6 @@ export default function CISC() {
   const [npsFilter, setNpsFilter] = useState<string>("all");
   const [hasAccess, setHasAccess] = useState(false);
   const [bulkContactOpen, setBulkContactOpen] = useState(false);
-  const [directContactCompany, setDirectContactCompany] = useState<CompanySummary | null>(null);
   const [showChurned, setShowChurned] = useState(false);
   const [churnCompany, setChurnCompany] = useState<CompanySummary | null>(null);
   const navigate = useNavigate();
@@ -459,7 +457,6 @@ export default function CISC() {
                                         onClick={(e) => {
                                           e.preventDefault();
                                           e.stopPropagation();
-                                          setDirectContactCompany(null);
                                           setChurnCompany(company);
                                         }}
                                       >
@@ -521,17 +518,11 @@ export default function CISC() {
                                     companyName={company.company_name}
                                     onSuccess={refetch}
                                   />
-                                  <button
-                                    className={`inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium ${column.key === "attention" ? "bg-blue-600 text-white hover:bg-blue-700" : "border border-slate-300 text-slate-700 hover:bg-slate-50"}`}
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      setChurnCompany(null);
-                                      setDirectContactCompany(company);
-                                    }}
-                                  >
-                                    <Phone className="h-3.5 w-3.5" />
-                                    Contato
-                                  </button>
+                                  <ContactButton
+                                    companyId={company.company_id}
+                                    companyName={company.company_name}
+                                    onSuccess={refetch}
+                                  />
                                 </div>
                               </div>
                             ))}
@@ -582,15 +573,6 @@ export default function CISC() {
               open={bulkContactOpen}
               onOpenChange={setBulkContactOpen}
               companies={companies?.map((c) => ({ company_id: c.company_id, company_name: c.company_name })) || []}
-              onSuccess={refetch}
-            />
-            <ContactDialog
-              open={!!directContactCompany}
-              onOpenChange={(open) => {
-                if (!open) setDirectContactCompany(null);
-              }}
-              companyId={directContactCompany?.company_id || ""}
-              companyName={directContactCompany?.company_name || ""}
               onSuccess={refetch}
             />
             <ChurnDialog
