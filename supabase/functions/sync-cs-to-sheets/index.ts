@@ -142,23 +142,26 @@ Deno.serve(async (req) => {
       console.log("Log de NPS inserido com sucesso");
     }
 
-    // Enviar para n8n
-    console.log("Enviando para n8n:", n8nWebhookUrl);
-    const n8nResponse = await fetch(n8nWebhookUrl, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(n8nPayload),
-    });
+    // Enviar para n8n (best-effort, não bloqueia o registro)
+    try {
+      console.log("Enviando para n8n:", n8nWebhookUrl);
+      const n8nResponse = await fetch(n8nWebhookUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(n8nPayload),
+      });
 
-    if (!n8nResponse.ok) {
-      const errorText = await n8nResponse.text();
-      console.error("Erro ao enviar para n8n:", errorText);
-      throw new Error(`n8n retornou erro: ${n8nResponse.status}`);
+      if (!n8nResponse.ok) {
+        const errorText = await n8nResponse.text();
+        console.error("Aviso: n8n retornou erro (registro salvo no banco):", n8nResponse.status, errorText);
+      } else {
+        console.log("Sincronização com n8n concluída com sucesso");
+      }
+    } catch (n8nError) {
+      console.error("Aviso: falha ao enviar para n8n (registro salvo no banco):", (n8nError as Error).message);
     }
-
-    console.log("Sincronização com n8n concluída com sucesso");
 
     return new Response(
       JSON.stringify({
