@@ -13,6 +13,7 @@ import VendasDashboard from '@/components/admin/assinaturas/VendasDashboard';
 import AssinantesDashboard from '@/components/admin/assinaturas/AssinantesDashboard';
 import EmpresasB2BDashboard from '@/components/admin/assinaturas/EmpresasB2BDashboard';
 import CuponsDashboard from '@/components/admin/assinaturas/CuponsDashboard';
+import ConfigDashboard from '@/components/admin/assinaturas/ConfigDashboard';
 import InadimplenciaDashboard from '@/components/admin/assinaturas/InadimplenciaDashboard';
 
 const sections = [
@@ -126,6 +127,8 @@ const AdminAssinaturas = () => {
           <CuponsDashboard />
         ) : activeSection.key === 'inadimplencia' ? (
           <InadimplenciaDashboard />
+        ) : activeSection.key === 'config' ? (
+          <ConfigDashboard />
         ) : (
           /* Sub-page placeholder */
           <Card>
