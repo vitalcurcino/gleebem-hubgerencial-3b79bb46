@@ -1,54 +1,43 @@
 
 
-## Plan: Redesign Admin Panel as Card Grid Hub
+## Plan: Consolidate subscription cards into `/admin/assinaturas` sub-module
 
 ### Summary
-Replace the current tab-strip navigation with a card-grid "hub" layout matching the reference screenshot. Clicking a card opens the corresponding module content. The Header component and all existing module logic remain untouched.
+Replace the 5 separate subscription-related cards (Vendas, Assinantes, Empresas B2B, Cupons, Inadimplência) in the `/admin` grid with a single "Assinaturas" card. That card navigates to `/admin/assinaturas`, a new page with its own internal tab/sidebar navigation and sub-routes.
 
-### Architecture
-The Admin page gets a new `activeSection` state (default: `null`). When `null`, show the card grid hub. When set to a section key (e.g. `"users"`), show that section's content with a back button to return to the hub.
+### Route structure
 
-### Changes — Single file: `src/pages/Admin.tsx`
+```text
+/admin                        → card grid (5 cards: Usuários, Empresas, Serviços, Vídeos, Assinaturas)
+/admin/assinaturas            → dashboard de vendas (default)
+/admin/assinaturas/assinantes → gestão PF
+/admin/assinaturas/empresas   → empresas B2B self-service
+/admin/assinaturas/cupons     → CRUD cupons
+/admin/assinaturas/inadimplencia → gestão pendentes
+/admin/assinaturas/config     → regras e relatórios
+```
 
-**1. Replace Tabs with card grid + section routing**
+### Files to create/edit
 
-- Remove `Tabs`, `TabsList`, `TabsTrigger`, `TabsContent` imports and usage.
-- Add `const [activeSection, setActiveSection] = useState<string | null>(null)`.
-- Define a `sections` array with 10 items, each having: `key`, `title`, `description`, `icon` (Lucide), `iconBgColor`, `iconColor`.
+**1. `src/pages/Admin.tsx`** — edit
+- Remove 5 cards (vendas, assinantes, empresas-b2b, cupons, inadimplencia) from the `sections` array.
+- Add 1 new card: `{ key: 'assinaturas', title: 'Assinaturas', description: 'Gestão de vendas, assinantes, cupons e inadimplência.', icon: CreditCard, ... }`.
+- Change the `onClick` for this card to `navigate('/admin/assinaturas')` instead of `setActiveSection`.
+- Remove the `default` case content for those 5 keys in `renderSectionContent` (they move to the new page).
 
-Card grid config (matching reference):
-| Key | Title | Description | Icon | Circle BG | Icon Color |
-|---|---|---|---|---|---|
-| users | Usuarios | Gerencie o cadastro e permissoes... | Users | bg-blue-100 | text-blue-600 |
-| companies | Empresas | Administre as empresas parceiras... | Building2 | bg-purple-100 | text-purple-600 |
-| services | Servicos | Configure os servicos de telemedicina... | ShieldPlus | bg-orange-100 | text-orange-600 |
-| videos | Videos | Acesse a biblioteca de videos... | PlaySquare | bg-red-100 | text-red-600 |
-| vendas | Vendas | Acompanhe o relatorio de vendas... | ShoppingCart | bg-green-100 | text-emerald-600 |
-| assinantes | Assinantes | Gestao completa da base de assinantes... | CreditCard | bg-sky-100 | text-sky-600 |
-| empresas-b2b | Empresas B2B | Relatorios especificos para faturamento... | Building | bg-indigo-100 | text-indigo-600 |
-| cupons | Cupons | Crie e gerencie campanhas de desconto... | Ticket | bg-yellow-100 | text-yellow-600 |
-| inadimplencia | Inadimplencia | Monitore pagamentos em atraso... | AlertTriangle | bg-rose-100 | text-rose-600 |
+**2. `src/pages/AdminAssinaturas.tsx`** — create
+- New page component with the same admin auth guard pattern (check `user_roles` for admin).
+- Uses `Header` at top (same as Admin).
+- Has an internal horizontal tab bar or sidebar with 6 tabs: Dashboard (vendas), Assinantes, Empresas, Cupons, Inadimplência, Configurações.
+- Uses nested `<Routes>` or state-based rendering for sub-sections.
+- Each sub-section initially renders a placeholder "Em construção" card (same pattern as current Admin).
+- Breadcrumb: `Gleebem > Hub Gerencial > Painel Administrativo > Assinaturas`.
 
-Note: Config tab is removed from the grid as a standalone card (9 cards total matching reference). If needed, it can be added later.
+**3. `src/App.tsx`** — edit
+- Add route: `<Route path="/admin/assinaturas/*" element={<AdminAssinaturas />} />` before the catch-all.
 
-**2. Hub view (activeSection === null)**
-
-- Breadcrumb: `Gleebem > Hub Gerencial > Painel Administrativo` (styled with text-sm text-muted-foreground, active item in text-blue-600).
-- Title: `Painel Administrativo` (text-[1.75rem] font-medium).
-- 3-column responsive grid (`grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6`).
-- Each card: white bg, rounded-lg, subtle shadow (`shadow-[0_4px_24px_rgba(0,0,0,0.04)]`), border `border-[#c3c6d7]/15`, padding p-6, flex-col gap-5, hover lift (`hover:-translate-y-1 transition-all duration-300`).
-- Card content: colored circle with icon, title (font-semibold text-base), description (text-[13px] text-muted-foreground), "Acessar ->" link aligned bottom-right.
-- Clicking card or "Acessar" sets `activeSection`.
-
-**3. Section view (activeSection !== null)**
-
-- Back button at top to return to hub (`setActiveSection(null)`).
-- Renders the exact same content that was previously inside each `TabsContent` (users table, companies table, ServicesManager, TutorialVideosManager, placeholder cards for new tabs).
-- All existing component imports and logic stay identical.
-
-### What is NOT touched
-- `Header` component — zero changes.
-- Auth/RLS logic — unchanged.
-- All child components (CreateUserForm, EditUserDialog, etc.) — unchanged.
-- No new files needed.
+### Design decisions
+- The sub-module uses `Tabs` (horizontal) for internal navigation since it has 6 sections — keeps it compact and consistent.
+- Admin auth check is duplicated in the new page (security requirement — each page must independently verify admin role).
+- All sub-sections start as placeholders; content will be built incrementally.
 
