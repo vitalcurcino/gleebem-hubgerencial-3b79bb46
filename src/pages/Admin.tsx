@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from 'sonner';
 import { Header } from '@/components/Header';
-import { Users, Building2, Plus, Edit, Video, ShoppingCart, CreditCard, Building, Ticket, AlertTriangle, Construction, ArrowLeft, ChevronRight, ShieldPlus, PlaySquare } from 'lucide-react';
+import { Users, Building2, Plus, Edit, CreditCard, Construction, ArrowLeft, ChevronRight, ShieldPlus, PlaySquare } from 'lucide-react';
 import { CreateUserForm } from '@/components/admin/CreateUserForm';
 import { CreateCompanyDialog } from '@/components/admin/CreateCompanyDialog';
 import { EditUserDialog } from '@/components/admin/EditUserDialog';

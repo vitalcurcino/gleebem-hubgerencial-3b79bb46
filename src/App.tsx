@@ -61,6 +61,7 @@ const App = () => (
           <Route path="/auth" element={<Auth />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="/admin/rfms" element={<AdminRFMS />} />
+          <Route path="/admin/assinaturas/*" element={<AdminAssinaturas />} />
           <Route path="/register" element={<Register />} />
           <Route path="/companies" element={<Companies />} />
           <Route path="/cisc" element={<CISC />} />
