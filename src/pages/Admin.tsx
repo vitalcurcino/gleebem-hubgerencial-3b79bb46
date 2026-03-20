@@ -2,14 +2,11 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from 'sonner';
 import { Header } from '@/components/Header';
-import { Users, Building2, Plus, Edit, Video, ShoppingCart, CreditCard, Building, Ticket, AlertTriangle, Settings, Construction } from 'lucide-react';
+import { Users, Building2, Plus, Edit, Video, ShoppingCart, CreditCard, Building, Ticket, AlertTriangle, Construction, ArrowLeft, ChevronRight, ShieldPlus, PlaySquare } from 'lucide-react';
 import { CreateUserForm } from '@/components/admin/CreateUserForm';
 import { CreateCompanyDialog } from '@/components/admin/CreateCompanyDialog';
 import { EditUserDialog } from '@/components/admin/EditUserDialog';
@@ -18,6 +15,18 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { ServicesManager } from '@/components/admin/ServicesManager';
 import { TutorialVideosManager } from '@/components/admin/TutorialVideosManager';
 import { PartnersManager } from '@/components/admin/PartnersManager';
+
+const sections = [
+  { key: 'users', title: 'Usuários', description: 'Gerencie o cadastro e permissões dos usuários do sistema.', icon: Users, iconBg: 'bg-blue-100 dark:bg-blue-950', iconColor: 'text-blue-600 dark:text-blue-400' },
+  { key: 'companies', title: 'Empresas', description: 'Administre as empresas parceiras e seus dados cadastrais.', icon: Building2, iconBg: 'bg-purple-100 dark:bg-purple-950', iconColor: 'text-purple-600 dark:text-purple-400' },
+  { key: 'services', title: 'Serviços', description: 'Configure os serviços de telemedicina e benefícios disponíveis.', icon: ShieldPlus, iconBg: 'bg-orange-100 dark:bg-orange-950', iconColor: 'text-orange-600 dark:text-orange-400' },
+  { key: 'videos', title: 'Vídeos', description: 'Acesse a biblioteca de vídeos tutoriais e treinamentos.', icon: PlaySquare, iconBg: 'bg-red-100 dark:bg-red-950', iconColor: 'text-red-600 dark:text-red-400' },
+  { key: 'vendas', title: 'Vendas', description: 'Acompanhe o relatório de vendas e conversões de assinaturas.', icon: ShoppingCart, iconBg: 'bg-green-100 dark:bg-green-950', iconColor: 'text-emerald-600 dark:text-emerald-400' },
+  { key: 'assinantes', title: 'Assinantes', description: 'Gestão completa da base de assinantes B2C.', icon: CreditCard, iconBg: 'bg-sky-100 dark:bg-sky-950', iconColor: 'text-sky-600 dark:text-sky-400' },
+  { key: 'empresas-b2b', title: 'Empresas B2B', description: 'Relatórios específicos para faturamento e gestão B2B.', icon: Building, iconBg: 'bg-indigo-100 dark:bg-indigo-950', iconColor: 'text-indigo-600 dark:text-indigo-400' },
+  { key: 'cupons', title: 'Cupons', description: 'Crie e gerencie campanhas de desconto e cupons promocionais.', icon: Ticket, iconBg: 'bg-yellow-100 dark:bg-yellow-950', iconColor: 'text-yellow-600 dark:text-yellow-400' },
+  { key: 'inadimplencia', title: 'Inadimplência', description: 'Monitore pagamentos em atraso e gerencie cobranças.', icon: AlertTriangle, iconBg: 'bg-rose-100 dark:bg-rose-950', iconColor: 'text-rose-600 dark:text-rose-400' },
+];
 
 const Admin = () => {
   const navigate = useNavigate();
@@ -28,6 +37,7 @@ const Admin = () => {
   const [showCreateCompany, setShowCreateCompany] = useState(false);
   const [editingUser, setEditingUser] = useState<any>(null);
   const [editingCompany, setEditingCompany] = useState<any>(null);
+  const [activeSection, setActiveSection] = useState<string | null>(null);
 
   useEffect(() => {
     checkAuth();
@@ -76,15 +86,8 @@ const Admin = () => {
         body: { action: 'list-users' },
       });
 
-      if (error) {
-        console.error('Error loading users:', error);
-        throw new Error(error.message || 'Falha ao carregar usuários');
-      }
-
-      if (data?.error) {
-        console.error('API Error:', data.error);
-        throw new Error(data.error);
-      }
+      if (error) throw new Error(error.message || 'Falha ao carregar usuários');
+      if (data?.error) throw new Error(data.error);
 
       setUsers(data?.users || []);
     } catch (error: any) {
@@ -95,69 +98,16 @@ const Admin = () => {
     }
   };
 
-
   if (!isAdmin) return null;
 
-  return (
-    <div className="min-h-screen bg-[#f6f7f9] text-slate-800 dark:bg-slate-950 dark:text-slate-100">
-      <Header />
+  const activeSectionData = sections.find(s => s.key === activeSection);
 
-      <main className="container mx-auto px-4 py-8">
-        <div className="mb-6">
-          <h1 className="text-3xl font-bold text-foreground">Painel Administrativo</h1>
-          <p className="text-muted-foreground">Gerencie usuários, empresas e serviços</p>
-        </div>
-        <Tabs defaultValue="users" className="w-full">
-          <TabsList className="flex w-full max-w-4xl flex-wrap h-auto gap-1">
-            <TabsTrigger value="users">
-              <Users className="w-4 h-4 mr-2" />
-              Usuários
-            </TabsTrigger>
-            <TabsTrigger value="companies">
-              <Building2 className="w-4 h-4 mr-2" />
-              Empresas
-            </TabsTrigger>
-            <TabsTrigger value="services">
-              <Users className="w-4 h-4 mr-2" />
-              Serviços
-            </TabsTrigger>
-            <TabsTrigger value="videos">
-              <Video className="w-4 h-4 mr-2" />
-              Vídeos
-            </TabsTrigger>
-            <TabsTrigger value="vendas">
-              <ShoppingCart className="w-4 h-4 mr-2" />
-              Vendas
-            </TabsTrigger>
-            <TabsTrigger value="assinantes">
-              <CreditCard className="w-4 h-4 mr-2" />
-              Assinantes
-            </TabsTrigger>
-            <TabsTrigger value="empresas-b2b">
-              <Building className="w-4 h-4 mr-2" />
-              Empresas B2B
-            </TabsTrigger>
-            <TabsTrigger value="cupons">
-              <Ticket className="w-4 h-4 mr-2" />
-              Cupons
-            </TabsTrigger>
-            <TabsTrigger value="inadimplencia">
-              <AlertTriangle className="w-4 h-4 mr-2" />
-              Inadimplência
-            </TabsTrigger>
-            <TabsTrigger value="config-assinaturas">
-              <Settings className="w-4 h-4 mr-2" />
-              Config
-            </TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="users" className="space-y-6">
-            <CreateUserForm 
-              companies={companies}
-              onUserCreated={loadUsers}
-              onCompanyCreated={loadData}
-            />
-
+  const renderSectionContent = () => {
+    switch (activeSection) {
+      case 'users':
+        return (
+          <div className="space-y-6">
+            <CreateUserForm companies={companies} onUserCreated={loadUsers} onCompanyCreated={loadData} />
             <Card>
               <CardHeader>
                 <CardTitle>Lista de Usuários</CardTitle>
@@ -181,18 +131,10 @@ const Admin = () => {
                       <TableRow key={user.id}>
                         <TableCell>{user.name || '-'}</TableCell>
                         <TableCell>{user.email}</TableCell>
+                        <TableCell>{user.roles.join(', ') || 'Nenhuma'}</TableCell>
+                        <TableCell>{new Date(user.created_at).toLocaleDateString('pt-BR')}</TableCell>
                         <TableCell>
-                          {user.roles.join(', ') || 'Nenhuma'}
-                        </TableCell>
-                        <TableCell>
-                          {new Date(user.created_at).toLocaleDateString('pt-BR')}
-                        </TableCell>
-                        <TableCell>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setEditingUser(user)}
-                          >
+                          <Button variant="ghost" size="sm" onClick={() => setEditingUser(user)}>
                             <Edit className="w-4 h-4" />
                           </Button>
                         </TableCell>
@@ -202,146 +144,144 @@ const Admin = () => {
                 </Table>
               </CardContent>
             </Card>
-          </TabsContent>
+          </div>
+        );
 
-          <TabsContent value="companies">
-            <Card>
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <CardTitle>Empresas Cadastradas</CardTitle>
-                    <CardDescription>
-                      Visualize todas as empresas cadastradas no sistema
-                    </CardDescription>
-                  </div>
-                  <Dialog open={showCreateCompany} onOpenChange={setShowCreateCompany}>
-                    <DialogTrigger asChild>
-                      <Button>
-                        <Plus className="w-4 h-4 mr-2" />
-                        Nova Empresa
-                      </Button>
-                    </DialogTrigger>
-                    <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-                      <DialogHeader>
-                        <DialogTitle>Criar Nova Empresa</DialogTitle>
-                      </DialogHeader>
-                      <CreateCompanyDialog 
-                        onCompanyCreated={() => {
-                          setShowCreateCompany(false);
-                          loadData();
-                        }}
-                      />
-                    </DialogContent>
-                  </Dialog>
+      case 'companies':
+        return (
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle>Empresas Cadastradas</CardTitle>
+                  <CardDescription>Visualize todas as empresas cadastradas no sistema</CardDescription>
                 </div>
-              </CardHeader>
-              <CardContent>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Nome</TableHead>
-                      <TableHead>CNPJ</TableHead>
-                      <TableHead>Email</TableHead>
-                      <TableHead>Telefone</TableHead>
-                      <TableHead>Criado em</TableHead>
-                      <TableHead>Ações</TableHead>
+                <Dialog open={showCreateCompany} onOpenChange={setShowCreateCompany}>
+                  <DialogTrigger asChild>
+                    <Button><Plus className="w-4 h-4 mr-2" />Nova Empresa</Button>
+                  </DialogTrigger>
+                  <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+                    <DialogHeader><DialogTitle>Criar Nova Empresa</DialogTitle></DialogHeader>
+                    <CreateCompanyDialog onCompanyCreated={() => { setShowCreateCompany(false); loadData(); }} />
+                  </DialogContent>
+                </Dialog>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Nome</TableHead>
+                    <TableHead>CNPJ</TableHead>
+                    <TableHead>Email</TableHead>
+                    <TableHead>Telefone</TableHead>
+                    <TableHead>Criado em</TableHead>
+                    <TableHead>Ações</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {companies.map((company) => (
+                    <TableRow key={company.id}>
+                      <TableCell>{company.name}</TableCell>
+                      <TableCell>{company.cnpj || '-'}</TableCell>
+                      <TableCell>{company.email || '-'}</TableCell>
+                      <TableCell>{company.phone || '-'}</TableCell>
+                      <TableCell>{new Date(company.created_at).toLocaleDateString('pt-BR')}</TableCell>
+                      <TableCell>
+                        <Button variant="ghost" size="sm" onClick={() => setEditingCompany(company)}>
+                          <Edit className="w-4 h-4" />
+                        </Button>
+                      </TableCell>
                     </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {companies.map((company) => (
-                      <TableRow key={company.id}>
-                        <TableCell>{company.name}</TableCell>
-                        <TableCell>{company.cnpj || '-'}</TableCell>
-                        <TableCell>{company.email || '-'}</TableCell>
-                        <TableCell>{company.phone || '-'}</TableCell>
-                        <TableCell>
-                          {new Date(company.created_at).toLocaleDateString('pt-BR')}
-                        </TableCell>
-                        <TableCell>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setEditingCompany(company)}
-                          >
-                            <Edit className="w-4 h-4" />
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
-          </TabsContent>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        );
 
-          <TabsContent value="services">
-            <ServicesManager />
-          </TabsContent>
+      case 'services':
+        return <ServicesManager />;
 
-          <TabsContent value="videos">
-            <TutorialVideosManager />
-          </TabsContent>
+      case 'videos':
+        return <TutorialVideosManager />;
 
-          <TabsContent value="vendas">
-            <Card>
-              <CardHeader className="flex flex-col items-center justify-center py-12">
-                <Construction className="w-12 h-12 text-muted-foreground mb-4" />
-                <CardTitle>Vendas</CardTitle>
-                <CardDescription>Em construção — módulo de gestão de vendas de assinaturas.</CardDescription>
-              </CardHeader>
-            </Card>
-          </TabsContent>
+      default: {
+        const info = sections.find(s => s.key === activeSection);
+        return (
+          <Card>
+            <CardHeader className="flex flex-col items-center justify-center py-12">
+              <Construction className="w-12 h-12 text-muted-foreground mb-4" />
+              <CardTitle>{info?.title}</CardTitle>
+              <CardDescription>Em construção — {info?.description}</CardDescription>
+            </CardHeader>
+          </Card>
+        );
+      }
+    }
+  };
 
-          <TabsContent value="assinantes">
-            <Card>
-              <CardHeader className="flex flex-col items-center justify-center py-12">
-                <Construction className="w-12 h-12 text-muted-foreground mb-4" />
-                <CardTitle>Assinantes</CardTitle>
-                <CardDescription>Em construção — módulo de gestão de assinantes B2C.</CardDescription>
-              </CardHeader>
-            </Card>
-          </TabsContent>
+  return (
+    <div className="min-h-screen bg-[hsl(var(--background))] text-foreground">
+      <Header />
 
-          <TabsContent value="empresas-b2b">
-            <Card>
-              <CardHeader className="flex flex-col items-center justify-center py-12">
-                <Construction className="w-12 h-12 text-muted-foreground mb-4" />
-                <CardTitle>Empresas B2B</CardTitle>
-                <CardDescription>Em construção — módulo de gestão de empresas self-service.</CardDescription>
-              </CardHeader>
-            </Card>
-          </TabsContent>
+      <main className="container mx-auto px-4 py-8">
+        {activeSection === null ? (
+          <>
+            {/* Breadcrumb */}
+            <nav className="flex items-center gap-1.5 text-sm text-muted-foreground mb-6">
+              <span>Gleebem</span>
+              <ChevronRight className="w-3.5 h-3.5" />
+              <span>Hub Gerencial</span>
+              <ChevronRight className="w-3.5 h-3.5" />
+              <span className="text-primary font-medium">Painel Administrativo</span>
+            </nav>
 
-          <TabsContent value="cupons">
-            <Card>
-              <CardHeader className="flex flex-col items-center justify-center py-12">
-                <Construction className="w-12 h-12 text-muted-foreground mb-4" />
-                <CardTitle>Cupons</CardTitle>
-                <CardDescription>Em construção — módulo de gestão de cupons de desconto.</CardDescription>
-              </CardHeader>
-            </Card>
-          </TabsContent>
+            <h1 className="text-[1.75rem] font-medium text-foreground mb-8">Painel Administrativo</h1>
 
-          <TabsContent value="inadimplencia">
-            <Card>
-              <CardHeader className="flex flex-col items-center justify-center py-12">
-                <Construction className="w-12 h-12 text-muted-foreground mb-4" />
-                <CardTitle>Inadimplência</CardTitle>
-                <CardDescription>Em construção — módulo de gestão de inadimplência.</CardDescription>
-              </CardHeader>
-            </Card>
-          </TabsContent>
+            {/* Card Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {sections.map((section) => {
+                const Icon = section.icon;
+                return (
+                  <button
+                    key={section.key}
+                    onClick={() => setActiveSection(section.key)}
+                    className="group flex flex-col gap-5 rounded-xl border border-border/40 bg-card p-6 text-left shadow-[0_4px_24px_rgba(0,0,0,0.04)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_8px_32px_rgba(0,0,0,0.08)] active:scale-[0.98]"
+                  >
+                    <div className={`flex h-11 w-11 items-center justify-center rounded-full ${section.iconBg}`}>
+                      <Icon className={`h-5 w-5 ${section.iconColor}`} />
+                    </div>
+                    <div className="flex flex-1 flex-col gap-1.5">
+                      <span className="text-[15px] font-semibold text-foreground">{section.title}</span>
+                      <span className="text-[13px] leading-relaxed text-muted-foreground">{section.description}</span>
+                    </div>
+                    <div className="flex justify-end">
+                      <span className="text-[13px] font-medium text-primary opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+                        Acessar →
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </>
+        ) : (
+          <>
+            {/* Section header with back */}
+            <div className="mb-6 flex items-center gap-3">
+              <Button variant="ghost" size="sm" onClick={() => setActiveSection(null)} className="gap-1.5">
+                <ArrowLeft className="h-4 w-4" />
+                Voltar
+              </Button>
+              {activeSectionData && (
+                <h1 className="text-xl font-semibold text-foreground">{activeSectionData.title}</h1>
+              )}
+            </div>
 
-          <TabsContent value="config-assinaturas">
-            <Card>
-              <CardHeader className="flex flex-col items-center justify-center py-12">
-                <Construction className="w-12 h-12 text-muted-foreground mb-4" />
-                <CardTitle>Configurações de Assinatura</CardTitle>
-                <CardDescription>Em construção — módulo de configurações do sistema de assinaturas.</CardDescription>
-              </CardHeader>
-            </Card>
-          </TabsContent>
-        </Tabs>
+            {renderSectionContent()}
+          </>
+        )}
 
         {editingUser && (
           <EditUserDialog
@@ -349,10 +289,7 @@ const Admin = () => {
             companies={companies}
             open={!!editingUser}
             onOpenChange={(open) => !open && setEditingUser(null)}
-            onUserUpdated={() => {
-              setEditingUser(null);
-              loadUsers();
-            }}
+            onUserUpdated={() => { setEditingUser(null); loadUsers(); }}
           />
         )}
 
@@ -361,10 +298,7 @@ const Admin = () => {
             company={editingCompany}
             open={!!editingCompany}
             onOpenChange={(open) => !open && setEditingCompany(null)}
-            onCompanyUpdated={() => {
-              setEditingCompany(null);
-              loadData();
-            }}
+            onCompanyUpdated={() => { setEditingCompany(null); loadData(); }}
           />
         )}
       </main>
