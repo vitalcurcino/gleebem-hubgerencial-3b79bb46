@@ -1,43 +1,40 @@
 
 
-## Plan: Consolidate subscription cards into `/admin/assinaturas` sub-module
+## Plan: Reorganize Admin + Assinaturas Sub-module as Card Grid Hub
 
 ### Summary
-Replace the 5 separate subscription-related cards (Vendas, Assinantes, Empresas B2B, Cupons, Inadimplência) in the `/admin` grid with a single "Assinaturas" card. That card navigates to `/admin/assinaturas`, a new page with its own internal tab/sidebar navigation and sub-routes.
+The `/admin` already has the correct 5 cards. The `/admin/assinaturas` page currently uses a horizontal tab bar — it needs to be converted to a card-grid hub matching the `/admin` visual pattern, with 6 cards (Vendas, Assinantes, Empresas B2B, Cupons, Inadimplência, Configurações). Each card navigates to a sub-route that shows a placeholder.
 
-### Route structure
+### Changes
 
-```text
-/admin                        → card grid (5 cards: Usuários, Empresas, Serviços, Vídeos, Assinaturas)
-/admin/assinaturas            → dashboard de vendas (default)
-/admin/assinaturas/assinantes → gestão PF
-/admin/assinaturas/empresas   → empresas B2B self-service
-/admin/assinaturas/cupons     → CRUD cupons
-/admin/assinaturas/inadimplencia → gestão pendentes
-/admin/assinaturas/config     → regras e relatórios
-```
+**1. `src/pages/Admin.tsx`** — minor edit
+- Update the Assinaturas card description to: `"Gerencie vendas, assinantes, cupons e inadimplência."`
+- Change icon bg to blue: `bg-sky-100 dark:bg-sky-950`, `text-sky-600 dark:text-sky-400`
 
-### Files to create/edit
+**2. `src/pages/AdminAssinaturas.tsx`** — rewrite
+Replace the horizontal tab bar with a card-grid hub layout identical to `/admin`:
 
-**1. `src/pages/Admin.tsx`** — edit
-- Remove 5 cards (vendas, assinantes, empresas-b2b, cupons, inadimplencia) from the `sections` array.
-- Add 1 new card: `{ key: 'assinaturas', title: 'Assinaturas', description: 'Gestão de vendas, assinantes, cupons e inadimplência.', icon: CreditCard, ... }`.
-- Change the `onClick` for this card to `navigate('/admin/assinaturas')` instead of `setActiveSection`.
-- Remove the `default` case content for those 5 keys in `renderSectionContent` (they move to the new page).
+- **Hub view** (when on `/admin/assinaturas` exactly):
+  - Breadcrumb: `Painel Administrativo > Assinaturas`
+  - Title: "Gestão de Assinaturas"
+  - Back link: "← Voltar ao painel" → `/admin`
+  - 6 cards in 3-col grid, same styling as `/admin` cards:
+    - Vendas (BarChart3, blue bg)
+    - Assinantes (UserPlus, blue bg)
+    - Empresas B2B (Building2, blue bg)
+    - Cupons (Ticket, yellow bg)
+    - Inadimplência (TrendingDown, red bg)
+    - Configurações (Settings, gray bg)
+  - Each card navigates to `/admin/assinaturas/{key}`
 
-**2. `src/pages/AdminAssinaturas.tsx`** — create
-- New page component with the same admin auth guard pattern (check `user_roles` for admin).
-- Uses `Header` at top (same as Admin).
-- Has an internal horizontal tab bar or sidebar with 6 tabs: Dashboard (vendas), Assinantes, Empresas, Cupons, Inadimplência, Configurações.
-- Uses nested `<Routes>` or state-based rendering for sub-sections.
-- Each sub-section initially renders a placeholder "Em construção" card (same pattern as current Admin).
-- Breadcrumb: `Gleebem > Hub Gerencial > Painel Administrativo > Assinaturas`.
+- **Sub-page view** (when on `/admin/assinaturas/vendas`, etc.):
+  - Breadcrumb: `Painel Administrativo > Assinaturas > {Section}`
+  - Back link: "← Voltar" → `/admin/assinaturas`
+  - Placeholder "Em construção" card
 
-**3. `src/App.tsx`** — edit
-- Add route: `<Route path="/admin/assinaturas/*" element={<AdminAssinaturas />} />` before the catch-all.
-
-### Design decisions
-- The sub-module uses `Tabs` (horizontal) for internal navigation since it has 6 sections — keeps it compact and consistent.
-- Admin auth check is duplicated in the new page (security requirement — each page must independently verify admin role).
-- All sub-sections start as placeholders; content will be built incrementally.
+### What stays unchanged
+- `/admin` grid (already has the 5 correct cards)
+- Header/navbar
+- Auth guard logic
+- App.tsx routing (`/admin/assinaturas/*` already registered)
 
