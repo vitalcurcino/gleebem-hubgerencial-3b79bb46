@@ -1,52 +1,48 @@
 
 
-## Plan: Build Configurações de Assinaturas Page
+## Plan: Add "Planos" card to hub + Create Planos management page with database table
 
-### Summary
-Create `src/components/admin/assinaturas/ConfigDashboard.tsx` with 5 independent cards (each with its own "Salvar" button), then wire it into `AdminAssinaturas.tsx`.
+### Step 1 — Database migration
 
-### Files
+Create table `subscription_plans` with columns: id (uuid PK), name (text), code (text unique), description (text), price_holder (numeric), price_dependent (numeric), max_dependents (integer), max_consultations (integer nullable, null = unlimited), benefits (jsonb), is_active (boolean default true), is_featured (boolean default false), display_order (integer), highlight_color (text nullable), created_at (timestamptz default now()), updated_at (timestamptz default now()).
 
-**1. Create `src/components/admin/assinaturas/ConfigDashboard.tsx`**
+Add `set_updated_at` trigger. Enable RLS: SELECT open to all (anon + authenticated), INSERT/UPDATE/DELETE restricted to admin role via `has_role(auth.uid(), 'admin')`.
 
-Single component (~500 lines) with local state for each card section:
+Seed 3 plans: Básico (basic, R$29.90/R$19.90, 3 deps, 2 consults, order 1), Intermediário (intermediate, R$49.90/R$29.90, 5 deps, 4 consults, is_featured, order 2), Premium (premium, R$79.90/R$49.90, 5 deps, null consults, order 3) with appropriate benefits arrays.
 
-**CARD 1 — "Regras de Inadimplencia"**:
-- 6 number inputs in a 2-col or 3-col grid: diasRetentativa (3), diasNotificacao (3), diasAlertaSuspensao (7), diasSuspender (10), diasCancelar (30), maxRetentativas (3)
-- Labels describing each field
-- "Salvar" button + muted text "Aplica-se a novos ciclos."
-- On save: toast success
+### Step 2 — Edit `src/pages/AdminAssinaturas.tsx`
 
-**CARD 2 — "Notificacoes"**:
-- 8 Switch rows in a list layout, each with label and description:
-  - Email: pagamento falhou (on), WhatsApp: pagamento falhou (on), Email: alerta suspensao (on), Email: cancelamento (on), Admin: assinante suspenso (on), Admin: empresa inadimplente (on), Email: boas-vindas (on), WhatsApp: boas-vindas (on)
-- "Salvar" button
-- On save: toast success
+- Import `Crown` from lucide-react
+- Add `planos` as first item in `sections` array with purple icon styling
+- Import and render `PlanosDashboard` for `activeSection.key === 'planos'`
 
-**CARD 3 — "Regras de Negocio"**:
-- Mix of number inputs and switches in grid:
-  - Minimo vidas B2B (5), Carencia novos (0 dias), Carencia reativacao (0), Permitir pausa (switch on), Duracao pausa (30 dias), Auto compra B2C (on), Auto compra B2B (on)
-- "Salvar" button
+### Step 3 — Create `src/components/admin/assinaturas/PlanosDashboard.tsx`
 
-**CARD 4 — "Integracoes"**:
-- Sub-card "API Gleebem": Badge status (Conectado green / Erro red), Base URL (readonly input), Token (masked input + "Revelar" toggle button + "Copiar" button), "Testar conexao" button (toast)
-- Sub-card "Gateway de Pagamento": Nome gateway (badge "Stripe"), Status badge, Webhook URL (readonly + "Copiar"), "Testar webhook" button (toast)
-- No "Salvar" here (read-only config + test buttons)
+Full component that fetches from `subscription_plans` table via Supabase client.
 
-**CARD 5 — "Relatorios"**:
-- 2-col grid of 6 mini report cards, each with: title, description, date filter (month input), "Gerar CSV" button (triggers Blob download with mock data)
-  - "Assinantes Ativos", "Vidas por Empresa", "Receita Mensal", "Movimentacoes", "Inadimplencia", "Uso de Cupons"
-- Below: mini table "Exportacoes recentes" (4-5 mock rows): Relatorio, Data, Por, Download (link/button)
+**Top bar**: "Criar novo plano" button + Badge "X planos cadastrados"
 
-**2. Edit `src/pages/AdminAssinaturas.tsx`**
-- Import `ConfigDashboard`
-- Add condition: `activeSection.key === 'config'` renders `<ConfigDashboard />`
+**Plan cards** (not table): Each card shows name + status badge, code (monospace), 2-column body (prices, limits, active subscriber count on left; benefits checklist on right), footer with description + Edit/Activate-Deactivate buttons. Active plans first, inactive with reduced opacity.
+
+**Create/Edit Dialog** (large): 5 sections:
+- Informações Básicas: name, code (readonly if editing), description textarea, active switch
+- Preços: price_holder and price_dependent with R$ prefix
+- Limites: max_dependents, max_consultations with "Consultas ilimitadas" toggle
+- Benefícios: Standard checkboxes (7 items) + "Adicionar benefício personalizado" with inline input
+- Destaque: is_featured toggle (enforces single featured), highlight_color select, display_order
+
+Footer: Save, Cancel, and "Excluir plano" link (red, only when editing).
+
+**Deactivate AlertDialog**: Shows subscriber count warning, explains consequences (removed from landing, current subscribers unaffected).
+
+**Delete AlertDialog**: If 0 subscribers → confirm delete. If >0 → block delete, offer deactivate instead.
+
+All CRUD operations via Supabase client with proper error handling and toast feedback. Subscriber count will use a mock count for now (no subscribers table yet linked).
 
 ### Technical details
-- Uses Card, CardHeader, CardTitle, CardContent, Input, Label, Switch, Button, Badge from shadcn
-- Each card uses independent state objects (useState per section)
-- Token masking: display as "••••••••••••" with "Revelar" toggle
-- Copy uses `navigator.clipboard.writeText` + toast
-- CSV generation: Blob + anchor download pattern with mock data
-- All saves are mock (toast feedback only)
+- Uses existing `has_role` security definer function for RLS
+- Benefits stored as jsonb array of strings
+- `is_featured` uniqueness enforced in application code (unset others before setting new)
+- Code field validated: lowercase, no spaces, alphanumeric + hyphens
+- Prices displayed with `toFixed(2)` and `toLocaleString('pt-BR')`
 
