@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { format } from "date-fns";
+import { addMonths, format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { CalendarDays, Copy, Save } from "lucide-react";
 
@@ -23,8 +23,6 @@ type Props = {
   indicatorTitle: string;
   defaultTarget: number;
   unit: string;
-  startedAt?: string | null;
-  createdAt?: string | null;
 };
 
 function generateMonthsForYear(year: number): { period: string; label: string }[] {
@@ -37,33 +35,16 @@ function generateMonthsForYear(year: number): { period: string; label: string }[
   });
 }
 
-function getStartYear(startedAt?: string | null, createdAt?: string | null) {
-  const source = (startedAt || createdAt || "").slice(0, 10);
-  const [year] = source.split("-").map(Number);
-  return year || new Date().getFullYear();
-}
-
-export function MonthlyTargetsEditor({ indicatorId, indicatorTitle, defaultTarget, unit, startedAt, createdAt }: Props) {
+export function MonthlyTargetsEditor({ indicatorId, indicatorTitle, defaultTarget, unit }: Props) {
   const currentYear = new Date().getFullYear();
-  const startYear = useMemo(() => getStartYear(startedAt, createdAt), [startedAt, createdAt]);
   const [selectedYear, setSelectedYear] = useState(String(currentYear));
   const [targets, setTargets] = useState<MonthTarget[]>([]);
   const [saving, setSaving] = useState(false);
   const [open, setOpen] = useState(false);
 
   const years = useMemo(() => {
-    const result: string[] = [];
-    for (let year = currentYear + 1; year >= startYear; year -= 1) {
-      result.push(String(year));
-    }
-    return result;
-  }, [currentYear, startYear]);
-
-  useEffect(() => {
-    if (!years.includes(selectedYear)) {
-      setSelectedYear(years[0] ?? String(currentYear));
-    }
-  }, [currentYear, selectedYear, years]);
+    return [currentYear - 1, currentYear, currentYear + 1].map(String);
+  }, [currentYear]);
 
   const months = useMemo(() => generateMonthsForYear(Number(selectedYear)), [selectedYear]);
 
@@ -171,10 +152,6 @@ export function MonthlyTargetsEditor({ indicatorId, indicatorTitle, defaultTarge
               Replicar valor
             </Button>
           </div>
-
-          <p className="text-xs text-muted-foreground">
-            Cadastre metas mensais desde o inicio do indicador para que os lancamentos usem a meta correta em cada periodo.
-          </p>
 
           <div className="grid grid-cols-2 gap-x-3 gap-y-2">
             {targets.map((t) => (

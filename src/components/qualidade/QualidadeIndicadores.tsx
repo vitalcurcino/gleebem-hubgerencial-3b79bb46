@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
 import { CalendarIcon, Minus, Pencil, Plus, Search, Trash2, TrendingDown, TrendingUp } from "lucide-react";
 
 import { qualityIndicators, getTrafficLight, getTrend, trafficLightColors, type TrafficLight, type QualityIndicatorMock } from "@/data/qualidadeMockData";
@@ -14,6 +15,9 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { cn } from "@/lib/utils";
 import { EditIndicatorDialog } from "./EditIndicatorDialog";
 
 type DbIndicator = {
@@ -30,10 +34,8 @@ type DbIndicator = {
   tolerance_lower: number | null;
   tolerance_upper: number | null;
   area: string | null;
-  category: string | null;
   formula: string | null;
   started_at: string | null;
-  created_at?: string | null;
 };
 
 type Profile = {
@@ -47,31 +49,15 @@ type QualityArea = {
   name: string;
 };
 
-type QualityCategory = {
-  id: string;
-  area_id: string;
-  name: string;
-};
-
 // generateTargetPeriods removed — monthly targets managed via MonthlyTargetsEditor
 
 const trafficLabels: Record<TrafficLight, string> = { green: "Na meta", yellow: "Atencao", red: "Fora da meta" };
 const categories = [...new Set(qualityIndicators.map((indicator) => indicator.category))];
 
-function parseStartedAtMonth(startedAt?: string | null) {
-  if (!startedAt) return "";
-  return startedAt.slice(0, 7);
-}
-
-function toStartedAtDate(monthValue?: string) {
-  return monthValue ? `${monthValue}-01` : null;
-}
-
 export function QualidadeIndicadores() {
   const [dbIndicators, setDbIndicators] = useState<DbIndicator[]>([]);
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [areas, setAreas] = useState<QualityArea[]>([]);
-  const [categoriesByArea, setCategoriesByArea] = useState<QualityCategory[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -90,9 +76,8 @@ export function QualidadeIndicadores() {
     owner_id: "",
     tolerance: "",
     area: "",
-    category: "",
     formula: "",
-    started_at: "",
+    started_at: undefined as Date | undefined,
   });
   const emptyForm = useMemo(() => ({
     title: "",
@@ -104,9 +89,8 @@ export function QualidadeIndicadores() {
     owner_id: "",
     tolerance: "",
     area: "",
-    category: "",
     formula: "",
-    started_at: "",
+    started_at: undefined as Date | undefined,
   }), []);
 
   const loadDbIndicators = async () => {
@@ -130,19 +114,7 @@ export function QualidadeIndicadores() {
     supabase.from("quality_areas").select("id, name").order("name").then(({ data }) => {
       if (data) setAreas(data as unknown as QualityArea[]);
     });
-    supabase.from("quality_area_categories" as any).select("id, area_id, name").order("name").then(({ data }) => {
-      if (data) setCategoriesByArea(data as QualityCategory[]);
-    });
   }, []);
-
-  const selectedAreaDefinition = useMemo(() => {
-    return areas.find((area) => area.name === form.area) ?? null;
-  }, [areas, form.area]);
-
-  const availableCategories = useMemo(() => {
-    if (!selectedAreaDefinition) return [];
-    return categoriesByArea.filter((category) => category.area_id === selectedAreaDefinition.id);
-  }, [categoriesByArea, selectedAreaDefinition]);
 
   const handleCreate = async () => {
     if (!form.title.trim()) {
@@ -169,10 +141,9 @@ export function QualidadeIndicadores() {
         tolerance_lower: form.tolerance ? parseFloat(form.tolerance) : null,
         tolerance_upper: null,
         area: form.area.trim() || null,
-        category: form.category.trim() || null,
         formula: form.formula.trim() || null,
         created_by: session.user.id,
-        started_at: toStartedAtDate(form.started_at),
+        started_at: form.started_at ? format(form.started_at, "yyyy-MM-dd") : null,
       } as any)
       .select("id")
       .single();
@@ -196,7 +167,6 @@ export function QualidadeIndicadores() {
     title: string;
     description: string | null;
     area: string | null;
-    category: string | null;
     owner: string | null;
     target: number;
     unit: string;
@@ -222,7 +192,6 @@ export function QualidadeIndicadores() {
           title: m.title,
           description: m.description,
           area: m.category,
-          category: null,
           owner: m.owner,
           target: m.target,
           unit: m.unit,
@@ -243,7 +212,6 @@ export function QualidadeIndicadores() {
         title: d.title,
         description: d.description,
         area: d.area,
-        category: d.category,
         owner: ownerProfile?.name || ownerProfile?.email || null,
         target: d.target_value,
         unit: d.unit,
@@ -358,16 +326,17 @@ export function QualidadeIndicadores() {
                 </div>
                 <div>
                   <Label>Inicio do Indicador</Label>
-                  <div className="relative">
-                    <CalendarIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                    <Input
-                      type="month"
-                      value={form.started_at}
-                      max={format(new Date(), "yyyy-MM")}
-                      className="h-11 rounded-xl border-border/70 bg-muted/30 pl-10 text-sm shadow-sm transition-colors focus-visible:bg-background"
-                      onChange={(event) => setForm((state) => ({ ...state, started_at: event.target.value }))}
-                    />
-                  </div>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button variant="outline" className={cn("w-full justify-start text-left font-normal", !form.started_at && "text-muted-foreground")}>
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {form.started_at ? format(form.started_at, "dd/MM/yyyy") : "Selecione a data"}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar mode="single" selected={form.started_at} onSelect={(date) => setForm((s) => ({ ...s, started_at: date || undefined }))} initialFocus className="p-3 pointer-events-auto" locale={ptBR} />
+                    </PopoverContent>
+                  </Popover>
                   <p className="mt-0.5 text-[10px] text-muted-foreground">Permite lancamentos retroativos</p>
                 </div>
               </div>
@@ -398,43 +367,16 @@ export function QualidadeIndicadores() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+              <div className="grid grid-cols-2 gap-3">
                 <div>
                   <Label>Area / Setor</Label>
-                  <Select
-                    value={form.area || "__none__"}
-                    onValueChange={(value) =>
-                      setForm((state) => ({
-                        ...state,
-                        area: value === "__none__" ? "" : value,
-                        category: "",
-                      }))
-                    }
-                  >
+                  <Select value={form.area || "__none__"} onValueChange={(value) => setForm((state) => ({ ...state, area: value === "__none__" ? "" : value }))}>
                     <SelectTrigger><SelectValue placeholder="Selecione a area" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="__none__">Nenhuma</SelectItem>
                       {areas.map((area) => (
                         <SelectItem key={area.id} value={area.name}>
                           {area.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <Label>Categoria</Label>
-                  <Select
-                    value={form.category || "__none__"}
-                    onValueChange={(value) => setForm((state) => ({ ...state, category: value === "__none__" ? "" : value }))}
-                    disabled={!selectedAreaDefinition}
-                  >
-                    <SelectTrigger><SelectValue placeholder={selectedAreaDefinition ? "Selecione a categoria" : "Selecione a area antes"} /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="__none__">Nenhuma</SelectItem>
-                      {availableCategories.map((category) => (
-                        <SelectItem key={category.id} value={category.name}>
-                          {category.name}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -547,10 +489,7 @@ export function QualidadeIndicadores() {
                         </div>
                       </TableCell>
                       <TableCell>
-                        <div className="flex flex-wrap gap-1">
-                          {ind.area ? <Badge variant="outline" className="text-[10px]">{ind.area}</Badge> : <span className="text-xs text-muted-foreground">—</span>}
-                          {ind.category ? <Badge variant="secondary" className="text-[10px]">{ind.category}</Badge> : null}
-                        </div>
+                        {ind.area ? <Badge variant="outline" className="text-[10px]">{ind.area}</Badge> : <span className="text-xs text-muted-foreground">—</span>}
                       </TableCell>
                       <TableCell className="text-sm text-muted-foreground">{ind.owner || "—"}</TableCell>
                       <TableCell className="text-right text-sm font-medium text-muted-foreground">{ind.target} {ind.unit}</TableCell>

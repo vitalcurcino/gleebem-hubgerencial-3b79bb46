@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
 import { CalendarIcon } from "lucide-react";
 
 import type { QualityIndicatorMock } from "@/data/qualidadeMockData";
@@ -11,6 +12,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { cn } from "@/lib/utils";
 import { MonthlyTargetsEditor } from "./MonthlyTargetsEditor";
 
 type IndicatorFormData = {
@@ -23,9 +27,8 @@ type IndicatorFormData = {
   owner_id: string;
   tolerance: string;
   area: string;
-  category: string;
   formula: string;
-  started_at: string;
+  started_at: Date | undefined;
 };
 
 type DbIndicator = {
@@ -42,10 +45,8 @@ type DbIndicator = {
   tolerance_lower: number | null;
   tolerance_upper: number | null;
   area: string | null;
-  category: string | null;
   formula: string | null;
   started_at: string | null;
-  created_at?: string | null;
 };
 
 type Profile = {
@@ -56,12 +57,6 @@ type Profile = {
 
 type QualityArea = {
   id: string;
-  name: string;
-};
-
-type QualityCategory = {
-  id: string;
-  area_id: string;
   name: string;
 };
 
@@ -79,19 +74,9 @@ function isDbInd(indicator: QualityIndicatorMock | DbIndicator, isDb: boolean): 
   return isDb;
 }
 
-function parseStartedAtMonth(startedAt?: string | null) {
-  if (!startedAt) return "";
-  return startedAt.slice(0, 7);
-}
-
-function toStartedAtDate(monthValue?: string) {
-  return monthValue ? `${monthValue}-01` : null;
-}
-
 export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicator, onSaved }: Props) {
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [areas, setAreas] = useState<QualityArea[]>([]);
-  const [categoriesByArea, setCategoriesByArea] = useState<QualityCategory[]>([]);
   const [form, setForm] = useState<IndicatorFormData>({
     title: "",
     description: "",
@@ -102,9 +87,8 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
     owner_id: "",
     tolerance: "",
     area: "",
-    category: "",
     formula: "",
-    started_at: "",
+    started_at: undefined,
   });
   const [saving, setSaving] = useState(false);
 
@@ -115,15 +99,7 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
     supabase.from("quality_areas").select("id, name").order("name").then(({ data }) => {
       if (data) setAreas(data as unknown as QualityArea[]);
     });
-    supabase.from("quality_area_categories" as any).select("id, area_id, name").order("name").then(({ data }) => {
-      if (data) setCategoriesByArea(data as QualityCategory[]);
-    });
   }, []);
-
-  const selectedAreaDefinition = areas.find((area) => area.name === form.area) ?? null;
-  const availableCategories = selectedAreaDefinition
-    ? categoriesByArea.filter((category) => category.area_id === selectedAreaDefinition.id)
-    : [];
 
   useEffect(() => {
     if (!indicator) return;
@@ -139,9 +115,8 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
         owner_id: indicator.owner_id || "",
         tolerance: indicator.tolerance_lower != null ? String(indicator.tolerance_lower) : "",
         area: indicator.area || "",
-        category: indicator.category || "",
         formula: indicator.formula || "",
-        started_at: parseStartedAtMonth(indicator.started_at),
+        started_at: indicator.started_at ? new Date(indicator.started_at) : undefined,
       });
       return;
     }
@@ -158,9 +133,8 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
       owner_id: "",
       tolerance: "",
       area: mock.category,
-      category: "",
       formula: "",
-      started_at: "",
+      started_at: undefined,
     });
   }, [indicator, isDbIndicator]);
 
@@ -185,9 +159,8 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
       tolerance_lower: form.tolerance ? parseFloat(form.tolerance) : null,
       tolerance_upper: null,
       area: form.area.trim() || null,
-      category: form.category.trim() || null,
       formula: form.formula.trim() || null,
-      started_at: toStartedAtDate(form.started_at),
+      started_at: form.started_at ? format(form.started_at, "yyyy-MM-dd") : null,
     };
 
     let targetIndicatorId: string | null = null;
@@ -296,8 +269,6 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
               indicatorTitle={form.title}
               defaultTarget={parseFloat(form.target_value) || 0}
               unit={form.unit}
-              startedAt={indicator.started_at}
-              createdAt={"created_at" in indicator ? indicator.created_at ?? null : null}
             />
           )}
 
@@ -331,37 +302,16 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
               </Select>
             </div>
           </div>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3">
             <div>
               <Label>Area / Setor</Label>
-              <Select
-                value={form.area || "__none__"}
-                onValueChange={(value) => setForm((state) => ({ ...state, area: value === "__none__" ? "" : value, category: "" }))}
-              >
+              <Select value={form.area || "__none__"} onValueChange={(value) => setForm((state) => ({ ...state, area: value === "__none__" ? "" : value }))}>
                 <SelectTrigger><SelectValue placeholder="Selecione a area" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="__none__">Nenhuma</SelectItem>
                   {areas.map((area) => (
                     <SelectItem key={area.id} value={area.name}>
                       {area.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label>Categoria</Label>
-              <Select
-                value={form.category || "__none__"}
-                onValueChange={(value) => setForm((state) => ({ ...state, category: value === "__none__" ? "" : value }))}
-                disabled={!selectedAreaDefinition}
-              >
-                <SelectTrigger><SelectValue placeholder={selectedAreaDefinition ? "Selecione a categoria" : "Selecione a area antes"} /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="__none__">Nenhuma</SelectItem>
-                  {availableCategories.map((category) => (
-                    <SelectItem key={category.id} value={category.name}>
-                      {category.name}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -389,16 +339,17 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
 
           <div>
             <Label>Inicio do Indicador</Label>
-            <div className="relative">
-              <CalendarIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                type="month"
-                value={form.started_at}
-                max={format(new Date(), "yyyy-MM")}
-                className="h-11 rounded-xl border-border/70 bg-muted/30 pl-10 text-sm shadow-sm transition-colors focus-visible:bg-background"
-                onChange={(event) => setForm((state) => ({ ...state, started_at: event.target.value }))}
-              />
-            </div>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" className={cn("w-full justify-start text-left font-normal", !form.started_at && "text-muted-foreground")}>
+                  <CalendarIcon className="mr-2 h-4 w-4" />
+                  {form.started_at ? format(form.started_at, "dd/MM/yyyy") : "Selecione a data de inicio"}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar mode="single" selected={form.started_at} onSelect={(date) => setForm((s) => ({ ...s, started_at: date || undefined }))} initialFocus className="p-3 pointer-events-auto" locale={ptBR} />
+              </PopoverContent>
+            </Popover>
             <p className="mt-0.5 text-[10px] text-muted-foreground">Permite lancamentos retroativos a partir desta data</p>
           </div>
           <Button onClick={handleSave} disabled={saving} className="w-full">
