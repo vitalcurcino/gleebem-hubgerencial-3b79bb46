@@ -408,6 +408,12 @@ export function VidaRegistrationsPanel() {
                 <TableBody>
                   {filteredRegistrations?.map((reg) => (
                     <TableRow key={reg.id} className={reg.registration_type === 'importacao' ? 'bg-muted/30' : ''}>
+                      <TableCell onClick={(e) => e.stopPropagation()}>
+                        <Checkbox
+                          checked={selectedIds.has(reg.id)}
+                          onCheckedChange={() => toggleSelect(reg.id)}
+                        />
+                      </TableCell>
                       <TableCell>
                         {reg.registration_type === 'importacao' ? (
                           <FileSpreadsheet className="h-4 w-4 text-primary" />
