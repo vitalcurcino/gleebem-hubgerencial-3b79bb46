@@ -9,7 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from 'sonner';
 import { Header } from '@/components/Header';
-import { Users, Building2, Plus, Edit, Video } from 'lucide-react';
+import { Users, Building2, Plus, Edit, Video, ShoppingCart, CreditCard, Building, Ticket, AlertTriangle, Settings, Construction } from 'lucide-react';
 import { CreateUserForm } from '@/components/admin/CreateUserForm';
 import { CreateCompanyDialog } from '@/components/admin/CreateCompanyDialog';
 import { EditUserDialog } from '@/components/admin/EditUserDialog';
@@ -124,6 +124,30 @@ const Admin = () => {
             <TabsTrigger value="videos">
               <Video className="w-4 h-4 mr-2" />
               Vídeos
+            </TabsTrigger>
+            <TabsTrigger value="vendas">
+              <ShoppingCart className="w-4 h-4 mr-2" />
+              Vendas
+            </TabsTrigger>
+            <TabsTrigger value="assinantes">
+              <CreditCard className="w-4 h-4 mr-2" />
+              Assinantes
+            </TabsTrigger>
+            <TabsTrigger value="empresas-b2b">
+              <Building className="w-4 h-4 mr-2" />
+              Empresas B2B
+            </TabsTrigger>
+            <TabsTrigger value="cupons">
+              <Ticket className="w-4 h-4 mr-2" />
+              Cupons
+            </TabsTrigger>
+            <TabsTrigger value="inadimplencia">
+              <AlertTriangle className="w-4 h-4 mr-2" />
+              Inadimplência
+            </TabsTrigger>
+            <TabsTrigger value="config-assinaturas">
+              <Settings className="w-4 h-4 mr-2" />
+              Config
             </TabsTrigger>
           </TabsList>
 
@@ -256,6 +280,66 @@ const Admin = () => {
 
           <TabsContent value="videos">
             <TutorialVideosManager />
+          </TabsContent>
+
+          <TabsContent value="vendas">
+            <Card>
+              <CardHeader className="flex flex-col items-center justify-center py-12">
+                <Construction className="w-12 h-12 text-muted-foreground mb-4" />
+                <CardTitle>Vendas</CardTitle>
+                <CardDescription>Em construção — módulo de gestão de vendas de assinaturas.</CardDescription>
+              </CardHeader>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="assinantes">
+            <Card>
+              <CardHeader className="flex flex-col items-center justify-center py-12">
+                <Construction className="w-12 h-12 text-muted-foreground mb-4" />
+                <CardTitle>Assinantes</CardTitle>
+                <CardDescription>Em construção — módulo de gestão de assinantes B2C.</CardDescription>
+              </CardHeader>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="empresas-b2b">
+            <Card>
+              <CardHeader className="flex flex-col items-center justify-center py-12">
+                <Construction className="w-12 h-12 text-muted-foreground mb-4" />
+                <CardTitle>Empresas B2B</CardTitle>
+                <CardDescription>Em construção — módulo de gestão de empresas self-service.</CardDescription>
+              </CardHeader>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="cupons">
+            <Card>
+              <CardHeader className="flex flex-col items-center justify-center py-12">
+                <Construction className="w-12 h-12 text-muted-foreground mb-4" />
+                <CardTitle>Cupons</CardTitle>
+                <CardDescription>Em construção — módulo de gestão de cupons de desconto.</CardDescription>
+              </CardHeader>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="inadimplencia">
+            <Card>
+              <CardHeader className="flex flex-col items-center justify-center py-12">
+                <Construction className="w-12 h-12 text-muted-foreground mb-4" />
+                <CardTitle>Inadimplência</CardTitle>
+                <CardDescription>Em construção — módulo de gestão de inadimplência.</CardDescription>
+              </CardHeader>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="config-assinaturas">
+            <Card>
+              <CardHeader className="flex flex-col items-center justify-center py-12">
+                <Construction className="w-12 h-12 text-muted-foreground mb-4" />
+                <CardTitle>Configurações de Assinatura</CardTitle>
+                <CardDescription>Em construção — módulo de configurações do sistema de assinaturas.</CardDescription>
+              </CardHeader>
+            </Card>
           </TabsContent>
         </Tabs>
 
