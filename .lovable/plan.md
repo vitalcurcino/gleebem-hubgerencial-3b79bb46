@@ -1,61 +1,53 @@
 
 
-## Plan: Build Assinantes Management Page
-
-### Summary
-Create `src/components/admin/assinaturas/AssinantesDashboard.tsx` — a full subscriber management interface with search, filters, table, detail drawer, and action modals. Integrate it into AdminAssinaturas.tsx.
+## Plan: Build Empresas B2B Dashboard at `/admin/assinaturas/empresas`
 
 ### Files
 
-**1. Create `src/components/admin/assinaturas/AssinantesDashboard.tsx`**
+**1. Create `src/components/admin/assinaturas/EmpresasB2BDashboard.tsx`**
 
-Large component (~600-700 lines) with mock data and all UI sections:
+Full management component following the same pattern as `AssinantesDashboard.tsx`:
 
-**Mock data**: Array of ~15 subscribers with fields: id, nome, cpf, email, telefone, nascimento, sexo, plano, status, mrr, vidas, dependentes[], pagamentos[], timeline[], criadoEm, atualizadoEm, cupom, proximaCobranca.
+**Mock data**: ~10 companies with fields: id, nomeFantasia, razaoSocial, cnpj, endereco, responsavel (nome+email+telefone), plano, status, vidasContratadas, vidasAtivas, mrr, precoVida, criadoEm, colaboradores[], pagamentos[], timeline[].
 
 **Top bar**:
-- Search input: "Buscar por nome, CPF ou email"
-- Status filter Select (Todos/Ativos/Pendentes/Suspensos/Cancelados)
-- Plano filter Select (Todos/Básico/Intermediário/Premium)
-- "Exportar CSV" Button (outline) — generates CSV from filtered data, respects active filters, no clinical data
-- Badge showing filtered count "X assinantes"
+- Search input: "Buscar por nome, CNPJ ou responsável"
+- Status filter Select (Todas/Ativas/Pendentes/Suspensas/Canceladas)
+- "Exportar CSV" Button (outline)
+- Badge "X empresas"
 
 **Table**:
-- Columns: Nome, CPF (masked: ###.###.XXX-XX), Email, Plano, Vidas (titular + deps count), Status (colored Badge), MRR (R$), Criado em, Ações
-- Status badge colors: Ativo #22C55E, Pendente #F59E0B, Suspenso #EF4444, Cancelado #6B7280
-- Ações: DropdownMenu with "Ver detalhes" (opens drawer), "Desativar", "Reativar", "Trocar plano"
-- Sortable column headers (click to toggle asc/desc) on Nome, MRR, Criado em
-- Pagination: 10 per page, prev/next buttons
+- Columns: Nome Fantasia, CNPJ (masked), Plano, Vidas (ativas/contratadas e.g. "15/20"), MRR, Status (colored Badge), Responsável, Ações
+- Ações: DropdownMenu — "Ver detalhes" (opens drawer), "Desativar", "Reativar"
+- Sortable headers, pagination 10/page
 
-**Sheet (right drawer)** — opens on "Ver detalhes":
-- **Dados Pessoais**: Nome, CPF (full), Email, Telefone, Nascimento, Sexo, dates. "Editar" button (toast placeholder).
-- **Assinatura**: Plano + price, Status badge, Próxima cobrança, Membro desde, Cupom. Buttons: "Trocar plano" (opens modal), "Cancelar" (red, toast), "Reativar" (toast).
-- **Dependentes**: Mini table (Nome, CPF, Nascimento, Status, Remover button). "Adicionar dependente" button (toast).
+**Sheet (right drawer)** — 5 sections with Separators:
+- **Dados**: Nome Fantasia, Razão Social, CNPJ (full), Endereço, Responsável (nome, email, tel). "Editar" button (toast).
+- **Assinatura**: Plano, Contratadas, Ativas, Disponíveis (contratadas-ativas), MRR, Status. Buttons: "Ajustar vidas" (opens AjustarVidasDialog), "Trocar plano" (opens dialog), "Desativar" (opens alert).
+- **Colaboradores**: Mini table (Nome, CPF parcial, Status, Data cadastro, Desativar button). Search + status filter + badge "X de Y".
 - **Pagamentos**: Mini table last 10 (Data, Valor, Método, Status badge).
-- **Timeline**: Vertical reverse-chronological list. Each entry: icon + text + date + actor. Events: criação, dep added, plano changed, pagamento ok/falha, suspenso, reativado, cancelado.
+- **Timeline**: Vertical reverse-chronological audit log (same pattern as AssinantesDashboard).
 
-**AlertDialog "Desativar"**:
-- Warning: "[Nome] e X dependentes perdem acesso imediatamente."
+**AlertDialog "Desativar Empresa"**:
+- Warning: "[Nome] e X colaboradores perdem acesso."
 - Motivo Select: Inadimplência / Solicitação / Fraude / Outro
-- Buttons: "Desativar" (destructive red) / "Cancelar"
-- On confirm: toast success, update mock state
+- Destructive confirm button
 
 **Dialog "Trocar Plano"**:
-- Select new plan (Básico/Intermediário/Premium)
-- RadioGroup: "Imediatamente" / "Próximo ciclo"
-- Alert warning if downgrade and deps exceed new plan limit
-- On confirm: toast success
+- Select new plan + Radio "Imediatamente" / "Próximo ciclo"
+- Warning if downgrade
+
+**AjustarVidasDialog**: Reuse existing `src/components/empresa/AjustarVidasDialog.tsx` — it already has the exact pro-rata / reduction / blocked logic with min 5.
 
 **2. Edit `src/pages/AdminAssinaturas.tsx`**
 
-- Import `AssinantesDashboard`
-- Add condition: `activeSection.key === 'assinantes'` renders `<AssinantesDashboard />` (same pattern as vendas)
-- Title already handled by existing `activeSection.title` display
+- Import `EmpresasB2BDashboard`
+- Add condition: `activeSection.key === 'empresas'` renders `<EmpresasB2BDashboard />`
 
 ### Technical details
-- Uses: Sheet, AlertDialog, Dialog, DropdownMenu, Select, Badge, Table, Button, Input from shadcn
-- CPF masked in table (`***.XXX.XXX-XX` → show last 5), full in drawer
-- CSV export uses `Blob` + `URL.createObjectURL` + anchor click pattern
-- All actions are mock (toast feedback only, state updates in-memory)
-- Pagination state: `page` + `perPage=10`, computed from filtered+sorted array
+- Reuses AjustarVidasDialog (already built with pro-rata, next-cycle, and blocked-reduction logic)
+- Same UI components as AssinantesDashboard: Sheet, AlertDialog, Dialog, DropdownMenu, Table, Badge, etc.
+- CNPJ masked in table (##.###.###/####-##→ show partial), full in drawer
+- CSV export via Blob download, respects filters
+- All actions mock with toast feedback
 
