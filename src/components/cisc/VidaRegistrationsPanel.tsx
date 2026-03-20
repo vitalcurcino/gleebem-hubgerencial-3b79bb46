@@ -361,6 +361,18 @@ export function VidaRegistrationsPanel() {
             </Select>
           </div>
 
+          {selectedIds.size > 0 && (
+            <div className="flex items-center gap-3 mb-4 p-3 bg-muted rounded-lg">
+              <span className="text-sm font-medium">{selectedIds.size} selecionado(s)</span>
+              <Button size="sm" variant="outline" className="gap-2" onClick={exportSelectedToCSV}>
+                <Download className="h-4 w-4" />
+                Exportar CSV
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setSelectedIds(new Set())}>
+                Limpar seleção
+              </Button>
+            </div>
+          )
           {/* Table */}
           {isLoading ? (
             <div className="text-center py-8 text-muted-foreground">Carregando...</div>
