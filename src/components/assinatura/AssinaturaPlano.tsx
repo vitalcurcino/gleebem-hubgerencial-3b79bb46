@@ -4,15 +4,15 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Check, ArrowUp, ArrowDown, AlertTriangle, Info } from "lucide-react";
-import { CHECKOUT_PLANS, type CheckoutPlan } from "@/lib/checkoutPlans";
+import { useSubscriptionPlans, mapToCheckoutPlan, type SubscriptionPlan } from "@/hooks/useSubscriptionPlans";
 
 interface Props {
   onChangeTab: (tab: string) => void;
 }
 
-const PLAN_ORDER = ["basic", "intermediate", "premium"];
-const MOCK_CURRENT_PLAN = "intermediate";
+const MOCK_CURRENT_PLAN_CODE = "intermediate";
 const MOCK_DEPENDENTS_COUNT = 2;
 
 function PlanCard({
@@ -21,11 +21,12 @@ function PlanCard({
   isSelected,
   onSelect,
 }: {
-  plan: CheckoutPlan;
+  plan: SubscriptionPlan;
   isCurrent: boolean;
   isSelected: boolean;
   onSelect?: () => void;
 }) {
+  const cp = mapToCheckoutPlan(plan);
   return (
     <div
       onClick={onSelect}
@@ -41,7 +42,7 @@ function PlanCard({
         <div>
           <h3 className="text-lg font-bold text-foreground">{plan.name}</h3>
           <p className="text-2xl font-extrabold text-foreground">
-            R$ {plan.price.toFixed(2).replace(".", ",")}
+            {cp.priceLabel}
             <span className="text-sm font-normal text-muted-foreground">/mês</span>
           </p>
         </div>
@@ -53,7 +54,7 @@ function PlanCard({
         )}
       </div>
       <ul className="space-y-1.5">
-        {plan.features.map((f) => (
+        {plan.benefits.map((f) => (
           <li key={f} className="flex items-center gap-2 text-sm text-muted-foreground">
             <Check className="h-3.5 w-3.5 text-green-500 shrink-0" />
             {f}
@@ -65,27 +66,38 @@ function PlanCard({
 }
 
 export function AssinaturaPlano({ onChangeTab }: Props) {
-  const [currentKey] = useState(MOCK_CURRENT_PLAN);
-  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const { plans: allPlans, loading } = useSubscriptionPlans(true);
+  const [selectedCode, setSelectedCode] = useState<string | null>(null);
 
-  const currentPlan = CHECKOUT_PLANS[currentKey];
-  const currentIdx = PLAN_ORDER.indexOf(currentKey);
-  const otherKeys = PLAN_ORDER.filter((k) => k !== currentKey);
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <Skeleton className="h-48 w-full rounded-xl" />
+        <Skeleton className="h-48 w-full rounded-xl" />
+      </div>
+    );
+  }
 
-  const selectedPlan = selectedKey ? CHECKOUT_PLANS[selectedKey] : null;
-  const selectedIdx = selectedKey ? PLAN_ORDER.indexOf(selectedKey) : -1;
+  const currentPlan = allPlans.find((p) => p.code === MOCK_CURRENT_PLAN_CODE) || allPlans[0];
+  if (!currentPlan) {
+    return <p className="text-muted-foreground text-center py-8">Nenhum plano encontrado.</p>;
+  }
 
-  const isUpgrade = selectedKey ? selectedIdx > currentIdx : false;
-  const isDowngrade = selectedKey ? selectedIdx < currentIdx : false;
+  const activePlans = allPlans.filter((p) => p.is_active && p.code !== currentPlan.code);
+  const selectedPlan = selectedCode ? allPlans.find((p) => p.code === selectedCode) : null;
+
+  const currentOrder = currentPlan.display_order;
+  const selectedOrder = selectedPlan?.display_order ?? -1;
+  const isUpgrade = selectedPlan ? selectedOrder > currentOrder : false;
+  const isDowngrade = selectedPlan ? selectedOrder < currentOrder : false;
 
   const excessDeps = selectedPlan
-    ? Math.max(0, MOCK_DEPENDENTS_COUNT - selectedPlan.maxDependents)
+    ? Math.max(0, MOCK_DEPENDENTS_COUNT - selectedPlan.max_dependents)
     : 0;
   const blocked = isDowngrade && excessDeps > 0;
 
   return (
     <div className="space-y-6">
-      {/* Current plan */}
       <Card>
         <CardHeader>
           <CardTitle className="text-xl">Seu Plano Atual</CardTitle>
@@ -97,25 +109,27 @@ export function AssinaturaPlano({ onChangeTab }: Props) {
 
       <Separator />
 
-      {/* Other plans */}
       <Card>
         <CardHeader>
           <CardTitle className="text-xl">Outros Planos</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            {otherKeys.map((key) => (
-              <PlanCard
-                key={key}
-                plan={CHECKOUT_PLANS[key]}
-                isCurrent={false}
-                isSelected={selectedKey === key}
-                onSelect={() => setSelectedKey(selectedKey === key ? null : key)}
-              />
-            ))}
-          </div>
+          {activePlans.length === 0 ? (
+            <p className="text-muted-foreground text-sm">Nenhum outro plano disponível no momento.</p>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2">
+              {activePlans.map((p) => (
+                <PlanCard
+                  key={p.id}
+                  plan={p}
+                  isCurrent={false}
+                  isSelected={selectedCode === p.code}
+                  onSelect={() => setSelectedCode(selectedCode === p.code ? null : p.code)}
+                />
+              ))}
+            </div>
+          )}
 
-          {/* Contextual alerts */}
           {isUpgrade && selectedPlan && (
             <Alert className="border-blue-200 bg-blue-50">
               <Info className="h-4 w-4 text-blue-600" />
@@ -136,11 +150,11 @@ export function AssinaturaPlano({ onChangeTab }: Props) {
             </Alert>
           )}
 
-          {blocked && (
+          {blocked && selectedPlan && (
             <Alert className="border-red-200 bg-red-50">
               <AlertTriangle className="h-4 w-4 text-red-600" />
               <AlertDescription className="text-red-800">
-                Você possui {MOCK_DEPENDENTS_COUNT} dependentes, mas o plano {selectedPlan?.name} permite no máximo {selectedPlan?.maxDependents}.{" "}
+                Você possui {MOCK_DEPENDENTS_COUNT} dependentes, mas o plano {selectedPlan.name} permite no máximo {selectedPlan.max_dependents}.{" "}
                 <button
                   onClick={() => onChangeTab("dependentes")}
                   className="font-semibold underline underline-offset-2 hover:opacity-80"
@@ -151,10 +165,9 @@ export function AssinaturaPlano({ onChangeTab }: Props) {
             </Alert>
           )}
 
-          {/* Confirm button */}
           <div className="flex justify-end pt-2">
             <Button
-              disabled={!selectedKey || blocked}
+              disabled={!selectedCode || blocked}
               className="px-8"
               style={{ backgroundColor: "#3B82F6" }}
             >

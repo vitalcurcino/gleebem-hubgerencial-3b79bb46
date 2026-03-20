@@ -9,12 +9,16 @@ interface Props {
   lives: number;
 }
 
+function formatBRL(value: number): string {
+  return `R$ ${value.toFixed(2).replace(".", ",")}`;
+}
+
 export function CheckoutB2BOrderSummary({ plan, lives }: Props) {
   const isMobile = useIsMobile();
   const [open, setOpen] = useState(!isMobile);
 
   const totalMonth = lives * plan.price;
-  const totalLabel = `R$ ${totalMonth.toFixed(2).replace(".", ",")}`;
+  const totalLabel = formatBRL(totalMonth);
 
   const content = (
     <div className="space-y-4">
