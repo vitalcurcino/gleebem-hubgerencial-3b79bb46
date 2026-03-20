@@ -12,7 +12,7 @@ export default defineConfig(({ mode }) => ({
   },
   plugins: [
     react(),
-    mode === 'development' && !process.env.LOVABLE_BUILD &&
+    mode === 'development' &&
     componentTagger(),
     VitePWA({
       registerType: "autoUpdate",
