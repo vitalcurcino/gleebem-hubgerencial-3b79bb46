@@ -1507,6 +1507,35 @@ export type Database = {
           },
         ]
       }
+      quality_area_categories: {
+        Row: {
+          area_id: string
+          created_at: string
+          id: string
+          name: string
+        }
+        Insert: {
+          area_id: string
+          created_at?: string
+          id?: string
+          name: string
+        }
+        Update: {
+          area_id?: string
+          created_at?: string
+          id?: string
+          name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quality_area_categories_area_id_fkey"
+            columns: ["area_id"]
+            isOneToOne: false
+            referencedRelation: "quality_areas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       quality_area_managers: {
         Row: {
           area_id: string
