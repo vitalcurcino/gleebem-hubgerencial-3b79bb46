@@ -2318,6 +2318,60 @@ export type Database = {
         }
         Relationships: []
       }
+      subscription_plans: {
+        Row: {
+          benefits: Json | null
+          code: string
+          created_at: string
+          description: string | null
+          display_order: number
+          highlight_color: string | null
+          id: string
+          is_active: boolean
+          is_featured: boolean
+          max_consultations: number | null
+          max_dependents: number
+          name: string
+          price_dependent: number
+          price_holder: number
+          updated_at: string
+        }
+        Insert: {
+          benefits?: Json | null
+          code: string
+          created_at?: string
+          description?: string | null
+          display_order?: number
+          highlight_color?: string | null
+          id?: string
+          is_active?: boolean
+          is_featured?: boolean
+          max_consultations?: number | null
+          max_dependents?: number
+          name: string
+          price_dependent?: number
+          price_holder?: number
+          updated_at?: string
+        }
+        Update: {
+          benefits?: Json | null
+          code?: string
+          created_at?: string
+          description?: string | null
+          display_order?: number
+          highlight_color?: string | null
+          id?: string
+          is_active?: boolean
+          is_featured?: boolean
+          max_consultations?: number | null
+          max_dependents?: number
+          name?: string
+          price_dependent?: number
+          price_holder?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       tutorial_videos: {
         Row: {
           created_at: string

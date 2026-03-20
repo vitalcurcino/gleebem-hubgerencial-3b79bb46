@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import {
   ArrowLeft, ChevronRight, Construction,
-  BarChart3, UserPlus, Building2, Ticket, TrendingDown, Settings,
+  Crown, BarChart3, UserPlus, Building2, Ticket, TrendingDown, Settings,
 } from 'lucide-react';
 import VendasDashboard from '@/components/admin/assinaturas/VendasDashboard';
 import AssinantesDashboard from '@/components/admin/assinaturas/AssinantesDashboard';
@@ -15,8 +15,10 @@ import EmpresasB2BDashboard from '@/components/admin/assinaturas/EmpresasB2BDash
 import CuponsDashboard from '@/components/admin/assinaturas/CuponsDashboard';
 import ConfigDashboard from '@/components/admin/assinaturas/ConfigDashboard';
 import InadimplenciaDashboard from '@/components/admin/assinaturas/InadimplenciaDashboard';
+import PlanosDashboard from '@/components/admin/assinaturas/PlanosDashboard';
 
 const sections = [
+  { key: 'planos', title: 'Planos', description: 'Crie e gerencie planos de assinatura e preços.', icon: Crown, iconBg: 'bg-purple-100 dark:bg-purple-950', iconColor: 'text-purple-600 dark:text-purple-400' },
   { key: 'vendas', title: 'Vendas e Adesões', description: 'Acompanhe MRR, adesões e métricas de receita.', icon: BarChart3, iconBg: 'bg-sky-100 dark:bg-sky-950', iconColor: 'text-sky-600 dark:text-sky-400' },
   { key: 'assinantes', title: 'Assinantes', description: 'Gestão completa de assinantes PF e dependentes.', icon: UserPlus, iconBg: 'bg-sky-100 dark:bg-sky-950', iconColor: 'text-sky-600 dark:text-sky-400' },
   { key: 'empresas', title: 'Empresas B2B', description: 'Empresas do self-service e seus colaboradores.', icon: Building2, iconBg: 'bg-sky-100 dark:bg-sky-950', iconColor: 'text-sky-600 dark:text-sky-400' },
@@ -117,6 +119,8 @@ const AdminAssinaturas = () => {
               );
             })}
           </div>
+        ) : activeSection.key === 'planos' ? (
+          <PlanosDashboard />
         ) : activeSection.key === 'vendas' ? (
           <VendasDashboard />
         ) : activeSection.key === 'assinantes' ? (
