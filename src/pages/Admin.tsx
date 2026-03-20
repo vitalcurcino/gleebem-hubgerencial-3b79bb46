@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from 'sonner';
 import { Header } from '@/components/Header';
-import { Users, Building2, Plus, Edit, Video, ShoppingCart, CreditCard, Building, Ticket, AlertTriangle, Construction, ArrowLeft, ChevronRight, ShieldPlus, PlaySquare } from 'lucide-react';
+import { Users, Building2, Plus, Edit, CreditCard, Construction, ArrowLeft, ChevronRight, ShieldPlus, PlaySquare } from 'lucide-react';
 import { CreateUserForm } from '@/components/admin/CreateUserForm';
 import { CreateCompanyDialog } from '@/components/admin/CreateCompanyDialog';
 import { EditUserDialog } from '@/components/admin/EditUserDialog';
@@ -21,11 +21,7 @@ const sections = [
   { key: 'companies', title: 'Empresas', description: 'Administre as empresas parceiras e seus dados cadastrais.', icon: Building2, iconBg: 'bg-purple-100 dark:bg-purple-950', iconColor: 'text-purple-600 dark:text-purple-400' },
   { key: 'services', title: 'Serviços', description: 'Configure os serviços de telemedicina e benefícios disponíveis.', icon: ShieldPlus, iconBg: 'bg-orange-100 dark:bg-orange-950', iconColor: 'text-orange-600 dark:text-orange-400' },
   { key: 'videos', title: 'Vídeos', description: 'Acesse a biblioteca de vídeos tutoriais e treinamentos.', icon: PlaySquare, iconBg: 'bg-red-100 dark:bg-red-950', iconColor: 'text-red-600 dark:text-red-400' },
-  { key: 'vendas', title: 'Vendas', description: 'Acompanhe o relatório de vendas e conversões de assinaturas.', icon: ShoppingCart, iconBg: 'bg-green-100 dark:bg-green-950', iconColor: 'text-emerald-600 dark:text-emerald-400' },
-  { key: 'assinantes', title: 'Assinantes', description: 'Gestão completa da base de assinantes B2C.', icon: CreditCard, iconBg: 'bg-sky-100 dark:bg-sky-950', iconColor: 'text-sky-600 dark:text-sky-400' },
-  { key: 'empresas-b2b', title: 'Empresas B2B', description: 'Relatórios específicos para faturamento e gestão B2B.', icon: Building, iconBg: 'bg-indigo-100 dark:bg-indigo-950', iconColor: 'text-indigo-600 dark:text-indigo-400' },
-  { key: 'cupons', title: 'Cupons', description: 'Crie e gerencie campanhas de desconto e cupons promocionais.', icon: Ticket, iconBg: 'bg-yellow-100 dark:bg-yellow-950', iconColor: 'text-yellow-600 dark:text-yellow-400' },
-  { key: 'inadimplencia', title: 'Inadimplência', description: 'Monitore pagamentos em atraso e gerencie cobranças.', icon: AlertTriangle, iconBg: 'bg-rose-100 dark:bg-rose-950', iconColor: 'text-rose-600 dark:text-rose-400' },
+  { key: 'assinaturas', title: 'Assinaturas', description: 'Gestão de vendas, assinantes, cupons e inadimplência.', icon: CreditCard, iconBg: 'bg-green-100 dark:bg-green-950', iconColor: 'text-emerald-600 dark:text-emerald-400', route: '/admin/assinaturas' },
 ];
 
 const Admin = () => {
@@ -246,7 +242,7 @@ const Admin = () => {
                 return (
                   <button
                     key={section.key}
-                    onClick={() => setActiveSection(section.key)}
+                    onClick={() => (section as any).route ? navigate((section as any).route) : setActiveSection(section.key)}
                     className="group flex flex-col gap-5 rounded-xl border border-border/40 bg-card p-6 text-left shadow-[0_4px_24px_rgba(0,0,0,0.04)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_8px_32px_rgba(0,0,0,0.08)] active:scale-[0.98]"
                   >
                     <div className={`flex h-11 w-11 items-center justify-center rounded-full ${section.iconBg}`}>

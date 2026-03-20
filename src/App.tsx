@@ -7,6 +7,7 @@ import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Admin from "./pages/Admin";
 import AdminRFMS from "./pages/AdminRFMS";
+import AdminAssinaturas from "./pages/AdminAssinaturas";
 import Companies from "./pages/Companies";
 import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
@@ -60,6 +61,7 @@ const App = () => (
           <Route path="/auth" element={<Auth />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="/admin/rfms" element={<AdminRFMS />} />
+          <Route path="/admin/assinaturas/*" element={<AdminAssinaturas />} />
           <Route path="/register" element={<Register />} />
           <Route path="/companies" element={<Companies />} />
           <Route path="/cisc" element={<CISC />} />
