@@ -389,6 +389,12 @@ export function VidaRegistrationsPanel() {
               <Table>
                 <TableHeader>
                   <TableRow>
+                    <TableHead className="w-10">
+                      <Checkbox
+                        checked={filteredRegistrations && filteredRegistrations.length > 0 && filteredRegistrations.every(r => selectedIds.has(r.id))}
+                        onCheckedChange={() => filteredRegistrations && toggleSelectAll(filteredRegistrations)}
+                      />
+                    </TableHead>
                     <TableHead>Tipo</TableHead>
                     <TableHead>Nome</TableHead>
                     <TableHead className="hidden md:table-cell">Empresa</TableHead>
