@@ -84,6 +84,65 @@ export function VidaRegistrationsPanel() {
   const [selectedRegistration, setSelectedRegistration] = useState<Registration | null>(null);
   const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
   const [rejectionReason, setRejectionReason] = useState("");
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+
+  const toggleSelect = useCallback((id: string) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  }, []);
+
+  const toggleSelectAll = useCallback((regs: Registration[]) => {
+    setSelectedIds(prev => {
+      if (prev.size === regs.length && regs.every(r => prev.has(r.id))) {
+        return new Set();
+      }
+      return new Set(regs.map(r => r.id));
+    });
+  }, []);
+
+  const exportSelectedToCSV = useCallback(() => {
+    if (!filteredRegistrations || selectedIds.size === 0) return;
+    const rows = filteredRegistrations.filter(r => selectedIds.has(r.id));
+    const headers = [
+      "Tipo", "Nome", "CPF", "Empresa", "Status", "E-mail", "Celular",
+      "Data Nascimento", "Nome da Mãe", "Tipo Titular", "CPF Titular",
+      "Endereço", "Bairro", "Cidade", "Estado", "CEP", "Serviços", "Data Criação"
+    ];
+    const csvRows = rows.map(r => [
+      r.action_type === "cadastro" ? "Cadastro" : "Cancelamento",
+      r.full_name || "",
+      r.cpf || "",
+      r.company_name || "",
+      r.status,
+      r.email || "",
+      r.cellphone || "",
+      r.birth_date ? format(new Date(r.birth_date), "dd/MM/yyyy") : "",
+      r.mother_name || "",
+      r.holder_type || "",
+      r.holder_cpf || "",
+      r.address || "",
+      r.neighborhood || "",
+      r.city || "",
+      r.state || "",
+      r.zip_code || "",
+      Array.isArray(r.selected_services) ? r.selected_services.join("; ") : "",
+      format(new Date(r.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR }),
+    ].map(v => `"${String(v).replace(/"/g, '""')}"`));
+
+    const bom = "\uFEFF";
+    const csv = bom + [headers.join(","), ...csvRows.map(r => r.join(","))].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `cadastros_${format(new Date(), "yyyy-MM-dd_HHmm")}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success(`${rows.length} cadastro(s) exportado(s)`);
+  }, [filteredRegistrations, selectedIds]);
 
   const { data: slaConfig } = useQuery({
     queryKey: ["sla-config"],
