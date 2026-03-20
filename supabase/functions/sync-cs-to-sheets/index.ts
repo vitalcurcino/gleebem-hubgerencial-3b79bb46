@@ -6,89 +6,91 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-interface ContactLogPayload {
+interface ContactPayload {
   type: "contact";
   companyId: string;
   companyName: string;
-  csUserId: string;
-  csUserName: string;
-  csUserEmail: string;
   contactType?: string;
   contactSentiment?: string;
   feedbackNotes?: string;
   happenedAt?: string;
 }
 
-interface NPSLogPayload {
+interface NPSPayload {
   type: "nps";
   companyId: string;
   companyName: string;
-  csUserId: string;
-  csUserName: string;
-  csUserEmail: string;
   npsScore: number;
 }
 
-type Payload = ContactLogPayload | NPSLogPayload;
+type Payload = ContactPayload | NPSPayload;
 
 Deno.serve(async (req) => {
-  // Handle CORS preflight requests
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    // Validate auth
+    // 1. Extract and validate token
     const authHeader = req.headers.get("Authorization");
     if (!authHeader?.startsWith("Bearer ")) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+      console.error("Auth: token ausente ou malformado");
+      return new Response(JSON.stringify({ error: "Token ausente" }), {
         status: 401,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
+    const token = authHeader.replace("Bearer ", "");
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
     const n8nWebhookUrl = Deno.env.get("CISC_N8N_WEBHOOK_URL");
 
-    // Verify user token
-    const authClient = createClient(supabaseUrl, anonKey, {
-      global: { headers: { Authorization: authHeader } },
-    });
-    const { data: { user }, error: claimsError } = await authClient.auth.getUser();
-    if (claimsError || !user) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+    // 2. Validate user with explicit token
+    const authClient = createClient(supabaseUrl, anonKey);
+    const { data: { user }, error: authError } = await authClient.auth.getUser(token);
+
+    if (authError || !user) {
+      console.error("Auth: token inválido", authError?.message);
+      return new Response(JSON.stringify({ error: "Sessão expirada" }), {
         status: 401,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    if (!n8nWebhookUrl) {
-      throw new Error("CISC_N8N_WEBHOOK_URL não configurado");
-    }
+    console.log("Auth OK, userId:", user.id);
 
-    const supabase = createClient(supabaseUrl, supabaseKey);
+    // 3. Fetch profile from DB (don't trust client-sent data)
+    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("name, email")
+      .eq("id", user.id)
+      .single();
+
+    const userName = profile?.name || user.email || "Sem nome";
+    const userEmail = profile?.email || user.email || "";
 
     const payload: Payload = await req.json();
-    console.log("Payload recebido:", JSON.stringify(payload));
+    console.log("Payload type:", payload.type, "company:", payload.companyName);
 
     const now = new Date();
 
-    // Preparar dados para n8n
-    let n8nPayload: any = {
+    // 4. Build n8n payload base
+    const n8nPayload: Record<string, unknown> = {
       timestamp: now.toISOString(),
       type: payload.type,
       companyId: payload.companyId,
       companyName: payload.companyName,
-      csUserId: payload.csUserId,
-      csUserName: payload.csUserName,
-      csUserEmail: payload.csUserEmail,
+      csUserId: user.id,
+      csUserName: userName,
+      csUserEmail: userEmail,
     };
 
-    // Inserir no banco de dados
+    // 5. Insert into DB
     if (payload.type === "contact") {
-      // Usar a data fornecida ou a data atual
       const happenedAt = payload.happenedAt ? new Date(payload.happenedAt) : now;
       const monthKey = `${happenedAt.getFullYear()}-${String(happenedAt.getMonth() + 1).padStart(2, "0")}`;
 
@@ -97,9 +99,9 @@ Deno.serve(async (req) => {
         .insert({
           company_id: payload.companyId,
           company_name: payload.companyName,
-          cs_user_id: payload.csUserId,
-          cs_user_name: payload.csUserName,
-          cs_user_email: payload.csUserEmail,
+          cs_user_id: user.id,
+          cs_user_name: userName,
+          cs_user_email: userEmail,
           happened_at: happenedAt.toISOString(),
           month_key: monthKey,
           contact_type: payload.contactType,
@@ -108,7 +110,7 @@ Deno.serve(async (req) => {
         });
 
       if (insertError) {
-        console.error("Erro ao inserir log de contato:", insertError);
+        console.error("DB insert error:", insertError);
         throw insertError;
       }
 
@@ -117,68 +119,57 @@ Deno.serve(async (req) => {
       n8nPayload.contactType = payload.contactType;
       n8nPayload.contactSentiment = payload.contactSentiment;
       n8nPayload.feedbackNotes = payload.feedbackNotes;
-      console.log("Log de contato inserido com sucesso");
+      console.log("Contact log inserted");
     } else if (payload.type === "nps") {
       const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-      
+
       const { error: insertError } = await supabase
         .from("cs_nps_logs")
         .insert({
           company_id: payload.companyId,
           company_name: payload.companyName,
-          cs_user_id: payload.csUserId,
-          cs_user_name: payload.csUserName,
-          cs_user_email: payload.csUserEmail,
+          cs_user_id: user.id,
+          cs_user_name: userName,
+          cs_user_email: userEmail,
           nps_score: payload.npsScore,
           happened_at: now.toISOString(),
         });
 
       if (insertError) {
-        console.error("Erro ao inserir log de NPS:", insertError);
+        console.error("DB insert error:", insertError);
         throw insertError;
       }
 
       n8nPayload.npsScore = payload.npsScore;
-      console.log("Log de NPS inserido com sucesso");
+      console.log("NPS log inserted");
     }
 
-    // Enviar para n8n (best-effort, não bloqueia o registro)
-    try {
-      console.log("Enviando para n8n:", n8nWebhookUrl);
-      const n8nResponse = await fetch(n8nWebhookUrl, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(n8nPayload),
-      });
-
-      if (!n8nResponse.ok) {
-        const errorText = await n8nResponse.text();
-        console.error("Aviso: n8n retornou erro (registro salvo no banco):", n8nResponse.status, errorText);
-      } else {
-        console.log("Sincronização com n8n concluída com sucesso");
+    // 6. Best-effort n8n sync
+    if (n8nWebhookUrl) {
+      try {
+        const n8nResponse = await fetch(n8nWebhookUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(n8nPayload),
+        });
+        if (!n8nResponse.ok) {
+          console.error("n8n warning:", n8nResponse.status, await n8nResponse.text());
+        } else {
+          console.log("n8n sync OK");
+        }
+      } catch (n8nErr) {
+        console.error("n8n unreachable:", (n8nErr as Error).message);
       }
-    } catch (n8nError) {
-      console.error("Aviso: falha ao enviar para n8n (registro salvo no banco):", (n8nError as Error).message);
     }
 
     return new Response(
-      JSON.stringify({
-        success: true,
-        message: "Dados sincronizados com sucesso",
-      }),
-      {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      }
+      JSON.stringify({ success: true, message: "Dados sincronizados" }),
+      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error) {
-    console.error("Erro na função sync-cs-to-sheets:", error);
+    console.error("sync-cs-to-sheets error:", (error as Error).message);
     return new Response(
-      JSON.stringify({
-        success: false,
-        error: (error as Error).message,
-      }),
+      JSON.stringify({ success: false, error: (error as Error).message }),
       {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
