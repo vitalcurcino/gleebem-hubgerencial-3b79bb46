@@ -242,7 +242,7 @@ const Admin = () => {
                 return (
                   <button
                     key={section.key}
-                    onClick={() => setActiveSection(section.key)}
+                    onClick={() => (section as any).route ? navigate((section as any).route) : setActiveSection(section.key)}
                     className="group flex flex-col gap-5 rounded-xl border border-border/40 bg-card p-6 text-left shadow-[0_4px_24px_rgba(0,0,0,0.04)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_8px_32px_rgba(0,0,0,0.08)] active:scale-[0.98]"
                   >
                     <div className={`flex h-11 w-11 items-center justify-center rounded-full ${section.iconBg}`}>
