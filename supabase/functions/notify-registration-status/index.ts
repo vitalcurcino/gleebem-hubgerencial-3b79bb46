@@ -1,5 +1,4 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.38.4";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -7,37 +6,43 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-serve(async (req) => {
+Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    // Auth check
+    // 1. Extract and validate token
     const authHeader = req.headers.get("Authorization");
     if (!authHeader?.startsWith("Bearer ")) {
+      console.error("Auth: token ausente");
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
         status: 401,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    const supabase = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_ANON_KEY")!,
-      { global: { headers: { Authorization: authHeader } } }
-    );
+    const token = authHeader.replace("Bearer ", "");
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
-    const { data: { user }, error: claimsErr } = await supabase.auth.getUser();
-    if (claimsErr || !user) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+    const authClient = createClient(supabaseUrl, anonKey);
+    const { data: { user }, error: authError } = await authClient.auth.getUser(token);
+
+    if (authError || !user) {
+      console.error("Auth: token inválido", authError?.message);
+      return new Response(JSON.stringify({ error: "Sessão expirada" }), {
         status: 401,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+
+    console.log("Auth OK, userId:", user.id);
 
     const N8N_URL = Deno.env.get("N8N_REGISTRATION_STATUS_WEBHOOK_URL");
     if (!N8N_URL) {
+      console.error("N8N_REGISTRATION_STATUS_WEBHOOK_URL não configurado");
       return new Response(JSON.stringify({ error: "Missing webhook URL config" }), {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -54,11 +59,8 @@ serve(async (req) => {
       });
     }
 
-    // Fetch registration details with service role for full access
-    const adminClient = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
-    );
+    // Fetch registration details with service role
+    const adminClient = createClient(supabaseUrl, serviceKey);
 
     const { data: reg, error: regErr } = await adminClient
       .from("vida_registrations")
@@ -74,7 +76,7 @@ serve(async (req) => {
       });
     }
 
-    // Fetch company email - try by company_id first, then fallback to company_name
+    // Fetch company email
     let companyEmail: string | null = null;
     if (reg.company_id) {
       const { data: company } = await adminClient
@@ -86,7 +88,6 @@ serve(async (req) => {
         companyEmail = company.email;
       }
     }
-    // Fallback: search by company_name if no email found yet
     if (!companyEmail && reg.company_name) {
       const { data: companyByName } = await adminClient
         .from("companies")
@@ -99,19 +100,21 @@ serve(async (req) => {
       }
     }
 
-    // Format date to Brazilian format
     const formatDateBR = (isoDate: string | null) => {
       if (!isoDate) return null;
       const d = new Date(isoDate);
-      return d.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+      return d.toLocaleString("pt-BR", {
+        timeZone: "America/Sao_Paulo",
+        day: "2-digit", month: "2-digit", year: "numeric",
+        hour: "2-digit", minute: "2-digit",
+      });
     };
 
-    // Build payload for n8n
     const n8nPayload = {
       registrationId: reg.id,
-      status: status,
+      status,
       companyName: reg.company_name || "Empresa não identificada",
-      companyEmail: companyEmail,
+      companyEmail,
       beneficiaryName: reg.full_name || "Não informado",
       beneficiaryEmail: reg.email || null,
       rejectionReason: rejectionReason || reg.rejection_reason || null,
@@ -134,9 +137,9 @@ serve(async (req) => {
       status: 200,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
-  } catch (e: any) {
-    console.error("Error:", e);
-    return new Response(JSON.stringify({ error: e?.message || String(e) }), {
+  } catch (e) {
+    console.error("Error:", (e as Error).message);
+    return new Response(JSON.stringify({ error: (e as Error).message }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });

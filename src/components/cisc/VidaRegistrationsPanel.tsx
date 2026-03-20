@@ -141,8 +141,12 @@ export function VidaRegistrationsPanel() {
 
   const notifyRegistrationStatus = async (registrationId: string, status: string, rejectionReason?: string) => {
     try {
+      const { data: { session } } = await supabase.auth.getSession();
       await supabase.functions.invoke("notify-registration-status", {
         body: { registrationId, status, rejectionReason },
+        headers: {
+          Authorization: `Bearer ${session?.access_token}`,
+        },
       });
     } catch (err) {
       console.warn("Failed to send notification:", err);
