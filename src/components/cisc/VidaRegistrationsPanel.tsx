@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Table,
   TableBody,
@@ -83,6 +84,26 @@ export function VidaRegistrationsPanel() {
   const [selectedRegistration, setSelectedRegistration] = useState<Registration | null>(null);
   const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
   const [rejectionReason, setRejectionReason] = useState("");
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+
+  const toggleSelect = useCallback((id: string) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  }, []);
+
+  const toggleSelectAll = useCallback((regs: Registration[]) => {
+    setSelectedIds(prev => {
+      if (prev.size === regs.length && regs.every(r => prev.has(r.id))) {
+        return new Set();
+      }
+      return new Set(regs.map(r => r.id));
+    });
+  }, []);
+
+
 
   const { data: slaConfig } = useQuery({
     queryKey: ["sla-config"],
@@ -211,6 +232,47 @@ export function VidaRegistrationsPanel() {
     );
   });
 
+  const exportSelectedToCSV = useCallback(() => {
+    if (!filteredRegistrations || selectedIds.size === 0) return;
+    const rows = filteredRegistrations.filter(r => selectedIds.has(r.id));
+    const headers = [
+      "Tipo", "Nome", "CPF", "Empresa", "Status", "E-mail", "Celular",
+      "Data Nascimento", "Nome da Mãe", "Tipo Titular", "CPF Titular",
+      "Endereço", "Bairro", "Cidade", "Estado", "CEP", "Serviços", "Data Criação"
+    ];
+    const csvRows = rows.map(r => [
+      r.action_type === "cadastro" ? "Cadastro" : "Cancelamento",
+      r.full_name || "",
+      r.cpf || "",
+      r.company_name || "",
+      r.status,
+      r.email || "",
+      r.cellphone || "",
+      r.birth_date ? format(new Date(r.birth_date), "dd/MM/yyyy") : "",
+      r.mother_name || "",
+      r.holder_type || "",
+      r.holder_cpf || "",
+      r.address || "",
+      r.neighborhood || "",
+      r.city || "",
+      r.state || "",
+      r.zip_code || "",
+      Array.isArray(r.selected_services) ? r.selected_services.join("; ") : "",
+      format(new Date(r.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR }),
+    ].map(v => `"${String(v).replace(/"/g, '""')}"`));
+
+    const bom = "\uFEFF";
+    const csv = bom + [headers.join(","), ...csvRows.map(r => r.join(","))].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `cadastros_${format(new Date(), "yyyy-MM-dd_HHmm")}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success(`${rows.length} cadastro(s) exportado(s)`);
+  }, [filteredRegistrations, selectedIds]);
+
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "aprovado":
@@ -299,6 +361,19 @@ export function VidaRegistrationsPanel() {
             </Select>
           </div>
 
+          {selectedIds.size > 0 && (
+            <div className="flex items-center gap-3 mb-4 p-3 bg-muted rounded-lg">
+              <span className="text-sm font-medium">{selectedIds.size} selecionado(s)</span>
+              <Button size="sm" variant="outline" className="gap-2" onClick={exportSelectedToCSV}>
+                <Download className="h-4 w-4" />
+                Exportar CSV
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setSelectedIds(new Set())}>
+                Limpar seleção
+              </Button>
+            </div>
+          )}
+
           {/* Table */}
           {isLoading ? (
             <div className="text-center py-8 text-muted-foreground">Carregando...</div>
@@ -315,6 +390,12 @@ export function VidaRegistrationsPanel() {
               <Table>
                 <TableHeader>
                   <TableRow>
+                    <TableHead className="w-10">
+                      <Checkbox
+                        checked={filteredRegistrations && filteredRegistrations.length > 0 && filteredRegistrations.every(r => selectedIds.has(r.id))}
+                        onCheckedChange={() => filteredRegistrations && toggleSelectAll(filteredRegistrations)}
+                      />
+                    </TableHead>
                     <TableHead>Tipo</TableHead>
                     <TableHead>Nome</TableHead>
                     <TableHead className="hidden md:table-cell">Empresa</TableHead>
@@ -328,6 +409,12 @@ export function VidaRegistrationsPanel() {
                 <TableBody>
                   {filteredRegistrations?.map((reg) => (
                     <TableRow key={reg.id} className={reg.registration_type === 'importacao' ? 'bg-muted/30' : ''}>
+                      <TableCell onClick={(e) => e.stopPropagation()}>
+                        <Checkbox
+                          checked={selectedIds.has(reg.id)}
+                          onCheckedChange={() => toggleSelect(reg.id)}
+                        />
+                      </TableCell>
                       <TableCell>
                         {reg.registration_type === 'importacao' ? (
                           <FileSpreadsheet className="h-4 w-4 text-primary" />
