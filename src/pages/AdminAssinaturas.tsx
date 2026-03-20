@@ -127,6 +127,8 @@ const AdminAssinaturas = () => {
           <CuponsDashboard />
         ) : activeSection.key === 'inadimplencia' ? (
           <InadimplenciaDashboard />
+        ) : activeSection.key === 'config' ? (
+          <ConfigDashboard />
         ) : (
           /* Sub-page placeholder */
           <Card>
