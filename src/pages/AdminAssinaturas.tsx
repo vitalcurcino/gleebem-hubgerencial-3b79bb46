@@ -15,6 +15,7 @@ import EmpresasB2BDashboard from '@/components/admin/assinaturas/EmpresasB2BDash
 import CuponsDashboard from '@/components/admin/assinaturas/CuponsDashboard';
 import ConfigDashboard from '@/components/admin/assinaturas/ConfigDashboard';
 import InadimplenciaDashboard from '@/components/admin/assinaturas/InadimplenciaDashboard';
+import PlanosDashboard from '@/components/admin/assinaturas/PlanosDashboard';
 
 const sections = [
   { key: 'vendas', title: 'Vendas e Adesões', description: 'Acompanhe MRR, adesões e métricas de receita.', icon: BarChart3, iconBg: 'bg-sky-100 dark:bg-sky-950', iconColor: 'text-sky-600 dark:text-sky-400' },
