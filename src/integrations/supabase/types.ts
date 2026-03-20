@@ -1543,6 +1543,38 @@ export type Database = {
           },
         ]
       }
+      quality_area_categories: {
+        Row: {
+          area_id: string
+          created_at: string
+          id: string
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          area_id: string
+          created_at?: string
+          id?: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          area_id?: string
+          created_at?: string
+          id?: string
+          name?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quality_area_categories_area_id_fkey"
+            columns: ["area_id"]
+            isOneToOne: false
+            referencedRelation: "quality_areas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       quality_areas: {
         Row: {
           created_at: string
@@ -1708,6 +1740,7 @@ export type Database = {
       quality_indicators: {
         Row: {
           area: string | null
+          category: string | null
           created_at: string
           created_by: string
           description: string | null
@@ -1728,6 +1761,7 @@ export type Database = {
         }
         Insert: {
           area?: string | null
+          category?: string | null
           created_at?: string
           created_by: string
           description?: string | null
@@ -1748,6 +1782,7 @@ export type Database = {
         }
         Update: {
           area?: string | null
+          category?: string | null
           created_at?: string
           created_by?: string
           description?: string | null
