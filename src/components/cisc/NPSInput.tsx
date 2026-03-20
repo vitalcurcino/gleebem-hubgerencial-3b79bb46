@@ -35,23 +35,16 @@ export function NPSInput({ companyId, companyName, onSuccess }: NPSInputProps) {
 
     setIsLoading(true);
     try {
-      // Buscar dados do usuário atual
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (!session) {
-        throw new Error("Usuário não autenticado");
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        toast({
+          title: "Sessão expirada",
+          description: "Faça login novamente para continuar.",
+          variant: "destructive",
+        });
+        return;
       }
 
-      const { data: profile, error: profileError } = await supabase
-        .from("profiles")
-        .select("name, email")
-        .eq("id", session.user.id)
-        .single();
-
-      if (profileError) throw profileError;
-
-      // Chamar edge function para sincronizar
       const { error: functionError } = await supabase.functions.invoke(
         "sync-cs-to-sheets",
         {
@@ -59,10 +52,10 @@ export function NPSInput({ companyId, companyName, onSuccess }: NPSInputProps) {
             type: "nps",
             companyId,
             companyName,
-            csUserId: session.user.id,
-            csUserName: profile?.name || session.user.email || "Sem nome",
-            csUserEmail: session.user.email || "",
             npsScore: score,
+          },
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
           },
         }
       );
@@ -79,9 +72,12 @@ export function NPSInput({ companyId, companyName, onSuccess }: NPSInputProps) {
       onSuccess();
     } catch (error: any) {
       console.error("Erro ao registrar NPS:", error);
+      const is401 = error?.message?.includes("401") || error?.message?.includes("Sessão expirada");
       toast({
-        title: "Erro ao registrar NPS",
-        description: error.message || "Tente novamente mais tarde.",
+        title: is401 ? "Sessão expirada" : "Erro ao registrar NPS",
+        description: is401
+          ? "Faça login novamente para continuar."
+          : error.message || "Tente novamente mais tarde.",
         variant: "destructive",
       });
     } finally {

@@ -81,20 +81,15 @@ export function ContactDialog({
 
     setIsLoading(true);
     try {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (!session) {
-        throw new Error("Usuário não autenticado");
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        toast({
+          title: "Sessão expirada",
+          description: "Faça login novamente para continuar.",
+          variant: "destructive",
+        });
+        return;
       }
-
-      const { data: profile, error: profileError } = await supabase
-        .from("profiles")
-        .select("name, email")
-        .eq("id", session.user.id)
-        .single();
-
-      if (profileError) throw profileError;
 
       const { error: functionError } = await supabase.functions.invoke(
         "sync-cs-to-sheets",
@@ -103,13 +98,13 @@ export function ContactDialog({
             type: "contact",
             companyId,
             companyName,
-            csUserId: session.user.id,
-            csUserName: profile?.name || session.user.email || "Sem nome",
-            csUserEmail: session.user.email || "",
             contactType,
             contactSentiment: sentiment,
             feedbackNotes: notes,
             happenedAt: contactDate.toISOString(),
+          },
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
           },
         }
       );
@@ -121,7 +116,6 @@ export function ContactDialog({
         description: `Contato com ${companyName} registrado com sucesso.`,
       });
 
-      // Reset form
       setContactType("");
       setSentiment("");
       setNotes("");
@@ -130,9 +124,12 @@ export function ContactDialog({
       onSuccess();
     } catch (error: any) {
       console.error("Erro ao registrar contato:", error);
+      const is401 = error?.message?.includes("401") || error?.message?.includes("Sessão expirada");
       toast({
-        title: "Erro ao registrar contato",
-        description: error.message || "Tente novamente mais tarde.",
+        title: is401 ? "Sessão expirada" : "Erro ao registrar contato",
+        description: is401
+          ? "Faça login novamente para continuar."
+          : error.message || "Tente novamente mais tarde.",
         variant: "destructive",
       });
     } finally {
@@ -151,7 +148,6 @@ export function ContactDialog({
         </DialogHeader>
 
         <div className="space-y-6 py-4">
-          {/* Data do Contato */}
           <div className="space-y-3">
             <Label className="text-base font-semibold">Data do Contato</Label>
             <Popover>
@@ -184,7 +180,6 @@ export function ContactDialog({
             </Popover>
           </div>
 
-          {/* Tipo de Contato */}
           <div className="space-y-3">
             <Label className="text-base font-semibold">Tipo de Contato</Label>
             <RadioGroup value={contactType} onValueChange={setContactType}>
@@ -201,10 +196,7 @@ export function ContactDialog({
                           : "border-border"
                       )}
                     >
-                      <RadioGroupItem
-                        value={type.value}
-                        className="sr-only"
-                      />
+                      <RadioGroupItem value={type.value} className="sr-only" />
                       <Icon className={cn(
                         "h-8 w-8 mb-2",
                         contactType === type.value ? "text-primary" : "text-muted-foreground"
@@ -222,7 +214,6 @@ export function ContactDialog({
             </RadioGroup>
           </div>
 
-          {/* Avaliação do Contato */}
           <div className="space-y-3">
             <Label className="text-base font-semibold">Como foi o contato?</Label>
             <RadioGroup value={sentiment} onValueChange={setSentiment}>
@@ -251,7 +242,6 @@ export function ContactDialog({
             </RadioGroup>
           </div>
 
-          {/* Observações */}
           <div className="space-y-3">
             <Label htmlFor="notes" className="text-base font-semibold">
               Observações <span className="text-muted-foreground font-normal">(opcional)</span>
