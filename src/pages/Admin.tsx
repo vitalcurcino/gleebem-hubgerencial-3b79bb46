@@ -21,11 +21,7 @@ const sections = [
   { key: 'companies', title: 'Empresas', description: 'Administre as empresas parceiras e seus dados cadastrais.', icon: Building2, iconBg: 'bg-purple-100 dark:bg-purple-950', iconColor: 'text-purple-600 dark:text-purple-400' },
   { key: 'services', title: 'Serviços', description: 'Configure os serviços de telemedicina e benefícios disponíveis.', icon: ShieldPlus, iconBg: 'bg-orange-100 dark:bg-orange-950', iconColor: 'text-orange-600 dark:text-orange-400' },
   { key: 'videos', title: 'Vídeos', description: 'Acesse a biblioteca de vídeos tutoriais e treinamentos.', icon: PlaySquare, iconBg: 'bg-red-100 dark:bg-red-950', iconColor: 'text-red-600 dark:text-red-400' },
-  { key: 'vendas', title: 'Vendas', description: 'Acompanhe o relatório de vendas e conversões de assinaturas.', icon: ShoppingCart, iconBg: 'bg-green-100 dark:bg-green-950', iconColor: 'text-emerald-600 dark:text-emerald-400' },
-  { key: 'assinantes', title: 'Assinantes', description: 'Gestão completa da base de assinantes B2C.', icon: CreditCard, iconBg: 'bg-sky-100 dark:bg-sky-950', iconColor: 'text-sky-600 dark:text-sky-400' },
-  { key: 'empresas-b2b', title: 'Empresas B2B', description: 'Relatórios específicos para faturamento e gestão B2B.', icon: Building, iconBg: 'bg-indigo-100 dark:bg-indigo-950', iconColor: 'text-indigo-600 dark:text-indigo-400' },
-  { key: 'cupons', title: 'Cupons', description: 'Crie e gerencie campanhas de desconto e cupons promocionais.', icon: Ticket, iconBg: 'bg-yellow-100 dark:bg-yellow-950', iconColor: 'text-yellow-600 dark:text-yellow-400' },
-  { key: 'inadimplencia', title: 'Inadimplência', description: 'Monitore pagamentos em atraso e gerencie cobranças.', icon: AlertTriangle, iconBg: 'bg-rose-100 dark:bg-rose-950', iconColor: 'text-rose-600 dark:text-rose-400' },
+  { key: 'assinaturas', title: 'Assinaturas', description: 'Gestão de vendas, assinantes, cupons e inadimplência.', icon: CreditCard, iconBg: 'bg-green-100 dark:bg-green-950', iconColor: 'text-emerald-600 dark:text-emerald-400', route: '/admin/assinaturas' },
 ];
 
 const Admin = () => {
