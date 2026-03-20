@@ -119,6 +119,8 @@ const AdminAssinaturas = () => {
               );
             })}
           </div>
+        ) : activeSection.key === 'planos' ? (
+          <PlanosDashboard />
         ) : activeSection.key === 'vendas' ? (
           <VendasDashboard />
         ) : activeSection.key === 'assinantes' ? (
