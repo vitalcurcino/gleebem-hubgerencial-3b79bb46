@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import {
   ArrowLeft, ChevronRight, Construction,
-  BarChart3, UserPlus, Building2, Ticket, TrendingDown, Settings,
+  Crown, BarChart3, UserPlus, Building2, Ticket, TrendingDown, Settings,
 } from 'lucide-react';
 import VendasDashboard from '@/components/admin/assinaturas/VendasDashboard';
 import AssinantesDashboard from '@/components/admin/assinaturas/AssinantesDashboard';
