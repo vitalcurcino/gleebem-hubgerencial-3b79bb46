@@ -372,7 +372,8 @@ export function VidaRegistrationsPanel() {
                 Limpar seleção
               </Button>
             </div>
-          )
+          )}
+
           {/* Table */}
           {isLoading ? (
             <div className="text-center py-8 text-muted-foreground">Carregando...</div>
