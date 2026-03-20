@@ -125,6 +125,30 @@ const Admin = () => {
               <Video className="w-4 h-4 mr-2" />
               Vídeos
             </TabsTrigger>
+            <TabsTrigger value="vendas">
+              <ShoppingCart className="w-4 h-4 mr-2" />
+              Vendas
+            </TabsTrigger>
+            <TabsTrigger value="assinantes">
+              <CreditCard className="w-4 h-4 mr-2" />
+              Assinantes
+            </TabsTrigger>
+            <TabsTrigger value="empresas-b2b">
+              <Building className="w-4 h-4 mr-2" />
+              Empresas B2B
+            </TabsTrigger>
+            <TabsTrigger value="cupons">
+              <Ticket className="w-4 h-4 mr-2" />
+              Cupons
+            </TabsTrigger>
+            <TabsTrigger value="inadimplencia">
+              <AlertTriangle className="w-4 h-4 mr-2" />
+              Inadimplência
+            </TabsTrigger>
+            <TabsTrigger value="config-assinaturas">
+              <Settings className="w-4 h-4 mr-2" />
+              Config
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="users" className="space-y-6">
