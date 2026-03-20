@@ -232,6 +232,47 @@ export function VidaRegistrationsPanel() {
     );
   });
 
+  const exportSelectedToCSV = useCallback(() => {
+    if (!filteredRegistrations || selectedIds.size === 0) return;
+    const rows = filteredRegistrations.filter(r => selectedIds.has(r.id));
+    const headers = [
+      "Tipo", "Nome", "CPF", "Empresa", "Status", "E-mail", "Celular",
+      "Data Nascimento", "Nome da Mãe", "Tipo Titular", "CPF Titular",
+      "Endereço", "Bairro", "Cidade", "Estado", "CEP", "Serviços", "Data Criação"
+    ];
+    const csvRows = rows.map(r => [
+      r.action_type === "cadastro" ? "Cadastro" : "Cancelamento",
+      r.full_name || "",
+      r.cpf || "",
+      r.company_name || "",
+      r.status,
+      r.email || "",
+      r.cellphone || "",
+      r.birth_date ? format(new Date(r.birth_date), "dd/MM/yyyy") : "",
+      r.mother_name || "",
+      r.holder_type || "",
+      r.holder_cpf || "",
+      r.address || "",
+      r.neighborhood || "",
+      r.city || "",
+      r.state || "",
+      r.zip_code || "",
+      Array.isArray(r.selected_services) ? r.selected_services.join("; ") : "",
+      format(new Date(r.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR }),
+    ].map(v => `"${String(v).replace(/"/g, '""')}"`));
+
+    const bom = "\uFEFF";
+    const csv = bom + [headers.join(","), ...csvRows.map(r => r.join(","))].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `cadastros_${format(new Date(), "yyyy-MM-dd_HHmm")}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success(`${rows.length} cadastro(s) exportado(s)`);
+  }, [filteredRegistrations, selectedIds]);
+
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "aprovado":
