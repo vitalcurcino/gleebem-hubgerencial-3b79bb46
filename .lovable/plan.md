@@ -1,31 +1,52 @@
 
 
-## Plan: Build Cupons + Inadimplência Pages
+## Plan: Build Configurações de Assinaturas Page
+
+### Summary
+Create `src/components/admin/assinaturas/ConfigDashboard.tsx` with 5 independent cards (each with its own "Salvar" button), then wire it into `AdminAssinaturas.tsx`.
 
 ### Files
 
-**1. Create `src/components/admin/assinaturas/CuponsDashboard.tsx`**
+**1. Create `src/components/admin/assinaturas/ConfigDashboard.tsx`**
 
-Follows same pattern as other dashboards (imports, mock data, state management).
+Single component (~500 lines) with local state for each card section:
 
-- **Mock data**: ~8 coupons with fields: id, codigo, tipo ('%'|'R$'), valor, planos[], duracao (primeiro_mes|recorrente|permanente), duracaoMeses, limiteUsos, usosAtuais, validadeInicio, validadeFim, ativo.
-- **Top bar**: "Cupons de Desconto" implicit from parent. "Criar cupom" button (#3B82F6) top-right.
-- **Table**: Código, Desconto (valor+tipo), Planos (badges), Validade (range), Usos (X/Y or X/ilimitado), Status (Ativo/Inativo badge), Ações DropdownMenu (Editar, Ativar/Desativar, Excluir with AlertDialog confirm).
-- **Dialog "Criar/Editar"**: Form with: Código (auto uppercase via onChange toUpperCase), Tipo (RadioGroup % vs R$), Valor (number input, validated <=100 if %), Planos (checkboxes for Básico/Intermediário/Premium + "Todos" toggle), Duração (RadioGroup: Primeiro mês / Recorrente X meses with number input / Permanente), Limite usos (number, 0=ilimitado), Validade (two date inputs start/end), Status (Switch). Save validates uniqueness of código against existing mock data.
+**CARD 1 — "Regras de Inadimplencia"**:
+- 6 number inputs in a 2-col or 3-col grid: diasRetentativa (3), diasNotificacao (3), diasAlertaSuspensao (7), diasSuspender (10), diasCancelar (30), maxRetentativas (3)
+- Labels describing each field
+- "Salvar" button + muted text "Aplica-se a novos ciclos."
+- On save: toast success
 
-**2. Create `src/components/admin/assinaturas/InadimplenciaDashboard.tsx`**
+**CARD 2 — "Notificacoes"**:
+- 8 Switch rows in a list layout, each with label and description:
+  - Email: pagamento falhou (on), WhatsApp: pagamento falhou (on), Email: alerta suspensao (on), Email: cancelamento (on), Admin: assinante suspenso (on), Admin: empresa inadimplente (on), Email: boas-vindas (on), WhatsApp: boas-vindas (on)
+- "Salvar" button
+- On save: toast success
 
-- **Mock data**: ~12 debtors mixing PF and PJ with fields: id, nome, tipo (PF/PJ), plano, valor, diasAtraso, ultimaTentativa, proximaAcao (computed from diasAtraso rules), status (Pendente/Suspenso/Cancelado).
-- **KPIs**: 3 cards — Pendentes (amber), Suspensos (red), Recuperados (green). Each shows count + R$ value.
-- **Filters**: Tipo (PF/PJ), Situação (Pendente/Suspenso/Cancelado), Dias atraso (1-3/4-7/8-10/11-30/30+).
-- **Table with checkboxes**: Checkbox column + Nome, Tipo badge, Plano, Valor, Dias atraso, Última tentativa, Próxima ação (auto-computed badge: D+0-3 Retentativa, D+3 Notificar, D+7 Alerta, D+10 Suspender, D+30 Cancelar), Status, Ações DropdownMenu (Tentar cobrança, Suspender, Reativar, Cancelar, Enviar notificação, Ver detalhes → toast).
-- **Bulk action bar**: Appears when checkboxes selected. Shows "X selecionados" + buttons: "Suspender selecionados", "Notificar", "Exportar". All trigger toast feedback.
-- Pagination + sorting same pattern.
+**CARD 3 — "Regras de Negocio"**:
+- Mix of number inputs and switches in grid:
+  - Minimo vidas B2B (5), Carencia novos (0 dias), Carencia reativacao (0), Permitir pausa (switch on), Duracao pausa (30 dias), Auto compra B2C (on), Auto compra B2B (on)
+- "Salvar" button
 
-**3. Edit `src/pages/AdminAssinaturas.tsx`**
+**CARD 4 — "Integracoes"**:
+- Sub-card "API Gleebem": Badge status (Conectado green / Erro red), Base URL (readonly input), Token (masked input + "Revelar" toggle button + "Copiar" button), "Testar conexao" button (toast)
+- Sub-card "Gateway de Pagamento": Nome gateway (badge "Stripe"), Status badge, Webhook URL (readonly + "Copiar"), "Testar webhook" button (toast)
+- No "Salvar" here (read-only config + test buttons)
 
-- Import both new components
-- Add two conditions in the render branch:
-  - `activeSection.key === 'cupons'` → `<CuponsDashboard />`
-  - `activeSection.key === 'inadimplencia'` → `<InadimplenciaDashboard />`
+**CARD 5 — "Relatorios"**:
+- 2-col grid of 6 mini report cards, each with: title, description, date filter (month input), "Gerar CSV" button (triggers Blob download with mock data)
+  - "Assinantes Ativos", "Vidas por Empresa", "Receita Mensal", "Movimentacoes", "Inadimplencia", "Uso de Cupons"
+- Below: mini table "Exportacoes recentes" (4-5 mock rows): Relatorio, Data, Por, Download (link/button)
+
+**2. Edit `src/pages/AdminAssinaturas.tsx`**
+- Import `ConfigDashboard`
+- Add condition: `activeSection.key === 'config'` renders `<ConfigDashboard />`
+
+### Technical details
+- Uses Card, CardHeader, CardTitle, CardContent, Input, Label, Switch, Button, Badge from shadcn
+- Each card uses independent state objects (useState per section)
+- Token masking: display as "••••••••••••" with "Revelar" toggle
+- Copy uses `navigator.clipboard.writeText` + toast
+- CSV generation: Blob + anchor download pattern with mock data
+- All saves are mock (toast feedback only)
 
