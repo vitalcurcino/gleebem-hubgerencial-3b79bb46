@@ -115,6 +115,8 @@ const AdminAssinaturas = () => {
           </div>
         ) : activeSection.key === 'vendas' ? (
           <VendasDashboard />
+        ) : activeSection.key === 'assinantes' ? (
+          <AssinantesDashboard />
         ) : (
           /* Sub-page placeholder */
           <Card>
