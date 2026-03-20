@@ -281,6 +281,66 @@ const Admin = () => {
           <TabsContent value="videos">
             <TutorialVideosManager />
           </TabsContent>
+
+          <TabsContent value="vendas">
+            <Card>
+              <CardHeader className="flex flex-col items-center justify-center py-12">
+                <Construction className="w-12 h-12 text-muted-foreground mb-4" />
+                <CardTitle>Vendas</CardTitle>
+                <CardDescription>Em construção — módulo de gestão de vendas de assinaturas.</CardDescription>
+              </CardHeader>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="assinantes">
+            <Card>
+              <CardHeader className="flex flex-col items-center justify-center py-12">
+                <Construction className="w-12 h-12 text-muted-foreground mb-4" />
+                <CardTitle>Assinantes</CardTitle>
+                <CardDescription>Em construção — módulo de gestão de assinantes B2C.</CardDescription>
+              </CardHeader>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="empresas-b2b">
+            <Card>
+              <CardHeader className="flex flex-col items-center justify-center py-12">
+                <Construction className="w-12 h-12 text-muted-foreground mb-4" />
+                <CardTitle>Empresas B2B</CardTitle>
+                <CardDescription>Em construção — módulo de gestão de empresas self-service.</CardDescription>
+              </CardHeader>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="cupons">
+            <Card>
+              <CardHeader className="flex flex-col items-center justify-center py-12">
+                <Construction className="w-12 h-12 text-muted-foreground mb-4" />
+                <CardTitle>Cupons</CardTitle>
+                <CardDescription>Em construção — módulo de gestão de cupons de desconto.</CardDescription>
+              </CardHeader>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="inadimplencia">
+            <Card>
+              <CardHeader className="flex flex-col items-center justify-center py-12">
+                <Construction className="w-12 h-12 text-muted-foreground mb-4" />
+                <CardTitle>Inadimplência</CardTitle>
+                <CardDescription>Em construção — módulo de gestão de inadimplência.</CardDescription>
+              </CardHeader>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="config-assinaturas">
+            <Card>
+              <CardHeader className="flex flex-col items-center justify-center py-12">
+                <Construction className="w-12 h-12 text-muted-foreground mb-4" />
+                <CardTitle>Configurações de Assinatura</CardTitle>
+                <CardDescription>Em construção — módulo de configurações do sistema de assinaturas.</CardDescription>
+              </CardHeader>
+            </Card>
+          </TabsContent>
         </Tabs>
 
         {editingUser && (
