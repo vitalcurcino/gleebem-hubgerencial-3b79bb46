@@ -18,6 +18,7 @@ import InadimplenciaDashboard from '@/components/admin/assinaturas/Inadimplencia
 import PlanosDashboard from '@/components/admin/assinaturas/PlanosDashboard';
 
 const sections = [
+  { key: 'planos', title: 'Planos', description: 'Crie e gerencie planos de assinatura e preços.', icon: Crown, iconBg: 'bg-purple-100 dark:bg-purple-950', iconColor: 'text-purple-600 dark:text-purple-400' },
   { key: 'vendas', title: 'Vendas e Adesões', description: 'Acompanhe MRR, adesões e métricas de receita.', icon: BarChart3, iconBg: 'bg-sky-100 dark:bg-sky-950', iconColor: 'text-sky-600 dark:text-sky-400' },
   { key: 'assinantes', title: 'Assinantes', description: 'Gestão completa de assinantes PF e dependentes.', icon: UserPlus, iconBg: 'bg-sky-100 dark:bg-sky-950', iconColor: 'text-sky-600 dark:text-sky-400' },
   { key: 'empresas', title: 'Empresas B2B', description: 'Empresas do self-service e seus colaboradores.', icon: Building2, iconBg: 'bg-sky-100 dark:bg-sky-950', iconColor: 'text-sky-600 dark:text-sky-400' },
