@@ -1,18 +1,18 @@
 import { useState } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
-import { getPlan } from "@/lib/checkoutPlans";
 import { CheckoutB2BStepper } from "@/components/checkout/CheckoutB2BStepper";
 import { CheckoutB2BOrderSummary } from "@/components/checkout/CheckoutB2BOrderSummary";
 import { CheckoutB2BPayment } from "@/components/checkout/CheckoutB2BPayment";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { formatCPF, formatPhone, formatDate, onlyDigits } from "@/lib/validations";
+import { useSubscriptionPlans, mapToCheckoutPlan } from "@/hooks/useSubscriptionPlans";
 
 const inputClass = "border-border rounded-lg focus-visible:ring-primary";
 
-// Placeholder Step 1 – Empresa
 function StepEmpresa({ onComplete }: { onComplete: (data: { nomeFantasia: string; cnpj: string; lives: number }) => void }) {
   const [nomeFantasia, setNomeFantasia] = useState("Empresa Demo LTDA");
   const [cnpj, setCnpj] = useState("12.345.678/0001-90");
@@ -47,7 +47,6 @@ function StepEmpresa({ onComplete }: { onComplete: (data: { nomeFantasia: string
   );
 }
 
-// Placeholder Step 2 – Responsável
 interface ResponsavelData {
   name: string;
   cpf: string;
@@ -107,13 +106,17 @@ function StepResponsavel({ onComplete }: { onComplete: (data: ResponsavelData) =
 export default function CheckoutB2B() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const planKey = searchParams.get("plano") || "intermediate";
-  const plan = getPlan(planKey);
+  const planKey = searchParams.get("plano") || "";
   const isMobile = useIsMobile();
+
+  const { plans, loading } = useSubscriptionPlans();
 
   const [step, setStep] = useState(1);
   const [empresaData, setEmpresaData] = useState<{ nomeFantasia: string; cnpj: string; lives: number } | null>(null);
   const [responsavelData, setResponsavelData] = useState<ResponsavelData | null>(null);
+
+  const selectedDbPlan = plans.find((p) => p.code === planKey) || plans.find((p) => p.is_featured) || plans[0] || null;
+  const plan = selectedDbPlan ? mapToCheckoutPlan(selectedDbPlan) : null;
 
   const lives = empresaData?.lives || 50;
 
@@ -137,6 +140,34 @@ export default function CheckoutB2B() {
       },
     });
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-white">
+        <CheckoutB2BStepper currentStep={1} />
+        <div className="max-w-6xl mx-auto px-4 py-8">
+          <div className="flex flex-col lg:flex-row gap-8">
+            <div className="flex-1 lg:max-w-[60%] space-y-4">
+              <Skeleton className="h-8 w-48" />
+              <Skeleton className="h-12 w-full" />
+              <Skeleton className="h-12 w-full" />
+            </div>
+            <div className="lg:w-[40%]">
+              <Skeleton className="h-64 w-full rounded-xl" />
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!plan) {
+    return (
+      <div className="min-h-screen bg-white flex items-center justify-center">
+        <p className="text-muted-foreground">Plano não encontrado.</p>
+      </div>
+    );
+  }
 
   const sidebar = <CheckoutB2BOrderSummary plan={plan} lives={lives} />;
 

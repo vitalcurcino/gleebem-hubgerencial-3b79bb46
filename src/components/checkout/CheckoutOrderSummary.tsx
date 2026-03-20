@@ -17,12 +17,16 @@ interface Props {
   dependents: Dependent[];
 }
 
+function formatBRL(value: number): string {
+  return `R$ ${value.toFixed(2).replace(".", ",")}`;
+}
+
 export function CheckoutOrderSummary({ plan, dependents }: Props) {
   const isMobile = useIsMobile();
   const [open, setOpen] = useState(!isMobile);
 
-  const totalPeople = 1 + dependents.length;
-  const totalLabel = `R$ XX,XX`;
+  const totalMonth = plan.price + dependents.length * plan.depPrice;
+  const totalLabel = formatBRL(totalMonth);
 
   const content = (
     <div className="space-y-4">
@@ -52,7 +56,7 @@ export function CheckoutOrderSummary({ plan, dependents }: Props) {
       <div className="border-t border-border pt-3 flex justify-between items-center">
         <div>
           <p className="text-xs text-muted-foreground">Quantidade de pessoas</p>
-          <p className="text-sm font-medium text-foreground">{totalPeople}</p>
+          <p className="text-sm font-medium text-foreground">{1 + dependents.length}</p>
         </div>
         <div className="text-right">
           <p className="text-xs text-muted-foreground">Total mensal</p>
