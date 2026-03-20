@@ -21,7 +21,7 @@ const sections = [
   { key: 'companies', title: 'Empresas', description: 'Administre as empresas parceiras e seus dados cadastrais.', icon: Building2, iconBg: 'bg-purple-100 dark:bg-purple-950', iconColor: 'text-purple-600 dark:text-purple-400' },
   { key: 'services', title: 'Serviços', description: 'Configure os serviços de telemedicina e benefícios disponíveis.', icon: ShieldPlus, iconBg: 'bg-orange-100 dark:bg-orange-950', iconColor: 'text-orange-600 dark:text-orange-400' },
   { key: 'videos', title: 'Vídeos', description: 'Acesse a biblioteca de vídeos tutoriais e treinamentos.', icon: PlaySquare, iconBg: 'bg-red-100 dark:bg-red-950', iconColor: 'text-red-600 dark:text-red-400' },
-  { key: 'assinaturas', title: 'Assinaturas', description: 'Gestão de vendas, assinantes, cupons e inadimplência.', icon: CreditCard, iconBg: 'bg-green-100 dark:bg-green-950', iconColor: 'text-emerald-600 dark:text-emerald-400', route: '/admin/assinaturas' },
+  { key: 'assinaturas', title: 'Assinaturas', description: 'Gerencie vendas, assinantes, cupons e inadimplência.', icon: CreditCard, iconBg: 'bg-sky-100 dark:bg-sky-950', iconColor: 'text-sky-600 dark:text-sky-400', route: '/admin/assinaturas' },
 ];
 
 const Admin = () => {

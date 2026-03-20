@@ -5,26 +5,30 @@ import { Header } from '@/components/Header';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
-import { ArrowLeft, ChevronRight, Construction, LayoutDashboard, Users, Building, Ticket, AlertTriangle, Settings } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import {
+  ArrowLeft, ChevronRight, Construction,
+  BarChart3, UserPlus, Building2, Ticket, TrendingDown, Settings,
+} from 'lucide-react';
 
-const tabs = [
-  { key: '', label: 'Dashboard', icon: LayoutDashboard },
-  { key: 'assinantes', label: 'Assinantes', icon: Users },
-  { key: 'empresas', label: 'Empresas', icon: Building },
-  { key: 'cupons', label: 'Cupons', icon: Ticket },
-  { key: 'inadimplencia', label: 'Inadimplência', icon: AlertTriangle },
-  { key: 'config', label: 'Configurações', icon: Settings },
+const sections = [
+  { key: 'vendas', title: 'Vendas', description: 'Acompanhe MRR, adesões e métricas de receita.', icon: BarChart3, iconBg: 'bg-sky-100 dark:bg-sky-950', iconColor: 'text-sky-600 dark:text-sky-400' },
+  { key: 'assinantes', title: 'Assinantes', description: 'Gestão completa de assinantes PF e dependentes.', icon: UserPlus, iconBg: 'bg-sky-100 dark:bg-sky-950', iconColor: 'text-sky-600 dark:text-sky-400' },
+  { key: 'empresas', title: 'Empresas B2B', description: 'Empresas do self-service e seus colaboradores.', icon: Building2, iconBg: 'bg-sky-100 dark:bg-sky-950', iconColor: 'text-sky-600 dark:text-sky-400' },
+  { key: 'cupons', title: 'Cupons', description: 'Crie e gerencie campanhas de desconto.', icon: Ticket, iconBg: 'bg-amber-100 dark:bg-amber-950', iconColor: 'text-amber-600 dark:text-amber-400' },
+  { key: 'inadimplencia', title: 'Inadimplência', description: 'Monitore pagamentos em atraso e fluxo de cobrança.', icon: TrendingDown, iconBg: 'bg-red-100 dark:bg-red-950', iconColor: 'text-red-600 dark:text-red-400' },
+  { key: 'config', title: 'Configurações', description: 'Regras de inadimplência, notificações e integrações.', icon: Settings, iconBg: 'bg-gray-100 dark:bg-gray-900', iconColor: 'text-gray-600 dark:text-gray-400' },
 ];
+
+const basePath = '/admin/assinaturas';
 
 const AdminAssinaturas = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [isAdmin, setIsAdmin] = useState(false);
 
-  const basePath = '/admin/assinaturas';
   const currentSuffix = location.pathname.replace(basePath, '').replace(/^\//, '');
-  const activeTab = tabs.find(t => t.key === currentSuffix) ? currentSuffix : '';
+  const activeSection = sections.find(s => s.key === currentSuffix) || null;
+  const isHub = !activeSection;
 
   useEffect(() => {
     checkAuth();
@@ -50,21 +54,6 @@ const AdminAssinaturas = () => {
 
   if (!isAdmin) return null;
 
-  const activeTabData = tabs.find(t => t.key === activeTab);
-
-  const renderContent = () => {
-    const info = activeTabData;
-    return (
-      <Card>
-        <CardHeader className="flex flex-col items-center justify-center py-12">
-          <Construction className="w-12 h-12 text-muted-foreground mb-4" />
-          <CardTitle>{info?.label}</CardTitle>
-          <CardDescription>Em construção</CardDescription>
-        </CardHeader>
-      </Card>
-    );
-  };
-
   return (
     <div className="min-h-screen bg-[hsl(var(--background))] text-foreground">
       <Header />
@@ -73,41 +62,65 @@ const AdminAssinaturas = () => {
         <nav className="flex items-center gap-1.5 text-sm text-muted-foreground mb-6">
           <button onClick={() => navigate('/admin')} className="hover:text-foreground transition-colors">Painel Administrativo</button>
           <ChevronRight className="w-3.5 h-3.5" />
-          <span className="text-primary font-medium">Assinaturas</span>
+          {isHub ? (
+            <span className="text-primary font-medium">Assinaturas</span>
+          ) : (
+            <>
+              <button onClick={() => navigate(basePath)} className="hover:text-foreground transition-colors">Assinaturas</button>
+              <ChevronRight className="w-3.5 h-3.5" />
+              <span className="text-primary font-medium">{activeSection.title}</span>
+            </>
+          )}
         </nav>
 
-        <div className="flex items-center gap-3 mb-6">
-          <Button variant="ghost" size="sm" onClick={() => navigate('/admin')} className="gap-1.5">
+        {/* Back + Title */}
+        <div className="flex items-center gap-3 mb-8">
+          <Button variant="ghost" size="sm" onClick={() => navigate(isHub ? '/admin' : basePath)} className="gap-1.5">
             <ArrowLeft className="h-4 w-4" />
-            Voltar
+            {isHub ? 'Voltar ao painel' : 'Voltar'}
           </Button>
-          <h1 className="text-xl font-semibold text-foreground">Assinaturas</h1>
+          <h1 className="text-[1.75rem] font-medium text-foreground">
+            {isHub ? 'Gestão de Assinaturas' : activeSection.title}
+          </h1>
         </div>
 
-        {/* Horizontal tab bar */}
-        <div className="flex items-center gap-1 border-b border-border mb-6 overflow-x-auto">
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
-            const isActive = tab.key === activeTab;
-            return (
-              <button
-                key={tab.key}
-                onClick={() => navigate(tab.key ? `${basePath}/${tab.key}` : basePath)}
-                className={cn(
-                  'flex items-center gap-2 px-4 py-2.5 text-sm font-medium whitespace-nowrap border-b-2 transition-colors -mb-px',
-                  isActive
-                    ? 'border-primary text-primary'
-                    : 'border-transparent text-muted-foreground hover:text-foreground hover:border-border'
-                )}
-              >
-                <Icon className="h-4 w-4" />
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
-
-        {renderContent()}
+        {isHub ? (
+          /* Card grid — same visual as /admin */
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {sections.map((section) => {
+              const Icon = section.icon;
+              return (
+                <button
+                  key={section.key}
+                  onClick={() => navigate(`${basePath}/${section.key}`)}
+                  className="group flex flex-col gap-5 rounded-xl border border-border/40 bg-card p-6 text-left shadow-[0_4px_24px_rgba(0,0,0,0.04)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_8px_32px_rgba(0,0,0,0.08)] active:scale-[0.98]"
+                >
+                  <div className={`flex h-11 w-11 items-center justify-center rounded-full ${section.iconBg}`}>
+                    <Icon className={`h-5 w-5 ${section.iconColor}`} />
+                  </div>
+                  <div className="flex flex-1 flex-col gap-1.5">
+                    <span className="text-[15px] font-semibold text-foreground">{section.title}</span>
+                    <span className="text-[13px] leading-relaxed text-muted-foreground">{section.description}</span>
+                  </div>
+                  <div className="flex justify-end">
+                    <span className="text-[13px] font-medium text-primary opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+                      Acessar →
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          /* Sub-page placeholder */
+          <Card>
+            <CardHeader className="flex flex-col items-center justify-center py-12">
+              <Construction className="w-12 h-12 text-muted-foreground mb-4" />
+              <CardTitle>{activeSection.title}</CardTitle>
+              <CardDescription>Em construção</CardDescription>
+            </CardHeader>
+          </Card>
+        )}
       </main>
     </div>
   );
