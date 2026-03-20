@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import VendasDashboard from '@/components/admin/assinaturas/VendasDashboard';
 import AssinantesDashboard from '@/components/admin/assinaturas/AssinantesDashboard';
+import EmpresasB2BDashboard from '@/components/admin/assinaturas/EmpresasB2BDashboard';
 
 const sections = [
   { key: 'vendas', title: 'Vendas e Adesões', description: 'Acompanhe MRR, adesões e métricas de receita.', icon: BarChart3, iconBg: 'bg-sky-100 dark:bg-sky-950', iconColor: 'text-sky-600 dark:text-sky-400' },
