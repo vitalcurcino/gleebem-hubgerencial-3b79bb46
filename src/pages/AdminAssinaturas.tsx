@@ -9,9 +9,10 @@ import {
   ArrowLeft, ChevronRight, Construction,
   BarChart3, UserPlus, Building2, Ticket, TrendingDown, Settings,
 } from 'lucide-react';
+import VendasDashboard from '@/components/admin/assinaturas/VendasDashboard';
 
 const sections = [
-  { key: 'vendas', title: 'Vendas', description: 'Acompanhe MRR, adesões e métricas de receita.', icon: BarChart3, iconBg: 'bg-sky-100 dark:bg-sky-950', iconColor: 'text-sky-600 dark:text-sky-400' },
+  { key: 'vendas', title: 'Vendas e Adesões', description: 'Acompanhe MRR, adesões e métricas de receita.', icon: BarChart3, iconBg: 'bg-sky-100 dark:bg-sky-950', iconColor: 'text-sky-600 dark:text-sky-400' },
   { key: 'assinantes', title: 'Assinantes', description: 'Gestão completa de assinantes PF e dependentes.', icon: UserPlus, iconBg: 'bg-sky-100 dark:bg-sky-950', iconColor: 'text-sky-600 dark:text-sky-400' },
   { key: 'empresas', title: 'Empresas B2B', description: 'Empresas do self-service e seus colaboradores.', icon: Building2, iconBg: 'bg-sky-100 dark:bg-sky-950', iconColor: 'text-sky-600 dark:text-sky-400' },
   { key: 'cupons', title: 'Cupons', description: 'Crie e gerencie campanhas de desconto.', icon: Ticket, iconBg: 'bg-amber-100 dark:bg-amber-950', iconColor: 'text-amber-600 dark:text-amber-400' },
@@ -111,6 +112,8 @@ const AdminAssinaturas = () => {
               );
             })}
           </div>
+        ) : activeSection.key === 'vendas' ? (
+          <VendasDashboard />
         ) : (
           /* Sub-page placeholder */
           <Card>
