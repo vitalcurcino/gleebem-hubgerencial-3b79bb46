@@ -9,6 +9,7 @@ import {
   ArrowLeft, ChevronRight, Construction,
   BarChart3, UserPlus, Building2, Ticket, TrendingDown, Settings,
 } from 'lucide-react';
+import VendasDashboard from '@/components/admin/assinaturas/VendasDashboard';
 
 const sections = [
   { key: 'vendas', title: 'Vendas', description: 'Acompanhe MRR, adesões e métricas de receita.', icon: BarChart3, iconBg: 'bg-sky-100 dark:bg-sky-950', iconColor: 'text-sky-600 dark:text-sky-400' },
