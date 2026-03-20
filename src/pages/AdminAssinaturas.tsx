@@ -122,6 +122,10 @@ const AdminAssinaturas = () => {
           <AssinantesDashboard />
         ) : activeSection.key === 'empresas' ? (
           <EmpresasB2BDashboard />
+        ) : activeSection.key === 'cupons' ? (
+          <CuponsDashboard />
+        ) : activeSection.key === 'inadimplencia' ? (
+          <InadimplenciaDashboard />
         ) : (
           /* Sub-page placeholder */
           <Card>
