@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { AlertCircle, CheckCircle2, ClipboardList, Clock, Plus, Trash2, XCircle } from "lucide-react";
+import { AlertCircle, CalendarIcon, CheckCircle2, ClipboardList, Clock, Plus, Trash2, XCircle } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
@@ -16,6 +16,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { ActionPlanDialog } from "./ActionPlanDialog";
 import { NCFormDialog } from "./NCFormDialog";
+import { RetroactiveEntriesEditor } from "./RetroactiveEntriesEditor";
 import { SuccessActionsDialog } from "./SuccessActionsDialog";
 
 type Indicator = {
@@ -29,6 +30,7 @@ type Indicator = {
   owner_email: string | null;
   area: string | null;
   updated_at?: string;
+  created_at?: string;
   tolerance_lower: number | null;
   started_at: string | null;
 };
@@ -63,25 +65,65 @@ function getCurrentPeriod() {
   return format(new Date(), "yyyy-MM");
 }
 
-function generatePeriodOptions(startedAt?: string | null) {
-  const options: string[] = [];
-  const now = new Date();
-  const endDate = new Date(now.getFullYear(), now.getMonth(), 1);
+function parseIndicatorStartDate(startedAt?: string | null) {
+  if (!startedAt) return null;
 
-  let startDate: Date;
-  if (startedAt) {
-    startDate = new Date(startedAt + "T00:00:00");
-    startDate = new Date(startDate.getFullYear(), startDate.getMonth(), 1);
-  } else {
-    startDate = new Date(now.getFullYear(), now.getMonth() - 11, 1);
+  const normalizedDate = startedAt.slice(0, 10);
+  const [year, month, day] = normalizedDate.split("-").map(Number);
+  if (!year || !month || !day) return null;
+
+  return new Date(year, month - 1, day);
+}
+
+function parsePeriodReference(period: string) {
+  const [year, month] = period.split("-").map(Number);
+  return new Date(year, (month || 1) - 1, 1);
+}
+
+function getIndicatorMinPeriod(indicator?: Indicator | null, indicatorTargets: IndicatorTarget[] = []) {
+  const earliestTargetPeriod = indicator
+    ? indicatorTargets
+        .filter((target) => target.indicator_id === indicator.id)
+        .map((target) => target.period_reference)
+        .sort()[0]
+    : null;
+
+  const parsedStartDate = parseIndicatorStartDate(indicator?.started_at);
+  const startPeriod = parsedStartDate
+    ? format(new Date(parsedStartDate.getFullYear(), parsedStartDate.getMonth(), 1), "yyyy-MM")
+    : null;
+
+  if (earliestTargetPeriod && startPeriod) {
+    return [earliestTargetPeriod, startPeriod].sort()[0];
   }
 
-  const cursor = new Date(endDate);
-  while (cursor >= startDate) {
-    options.push(format(cursor, "yyyy-MM"));
-    cursor.setMonth(cursor.getMonth() - 1);
+  if (earliestTargetPeriod) {
+    return earliestTargetPeriod;
   }
-  return options;
+
+  if (startPeriod) {
+    return startPeriod;
+  }
+
+  if (indicator?.created_at) {
+    const normalizedDate = indicator.created_at.slice(0, 10);
+    const [year, month] = normalizedDate.split("-").map(Number);
+    if (year && month) {
+      return format(new Date(year, month - 1, 1), "yyyy-MM");
+    }
+  }
+
+  return "2020-01";
+}
+
+function clampPeriodToIndicatorRange(period: string, indicator?: Indicator | null) {
+  const maxPeriod = getCurrentPeriod();
+  const minPeriod = getIndicatorMinPeriod(indicator);
+
+  if (!period) return maxPeriod;
+  if (period < minPeriod) return minPeriod;
+  if (period > maxPeriod) return maxPeriod;
+  return period;
 }
 
 function isBelowTarget(value: number, target: number, direction: string) {
@@ -119,11 +161,13 @@ export function QualidadeLancamentos() {
   const [apContext, setApContext] = useState<{ indicatorTitle: string; indicatorTarget: number; indicatorUnit: string; actualValue: number; indicatorId: string; area: string | null } | null>(null);
   const [successContext, setSuccessContext] = useState<{ indicatorTitle: string; indicatorTarget: number; indicatorUnit: string; actualValue: number; indicatorId: string; area: string | null } | null>(null);
 
-  // periodOptions is now computed dynamically based on selected indicator
-
   const resolveTargetValue = (indicatorId: string, periodReference: string, fallback: number) => {
     const periodTarget = indicatorTargets.find((target) => target.indicator_id === indicatorId && target.period_reference === periodReference);
     return periodTarget?.target_value ?? fallback;
+  };
+
+  const hasMonthlyTarget = (indicatorId: string, periodReference: string) => {
+    return indicatorTargets.some((target) => target.indicator_id === indicatorId && target.period_reference === periodReference);
   };
 
   const loadData = async () => {
@@ -137,7 +181,7 @@ export function QualidadeLancamentos() {
     }
 
     const [indicatorResponse, entryResponse, targetResponse] = await Promise.all([
-      supabase.from("quality_indicators").select("id, title, unit, target_value, direction, frequency, owner_id, owner_email, area, updated_at, tolerance_lower, started_at").eq("is_active", true).order("title"),
+      supabase.from("quality_indicators").select("id, title, unit, target_value, direction, frequency, owner_id, owner_email, area, updated_at, created_at, tolerance_lower, started_at").eq("is_active", true).order("title"),
       supabase.from("quality_entries").select("*").order("created_at", { ascending: false }).limit(200),
       supabase.from("quality_indicator_targets").select("indicator_id, period_reference, target_value"),
     ]);
@@ -217,10 +261,20 @@ export function QualidadeLancamentos() {
     };
   }, [form.indicator_id, form.period_reference, indicatorTargets, indicators]);
 
-  const periodOptions = useMemo(() => {
-    const selectedIndicator = indicators.find((item) => item.id === form.indicator_id);
-    return generatePeriodOptions(selectedIndicator?.started_at);
+  const selectedIndicatorDefinition = useMemo(() => {
+    if (!form.indicator_id) return null;
+    return indicators.find((item) => item.id === form.indicator_id) ?? null;
   }, [form.indicator_id, indicators]);
+
+  const periodMin = useMemo(() => getIndicatorMinPeriod(selectedIndicatorDefinition, indicatorTargets), [indicatorTargets, selectedIndicatorDefinition]);
+
+  useEffect(() => {
+    if (!selectedIndicatorDefinition) return;
+    const clampedPeriod = clampPeriodToIndicatorRange(form.period_reference, selectedIndicatorDefinition);
+    if (clampedPeriod !== form.period_reference) {
+      setForm((state) => ({ ...state, period_reference: clampedPeriod }));
+    }
+  }, [form.period_reference, selectedIndicatorDefinition]);
 
   const handleCreate = async () => {
     if (!form.indicator_id || !form.period_reference || !form.actual_value) {
@@ -321,7 +375,13 @@ export function QualidadeLancamentos() {
   };
 
   const handleQuickEntry = (indicatorId: string) => {
-    setForm({ indicator_id: indicatorId, period_reference: currentPeriod, actual_value: "", observation: "" });
+    const selectedIndicator = indicators.find((item) => item.id === indicatorId);
+    setForm({
+      indicator_id: indicatorId,
+      period_reference: clampPeriodToIndicatorRange(currentPeriod, selectedIndicator),
+      actual_value: "",
+      observation: "",
+    });
     setDialogOpen(true);
   };
 
@@ -396,7 +456,7 @@ export function QualidadeLancamentos() {
     return entry.indicator_direction === "higher_is_better" ? entry.actual_value >= target : entry.actual_value <= target;
   };
 
-  const periodLabel = format(new Date(`${currentPeriod}-01`), "MMMM yyyy", { locale: ptBR });
+  const periodLabel = format(parsePeriodReference(currentPeriod), "MMMM yyyy", { locale: ptBR });
 
   return (
     <div className="space-y-5">
@@ -405,7 +465,9 @@ export function QualidadeLancamentos() {
           <h2 className="text-base font-semibold text-foreground md:text-lg">Lancamento de Resultados</h2>
           <p className="text-xs text-muted-foreground md:text-sm">Registre o valor realizado de cada indicador no periodo.</p>
         </div>
-        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <RetroactiveEntriesEditor indicators={uniqueIndicators} indicatorTargets={indicatorTargets} onSaved={loadData} />
+          <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <Button size="sm" onClick={() => setDialogOpen(true)} disabled={uniqueIndicators.length === 0} className="w-full sm:w-auto">
             <Plus className="mr-1 h-4 w-4" />
             Novo Lancamento
@@ -415,7 +477,17 @@ export function QualidadeLancamentos() {
             <div className="space-y-3">
               <div>
                 <Label>Indicador *</Label>
-                <Select value={form.indicator_id} onValueChange={(value) => setForm((state) => ({ ...state, indicator_id: value }))}>
+                <Select
+                  value={form.indicator_id}
+                  onValueChange={(value) => {
+                    const indicator = indicators.find((item) => item.id === value);
+                    setForm((state) => ({
+                      ...state,
+                      indicator_id: value,
+                      period_reference: clampPeriodToIndicatorRange(state.period_reference || currentPeriod, indicator),
+                    }));
+                  }}
+                >
                   <SelectTrigger><SelectValue placeholder="Selecione o indicador" /></SelectTrigger>
                   <SelectContent>
                     {uniqueIndicators.map((indicator) => (
@@ -428,23 +500,32 @@ export function QualidadeLancamentos() {
               </div>
               <div>
                 <Label>Periodo *</Label>
-                <Select value={form.period_reference} onValueChange={(value) => setForm((state) => ({ ...state, period_reference: value }))}>
-                  <SelectTrigger><SelectValue placeholder="Selecione o periodo" /></SelectTrigger>
-                  <SelectContent>
-                    {periodOptions.map((period) => (
-                      <SelectItem key={period} value={period}>
-                        {format(new Date(`${period}-01`), "MMMM yyyy", { locale: ptBR })}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <div className="relative">
+                  <CalendarIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    type="month"
+                    value={form.period_reference}
+                    min={periodMin}
+                    max={currentPeriod}
+                    className="h-11 rounded-xl border-border/70 bg-muted/30 pl-10 text-sm shadow-sm transition-colors focus-visible:bg-background"
+                    onChange={(event) =>
+                      setForm((state) => ({
+                        ...state,
+                        period_reference: clampPeriodToIndicatorRange(event.target.value, selectedIndicatorDefinition),
+                      }))
+                    }
+                  />
+                </div>
+                <p className="mt-1 text-xs text-muted-foreground">
+                    Intervalo permitido: de {format(parsePeriodReference(periodMin), "MMMM yyyy", { locale: ptBR })} ate {format(parsePeriodReference(currentPeriod), "MMMM yyyy", { locale: ptBR })}
+                </p>
               </div>
               <div>
                 <Label>Valor Realizado *</Label>
                 <Input type="number" step="any" value={form.actual_value} onChange={(event) => setForm((state) => ({ ...state, actual_value: event.target.value }))} placeholder="0" />
                 {selectedTarget ? (
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Meta: <strong>{selectedTarget.target_value} {selectedTarget.unit}</strong> • {selectedTarget.direction === "higher_is_better" ? "Maior e melhor" : "Menor e melhor"}
+                    Meta: <strong>{selectedTarget.target_value} {selectedTarget.unit}</strong> ({hasMonthlyTarget(selectedTarget.id, form.period_reference) ? "meta mensal" : "meta padrao"}) • {selectedTarget.direction === "higher_is_better" ? "Maior e melhor" : "Menor e melhor"}
                   </p>
                 ) : null}
               </div>
@@ -455,7 +536,8 @@ export function QualidadeLancamentos() {
               <Button onClick={handleCreate} className="w-full">Lancar Resultado</Button>
             </div>
           </DialogContent>
-        </Dialog>
+          </Dialog>
+        </div>
       </div>
 
       {myIndicators.length > 0 ? (
@@ -521,9 +603,9 @@ export function QualidadeLancamentos() {
                       </Badge>
                     </div>
                     <div className="flex items-center gap-3 text-xs">
-                      <span className="text-muted-foreground">{format(new Date(`${entry.period_reference}-01`), "MMM yyyy", { locale: ptBR })}</span>
+                      <span className="text-muted-foreground">{format(parsePeriodReference(entry.period_reference), "MMM yyyy", { locale: ptBR })}</span>
                       <span className={`font-semibold ${onTarget ? "text-green-700" : "text-red-600"}`}>{entry.actual_value} {entry.indicator_unit}</span>
-                      <span className="text-muted-foreground">Meta: {entry.indicator_target} {entry.indicator_unit}</span>
+                      <span className="text-muted-foreground">Meta: {entry.indicator_target} {entry.indicator_unit} {hasMonthlyTarget(entry.indicator_id, entry.period_reference) ? "(mensal)" : "(padrao)"}</span>
                     </div>
                     {entry.observation ? <p className="line-clamp-2 text-[11px] text-muted-foreground">{entry.observation}</p> : null}
                   </div>
@@ -552,9 +634,9 @@ export function QualidadeLancamentos() {
                     return (
                       <TableRow key={entry.id}>
                         <TableCell className="text-sm font-medium">{entry.indicator_title}</TableCell>
-                        <TableCell className="text-sm">{format(new Date(`${entry.period_reference}-01`), "MMM yyyy", { locale: ptBR })}</TableCell>
+                        <TableCell className="text-sm">{format(parsePeriodReference(entry.period_reference), "MMM yyyy", { locale: ptBR })}</TableCell>
                         <TableCell className={`text-right text-sm font-semibold ${onTarget ? "text-green-700" : "text-red-600"}`}>{entry.actual_value} {entry.indicator_unit}</TableCell>
-                        <TableCell className="text-right text-sm text-muted-foreground">{entry.indicator_target} {entry.indicator_unit}</TableCell>
+                        <TableCell className="text-right text-sm text-muted-foreground">{entry.indicator_target} {entry.indicator_unit} {hasMonthlyTarget(entry.indicator_id, entry.period_reference) ? "(mensal)" : "(padrao)"}</TableCell>
                         <TableCell>
                           <Badge variant="outline" className={`text-[10px] ${status.className}`}>
                             <StatusIcon className="mr-1 h-3 w-3" />
