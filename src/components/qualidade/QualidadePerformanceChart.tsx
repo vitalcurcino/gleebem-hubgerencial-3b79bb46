@@ -1,44 +1,112 @@
-import { useMemo } from "react";
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine, ReferenceArea } from "recharts";
+import { useEffect, useMemo, useState } from "react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine, ReferenceArea } from "recharts";
+
 import { qualityIndicators } from "@/data/qualidadeMockData";
+import { supabase } from "@/integrations/supabase/client";
 
-/**
- * Computes a normalized 0–100 "performance score" per month across all indicators.
- * Each indicator contributes its % of target achieved (capped at 120%).
- */
+type DbIndicator = {
+  id: string;
+  title: string;
+  target_value: number;
+  direction: "higher_is_better" | "lower_is_better";
+};
+
+type DbEntry = {
+  indicator_id: string;
+  period_reference: string;
+  actual_value: number;
+};
+
+type DbTarget = {
+  indicator_id: string;
+  period_reference: string;
+  target_value: number;
+};
+
+function parsePeriodReference(period: string) {
+  const [year, month] = period.split("-").map(Number);
+  return new Date(year, (month || 1) - 1, 1);
+}
+
 export function QualidadePerformanceChart() {
-  const chartData = useMemo(() => {
-    const months = qualityIndicators[0].history.map(h => h.period);
+  const [dbIndicators, setDbIndicators] = useState<DbIndicator[]>([]);
+  const [dbEntries, setDbEntries] = useState<DbEntry[]>([]);
+  const [dbTargets, setDbTargets] = useState<DbTarget[]>([]);
 
-    return months.map((period, monthIdx) => {
-      let totalScore = 0;
-      qualityIndicators.forEach(ind => {
-        const val = ind.history[monthIdx]?.value ?? 0;
-        let pct: number;
-        if (ind.direction === "higher_is_better") {
-          pct = ind.target > 0 ? (val / ind.target) * 100 : 100;
-        } else {
-          pct = val > 0 ? (ind.target / val) * 100 : 100;
-        }
-        totalScore += Math.min(pct, 120);
-      });
-      const avg = totalScore / qualityIndicators.length;
-      return {
-        period,
-        label: format(new Date(period + "-01"), "MMM yy", { locale: ptBR }),
-        score: Math.round(avg * 10) / 10,
-      };
-    });
+  useEffect(() => {
+    async function loadData() {
+      const [indicatorResponse, entryResponse, targetResponse] = await Promise.all([
+        supabase.from("quality_indicators").select("id, title, target_value, direction").eq("is_active", true),
+        supabase.from("quality_entries").select("indicator_id, period_reference, actual_value"),
+        supabase.from("quality_indicator_targets").select("indicator_id, period_reference, target_value"),
+      ]);
+
+      if (indicatorResponse.data) setDbIndicators(indicatorResponse.data as DbIndicator[]);
+      if (entryResponse.data) setDbEntries(entryResponse.data as DbEntry[]);
+      if (targetResponse.data) setDbTargets(targetResponse.data as DbTarget[]);
+    }
+
+    loadData();
   }, []);
+
+  const chartData = useMemo(() => {
+    const dbTitles = new Set(dbIndicators.map((indicator) => indicator.title.trim().toLowerCase()));
+    const targetMap = new Map(dbTargets.map((target) => [`${target.indicator_id}:${target.period_reference}`, target.target_value]));
+    const periodMap = new Map<string, number[]>();
+
+    dbEntries.forEach((entry) => {
+      const indicator = dbIndicators.find((item) => item.id === entry.indicator_id);
+      if (!indicator) return;
+
+      const target = targetMap.get(`${entry.indicator_id}:${entry.period_reference}`) ?? indicator.target_value;
+      let pct: number;
+      if (indicator.direction === "higher_is_better") {
+        pct = target > 0 ? (entry.actual_value / target) * 100 : 100;
+      } else {
+        pct = entry.actual_value > 0 ? (target / entry.actual_value) * 100 : 100;
+      }
+
+      const list = periodMap.get(entry.period_reference) ?? [];
+      list.push(Math.min(pct, 120));
+      periodMap.set(entry.period_reference, list);
+    });
+
+    qualityIndicators
+      .filter((indicator) => !dbTitles.has(indicator.title.trim().toLowerCase()))
+      .forEach((indicator) => {
+        indicator.history.forEach((historyPoint) => {
+          let pct: number;
+          if (indicator.direction === "higher_is_better") {
+            pct = indicator.target > 0 ? (historyPoint.value / indicator.target) * 100 : 100;
+          } else {
+            pct = historyPoint.value > 0 ? (indicator.target / historyPoint.value) * 100 : 100;
+          }
+
+          const list = periodMap.get(historyPoint.period) ?? [];
+          list.push(Math.min(pct, 120));
+          periodMap.set(historyPoint.period, list);
+        });
+      });
+
+    return Array.from(periodMap.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([period, scores]) => ({
+        period,
+        label: format(parsePeriodReference(period), "MMM yy", { locale: ptBR }),
+        score: Math.round((scores.reduce((sum, value) => sum + value, 0) / scores.length) * 10) / 10,
+      }));
+  }, [dbEntries, dbIndicators, dbTargets]);
+
+  if (chartData.length === 0) {
+    return <div className="flex h-[300px] items-center justify-center text-sm text-muted-foreground">Sem dados suficientes para calcular a performance geral.</div>;
+  }
 
   const target = 100;
   const yellowLow = 85;
   const redLow = 70;
-
-  // Determine Y axis domain
-  const minVal = Math.min(...chartData.map(d => d.score));
+  const minVal = Math.min(...chartData.map((dataPoint) => dataPoint.score));
   const yMin = Math.floor(Math.min(minVal, redLow - 5) / 10) * 10;
 
   return (
@@ -51,7 +119,6 @@ export function QualidadePerformanceChart() {
           </linearGradient>
         </defs>
 
-        {/* Tolerance bands */}
         <ReferenceArea y1={target} y2={120} fill="#22c55e" fillOpacity={0.06} />
         <ReferenceArea y1={yellowLow} y2={target} fill="#eab308" fillOpacity={0.06} />
         <ReferenceArea y1={yMin} y2={yellowLow} fill="#ef4444" fillOpacity={0.06} />
@@ -60,7 +127,7 @@ export function QualidadePerformanceChart() {
         <XAxis dataKey="label" tick={{ fontSize: 11, fill: "#94a3b8" }} axisLine={false} tickLine={false} />
         <YAxis domain={[yMin, 120]} tick={{ fontSize: 11, fill: "#94a3b8" }} axisLine={false} tickLine={false} />
         <Tooltip
-          formatter={(val: number) => [`${val}%`, "Performance"]}
+          formatter={(value: number) => [`${value}%`, "Performance"]}
           contentStyle={{
             borderRadius: 8,
             border: "1px solid #e2e8f0",
@@ -69,10 +136,9 @@ export function QualidadePerformanceChart() {
           }}
         />
 
-        {/* Reference lines */}
         <ReferenceLine y={target} stroke="#22c55e" strokeDasharray="4 4" strokeWidth={1.5} label={{ value: "Meta 100%", position: "right", fontSize: 10, fill: "#22c55e" }} />
         <ReferenceLine y={yellowLow} stroke="#eab308" strokeDasharray="4 4" strokeWidth={1} label={{ value: "Alerta 85%", position: "right", fontSize: 10, fill: "#eab308" }} />
-        <ReferenceLine y={redLow} stroke="#ef4444" strokeDasharray="4 4" strokeWidth={1} label={{ value: "Crítico 70%", position: "right", fontSize: 10, fill: "#ef4444" }} />
+        <ReferenceLine y={redLow} stroke="#ef4444" strokeDasharray="4 4" strokeWidth={1} label={{ value: "Critico 70%", position: "right", fontSize: 10, fill: "#ef4444" }} />
 
         <Area
           type="monotone"
