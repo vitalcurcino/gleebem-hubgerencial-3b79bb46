@@ -67,7 +67,7 @@ export function QualidadeConfiguracoes() {
       setCategories([]);
       toast.error(getCategoryErrorMessage(categoriesRes.error));
     } else if (categoriesRes.data) {
-      setCategories(categoriesRes.data as QualityCategory[]);
+      setCategories(categoriesRes.data as unknown as QualityCategory[]);
     }
     setLoadingAreas(false);
   };
