@@ -116,7 +116,7 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
       if (data) setAreas(data as unknown as QualityArea[]);
     });
     supabase.from("quality_area_categories" as any).select("id, area_id, name").order("name").then(({ data }) => {
-      if (data) setCategoriesByArea(data as QualityCategory[]);
+      if (data) setCategoriesByArea(data as unknown as QualityCategory[]);
     });
   }, []);
 
@@ -296,7 +296,7 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
               indicatorTitle={form.title}
               defaultTarget={parseFloat(form.target_value) || 0}
               unit={form.unit}
-              startedAt={indicator.started_at}
+              startedAt={"started_at" in indicator ? (indicator as DbIndicator).started_at : null}
               createdAt={"created_at" in indicator ? indicator.created_at ?? null : null}
             />
           )}

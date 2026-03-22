@@ -154,18 +154,18 @@ export function QualidadeGraficos() {
       setLoading(true);
 
       const [indicatorResponse, entryResponse, targetResponse, areaResponse, categoryResponse] = await Promise.all([
-        supabase.from("quality_indicators").select("id, title, description, unit, direction, target_value, tolerance_lower, area, category").eq("is_active", true).order("title"),
+        supabase.from("quality_indicators" as any).select("id, title, description, unit, direction, target_value, tolerance_lower, area, category").eq("is_active", true).order("title"),
         supabase.from("quality_entries").select("indicator_id, period_reference, actual_value").order("period_reference", { ascending: true }),
         supabase.from("quality_indicator_targets").select("indicator_id, period_reference, target_value"),
         supabase.from("quality_areas").select("id, name").order("name"),
-        supabase.from("quality_area_categories").select("id, area_id, name").order("name"),
+        supabase.from("quality_area_categories" as any).select("id, area_id, name").order("name"),
       ]);
 
-      if (indicatorResponse.data) setDbIndicators(indicatorResponse.data as DbIndicator[]);
+      if (indicatorResponse.data) setDbIndicators(indicatorResponse.data as unknown as DbIndicator[]);
       if (entryResponse.data) setDbEntries(entryResponse.data as DbEntry[]);
       if (targetResponse.data) setDbTargets(targetResponse.data as DbTarget[]);
       if (areaResponse.data) setConfiguredAreas(areaResponse.data as QualityArea[]);
-      if (categoryResponse.data) setConfiguredCategories(categoryResponse.data as QualityCategory[]);
+      if (categoryResponse.data) setConfiguredCategories(categoryResponse.data as unknown as QualityCategory[]);
 
       setLoading(false);
     }
@@ -599,7 +599,7 @@ export function QualidadeGraficos() {
                       barSize={18}
                     >
                       <PolarAngleAxis type="number" domain={[0, 160]} tick={false} />
-                      <RadialBar background clockWise dataKey="value" cornerRadius={12} />
+                      <RadialBar background dataKey="value" cornerRadius={12} />
                     </RadialBarChart>
                   </ResponsiveContainer>
                   <div className="absolute inset-0 flex flex-col items-center justify-center">
