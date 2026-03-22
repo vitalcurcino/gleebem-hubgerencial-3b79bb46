@@ -61,8 +61,8 @@ export function QualidadeConfiguracoes() {
       supabase.from("quality_area_managers" as any).select("area_id, manager_id"),
       supabase.from("quality_area_categories" as any).select("id, area_id, name").order("name"),
     ]);
-    if (areasRes.data) setAreas(areasRes.data as QualityArea[]);
-    if (managersRes.data) setAreaManagers(managersRes.data as AreaManager[]);
+    if (areasRes.data) setAreas(areasRes.data as unknown as QualityArea[]);
+    if (managersRes.data) setAreaManagers(managersRes.data as unknown as AreaManager[]);
     if (categoriesRes.error) {
       setCategories([]);
       toast.error(getCategoryErrorMessage(categoriesRes.error));
