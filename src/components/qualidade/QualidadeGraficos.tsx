@@ -161,7 +161,7 @@ export function QualidadeGraficos() {
         supabase.from("quality_area_categories" as any).select("id, area_id, name").order("name"),
       ]);
 
-      if (indicatorResponse.data) setDbIndicators(indicatorResponse.data as DbIndicator[]);
+      if (indicatorResponse.data) setDbIndicators(indicatorResponse.data as unknown as DbIndicator[]);
       if (entryResponse.data) setDbEntries(entryResponse.data as DbEntry[]);
       if (targetResponse.data) setDbTargets(targetResponse.data as DbTarget[]);
       if (areaResponse.data) setConfiguredAreas(areaResponse.data as QualityArea[]);
