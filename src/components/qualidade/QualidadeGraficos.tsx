@@ -158,7 +158,7 @@ export function QualidadeGraficos() {
         supabase.from("quality_entries").select("indicator_id, period_reference, actual_value").order("period_reference", { ascending: true }),
         supabase.from("quality_indicator_targets").select("indicator_id, period_reference, target_value"),
         supabase.from("quality_areas").select("id, name").order("name"),
-        supabase.from("quality_area_categories").select("id, area_id, name").order("name"),
+        supabase.from("quality_area_categories" as any).select("id, area_id, name").order("name"),
       ]);
 
       if (indicatorResponse.data) setDbIndicators(indicatorResponse.data as DbIndicator[]);
