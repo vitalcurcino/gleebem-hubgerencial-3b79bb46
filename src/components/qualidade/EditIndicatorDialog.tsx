@@ -116,7 +116,7 @@ export function EditIndicatorDialog({ open, onOpenChange, indicator, isDbIndicat
       if (data) setAreas(data as unknown as QualityArea[]);
     });
     supabase.from("quality_area_categories" as any).select("id, area_id, name").order("name").then(({ data }) => {
-      if (data) setCategoriesByArea(data as QualityCategory[]);
+      if (data) setCategoriesByArea(data as unknown as QualityCategory[]);
     });
   }, []);
 
