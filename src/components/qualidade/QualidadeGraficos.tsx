@@ -165,7 +165,7 @@ export function QualidadeGraficos() {
       if (entryResponse.data) setDbEntries(entryResponse.data as DbEntry[]);
       if (targetResponse.data) setDbTargets(targetResponse.data as DbTarget[]);
       if (areaResponse.data) setConfiguredAreas(areaResponse.data as QualityArea[]);
-      if (categoryResponse.data) setConfiguredCategories(categoryResponse.data as QualityCategory[]);
+      if (categoryResponse.data) setConfiguredCategories(categoryResponse.data as unknown as QualityCategory[]);
 
       setLoading(false);
     }
