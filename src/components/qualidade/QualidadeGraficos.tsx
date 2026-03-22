@@ -154,7 +154,7 @@ export function QualidadeGraficos() {
       setLoading(true);
 
       const [indicatorResponse, entryResponse, targetResponse, areaResponse, categoryResponse] = await Promise.all([
-        supabase.from("quality_indicators").select("id, title, description, unit, direction, target_value, tolerance_lower, area, category").eq("is_active", true).order("title"),
+        supabase.from("quality_indicators" as any).select("id, title, description, unit, direction, target_value, tolerance_lower, area, category").eq("is_active", true).order("title"),
         supabase.from("quality_entries").select("indicator_id, period_reference, actual_value").order("period_reference", { ascending: true }),
         supabase.from("quality_indicator_targets").select("indicator_id, period_reference, target_value"),
         supabase.from("quality_areas").select("id, name").order("name"),
