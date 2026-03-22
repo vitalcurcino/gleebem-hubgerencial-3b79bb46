@@ -599,7 +599,7 @@ export function QualidadeGraficos() {
                       barSize={18}
                     >
                       <PolarAngleAxis type="number" domain={[0, 160]} tick={false} />
-                      <RadialBar background clockwise dataKey="value" cornerRadius={12} />
+                      <RadialBar background dataKey="value" cornerRadius={12} />
                     </RadialBarChart>
                   </ResponsiveContainer>
                   <div className="absolute inset-0 flex flex-col items-center justify-center">
