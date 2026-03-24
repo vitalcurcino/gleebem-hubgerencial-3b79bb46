@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Phone, MessageCircle, Users, CalendarIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "../ui/button";
 import {
   Dialog,
   DialogContent,
@@ -8,19 +8,19 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Textarea } from "@/components/ui/textarea";
-import { Calendar } from "@/components/ui/calendar";
+} from "../ui/dialog";
+import { Label } from "../ui/label";
+import { RadioGroup, RadioGroupItem } from "../ui/radio-group";
+import { Textarea } from "../ui/textarea";
+import { Calendar } from "../ui/calendar";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/ui/popover";
-import { useToast } from "@/hooks/use-toast";
-import { supabase } from "@/integrations/supabase/client";
-import { cn } from "@/lib/utils";
+} from "../ui/popover";
+import { useToast } from "../../hooks/use-toast";
+import { supabase } from "../../integrations/supabase/client";
+import { cn } from "../../lib/utils";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
@@ -34,16 +34,16 @@ interface ContactDialogProps {
 
 const contactTypes = [
   { value: "presencial", label: "Presencial", icon: Users },
-  { value: "ligacao", label: "Ligação", icon: Phone },
+  { value: "ligacao", label: "LigaÃƒÂ§ÃƒÂ£o", icon: Phone },
   { value: "whatsapp", label: "WhatsApp", icon: MessageCircle },
 ];
 
 const sentimentOptions = [
-  { value: "muito_positivo", label: "Muito Positivo", emoji: "😄", color: "text-blue-600" },
-  { value: "positivo", label: "Positivo", emoji: "🙂", color: "text-blue-500" },
-  { value: "neutro", label: "Neutro", emoji: "😐", color: "text-yellow-500" },
-  { value: "negativo", label: "Negativo", emoji: "😟", color: "text-orange-500" },
-  { value: "muito_negativo", label: "Muito Negativo", emoji: "😢", color: "text-red-500" },
+  { value: "muito_positivo", label: "Muito Positivo", emoji: "Ã°Å¸Ëœâ€ž", color: "text-blue-600" },
+  { value: "positivo", label: "Positivo", emoji: "Ã°Å¸â„¢â€š", color: "text-blue-500" },
+  { value: "neutro", label: "Neutro", emoji: "Ã°Å¸ËœÂ", color: "text-yellow-500" },
+  { value: "negativo", label: "Negativo", emoji: "Ã°Å¸ËœÅ¸", color: "text-orange-500" },
+  { value: "muito_negativo", label: "Muito Negativo", emoji: "Ã°Å¸ËœÂ¢", color: "text-red-500" },
 ];
 
 export function ContactDialog({
@@ -63,7 +63,7 @@ export function ContactDialog({
   const handleSubmit = async () => {
     if (!contactType) {
       toast({
-        title: "Tipo de contato obrigatório",
+        title: "Tipo de contato obrigatÃƒÂ³rio",
         description: "Por favor, selecione o tipo de contato.",
         variant: "destructive",
       });
@@ -72,7 +72,7 @@ export function ContactDialog({
 
     if (!sentiment) {
       toast({
-        title: "Avaliação obrigatória",
+        title: "AvaliaÃƒÂ§ÃƒÂ£o obrigatÃƒÂ³ria",
         description: "Por favor, avalie como foi o contato.",
         variant: "destructive",
       });
@@ -84,8 +84,8 @@ export function ContactDialog({
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.access_token) {
         toast({
-          title: "Sessão expirada",
-          description: "Faça login novamente para continuar.",
+          title: "SessÃƒÂ£o expirada",
+          description: "FaÃƒÂ§a login novamente para continuar.",
           variant: "destructive",
         });
         return;
@@ -124,11 +124,11 @@ export function ContactDialog({
       onSuccess();
     } catch (error: any) {
       console.error("Erro ao registrar contato:", error);
-      const is401 = error?.message?.includes("401") || error?.message?.includes("Sessão expirada");
+      const is401 = error?.message?.includes("401") || error?.message?.includes("SessÃƒÂ£o expirada");
       toast({
-        title: is401 ? "Sessão expirada" : "Erro ao registrar contato",
+        title: is401 ? "SessÃƒÂ£o expirada" : "Erro ao registrar contato",
         description: is401
-          ? "Faça login novamente para continuar."
+          ? "FaÃƒÂ§a login novamente para continuar."
           : error.message || "Tente novamente mais tarde.",
         variant: "destructive",
       });
@@ -244,11 +244,11 @@ export function ContactDialog({
 
           <div className="space-y-3">
             <Label htmlFor="notes" className="text-base font-semibold">
-              Observações <span className="text-muted-foreground font-normal">(opcional)</span>
+              ObservaÃƒÂ§ÃƒÂµes <span className="text-muted-foreground font-normal">(opcional)</span>
             </Label>
             <Textarea
               id="notes"
-              placeholder="Adicione detalhes sobre o contato, próximos passos, tópicos discutidos..."
+              placeholder="Adicione detalhes sobre o contato, prÃƒÂ³ximos passos, tÃƒÂ³picos discutidos..."
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               className="min-h-[100px] resize-none"

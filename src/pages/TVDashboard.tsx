@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { TVQuarterlyGoalPanel } from "@/components/tv/TVQuarterlyGoalPanel";
-import { TVMonthlySalesPanel } from "@/components/tv/TVMonthlySalesPanel";
-import { TVMeetingsPanel } from "@/components/tv/TVMeetingsPanel";
+import { supabase } from "../integrations/supabase/client";
+import { TVQuarterlyGoalPanel } from "../components/tv/TVQuarterlyGoalPanel";
+import { TVMonthlySalesPanel } from "../components/tv/TVMonthlySalesPanel";
+import { TVMeetingsPanel } from "../components/tv/TVMeetingsPanel";
 import { motion, AnimatePresence } from "framer-motion";
 // date-fns imports removed - not needed anymore
 
@@ -63,7 +63,7 @@ const TVDashboard = () => {
       
       if (!data || data.length === 0) return null;
 
-      // Como current_value é sincronizado, pega apenas um valor (não soma)
+      // Como current_value ÃƒÂ© sincronizado, pega apenas um valor (nÃƒÂ£o soma)
       const grouped: Record<string, { target: number; current: number }> = {};
       
       data.forEach((goal) => {
@@ -73,7 +73,7 @@ const TVDashboard = () => {
             current: Number(goal.current_value) || 0 
           };
         }
-        // Não soma mais - todos têm o mesmo valor sincronizado
+        // NÃƒÂ£o soma mais - todos tÃƒÂªm o mesmo valor sincronizado
       });
 
       // Pega a meta trimestral como principal e meta desafio como super
@@ -127,7 +127,7 @@ const TVDashboard = () => {
     refetchInterval: 30000,
   });
 
-  // Busca dados de reuniões e meta mensal de reuniões
+  // Busca dados de reuniÃƒÂµes e meta mensal de reuniÃƒÂµes
   // IMPORTANTE: Usa current_value da meta PDI como fonte de verdade para countMonth
   const { data: meetingsData } = useQuery({
     queryKey: ["tv-meetings"],
@@ -137,17 +137,17 @@ const TVDashboard = () => {
       const month = String(now.getMonth() + 1).padStart(2, "0");
       const monthRef = `${year}-${month}`;
 
-      // Busca meta mensal de Reuniões Qualificadas e Agendadas (inclui current_value)
+      // Busca meta mensal de ReuniÃƒÂµes Qualificadas e Agendadas (inclui current_value)
       const { data: goalData } = await supabase
         .from("pdi_goals")
         .select("target_value, current_value")
         .eq("period_type", "mensal")
         .eq("period_reference", monthRef)
-        .eq("title", "Reuniões Qualificadas e Agendadas")
+        .eq("title", "ReuniÃƒÂµes Qualificadas e Agendadas")
         .limit(1)
         .maybeSingle();
 
-      // Usa o current_value da meta PDI como contagem do mês
+      // Usa o current_value da meta PDI como contagem do mÃƒÂªs
       const countMonth = goalData?.current_value || 0;
 
       return {
@@ -161,7 +161,7 @@ const TVDashboard = () => {
     refetchInterval: 30000,
   });
 
-  // Painéis disponíveis
+  // PainÃƒÂ©is disponÃƒÂ­veis
   const panels = [
     { type: "quarterly-goal", data: quarterlyGoals || null },
     { type: "monthly-sales", data: monthlySalesGoal || null },
@@ -170,7 +170,7 @@ const TVDashboard = () => {
 
   const activePanels = panels.filter(p => p.data !== null);
 
-  // Rotação automática
+  // RotaÃƒÂ§ÃƒÂ£o automÃƒÂ¡tica
   useEffect(() => {
     if (activePanels.length <= 1) return;
     
@@ -194,7 +194,7 @@ const TVDashboard = () => {
       <div className="min-h-screen bg-gradient-to-br from-gray-900 via-slate-900 to-black flex items-center justify-center">
         <div className="text-center">
           <h1 className="text-4xl font-bold text-white mb-4">Nenhuma Meta Configurada</h1>
-          <p className="text-gray-400 text-xl">Configure metas trimestrais "Meta Trimestral" e "Meta Desafio" no módulo PDI</p>
+          <p className="text-gray-400 text-xl">Configure metas trimestrais "Meta Trimestral" e "Meta Desafio" no mÃƒÂ³dulo PDI</p>
         </div>
       </div>
     );
@@ -231,7 +231,7 @@ const TVDashboard = () => {
         </motion.div>
       </AnimatePresence>
 
-      {/* Indicadores de painéis - clicáveis */}
+      {/* Indicadores de painÃƒÂ©is - clicÃƒÂ¡veis */}
       {activePanels.length > 1 && (
         <div className="fixed bottom-6 left-1/2 -translate-x-1/2 flex gap-3">
           {activePanels.map((_, idx) => (

@@ -1,10 +1,10 @@
 import { useState, useRef } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { useToast } from "@/hooks/use-toast";
+import { supabase } from "../../integrations/supabase/client";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../ui/dialog";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
+import { useToast } from "../../hooks/use-toast";
 import { Upload, FileSpreadsheet, AlertCircle } from "lucide-react";
 
 interface ImportProspectsDialogProps {
@@ -77,22 +77,22 @@ export function ImportProspectsDialog({ open, onOpenChange, onSuccess }: ImportP
       "empresa": "empresa",
       "segmento": "segmento",
       "endereco": "endereco",
-      "endereço": "endereco",
+      "endereÃƒÂ§o": "endereco",
       "telefone": "telefone",
       "phone": "telefone",
-      "avalição": "avaliacao",
+      "avaliÃƒÂ§ÃƒÂ£o": "avaliacao",
       "avaliacao": "avaliacao",
-      "avaliação": "avaliacao",
+      "avaliaÃƒÂ§ÃƒÂ£o": "avaliacao",
       "rating": "avaliacao",
-      "comentários": "n_avaliacoes",
+      "comentÃƒÂ¡rios": "n_avaliacoes",
       "comentarios": "n_avaliacoes",
       "reviews": "n_avaliacoes",
       "contato": "contato_nome",
       "nome contato": "contato_nome",
       "dia": "contato_dia",
-      "horário": "contato_horario",
+      "horÃƒÂ¡rio": "contato_horario",
       "horario": "contato_horario",
-      "observação": "observacao",
+      "observaÃƒÂ§ÃƒÂ£o": "observacao",
       "observacao": "observacao",
       "antendeu": "atendeu",
       "atendeu": "atendeu",
@@ -172,13 +172,13 @@ export function ImportProspectsDialog({ open, onOpenChange, onSuccess }: ImportP
       const parsed = parseCSV(content);
       
       if (parsed.length === 0) {
-        setError("Nenhum dado válido encontrado no arquivo. Verifique se o CSV possui a coluna 'Empresa'.");
+        setError("Nenhum dado vÃƒÂ¡lido encontrado no arquivo. Verifique se o CSV possui a coluna 'Empresa'.");
         setParsedData([]);
       } else {
         setParsedData(parsed);
       }
     } catch (err) {
-      setError("Erro ao ler o arquivo. Verifique se é um arquivo CSV válido.");
+      setError("Erro ao ler o arquivo. Verifique se ÃƒÂ© um arquivo CSV vÃƒÂ¡lido.");
       setParsedData([]);
     }
   };
@@ -189,7 +189,7 @@ export function ImportProspectsDialog({ open, onOpenChange, onSuccess }: ImportP
     setLoading(true);
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Usuário não autenticado");
+      if (!user) throw new Error("UsuÃƒÂ¡rio nÃƒÂ£o autenticado");
 
       // Create batch
       const { data: batch, error: batchError } = await supabase
@@ -233,7 +233,7 @@ export function ImportProspectsDialog({ open, onOpenChange, onSuccess }: ImportP
       console.error("Erro ao importar:", err);
       toast({
         title: "Erro",
-        description: err.message || "Não foi possível importar os prospects.",
+        description: err.message || "NÃƒÂ£o foi possÃƒÂ­vel importar os prospects.",
         variant: "destructive"
       });
     } finally {
@@ -255,7 +255,7 @@ export function ImportProspectsDialog({ open, onOpenChange, onSuccess }: ImportP
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Upload className="h-5 w-5" />
-            Importar Planilha de Prospecção
+            Importar Planilha de ProspecÃƒÂ§ÃƒÂ£o
           </DialogTitle>
         </DialogHeader>
 
@@ -316,7 +316,7 @@ export function ImportProspectsDialog({ open, onOpenChange, onSuccess }: ImportP
                 {parsedData.slice(0, 5).map((row, i) => (
                   <div key={i} className="flex items-center gap-2 text-xs">
                     <span className="font-medium truncate max-w-[150px]">{row.empresa}</span>
-                    {row.telefone && <span className="text-primary font-medium">📞 {row.telefone}</span>}
+                    {row.telefone && <span className="text-primary font-medium">Ã°Å¸â€œÅ¾ {row.telefone}</span>}
                     {row.segmento && <span className="text-muted-foreground truncate max-w-[100px]">| {row.segmento}</span>}
                   </div>
                 ))}

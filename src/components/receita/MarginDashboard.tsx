@@ -1,17 +1,17 @@
 import { useState, useEffect, useMemo } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { supabase } from "../../integrations/supabase/client";
+import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
+import { Input } from "../ui/input";
+import { Skeleton } from "../ui/skeleton";
+import { Button } from "../ui/button";
+import { Badge } from "../ui/badge";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "../ui/select";
 import {
   Table,
   TableBody,
@@ -19,16 +19,16 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
+} from "../ui/table";
 import { TrendingUp, TrendingDown, DollarSign, Percent, Search, Building2, ArrowUpDown, ArrowUp, ArrowDown, Info, Maximize2, Minimize2, Save, CheckCircle2, AlertCircle, Trash2 } from "lucide-react";
-import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
+import { Switch } from "../ui/switch";
+import { Label } from "../ui/label";
 import {
   Tooltip as UITooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from "@/components/ui/tooltip";
+} from "../ui/tooltip";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -39,11 +39,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+} from "../ui/alert-dialog";
 import { MarginConfig } from "./MarginConfig";
 import { VidasOverrideManager } from "./VidasOverrideManager";
 import { PartnersManager } from "./PartnersManager";
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "../../hooks/use-toast";
 import {
   BarChart,
   Bar,
@@ -254,14 +254,14 @@ export function MarginDashboard() {
       });
       
       toast({
-        title: "Configuração salva",
+        title: "ConfiguraÃƒÂ§ÃƒÂ£o salva",
         description: `Snapshot de ${formatMonthLabel(selectedMonth)} gravado com sucesso.`,
       });
     } catch (error) {
       console.error("Error saving snapshot:", error);
       toast({
         title: "Erro ao salvar",
-        description: "Não foi possível salvar a configuração do mês.",
+        description: "NÃƒÂ£o foi possÃƒÂ­vel salvar a configuraÃƒÂ§ÃƒÂ£o do mÃƒÂªs.",
         variant: "destructive",
       });
     }
@@ -288,13 +288,13 @@ export function MarginDashboard() {
       
       toast({
         title: "Snapshot removido",
-        description: `${formatMonthLabel(selectedMonth)} agora usa a configuração global.`,
+        description: `${formatMonthLabel(selectedMonth)} agora usa a configuraÃƒÂ§ÃƒÂ£o global.`,
       });
     } catch (error) {
       console.error("Error deleting snapshot:", error);
       toast({
         title: "Erro ao remover",
-        description: "Não foi possível remover o snapshot.",
+        description: "NÃƒÂ£o foi possÃƒÂ­vel remover o snapshot.",
         variant: "destructive",
       });
     }
@@ -319,7 +319,7 @@ export function MarginDashboard() {
         const uniqueMonths = [...new Set(monthsRes.data.map((m) => m.mes_referencia))];
         setMonths(uniqueMonths);
         if (uniqueMonths.length > 0) {
-          // Selecionar o mês atual se disponível, senão o mais recente (último da lista ordenada)
+          // Selecionar o mÃƒÂªs atual se disponÃƒÂ­vel, senÃƒÂ£o o mais recente (ÃƒÂºltimo da lista ordenada)
           const now = new Date();
           const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
           const sortedMonths = [...uniqueMonths].sort();
@@ -377,7 +377,7 @@ export function MarginDashboard() {
     setLoading(false);
   };
 
-  // Calculate previous month (vidas ativas do mês anterior são faturadas no mês atual)
+  // Calculate previous month (vidas ativas do mÃƒÂªs anterior sÃƒÂ£o faturadas no mÃƒÂªs atual)
   const getPreviousMonth = (month: string): string => {
     const [year, monthNum] = month.split("-").map(Number);
     const prevMonth = monthNum === 1 ? 12 : monthNum - 1;
@@ -387,7 +387,7 @@ export function MarginDashboard() {
 
   const loadMonthData = async (month: string) => {
     try {
-      // Vidas ativas do mês anterior são faturadas no mês atual
+      // Vidas ativas do mÃƒÂªs anterior sÃƒÂ£o faturadas no mÃƒÂªs atual
       const vidasMonth = getPreviousMonth(month);
       
       const [summaryRes, clientsRes, vidasRes] = await Promise.all([
@@ -843,7 +843,7 @@ export function MarginDashboard() {
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <Select value={selectedMonth} onValueChange={setSelectedMonth}>
             <SelectTrigger className="w-32 sm:w-40">
-              <SelectValue placeholder="Mês" />
+              <SelectValue placeholder="MÃƒÂªs" />
             </SelectTrigger>
             <SelectContent>
               {months.map((month) => (
@@ -872,7 +872,7 @@ export function MarginDashboard() {
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
-                <p>{hasSnapshot ? "Atualizar configuração salva deste mês" : "Salvar configuração atual para este mês"}</p>
+                <p>{hasSnapshot ? "Atualizar configuraÃƒÂ§ÃƒÂ£o salva deste mÃƒÂªs" : "Salvar configuraÃƒÂ§ÃƒÂ£o atual para este mÃƒÂªs"}</p>
               </TooltipContent>
             </UITooltip>
           </TooltipProvider>
@@ -887,10 +887,10 @@ export function MarginDashboard() {
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
-                  <AlertDialogTitle>Remover configuração salva?</AlertDialogTitle>
+                  <AlertDialogTitle>Remover configuraÃƒÂ§ÃƒÂ£o salva?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    O mês {formatMonthLabel(selectedMonth)} passará a usar a configuração global atual.
-                    Esta ação não pode ser desfeita.
+                    O mÃƒÂªs {formatMonthLabel(selectedMonth)} passarÃƒÂ¡ a usar a configuraÃƒÂ§ÃƒÂ£o global atual.
+                    Esta aÃƒÂ§ÃƒÂ£o nÃƒÂ£o pode ser desfeita.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
@@ -922,10 +922,10 @@ export function MarginDashboard() {
           {suppliers.length > 0 && (
             <Select value={selectedSupplier} onValueChange={setSelectedSupplier}>
               <SelectTrigger className="w-32 sm:w-40">
-                <SelectValue placeholder="Serviço" />
+                <SelectValue placeholder="ServiÃƒÂ§o" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Todos serviços</SelectItem>
+                <SelectItem value="all">Todos serviÃƒÂ§os</SelectItem>
                 {suppliers.map((supplier) => (
                   <SelectItem key={supplier.id} value={supplier.supplier_name}>
                     {supplier.supplier_name}
@@ -946,8 +946,8 @@ export function MarginDashboard() {
         <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-blue-500/10 border border-blue-500/20 text-sm text-blue-700 dark:text-blue-400">
           <CheckCircle2 className="h-4 w-4 shrink-0" />
           <span>
-            Este mês usa configuração salva: <strong>{taxPercentage}% imposto</strong> e <strong>{suppliers.length} fornecedores</strong>.
-            Alterações na configuração global não afetarão este mês.
+            Este mÃƒÂªs usa configuraÃƒÂ§ÃƒÂ£o salva: <strong>{taxPercentage}% imposto</strong> e <strong>{suppliers.length} fornecedores</strong>.
+            AlteraÃƒÂ§ÃƒÂµes na configuraÃƒÂ§ÃƒÂ£o global nÃƒÂ£o afetarÃƒÂ£o este mÃƒÂªs.
           </span>
         </div>
       )}
@@ -1208,7 +1208,7 @@ export function MarginDashboard() {
                                     <div key={i} className="flex justify-between gap-3">
                                       <span>{item.supplier_name}:</span>
                                       <span className="tabular-nums">
-                                        {item.vidas} × {formatCurrency(item.cost_per_life)} = {formatCurrency(item.total)}
+                                        {item.vidas} Ãƒâ€” {formatCurrency(item.cost_per_life)} = {formatCurrency(item.total)}
                                       </span>
                                     </div>
                                   ))}
@@ -1227,7 +1227,7 @@ export function MarginDashboard() {
                                 </div>
                                 {client.custo_comissao > 0 && (
                                   <div className="flex justify-between gap-3">
-                                    <span>Comissões:</span>
+                                    <span>ComissÃƒÂµes:</span>
                                     <span className="tabular-nums">{formatCurrency(client.custo_comissao)}</span>
                                   </div>
                                 )}

@@ -1,11 +1,11 @@
 import { UseFormReturn } from 'react-hook-form';
 import { FormData } from '../RegistrationWizard';
-import { FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Input } from '@/components/ui/input';
-import { AppIcon } from '@/components/AppIcon';
+import { FormField, FormItem, FormLabel, FormControl, FormMessage } from "../ui/form";
+import { RadioGroup, RadioGroupItem } from "../ui/radio-group";
+import { Input } from "../ui/input";
+import { AppIcon } from "../AppIcon";
 import { useState } from 'react';
-import { isAllowedFileType, getFileTypeError } from '@/lib/validations';
+import { isAllowedFileType, getFileTypeError } from "../../lib/validations";
 
 interface RegistrationTypeStepProps {
   form: UseFormReturn<FormData>;

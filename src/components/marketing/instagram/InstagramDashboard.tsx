@@ -1,9 +1,9 @@
 import { useState, useEffect } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { toast } from "@/components/ui/sonner";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { supabase } from "../../../integrations/supabase/client";
+import { toast } from "../../ui/sonner";
+import { Skeleton } from "../../ui/skeleton";
+import { Button } from "../../ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../ui/tabs";
 import { RefreshCw, LayoutDashboard, Crosshair, CalendarDays, Brain } from "lucide-react";
 import { IGOverviewTab } from "./IGOverviewTab";
 import { IGContentAnalysisTab } from "./IGContentAnalysisTab";
@@ -125,18 +125,18 @@ export function InstagramDashboard() {
         <TabsList className="grid w-full grid-cols-4">
           <TabsTrigger value="overview" className="flex items-center gap-1.5 text-xs sm:text-sm">
             <LayoutDashboard className="h-4 w-4" />
-            <span className="hidden sm:inline">Visão Geral</span>
+            <span className="hidden sm:inline">VisÃƒÂ£o Geral</span>
             <span className="sm:hidden">Geral</span>
           </TabsTrigger>
           <TabsTrigger value="content" className="flex items-center gap-1.5 text-xs sm:text-sm">
             <Crosshair className="h-4 w-4" />
-            <span className="hidden sm:inline">Diagnóstico</span>
-            <span className="sm:hidden">Diagnóstico</span>
+            <span className="hidden sm:inline">DiagnÃƒÂ³stico</span>
+            <span className="sm:hidden">DiagnÃƒÂ³stico</span>
           </TabsTrigger>
           <TabsTrigger value="calendar" className="flex items-center gap-1.5 text-xs sm:text-sm">
             <CalendarDays className="h-4 w-4" />
-            <span className="hidden sm:inline">Calendário</span>
-            <span className="sm:hidden">Calendário</span>
+            <span className="hidden sm:inline">CalendÃƒÂ¡rio</span>
+            <span className="sm:hidden">CalendÃƒÂ¡rio</span>
           </TabsTrigger>
           <TabsTrigger value="ai" className="flex items-center gap-1.5 text-xs sm:text-sm">
             <Brain className="h-4 w-4" />

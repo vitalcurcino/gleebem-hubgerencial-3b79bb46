@@ -1,11 +1,11 @@
 import { useState, useEffect } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "../../integrations/supabase/client";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "../ui/dialog";
 import { Loader2 } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -60,7 +60,7 @@ export function PDIGoalHistoryDialog({ goalId, open, onOpenChange }: PDIGoalHist
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Histórico de Atualizações</DialogTitle>
+          <DialogTitle>HistÃƒÂ³rico de AtualizaÃƒÂ§ÃƒÂµes</DialogTitle>
         </DialogHeader>
 
         {loading ? (
@@ -69,7 +69,7 @@ export function PDIGoalHistoryDialog({ goalId, open, onOpenChange }: PDIGoalHist
           </div>
         ) : history.length === 0 ? (
           <div className="py-8 text-center text-muted-foreground">
-            Nenhuma atualização registrada
+            Nenhuma atualizaÃƒÂ§ÃƒÂ£o registrada
           </div>
         ) : (
           <div className="space-y-4 max-h-[60vh] overflow-y-auto">
@@ -83,7 +83,7 @@ export function PDIGoalHistoryDialog({ goalId, open, onOpenChange }: PDIGoalHist
                     <span className="text-muted-foreground">
                       {entry.previous_value ?? 0}
                     </span>
-                    <span className="mx-2">→</span>
+                    <span className="mx-2">Ã¢â€ â€™</span>
                     <span className="font-semibold text-primary">
                       {entry.new_value ?? 0}
                     </span>

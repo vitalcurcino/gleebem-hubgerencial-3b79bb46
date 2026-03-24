@@ -1,10 +1,10 @@
 import { useState, useEffect } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
+import { supabase } from "../../integrations/supabase/client";
+import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
+import { Input } from "../ui/input";
+import { Button } from "../ui/button";
+import { Label } from "../ui/label";
+import { Switch } from "../ui/switch";
 import { toast } from "sonner";
 import { Settings, Plus, Trash2, Save, Percent, Users } from "lucide-react";
 import {
@@ -13,7 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
+} from "../ui/dialog";
 
 interface SupplierCost {
   id: string;
@@ -67,7 +67,7 @@ export function MarginConfig({ onUpdate }: { onUpdate?: () => void }) {
       if (usersRes.data) setAuthorizedUsers(usersRes.data);
     } catch (error) {
       console.error("Error loading margin config:", error);
-      toast.error("Erro ao carregar configurações");
+      toast.error("Erro ao carregar configuraÃƒÂ§ÃƒÂµes");
     }
     setLoading(false);
   };
@@ -159,7 +159,7 @@ export function MarginConfig({ onUpdate }: { onUpdate?: () => void }) {
     } catch (error: any) {
       console.error("Error adding supplier:", error);
       if (error.code === "23505") {
-        toast.error("Fornecedor já existe");
+        toast.error("Fornecedor jÃƒÂ¡ existe");
       } else {
         toast.error("Erro ao adicionar fornecedor");
       }
@@ -194,14 +194,14 @@ export function MarginConfig({ onUpdate }: { onUpdate?: () => void }) {
       if (data) {
         setAuthorizedUsers((prev) => [...prev, data]);
         setNewEmail("");
-        toast.success("Usuário autorizado adicionado!");
+        toast.success("UsuÃƒÂ¡rio autorizado adicionado!");
       }
     } catch (error: any) {
       console.error("Error adding user:", error);
       if (error.code === "23505") {
-        toast.error("Email já autorizado");
+        toast.error("Email jÃƒÂ¡ autorizado");
       } else {
-        toast.error("Erro ao adicionar usuário");
+        toast.error("Erro ao adicionar usuÃƒÂ¡rio");
       }
     }
   };
@@ -210,10 +210,10 @@ export function MarginConfig({ onUpdate }: { onUpdate?: () => void }) {
     try {
       await supabase.from("margin_authorized_users").delete().eq("id", id);
       setAuthorizedUsers((prev) => prev.filter((u) => u.id !== id));
-      toast.success("Usuário removido!");
+      toast.success("UsuÃƒÂ¡rio removido!");
     } catch (error) {
       console.error("Error removing user:", error);
-      toast.error("Erro ao remover usuário");
+      toast.error("Erro ao remover usuÃƒÂ¡rio");
     }
   };
 
@@ -237,7 +237,7 @@ export function MarginConfig({ onUpdate }: { onUpdate?: () => void }) {
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Settings className="h-5 w-5" />
-            Configurações de Margem
+            ConfiguraÃƒÂ§ÃƒÂµes de Margem
           </DialogTitle>
         </DialogHeader>
 
@@ -336,13 +336,13 @@ export function MarginConfig({ onUpdate }: { onUpdate?: () => void }) {
             <CardHeader className="pb-3">
               <CardTitle className="text-base flex items-center gap-2">
                 <Users className="h-4 w-4" />
-                Usuários Autorizados
+                UsuÃƒÂ¡rios Autorizados
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               {authorizedUsers.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  Nenhum usuário autorizado ainda.
+                  Nenhum usuÃƒÂ¡rio autorizado ainda.
                 </p>
               ) : (
                 authorizedUsers.map((user) => (

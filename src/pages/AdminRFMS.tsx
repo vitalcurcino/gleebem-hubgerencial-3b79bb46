@@ -1,26 +1,26 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
-import { Header } from "@/components/Header";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { supabase } from "../integrations/supabase/client";
+import { Header } from "../components/Header";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "../components/ui/sheet";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../components/ui/table";
+import { Badge } from "../components/ui/badge";
+import { Popover, PopoverContent, PopoverTrigger } from "../components/ui/popover";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "../components/ui/collapsible";
 import { toast } from "sonner";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import { Users, DollarSign, TrendingUp, Calendar, Layers, Target, Info as InfoIcon, ChevronDown, Trash2 } from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
-import { RFVCriteriaLegend } from "@/components/rfv/RFVCriteriaLegend";
-import { RFVLabelToggle } from "@/components/rfv/RFVLabelToggle";
-import { RFVCellDrawer } from "@/components/rfv/RFVCellDrawer";
-import { RFVEducationSection } from "@/components/rfv/RFVEducationSection";
-import { RFVGlossary } from "@/components/rfv/RFVGlossary";
-import { segmentGlossary } from "@/data/segmentGlossary";
+import { Input } from "../components/ui/input";
+import { Label } from "../components/ui/label";
+import { Button } from "../components/ui/button";
+import { RFVCriteriaLegend } from "../components/rfv/RFVCriteriaLegend";
+import { RFVLabelToggle } from "../components/rfv/RFVLabelToggle";
+import { RFVCellDrawer } from "../components/rfv/RFVCellDrawer";
+import { RFVEducationSection } from "../components/rfv/RFVEducationSection";
+import { RFVGlossary } from "../components/rfv/RFVGlossary";
+import { segmentGlossary } from "../data/segmentGlossary";
 
 interface RFMSAnalysis {
   id: string;
@@ -37,13 +37,13 @@ interface RFMSAnalysis {
   recomendacao: string | null;
   raw: any;
   
-  // Campos de negócio
+  // Campos de negÃƒÂ³cio
   empresa: string | null;
   status: string | null;
   motivo: string | null;
   prioridade_int: number | null;
   
-  // RFM e variações
+  // RFM e variaÃƒÂ§ÃƒÂµes
   r: number | null;
   f: number | null;
   m: number | null;
@@ -57,14 +57,14 @@ interface RFMSAnalysis {
   s_score: number | null;
   rfms_score_total: number | null;
   
-  // Alertas de saúde financeira
+  // Alertas de saÃƒÂºde financeira
   inadimplente: boolean | null;
   taxa_pagamento: number | null;
   perdendo_vidas: boolean | null;
   variacao_vidas: number | null;
   perdendo_vidas_acumulado: boolean | null;
   
-  // Métricas operacionais/comerciais
+  // MÃƒÂ©tricas operacionais/comerciais
   freq30d: number | null;
   sinistralidade30: number | null;
   csat_medio: number | null;
@@ -72,7 +72,7 @@ interface RFMSAnalysis {
   especialidade_principal: string | null;
   vidas_ativas: number | null;
   
-  // Financeiro / cobrança
+  // Financeiro / cobranÃƒÂ§a
   mes_referencia: string | null;
   pagamento_status_mes: string | null;
   valor_total_mes: number | null;
@@ -114,17 +114,17 @@ interface MatrixDetail {
 }
 
 const segmentsBadges = {
-  "Alerta": { emoji: "⚠️", class: "bg-orange-100 text-orange-700" },
-  "Alto Risco": { emoji: "🔥", class: "bg-red-100 text-red-700" },
-  "VIP": { emoji: "🏆", class: "bg-blue-200 text-blue-900" },
-  "Em risco": { emoji: "💤", class: "bg-zinc-100 text-zinc-700" },
-  "Campeões": { emoji: "🏆", class: "bg-blue-200 text-blue-900" },
-  "Fiéis": { emoji: "💘", class: "bg-pink-100 text-pink-700" },
-  "Promissores": { emoji: "🚀", class: "bg-blue-100 text-blue-700" },
-  "Em Potenciais": { emoji: "🌟", class: "bg-blue-100 text-blue-700" },
-  "Novos": { emoji: "🆕", class: "bg-blue-100 text-blue-700" },
-  "Hibernando": { emoji: "💤", class: "bg-zinc-100 text-zinc-700" },
-  "Quase dormentes": { emoji: "🌙", class: "bg-violet-200 text-white" },
+  "Alerta": { emoji: "Ã¢Å¡Â Ã¯Â¸Â", class: "bg-orange-100 text-orange-700" },
+  "Alto Risco": { emoji: "Ã°Å¸â€Â¥", class: "bg-red-100 text-red-700" },
+  "VIP": { emoji: "Ã°Å¸Ââ€ ", class: "bg-blue-200 text-blue-900" },
+  "Em risco": { emoji: "Ã°Å¸â€™Â¤", class: "bg-zinc-100 text-zinc-700" },
+  "CampeÃƒÂµes": { emoji: "Ã°Å¸Ââ€ ", class: "bg-blue-200 text-blue-900" },
+  "FiÃƒÂ©is": { emoji: "Ã°Å¸â€™Ëœ", class: "bg-pink-100 text-pink-700" },
+  "Promissores": { emoji: "Ã°Å¸Å¡â‚¬", class: "bg-blue-100 text-blue-700" },
+  "Em Potenciais": { emoji: "Ã°Å¸Å’Å¸", class: "bg-blue-100 text-blue-700" },
+  "Novos": { emoji: "Ã°Å¸â€ â€¢", class: "bg-blue-100 text-blue-700" },
+  "Hibernando": { emoji: "Ã°Å¸â€™Â¤", class: "bg-zinc-100 text-zinc-700" },
+  "Quase dormentes": { emoji: "Ã°Å¸Å’â„¢", class: "bg-violet-200 text-white" },
 };
 
 const AdminRFMS = () => {
@@ -151,10 +151,10 @@ const AdminRFMS = () => {
   const [selectedCell, setSelectedCell] = useState<{ r: number; fm: number; total: number } | null>(null);
   const [segmentBreakdown, setSegmentBreakdown] = useState<Record<string, Record<string, number>>>({});
   
-  // Estado do glossário (colapsável)
+  // Estado do glossÃƒÂ¡rio (colapsÃƒÂ¡vel)
   const [isGlossaryOpen, setIsGlossaryOpen] = useState(false);
 
-  // Métricas
+  // MÃƒÂ©tricas
   const [metrics, setMetrics] = useState({
     totalCustomers: 0,
     avgTicket: 0,
@@ -192,15 +192,15 @@ const AdminRFMS = () => {
       const hasAdminRole = roles?.some((r) => r.role === "admin");
 
       if (!hasAdminRole) {
-        toast.error("Acesso negado. Apenas administradores podem acessar esta página.");
+        toast.error("Acesso negado. Apenas administradores podem acessar esta pÃƒÂ¡gina.");
         navigate("/");
         return;
       }
 
       await loadAnalyses();
     } catch (error) {
-      console.error("Erro ao verificar autenticação:", error);
-      toast.error("Erro ao verificar permissões");
+      console.error("Erro ao verificar autenticaÃƒÂ§ÃƒÂ£o:", error);
+      toast.error("Erro ao verificar permissÃƒÂµes");
       navigate("/");
     } finally {
       setLoading(false);
@@ -219,7 +219,7 @@ const AdminRFMS = () => {
       setAnalyses((data as any) || []);
       setFilteredAnalyses((data as any) || []);
     } catch (error) {
-      console.error("Erro ao carregar análises:", error);
+      console.error("Erro ao carregar anÃƒÂ¡lises:", error);
       toast.error("Erro ao carregar dados RFMS");
     }
   };
@@ -233,17 +233,17 @@ const AdminRFMS = () => {
 
       if (error) throw error;
 
-      toast.success("Análise excluída com sucesso");
+      toast.success("AnÃƒÂ¡lise excluÃƒÂ­da com sucesso");
       await loadAnalyses();
     } catch (error) {
-      console.error("Erro ao excluir análise:", error);
-      toast.error("Erro ao excluir análise");
+      console.error("Erro ao excluir anÃƒÂ¡lise:", error);
+      toast.error("Erro ao excluir anÃƒÂ¡lise");
     }
   };
 
   const deleteClienteFromAnalyses = async (customerId: string | null) => {
     const clienteDisplay = customerId || "sem cliente definido";
-    if (!confirm(`Tem certeza que deseja excluir TODAS as análises do cliente "${clienteDisplay}"?`)) {
+    if (!confirm(`Tem certeza que deseja excluir TODAS as anÃƒÂ¡lises do cliente "${clienteDisplay}"?`)) {
       return;
     }
 
@@ -267,18 +267,18 @@ const AdminRFMS = () => {
 
       if (error) throw error;
 
-      toast.success(`Todas as análises do cliente "${clienteDisplay}" foram excluídas`);
+      toast.success(`Todas as anÃƒÂ¡lises do cliente "${clienteDisplay}" foram excluÃƒÂ­das`);
       await loadAnalyses();
     } catch (error) {
-      console.error("Erro ao excluir análises do cliente:", error);
-      toast.error("Erro ao excluir análises do cliente");
+      console.error("Erro ao excluir anÃƒÂ¡lises do cliente:", error);
+      toast.error("Erro ao excluir anÃƒÂ¡lises do cliente");
     }
   };
 
   const applyFilters = () => {
     let filtered = [...analyses];
     
-    // Filtrar para manter apenas a análise mais recente de cada cliente
+    // Filtrar para manter apenas a anÃƒÂ¡lise mais recente de cada cliente
     const latestByCustomer = new Map<string, RFMSAnalysis>();
     filtered.forEach((analysis) => {
       const customerId = analysis.customer_id;
@@ -376,7 +376,7 @@ const AdminRFMS = () => {
       
       setSegmentBreakdown(breakdown);
     } catch (error) {
-      console.error('Erro ao carregar distribuição por segment:', error);
+      console.error('Erro ao carregar distribuiÃƒÂ§ÃƒÂ£o por segment:', error);
     }
   };
 
@@ -392,7 +392,7 @@ const AdminRFMS = () => {
     });
 
     return Object.entries(segmentCount).map(([nome, data]) => {
-      const badge = segmentsBadges[nome as keyof typeof segmentsBadges] || { emoji: "📊", class: "bg-gray-100 text-gray-700" };
+      const badge = segmentsBadges[nome as keyof typeof segmentsBadges] || { emoji: "Ã°Å¸â€œÅ ", class: "bg-gray-100 text-gray-700" };
       return {
         nome,
         emoji: badge.emoji,
@@ -424,8 +424,8 @@ const AdminRFMS = () => {
   };
 
   const getClusterName = (r: number, fm: number): string => {
-    if (r >= 4 && fm >= 4) return "Campeões";
-    if (r >= 4 && fm >= 2) return "Fiéis";
+    if (r >= 4 && fm >= 4) return "CampeÃƒÂµes";
+    if (r >= 4 && fm >= 2) return "FiÃƒÂ©is";
     if (r >= 3 && fm >= 3) return "Promissores";
     if (r >= 3) return "Em Potenciais";
     if (r >= 2 && fm >= 3) return "Novos";
@@ -435,7 +435,7 @@ const AdminRFMS = () => {
   };
 
   const getClusterColor = (r: number, fm: number): string => {
-    // Cores baseadas no posicionamento R × FM
+    // Cores baseadas no posicionamento R Ãƒâ€” FM
     if (r >= 4 && fm >= 4) return "bg-blue-200 hover:bg-blue-300 border-blue-300";
     if (r >= 4 && fm >= 2) return "bg-pink-100 hover:bg-pink-200 border-pink-200";
     if (r >= 3 && fm >= 3) return "bg-blue-100 hover:bg-blue-200 border-blue-200";
@@ -447,14 +447,14 @@ const AdminRFMS = () => {
   };
 
   const getRecommendedAction = (r: number, fm: number): string => {
-    if (r >= 4 && fm >= 4) return "Fidelizar e recompensar. São seus melhores clientes.";
-    if (r >= 4 && fm >= 2) return "Aumentar engajamento e frequência de compras.";
-    if (r >= 3 && fm >= 3) return "Nutrir relacionamento para se tornarem Campeões.";
+    if (r >= 4 && fm >= 4) return "Fidelizar e recompensar. SÃƒÂ£o seus melhores clientes.";
+    if (r >= 4 && fm >= 2) return "Aumentar engajamento e frequÃƒÂªncia de compras.";
+    if (r >= 3 && fm >= 3) return "Nutrir relacionamento para se tornarem CampeÃƒÂµes.";
     if (r >= 3) return "Estimular primeira compra ou aumentar ticket.";
     if (r >= 2 && fm >= 3) return "Re-engajar rapidamente antes que percam interesse.";
     if (fm >= 4) return "URGENTE: Reativar com campanhas agressivas.";
     if (fm >= 2) return "Tentar reativar com ofertas especiais.";
-    return "Avaliar se vale a pena investir em reativação.";
+    return "Avaliar se vale a pena investir em reativaÃƒÂ§ÃƒÂ£o.";
   };
 
   const formatCurrency = (value: number) => {
@@ -514,9 +514,9 @@ const AdminRFMS = () => {
       <main className="container mx-auto px-4 py-8 max-w-[1400px]">
         {/* Header */}
         <div className="mb-6">
-          <h1 className="text-2xl font-semibold text-foreground">CS GLEEBEM - Análise RFMS</h1>
+          <h1 className="text-2xl font-semibold text-foreground">CS GLEEBEM - AnÃƒÂ¡lise RFMS</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Recência, Frequência, Valor Monetário e Sinistralidade
+            RecÃƒÂªncia, FrequÃƒÂªncia, Valor MonetÃƒÂ¡rio e Sinistralidade
           </p>
         </div>
 
@@ -538,9 +538,9 @@ const AdminRFMS = () => {
             <CardContent className="p-5">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-muted-foreground">Score M Médio</p>
+                  <p className="text-sm text-muted-foreground">Score M MÃƒÂ©dio</p>
                   <p className="text-2xl font-semibold mt-1">{metrics.avgTicket.toFixed(1)}</p>
-                  <p className="text-xs text-muted-foreground">Score monetário (0-5)</p>
+                  <p className="text-xs text-muted-foreground">Score monetÃƒÂ¡rio (0-5)</p>
                 </div>
                 <DollarSign className="h-8 w-8 text-blue-600" />
               </div>
@@ -580,7 +580,7 @@ const AdminRFMS = () => {
           <CardContent className="p-5 pt-0">
             <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="start-date">Data Início</Label>
+                <Label htmlFor="start-date">Data InÃƒÂ­cio</Label>
                 <Input id="start-date" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="bg-zinc-50" />
               </div>
 
@@ -650,11 +650,11 @@ const AdminRFMS = () => {
           </CardContent>
         </Card>
 
-        {/* Distribuição por Segmentos */}
+        {/* DistribuiÃƒÂ§ÃƒÂ£o por Segmentos */}
         <Card className="mb-6 rounded-2xl shadow-sm">
           <CardHeader className="p-5">
-            <CardTitle className="text-lg">Distribuição por Segmentos</CardTitle>
-            <CardDescription>{filteredAnalyses.length} análise(s) encontrada(s)</CardDescription>
+            <CardTitle className="text-lg">DistribuiÃƒÂ§ÃƒÂ£o por Segmentos</CardTitle>
+            <CardDescription>{filteredAnalyses.length} anÃƒÂ¡lise(s) encontrada(s)</CardDescription>
           </CardHeader>
           <CardContent className="p-5 pt-0">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -666,7 +666,7 @@ const AdminRFMS = () => {
                   </Badge>
                   <p className="text-2xl font-bold text-zinc-900">{seg.count}</p>
                   <p className="text-sm text-zinc-500">{seg.percentual.toFixed(1)}% do total</p>
-                  <p className="text-xs text-zinc-400 mt-2">Valor médio: {formatCurrency(seg.valorMedio)}</p>
+                  <p className="text-xs text-zinc-400 mt-2">Valor mÃƒÂ©dio: {formatCurrency(seg.valorMedio)}</p>
                 </div>
               ))}
             </div>
@@ -676,8 +676,8 @@ const AdminRFMS = () => {
         {/* Matriz RFV 5x5 */}
         <Card className="mb-6 rounded-2xl shadow-sm">
           <CardHeader className="p-5">
-            <CardTitle className="text-lg">Matriz de Classificação RFV</CardTitle>
-            <CardDescription>Recência (R) × Frequência+Monetário (FM)</CardDescription>
+            <CardTitle className="text-lg">Matriz de ClassificaÃƒÂ§ÃƒÂ£o RFV</CardTitle>
+            <CardDescription>RecÃƒÂªncia (R) Ãƒâ€” FrequÃƒÂªncia+MonetÃƒÂ¡rio (FM)</CardDescription>
           </CardHeader>
           <CardContent className="p-5 pt-0">
             <div className="overflow-x-auto">
@@ -707,7 +707,7 @@ const AdminRFMS = () => {
                               <p className="text-xs font-medium text-zinc-700">{label}</p>
                             </div>
                             
-                            {/* Popover de informação */}
+                            {/* Popover de informaÃƒÂ§ÃƒÂ£o */}
                             <Popover>
                               <PopoverTrigger asChild>
                                 <button
@@ -720,17 +720,17 @@ const AdminRFMS = () => {
                               <PopoverContent className="w-80" side="right">
                                 <div className="space-y-3">
                                   <div>
-                                    <h4 className="font-semibold text-sm mb-1">Por que empresas estão aqui</h4>
+                                    <h4 className="font-semibold text-sm mb-1">Por que empresas estÃƒÂ£o aqui</h4>
                                     <div className="text-xs text-muted-foreground space-y-1">
-                                      <p>• <strong>R = {r}:</strong> {
-                                        r === 5 ? "Muito recentes (≤7 dias)" :
+                                      <p>Ã¢â‚¬Â¢ <strong>R = {r}:</strong> {
+                                        r === 5 ? "Muito recentes (Ã¢â€°Â¤7 dias)" :
                                         r === 4 ? "Recentes (8-14 dias)" :
                                         r === 3 ? "Moderadas (15-30 dias)" :
                                         r === 2 ? "Distantes (31-60 dias)" :
                                         "Inativos (60+ dias)"
                                       }</p>
-                                      <p>• <strong>FM = {fm}:</strong> Combinação de Frequência + Valor Monetário</p>
-                                      <p className="pt-1">Células com FM alto indicam clientes frequentes e/ou de alto valor.</p>
+                                      <p>Ã¢â‚¬Â¢ <strong>FM = {fm}:</strong> CombinaÃƒÂ§ÃƒÂ£o de FrequÃƒÂªncia + Valor MonetÃƒÂ¡rio</p>
+                                      <p className="pt-1">CÃƒÂ©lulas com FM alto indicam clientes frequentes e/ou de alto valor.</p>
                                     </div>
                                   </div>
                                   
@@ -746,7 +746,7 @@ const AdminRFMS = () => {
                                       <div className="bg-blue-50 p-2 rounded">
                                         <p className="text-xs font-medium text-blue-900 mb-1">
                                           <Target className="h-3 w-3 inline mr-1" />
-                                          Ação Sugerida
+                                          AÃƒÂ§ÃƒÂ£o Sugerida
                                         </p>
                                         <p className="text-xs text-blue-800">
                                           {segmentGlossary[label as keyof typeof segmentGlossary].acaoSugerida}
@@ -768,7 +768,7 @@ const AdminRFMS = () => {
           </CardContent>
         </Card>
 
-        {/* Drawer de detalhes da célula */}
+        {/* Drawer de detalhes da cÃƒÂ©lula */}
         {selectedCell && (
           <RFVCellDrawer
             open={!!selectedCell}
@@ -779,14 +779,14 @@ const AdminRFMS = () => {
           />
         )}
 
-        {/* Glossário RFV (Expansível) - Apenas conteúdo educativo */}
+        {/* GlossÃƒÂ¡rio RFV (ExpansÃƒÂ­vel) - Apenas conteÃƒÂºdo educativo */}
         <Card className="mb-6 rounded-2xl shadow-sm border-2 border-primary/20">
           <Collapsible open={isGlossaryOpen} onOpenChange={setIsGlossaryOpen}>
             <CollapsibleTrigger asChild>
               <button className="w-full p-5 flex items-center justify-between hover:bg-muted/50 transition-colors">
                 <div className="flex items-center gap-2">
-                  <span className="text-2xl">📘</span>
-                  <h3 className="text-lg font-semibold">Entenda a Classificação RFV</h3>
+                  <span className="text-2xl">Ã°Å¸â€œËœ</span>
+                  <h3 className="text-lg font-semibold">Entenda a ClassificaÃƒÂ§ÃƒÂ£o RFV</h3>
                 </div>
                 <ChevronDown 
                   className={`h-5 w-5 text-muted-foreground transition-transform ${isGlossaryOpen ? 'rotate-180' : ''}`} 
@@ -795,25 +795,25 @@ const AdminRFMS = () => {
             </CollapsibleTrigger>
             <CollapsibleContent>
               <div className="px-5 pb-5 space-y-6">
-                {/* Seção Educativa RFV */}
+                {/* SeÃƒÂ§ÃƒÂ£o Educativa RFV */}
                 <RFVEducationSection />
 
                 {/* Legenda e Toggle */}
                 <RFVCriteriaLegend />
                 <RFVLabelToggle value={labelMode} onChange={setLabelMode} />
 
-                {/* Glossário */}
+                {/* GlossÃƒÂ¡rio */}
                 <RFVGlossary />
               </div>
             </CollapsibleContent>
           </Collapsible>
         </Card>
 
-        {/* Gráficos */}
+        {/* GrÃƒÂ¡ficos */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
           <Card className="rounded-2xl shadow-sm">
             <CardHeader className="p-5">
-              <CardTitle className="text-lg">Distribuição por Segmento</CardTitle>
+              <CardTitle className="text-lg">DistribuiÃƒÂ§ÃƒÂ£o por Segmento</CardTitle>
             </CardHeader>
             <CardContent className="p-5 pt-0">
               <ResponsiveContainer width="100%" height={300}>
@@ -831,7 +831,7 @@ const AdminRFMS = () => {
 
           <Card className="rounded-2xl shadow-sm">
             <CardHeader className="p-5">
-              <CardTitle className="text-lg">Distribuição Monetária (Score M)</CardTitle>
+              <CardTitle className="text-lg">DistribuiÃƒÂ§ÃƒÂ£o MonetÃƒÂ¡ria (Score M)</CardTitle>
             </CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={300}>
@@ -852,7 +852,7 @@ const AdminRFMS = () => {
         <Card>
           <CardHeader>
             <CardTitle>Registros RFMS</CardTitle>
-            <CardDescription>{filteredAnalyses.length} análise(s) encontrada(s)</CardDescription>
+            <CardDescription>{filteredAnalyses.length} anÃƒÂ¡lise(s) encontrada(s)</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="overflow-x-auto">
@@ -871,7 +871,7 @@ const AdminRFMS = () => {
                     <TableHead>Vidas</TableHead>
                     <TableHead>Inadimpl.</TableHead>
                     <TableHead>Perd. Vidas</TableHead>
-                    <TableHead className="w-[100px]">Ações</TableHead>
+                    <TableHead className="w-[100px]">AÃƒÂ§ÃƒÂµes</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -900,14 +900,14 @@ const AdminRFMS = () => {
                         <TableCell>
                           {row.inadimplente != null && (
                             <Badge className={row.inadimplente ? "bg-red-100 text-red-700" : "bg-blue-100 text-blue-700"} variant="outline">
-                              {row.inadimplente ? "Sim" : "Não"}
+                              {row.inadimplente ? "Sim" : "NÃƒÂ£o"}
                             </Badge>
                           )}
                         </TableCell>
                         <TableCell>
                           {row.perdendo_vidas_acumulado != null && (
                             <Badge className={row.perdendo_vidas_acumulado ? "bg-red-100 text-red-700" : "bg-blue-100 text-blue-700"} variant="outline">
-                              {row.perdendo_vidas_acumulado ? "Sim" : "Não"}
+                              {row.perdendo_vidas_acumulado ? "Sim" : "NÃƒÂ£o"}
                             </Badge>
                           )}
                         </TableCell>
@@ -917,12 +917,12 @@ const AdminRFMS = () => {
                               variant="ghost"
                               size="icon"
                               onClick={() => {
-                                if (confirm(`Deseja excluir a análise do cliente ${row.customer_id}?`)) {
+                                if (confirm(`Deseja excluir a anÃƒÂ¡lise do cliente ${row.customer_id}?`)) {
                                   deleteAnalysis(row.id);
                                 }
                               }}
                               className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
-                              title="Excluir esta análise"
+                              title="Excluir esta anÃƒÂ¡lise"
                             >
                               <Trash2 className="h-4 w-4" />
                             </Button>
@@ -942,7 +942,7 @@ const AdminRFMS = () => {
         <Sheet open={isDrawerOpen} onOpenChange={setIsDrawerOpen}>
           <SheetContent className="overflow-y-auto">
             <SheetHeader>
-              <SheetTitle>Detalhes da Análise RFMS</SheetTitle>
+              <SheetTitle>Detalhes da AnÃƒÂ¡lise RFMS</SheetTitle>
               <SheetDescription>Cliente: {selectedRow?.customer_id || "N/A"}</SheetDescription>
             </SheetHeader>
 
@@ -982,7 +982,7 @@ const AdminRFMS = () => {
                   </div>
 
                   <div className="col-span-2">
-                    <Label className="font-semibold">Recomendação:</Label>
+                    <Label className="font-semibold">RecomendaÃƒÂ§ÃƒÂ£o:</Label>
                     <p className="text-sm text-muted-foreground">{selectedRow.recomendacao || "-"}</p>
                   </div>
 
@@ -1017,7 +1017,7 @@ const AdminRFMS = () => {
                   </div>
 
                   <div>
-                    <Label className="font-semibold">Recência (dias):</Label>
+                    <Label className="font-semibold">RecÃƒÂªncia (dias):</Label>
                     <p className="text-sm text-muted-foreground">{selectedRow.recency_dias ?? "-"}</p>
                   </div>
 
@@ -1041,14 +1041,14 @@ const AdminRFMS = () => {
                   </div>
 
                   <div>
-                    <Label className="font-semibold">CSAT Médio:</Label>
+                    <Label className="font-semibold">CSAT MÃƒÂ©dio:</Label>
                     <p className="text-sm text-muted-foreground">
                       {selectedRow.csat_medio != null ? selectedRow.csat_medio.toFixed(2) : "-"}
                     </p>
                   </div>
 
                   <div>
-                    <Label className="font-semibold">Tempo Médio Espera (s):</Label>
+                    <Label className="font-semibold">Tempo MÃƒÂ©dio Espera (s):</Label>
                     <p className="text-sm text-muted-foreground">{selectedRow.tempo_medio_espera_s ?? "-"}</p>
                   </div>
 
@@ -1063,7 +1063,7 @@ const AdminRFMS = () => {
                   </div>
 
                   <div>
-                    <Label className="font-semibold">Mês Referência:</Label>
+                    <Label className="font-semibold">MÃƒÂªs ReferÃƒÂªncia:</Label>
                     <p className="text-sm text-muted-foreground">{selectedRow.mes_referencia || "-"}</p>
                   </div>
 
@@ -1073,14 +1073,14 @@ const AdminRFMS = () => {
                   </div>
 
                   <div>
-                    <Label className="font-semibold">Valor Total Mês:</Label>
+                    <Label className="font-semibold">Valor Total MÃƒÂªs:</Label>
                     <p className="text-sm text-muted-foreground">
                       {selectedRow.valor_total_mes != null ? `R$ ${selectedRow.valor_total_mes.toFixed(2)}` : "-"}
                     </p>
                   </div>
 
                   <div>
-                    <Label className="font-semibold">Valor Pago Mês:</Label>
+                    <Label className="font-semibold">Valor Pago MÃƒÂªs:</Label>
                     <p className="text-sm text-muted-foreground">
                       {selectedRow.valor_pago_mes != null ? `R$ ${selectedRow.valor_pago_mes.toFixed(2)}` : "-"}
                     </p>
@@ -1094,34 +1094,34 @@ const AdminRFMS = () => {
                   </div>
 
                   <div>
-                    <Label className="font-semibold">Faturas Mês:</Label>
+                    <Label className="font-semibold">Faturas MÃƒÂªs:</Label>
                     <p className="text-sm text-muted-foreground">{selectedRow.faturas_mes ?? "-"}</p>
                   </div>
 
                   <div>
-                    <Label className="font-semibold">Faturas Pagas Mês:</Label>
+                    <Label className="font-semibold">Faturas Pagas MÃƒÂªs:</Label>
                     <p className="text-sm text-muted-foreground">{selectedRow.faturas_pagas_mes ?? "-"}</p>
                   </div>
 
                   <div>
                     <Label className="font-semibold">Pagante:</Label>
-                    <p className="text-sm text-muted-foreground">{selectedRow.pagante ? "Sim" : "Não"}</p>
+                    <p className="text-sm text-muted-foreground">{selectedRow.pagante ? "Sim" : "NÃƒÂ£o"}</p>
                   </div>
 
                   <div>
                     <Label className="font-semibold">Needs IDs:</Label>
-                    <p className="text-sm text-muted-foreground">{selectedRow.needs_ids ? "Sim" : "Não"}</p>
+                    <p className="text-sm text-muted-foreground">{selectedRow.needs_ids ? "Sim" : "NÃƒÂ£o"}</p>
                   </div>
                 </div>
 
-                {/* Alertas de Saúde Financeira */}
+                {/* Alertas de SaÃƒÂºde Financeira */}
                 <div className="mt-6 p-4 border rounded-lg bg-muted/30">
-                  <h4 className="font-semibold text-sm mb-3">Alertas de Saúde Financeira</h4>
+                  <h4 className="font-semibold text-sm mb-3">Alertas de SaÃƒÂºde Financeira</h4>
                   <div className="grid grid-cols-2 gap-3">
                     <div className="flex items-center justify-between">
                       <span className="text-sm">Inadimplente</span>
                       <Badge className={selectedRow.inadimplente ? "bg-red-100 text-red-700" : "bg-blue-100 text-blue-700"} variant="outline">
-                        {selectedRow.inadimplente ? "Sim" : "Não"}
+                        {selectedRow.inadimplente ? "Sim" : "NÃƒÂ£o"}
                       </Badge>
                     </div>
                     <div className="flex items-center justify-between">
@@ -1133,11 +1133,11 @@ const AdminRFMS = () => {
                     <div className="flex items-center justify-between">
                       <span className="text-sm">Perdendo Vidas</span>
                       <Badge className={selectedRow.perdendo_vidas ? "bg-red-100 text-red-700" : "bg-blue-100 text-blue-700"} variant="outline">
-                        {selectedRow.perdendo_vidas ? "Sim" : "Não"}
+                        {selectedRow.perdendo_vidas ? "Sim" : "NÃƒÂ£o"}
                       </Badge>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-sm">Variação Vidas</span>
+                      <span className="text-sm">VariaÃƒÂ§ÃƒÂ£o Vidas</span>
                       <span className={`text-sm font-medium ${selectedRow.variacao_vidas != null && selectedRow.variacao_vidas < 0 ? 'text-red-600' : 'text-blue-600'}`}>
                         {selectedRow.variacao_vidas != null ? `${selectedRow.variacao_vidas > 0 ? '+' : ''}${selectedRow.variacao_vidas}%` : "-"}
                       </span>
@@ -1145,7 +1145,7 @@ const AdminRFMS = () => {
                     <div className="flex items-center justify-between col-span-2">
                       <span className="text-sm">Perdendo Vidas Acumulado (3m)</span>
                       <Badge className={selectedRow.perdendo_vidas_acumulado ? "bg-red-100 text-red-700" : "bg-blue-100 text-blue-700"} variant="outline">
-                        {selectedRow.perdendo_vidas_acumulado ? "Sim" : "Não"}
+                        {selectedRow.perdendo_vidas_acumulado ? "Sim" : "NÃƒÂ£o"}
                       </Badge>
                     </div>
                   </div>

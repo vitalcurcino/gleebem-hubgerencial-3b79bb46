@@ -1,10 +1,10 @@
 import { useState, useEffect } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { supabase } from "../../integrations/supabase/client";
+import { useToast } from "../../hooks/use-toast";
+import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
 import { Loader2, Plus, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -57,7 +57,7 @@ export function PDIManagersManager() {
     if (managers.some(m => m.email.toLowerCase() === emailLower)) {
       toast({
         title: "Erro",
-        description: "Este e-mail já está cadastrado como gestor",
+        description: "Este e-mail jÃƒÂ¡ estÃƒÂ¡ cadastrado como gestor",
         variant: "destructive",
       });
       return;

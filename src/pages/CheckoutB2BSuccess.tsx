@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from "react-router-dom";
-import { Button } from "@/components/ui/button";
+import { Button } from "../components/ui/button";
 import { CheckCircle2, Copy, Building2, Users, Info } from "lucide-react";
 import { toast } from "sonner";
 

@@ -1,13 +1,13 @@
 import { useState, useEffect } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { useToast } from "@/hooks/use-toast";
+import { supabase } from "../../integrations/supabase/client";
+import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Badge } from "../ui/badge";
+import { Checkbox } from "../ui/checkbox";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "../ui/alert-dialog";
+import { useToast } from "../../hooks/use-toast";
 import { Upload, BarChart3, Phone, MessageCircle, History, Search, Users, CheckCircle, Calendar, TrendingUp, Trash2, Target } from "lucide-react";
 import { ImportProspectsDialog } from "./ImportProspectsDialog";
 import { CallLogDialog } from "./CallLogDialog";
@@ -88,7 +88,7 @@ export function OutboundProspecting() {
       console.error("Erro ao buscar prospects:", error);
       toast({
         title: "Erro",
-        description: "Não foi possível carregar os prospects.",
+        description: "NÃƒÂ£o foi possÃƒÂ­vel carregar os prospects.",
         variant: "destructive"
       });
     } finally {
@@ -149,20 +149,20 @@ export function OutboundProspecting() {
     const hasCallback = logs.some(l => l.outcome === "callback" && l.callback_date);
     
     if (hasMeeting) {
-      return <Badge className="bg-blue-500">📅 Reunião Agendada</Badge>;
+      return <Badge className="bg-blue-500">Ã°Å¸â€œâ€¦ ReuniÃƒÂ£o Agendada</Badge>;
     }
     if (hasCallback) {
       const callbackLog = logs.find(l => l.outcome === "callback" && l.callback_date);
       const date = callbackLog?.callback_date ? new Date(callbackLog.callback_date).toLocaleDateString("pt-BR") : "";
-      return <Badge className="bg-orange-500">🔄 Callback {date}</Badge>;
+      return <Badge className="bg-orange-500">Ã°Å¸â€â€ž Callback {date}</Badge>;
     }
     if (hasAnswered) {
-      return <Badge className="bg-blue-500">✅ Atendeu</Badge>;
+      return <Badge className="bg-blue-500">Ã¢Å“â€¦ Atendeu</Badge>;
     }
     if (logs.length > 0) {
-      return <Badge className="bg-yellow-500">📞 Contatado</Badge>;
+      return <Badge className="bg-yellow-500">Ã°Å¸â€œÅ¾ Contatado</Badge>;
     }
-    return <Badge variant="outline">⚪ Não Contatado</Badge>;
+    return <Badge variant="outline">Ã¢Å¡Âª NÃƒÂ£o Contatado</Badge>;
   };
 
   const getSegmentos = () => {
@@ -257,7 +257,7 @@ export function OutboundProspecting() {
 
       toast({
         title: "Sucesso!",
-        description: `${idsToDelete.length} lead(s) excluído(s) com sucesso.`
+        description: `${idsToDelete.length} lead(s) excluÃƒÂ­do(s) com sucesso.`
       });
 
       setSelectedIds(new Set());
@@ -266,7 +266,7 @@ export function OutboundProspecting() {
       console.error("Erro ao excluir:", error);
       toast({
         title: "Erro",
-        description: error.message || "Não foi possível excluir os leads.",
+        description: error.message || "NÃƒÂ£o foi possÃƒÂ­vel excluir os leads.",
         variant: "destructive"
       });
     } finally {
@@ -292,7 +292,7 @@ export function OutboundProspecting() {
     return (
       <div className="space-y-4">
         <Button variant="outline" onClick={() => setShowDashboard(false)}>
-          ← Voltar para Lista
+          Ã¢â€ Â Voltar para Lista
         </Button>
         <ProspectingDashboard />
       </div>
@@ -301,7 +301,7 @@ export function OutboundProspecting() {
 
   return (
     <div className="space-y-6">
-      {/* Métricas Rápidas */}
+      {/* MÃƒÂ©tricas RÃƒÂ¡pidas */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <Card>
           <CardContent className="p-4 flex items-center gap-3">
@@ -332,7 +332,7 @@ export function OutboundProspecting() {
             </div>
             <div>
               <p className="text-2xl font-bold">{metrics.reunioes}</p>
-              <p className="text-sm text-muted-foreground">Reuniões</p>
+              <p className="text-sm text-muted-foreground">ReuniÃƒÂµes</p>
             </div>
           </CardContent>
         </Card>
@@ -343,13 +343,13 @@ export function OutboundProspecting() {
             </div>
             <div>
               <p className="text-2xl font-bold">{metrics.conversao.toFixed(1)}%</p>
-              <p className="text-sm text-muted-foreground">Conversão</p>
+              <p className="text-sm text-muted-foreground">ConversÃƒÂ£o</p>
             </div>
           </CardContent>
         </Card>
       </div>
 
-      {/* Ações */}
+      {/* AÃƒÂ§ÃƒÂµes */}
       <div className="flex flex-wrap gap-2">
         <Button 
           onClick={() => setShowFocusMode(true)} 
@@ -357,7 +357,7 @@ export function OutboundProspecting() {
           disabled={prospects.length === 0}
         >
           <Target className="h-4 w-4 mr-2" />
-          Iniciar Bloco de Prospecção
+          Iniciar Bloco de ProspecÃƒÂ§ÃƒÂ£o
         </Button>
         <Button variant="outline" onClick={() => setShowImportDialog(true)}>
           <Upload className="h-4 w-4 mr-2" />
@@ -396,10 +396,10 @@ export function OutboundProspecting() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Todos os Status</SelectItem>
-                <SelectItem value="nao_contatado">Não Contatado</SelectItem>
+                <SelectItem value="nao_contatado">NÃƒÂ£o Contatado</SelectItem>
                 <SelectItem value="contatado">Contatado</SelectItem>
                 <SelectItem value="atendeu">Atendeu</SelectItem>
-                <SelectItem value="reuniao">Reunião Agendada</SelectItem>
+                <SelectItem value="reuniao">ReuniÃƒÂ£o Agendada</SelectItem>
               </SelectContent>
             </Select>
             <Select value={segmentoFilter} onValueChange={setSegmentoFilter}>
@@ -440,7 +440,7 @@ export function OutboundProspecting() {
             <CardContent className="p-8 text-center">
               <p className="text-muted-foreground">
                 {prospects.length === 0 
-                  ? "Nenhum prospect importado ainda. Clique em 'Importar Planilha' para começar."
+                  ? "Nenhum prospect importado ainda. Clique em 'Importar Planilha' para comeÃƒÂ§ar."
                   : "Nenhum prospect encontrado com os filtros aplicados."}
               </p>
             </CardContent>
@@ -466,18 +466,18 @@ export function OutboundProspecting() {
                           <span>{prospect.segmento}</span>
                         )}
                         {prospect.telefone && (
-                          <span>📞 {prospect.telefone}</span>
+                          <span>Ã°Å¸â€œÅ¾ {prospect.telefone}</span>
                         )}
                         {prospect.avaliacao && (
-                          <span>⭐ {prospect.avaliacao}</span>
+                          <span>Ã¢Â­Â {prospect.avaliacao}</span>
                         )}
                         {prospect.contato_nome && (
-                          <span>👤 {prospect.contato_nome}</span>
+                          <span>Ã°Å¸â€˜Â¤ {prospect.contato_nome}</span>
                         )}
                       </div>
                       {prospect.endereco && (
                         <p className="text-sm text-muted-foreground mt-1 truncate">
-                          📍 {prospect.endereco}
+                          Ã°Å¸â€œÂ {prospect.endereco}
                         </p>
                       )}
                     </div>
@@ -491,7 +491,7 @@ export function OutboundProspecting() {
                       }}
                     >
                       <Phone className="h-4 w-4 mr-1" />
-                      Registrar Ligação
+                      Registrar LigaÃƒÂ§ÃƒÂ£o
                     </Button>
                     <Button 
                       size="sm" 
@@ -511,7 +511,7 @@ export function OutboundProspecting() {
                       }}
                     >
                       <History className="h-4 w-4 mr-1" />
-                      Histórico
+                      HistÃƒÂ³rico
                     </Button>
                     <Button 
                       size="sm" 
@@ -564,11 +564,11 @@ export function OutboundProspecting() {
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Confirmar Exclusão</AlertDialogTitle>
+            <AlertDialogTitle>Confirmar ExclusÃƒÂ£o</AlertDialogTitle>
             <AlertDialogDescription>
               {deleteTarget === "single" && prospectToDelete 
-                ? `Tem certeza que deseja excluir o lead "${prospectToDelete.empresa}"? Esta ação não pode ser desfeita.`
-                : `Tem certeza que deseja excluir ${selectedIds.size} lead(s)? Esta ação não pode ser desfeita.`}
+                ? `Tem certeza que deseja excluir o lead "${prospectToDelete.empresa}"? Esta aÃƒÂ§ÃƒÂ£o nÃƒÂ£o pode ser desfeita.`
+                : `Tem certeza que deseja excluir ${selectedIds.size} lead(s)? Esta aÃƒÂ§ÃƒÂ£o nÃƒÂ£o pode ser desfeita.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

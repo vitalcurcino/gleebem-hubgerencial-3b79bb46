@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
-import { DashboardSidebar } from "@/components/DashboardSidebar";
-import { Header } from "@/components/Header";
-import { CISCDashboard as CISCDashboardComponent } from "@/components/cisc/CISCDashboard";
-import { useToast } from "@/hooks/use-toast";
+import { supabase } from "../integrations/supabase/client";
+import { DashboardSidebar } from "../components/DashboardSidebar";
+import { Header } from "../components/Header";
+import { CISCDashboard as CISCDashboardComponent } from "../components/cisc/CISCDashboard";
+import { useToast } from "../hooks/use-toast";
 
 export default function CISCDashboard() {
   const [hasAccess, setHasAccess] = useState(false);
@@ -20,7 +20,7 @@ export default function CISCDashboard() {
       if (!session) {
         toast({
           title: "Acesso negado",
-          description: "Você precisa estar autenticado.",
+          description: "VocÃƒÂª precisa estar autenticado.",
           variant: "destructive",
         });
         navigate("/auth");
@@ -37,7 +37,7 @@ export default function CISCDashboard() {
       if (!userHasAccess) {
         toast({
           title: "Acesso negado",
-          description: "Você não tem permissão para acessar o CISC.",
+          description: "VocÃƒÂª nÃƒÂ£o tem permissÃƒÂ£o para acessar o CISC.",
           variant: "destructive",
         });
         navigate("/");
@@ -64,7 +64,7 @@ export default function CISCDashboard() {
           <div className="space-y-2">
             <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
             <p className="text-muted-foreground">
-              Visão geral das métricas de Customer Success
+              VisÃƒÂ£o geral das mÃƒÂ©tricas de Customer Success
             </p>
           </div>
 

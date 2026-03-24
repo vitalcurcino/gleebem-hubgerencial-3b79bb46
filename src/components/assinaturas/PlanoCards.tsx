@@ -1,9 +1,9 @@
 import { CheckCircle2, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "../ui/button";
+import { Badge } from "../ui/badge";
+import { Skeleton } from "../ui/skeleton";
 import { useNavigate } from "react-router-dom";
-import { useSubscriptionPlans, mapToCheckoutPlan, type SubscriptionPlan } from "@/hooks/useSubscriptionPlans";
+import { useSubscriptionPlans, mapToCheckoutPlan, type SubscriptionPlan } from "../../hooks/useSubscriptionPlans";
 
 export function PlanoCards() {
   const navigate = useNavigate();

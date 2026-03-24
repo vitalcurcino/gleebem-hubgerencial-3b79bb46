@@ -1,7 +1,7 @@
 import { useMemo } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Card, CardContent, CardHeader, CardTitle } from "../../ui/card";
+import { Badge } from "../../ui/badge";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../../ui/tooltip";
 import { Heart, MessageCircle, CalendarDays, Clock, Video, Image, Layers } from "lucide-react";
 import type { IGPost } from "./InstagramDashboard";
 import { buildCalendarData, analyzeBestTimes, analyzeByFormat, suggestNextSlots, classifyAngle, classifyFunnelStage } from "./igUtils";

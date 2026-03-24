@@ -1,12 +1,12 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { supabase } from "../integrations/supabase/client";
+import { Button } from "../components/ui/button";
+import { Input } from "../components/ui/input";
+import { Label } from "../components/ui/label";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
 import { toast } from "sonner";
-import { BrandLogo } from "@/components/BrandLogo";
+import { BrandLogo } from "../components/BrandLogo";
 import { Building2 } from "lucide-react";
 
 const PartnerLogin = () => {
@@ -61,7 +61,7 @@ const PartnerLogin = () => {
         toast.success("Login realizado! Redirecionando para o hub...");
         navigate("/");
       } else {
-        toast.error("Sua conta não tem acesso ao Portal do Parceiro.");
+        toast.error("Sua conta nÃƒÂ£o tem acesso ao Portal do Parceiro.");
         await supabase.auth.signOut();
       }
     } catch (error: any) {
@@ -105,7 +105,7 @@ const PartnerLogin = () => {
               <Input
                 id="password"
                 type="password"
-                placeholder="••••••••"
+                placeholder="Ã¢â‚¬Â¢Ã¢â‚¬Â¢Ã¢â‚¬Â¢Ã¢â‚¬Â¢Ã¢â‚¬Â¢Ã¢â‚¬Â¢Ã¢â‚¬Â¢Ã¢â‚¬Â¢"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required

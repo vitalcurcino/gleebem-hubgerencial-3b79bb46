@@ -1,17 +1,17 @@
 import { useState, useEffect } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
+import { supabase } from "../../integrations/supabase/client";
+import { useToast } from "../../hooks/use-toast";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+} from "../ui/dialog";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
+import { Textarea } from "../ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { Loader2, Trash2 } from "lucide-react";
 import { BonusTiersEditor, BonusTier } from "./BonusTiersEditor";
 import {
@@ -23,7 +23,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+} from "../ui/alert-dialog";
 import { TimeInput } from "./TimeInput";
 
 interface Goal {
@@ -129,7 +129,7 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
 
     const isSyncGoal = SYNC_TITLES.includes(goal.title);
 
-    // Dados que serão atualizados (incluindo current_value para metas sincronizadas)
+    // Dados que serÃƒÂ£o atualizados (incluindo current_value para metas sincronizadas)
     const updateData = {
       title: form.title,
       description: form.description || null,
@@ -154,7 +154,7 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
     setSaving(true);
     try {
       if (isSyncGoal) {
-        // Para metas sincronizadas, atualiza TODAS com mesmo título e período
+        // Para metas sincronizadas, atualiza TODAS com mesmo tÃƒÂ­tulo e perÃƒÂ­odo
         // incluindo current_value - TUDO sincronizado!
         const { error } = await supabase
           .from("pdi_goals")
@@ -165,7 +165,7 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
 
         if (error) throw error;
       } else {
-        // Para metas normais, atualiza apenas a específica
+        // Para metas normais, atualiza apenas a especÃƒÂ­fica
         const { error } = await supabase
           .from("pdi_goals")
           .update(updateData)
@@ -209,7 +209,7 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
 
       toast({
         title: "Sucesso",
-        description: "Meta excluída com sucesso",
+        description: "Meta excluÃƒÂ­da com sucesso",
       });
 
       setShowDeleteAlert(false);
@@ -238,14 +238,14 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
           </DialogHeader>
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Aviso de sincronização para metas compartilhadas */}
+            {/* Aviso de sincronizaÃƒÂ§ÃƒÂ£o para metas compartilhadas */}
             {SYNC_TITLES.includes(goal.title) && (
               <div className="flex items-start gap-3 p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-600 dark:text-amber-400">
-                <span className="text-xl">🔄</span>
+                <span className="text-xl">Ã°Å¸â€â€ž</span>
                 <div className="text-sm">
                   <p className="font-semibold">Meta Sincronizada para Todos</p>
                   <p className="text-xs opacity-80 mt-0.5">
-                    <strong>Todas as alterações</strong> (incluindo progresso) serão aplicadas para todos os colaboradores do período {goal.period_reference}.
+                    <strong>Todas as alteraÃƒÂ§ÃƒÂµes</strong> (incluindo progresso) serÃƒÂ£o aplicadas para todos os colaboradores do perÃƒÂ­odo {goal.period_reference}.
                   </p>
                 </div>
               </div>
@@ -254,11 +254,11 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
             <div className="text-sm text-muted-foreground mb-4">
               <span className="font-medium">Colaborador:</span> {goal.employee_email}
               <br />
-              <span className="font-medium">Período:</span> {goal.period_reference} ({goal.period_type})
+              <span className="font-medium">PerÃƒÂ­odo:</span> {goal.period_reference} ({goal.period_type})
             </div>
 
             <div>
-              <Label htmlFor="title">Título da Meta *</Label>
+              <Label htmlFor="title">TÃƒÂ­tulo da Meta *</Label>
               <Input
                 id="title"
                 value={form.title}
@@ -268,7 +268,7 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
             </div>
 
             <div>
-              <Label htmlFor="description">Descrição</Label>
+              <Label htmlFor="description">DescriÃƒÂ§ÃƒÂ£o</Label>
               <Textarea
                 id="description"
                 value={form.description}
@@ -315,8 +315,8 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="em_andamento">Em Andamento</SelectItem>
-                    <SelectItem value="concluida">Concluída</SelectItem>
-                    <SelectItem value="nao_atingida">Não Atingida</SelectItem>
+                    <SelectItem value="concluida">ConcluÃƒÂ­da</SelectItem>
+                    <SelectItem value="nao_atingida">NÃƒÂ£o Atingida</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -333,7 +333,7 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="number">Número</SelectItem>
+                    <SelectItem value="number">NÃƒÂºmero</SelectItem>
                     <SelectItem value="currency">Moeda (R$)</SelectItem>
                     <SelectItem value="percentage">Percentual (%)</SelectItem>
                     <SelectItem value="time">Tempo (segundos)</SelectItem>
@@ -342,7 +342,7 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
               </div>
 
               <div>
-                <Label htmlFor="direction">Direção</Label>
+                <Label htmlFor="direction">DireÃƒÂ§ÃƒÂ£o</Label>
                 <Select 
                   value={form.direction} 
                   onValueChange={(v) => setForm({ ...form, direction: v })}
@@ -437,12 +437,12 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
             {/* Bonus Section */}
             <div className="space-y-3 p-4 bg-gradient-to-r from-amber-500/5 to-yellow-500/5 rounded-lg border border-amber-500/20">
               <Label className="text-sm font-medium flex items-center gap-2">
-                <span>💰</span> Bonificação
+                <span>Ã°Å¸â€™Â°</span> BonificaÃƒÂ§ÃƒÂ£o
               </Label>
 
               {/* Bonus Type */}
               <div>
-                <Label className="text-xs text-muted-foreground">Tipo de Bonificação</Label>
+                <Label className="text-xs text-muted-foreground">Tipo de BonificaÃƒÂ§ÃƒÂ£o</Label>
                 <Select 
                   value={form.bonus_type} 
                   onValueChange={(v: "tabela" | "cheio") => setForm({ ...form, bonus_type: v })}
@@ -451,14 +451,14 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="tabela">Tabela de Bonificação</SelectItem>
+                    <SelectItem value="tabela">Tabela de BonificaÃƒÂ§ÃƒÂ£o</SelectItem>
                     <SelectItem value="cheio">Valor Cheio (100% se atingir)</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
               <div>
-                <Label className="text-xs text-muted-foreground">Valor Máximo da Bonificação (R$)</Label>
+                <Label className="text-xs text-muted-foreground">Valor MÃƒÂ¡ximo da BonificaÃƒÂ§ÃƒÂ£o (R$)</Label>
                 <div className="relative mt-1">
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">R$</span>
                   <Input
@@ -484,7 +484,7 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
             {/* Goal Order and Flag Section */}
             <div className="space-y-3 p-4 bg-muted/30 rounded-lg">
               <Label className="text-sm font-medium flex items-center gap-2">
-                <span>🏷️</span> Ordenação e Flag
+                <span>Ã°Å¸ÂÂ·Ã¯Â¸Â</span> OrdenaÃƒÂ§ÃƒÂ£o e Flag
               </Label>
               
               <div className="grid grid-cols-2 gap-4">
@@ -520,17 +520,17 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
                     onChange={(e) => setForm({ ...form, only_counts_after_100: e.target.checked })}
                     className="h-4 w-4 rounded border-input"
                   />
-                  <span className="text-sm font-medium">Só conta após 100%</span>
+                  <span className="text-sm font-medium">SÃƒÂ³ conta apÃƒÂ³s 100%</span>
                 </label>
                 <p className="text-xs text-muted-foreground mt-1">
-                  A bonificação só será calculada após atingir 100% da meta
+                  A bonificaÃƒÂ§ÃƒÂ£o sÃƒÂ³ serÃƒÂ¡ calculada apÃƒÂ³s atingir 100% da meta
                 </p>
               </div>
 
               {/* Blocked by goal selector */}
               {siblingGoals.length > 0 && (
                 <div className="mt-3">
-                  <Label className="text-xs text-muted-foreground">🔒 Trava: só ganha se outra meta for batida</Label>
+                  <Label className="text-xs text-muted-foreground">Ã°Å¸â€â€™ Trava: sÃƒÂ³ ganha se outra meta for batida</Label>
                   <Select 
                     value={form.blocked_by_goal_id || "__none__"} 
                     onValueChange={(v) => setForm({ ...form, blocked_by_goal_id: v === "__none__" ? null : v })}
@@ -546,14 +546,14 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
                     </SelectContent>
                   </Select>
                   <p className="text-xs text-muted-foreground mt-1">
-                    O bônus só será pago se a meta selecionada atingir 100%
+                    O bÃƒÂ´nus sÃƒÂ³ serÃƒÂ¡ pago se a meta selecionada atingir 100%
                   </p>
                 </div>
               )}
             </div>
 
             <div>
-              <Label htmlFor="manager_notes">Observações do Gestor</Label>
+              <Label htmlFor="manager_notes">ObservaÃƒÂ§ÃƒÂµes do Gestor</Label>
               <Textarea
                 id="manager_notes"
                 value={form.manager_notes}
@@ -591,7 +591,7 @@ export function PDIEditGoalDialog({ goal, open, onOpenChange, onSuccess }: PDIEd
           <AlertDialogHeader>
             <AlertDialogTitle>Excluir Meta?</AlertDialogTitle>
             <AlertDialogDescription>
-              Esta ação não pode ser desfeita. A meta e todo o histórico serão excluídos permanentemente.
+              Esta aÃƒÂ§ÃƒÂ£o nÃƒÂ£o pode ser desfeita. A meta e todo o histÃƒÂ³rico serÃƒÂ£o excluÃƒÂ­dos permanentemente.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

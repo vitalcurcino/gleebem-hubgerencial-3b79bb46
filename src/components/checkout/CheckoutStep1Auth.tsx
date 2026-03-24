@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
 import { Eye, EyeOff } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "../../integrations/supabase/client";
 import { toast } from "sonner";
 import {
   formatCPF,
@@ -14,7 +14,7 @@ import {
   isValidEmail,
   isValidCell,
   onlyDigits,
-} from "@/lib/validations";
+} from "../../lib/validations";
 
 export interface Step1Data {
   name: string;
@@ -51,12 +51,12 @@ export function CheckoutStep1Auth({ onComplete }: Props) {
 
   const handleRegister = async () => {
     if (!name.trim()) return toast.error("Informe seu nome completo.");
-    if (!isValidCPF(cpf)) return toast.error("CPF inválido.");
-    if (!isValidDate(birthDate)) return toast.error("Data de nascimento inválida.");
-    if (!isValidCell(phone)) return toast.error("Telefone inválido.");
-    if (!isValidEmail(email)) return toast.error("E-mail inválido.");
-    if (password.length < 6) return toast.error("Senha deve ter no mínimo 6 caracteres.");
-    if (password !== confirmPassword) return toast.error("Senhas não conferem.");
+    if (!isValidCPF(cpf)) return toast.error("CPF invÃƒÂ¡lido.");
+    if (!isValidDate(birthDate)) return toast.error("Data de nascimento invÃƒÂ¡lida.");
+    if (!isValidCell(phone)) return toast.error("Telefone invÃƒÂ¡lido.");
+    if (!isValidEmail(email)) return toast.error("E-mail invÃƒÂ¡lido.");
+    if (password.length < 6) return toast.error("Senha deve ter no mÃƒÂ­nimo 6 caracteres.");
+    if (password !== confirmPassword) return toast.error("Senhas nÃƒÂ£o conferem.");
 
     setLoading(true);
     try {
@@ -126,7 +126,7 @@ export function CheckoutStep1Auth({ onComplete }: Props) {
         <div>
           <h2 className="text-xl font-bold text-foreground">Entrar na sua conta</h2>
           <p className="text-sm text-muted-foreground mt-1">
-            Faça login para continuar sua compra.
+            FaÃƒÂ§a login para continuar sua compra.
           </p>
         </div>
 
@@ -147,7 +147,7 @@ export function CheckoutStep1Auth({ onComplete }: Props) {
             <div className="relative">
               <Input
                 type={showLoginPw ? "text" : "password"}
-                placeholder="••••••"
+                placeholder="Ã¢â‚¬Â¢Ã¢â‚¬Â¢Ã¢â‚¬Â¢Ã¢â‚¬Â¢Ã¢â‚¬Â¢Ã¢â‚¬Â¢"
                 value={loginPassword}
                 onChange={(e) => setLoginPassword(e.target.value)}
                 className={inputClass}
@@ -171,7 +171,7 @@ export function CheckoutStep1Auth({ onComplete }: Props) {
         </Button>
 
         <p className="text-sm text-center text-muted-foreground">
-          Não tem conta?{" "}
+          NÃƒÂ£o tem conta?{" "}
           <button onClick={() => setMode("register")} className="text-primary font-medium hover:underline">
             Cadastre-se
           </button>
@@ -185,7 +185,7 @@ export function CheckoutStep1Auth({ onComplete }: Props) {
       <div>
         <h2 className="text-xl font-bold text-foreground">Identifique-se</h2>
         <p className="text-sm text-muted-foreground mt-1">
-          Crie sua conta ou faça login para continuar.
+          Crie sua conta ou faÃƒÂ§a login para continuar.
         </p>
       </div>
 
@@ -213,7 +213,7 @@ export function CheckoutStep1Auth({ onComplete }: Props) {
               }`}
             />
             {cpf.length === 14 && !isValidCPF(cpf) && (
-              <p className="text-xs text-destructive">CPF inválido</p>
+              <p className="text-xs text-destructive">CPF invÃƒÂ¡lido</p>
             )}
           </div>
 
@@ -257,7 +257,7 @@ export function CheckoutStep1Auth({ onComplete }: Props) {
             <div className="relative">
               <Input
                 type={showPw ? "text" : "password"}
-                placeholder="Mínimo 6 caracteres"
+                placeholder="MÃƒÂ­nimo 6 caracteres"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className={inputClass}
@@ -303,9 +303,9 @@ export function CheckoutStep1Auth({ onComplete }: Props) {
       </Button>
 
       <p className="text-sm text-center text-muted-foreground">
-        Já tem conta?{" "}
+        JÃƒÂ¡ tem conta?{" "}
         <button onClick={() => setMode("login")} className="text-primary font-medium hover:underline">
-          Faça login
+          FaÃƒÂ§a login
         </button>
       </p>
     </div>

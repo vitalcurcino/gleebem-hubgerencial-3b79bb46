@@ -1,15 +1,15 @@
 import { useState, useEffect } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
+import { supabase } from "../../integrations/supabase/client";
+import { useToast } from "../../hooks/use-toast";
 import { PDIGoalsList } from "./PDIGoalsList";
 import { getBonusPctFromTiers } from "./BonusTiersEditor";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
 import { Target, TrendingUp, CheckCircle2, DollarSign, ChevronDown, ChevronUp, Filter, Flag, Award } from "lucide-react";
-import { Progress } from "@/components/ui/progress";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
+import { Progress } from "../ui/progress";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "../ui/collapsible";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import { Badge } from "../ui/badge";
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from "../ui/chart";
 import { RadialBarChart, RadialBar, ResponsiveContainer, PolarAngleAxis, PieChart, Pie, Cell, Legend } from "recharts";
 
 interface PDIEmployeeViewProps {
@@ -70,7 +70,7 @@ const formatPeriodReference = (ref: string, type: string) => {
   }
   if (type === "trimestral") {
     const [year, quarter] = ref.split("-Q");
-    return `${quarter}º Tri/${year}`;
+    return `${quarter}Ã‚Âº Tri/${year}`;
   }
   return ref;
 };
@@ -167,7 +167,7 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
 
   // Chart data for goal status distribution
   const statusChartData = [
-    { name: "Concluídas", value: completedGoals, color: "#0966ff" },
+    { name: "ConcluÃƒÂ­das", value: completedGoals, color: "#0966ff" },
     { name: "Em Andamento", value: inProgressGoals, color: "#3b82f6" },
     { name: "Pendentes", value: pendingGoals, color: "#94a3b8" },
   ].filter(d => d.value > 0);
@@ -267,7 +267,7 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
       <div className="bg-gradient-to-r from-primary/10 to-primary/5 rounded-xl p-6">
         <h2 className="text-xl font-semibold mb-2">Bem-vindo ao seu PDI</h2>
         <p className="text-muted-foreground">
-          Acompanhe suas metas e registre seu progresso. Você pode atualizar o valor atual das suas metas a qualquer momento.
+          Acompanhe suas metas e registre seu progresso. VocÃƒÂª pode atualizar o valor atual das suas metas a qualquer momento.
         </p>
       </div>
 
@@ -294,10 +294,10 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
           </div>
           
           <div className="flex flex-col gap-1">
-            <label className="text-xs font-medium text-muted-foreground">Período</label>
+            <label className="text-xs font-medium text-muted-foreground">PerÃƒÂ­odo</label>
             <Select value={selectedPeriod} onValueChange={setSelectedPeriod}>
               <SelectTrigger className="w-44 bg-background">
-                <SelectValue placeholder="Período" />
+                <SelectValue placeholder="PerÃƒÂ­odo" />
               </SelectTrigger>
               <SelectContent className="bg-popover">
                 <SelectItem value="all">Todos</SelectItem>
@@ -348,7 +348,7 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
           </CardHeader>
           <CardContent>
             {flagInfo.status === "none" ? (
-              <p className="text-sm text-muted-foreground">Sem metas primárias</p>
+              <p className="text-sm text-muted-foreground">Sem metas primÃƒÂ¡rias</p>
             ) : (
               <>
                 <div className="flex items-center gap-3">
@@ -370,7 +370,7 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
                       flagInfo.status === "yellow" ? "text-yellow-600" : "text-red-600"
                     }`}>
                       {flagInfo.status === "green" ? "Batendo meta!" : 
-                       flagInfo.status === "yellow" ? "Quase lá!" : "Abaixo da meta"}
+                       flagInfo.status === "yellow" ? "Quase lÃƒÂ¡!" : "Abaixo da meta"}
                     </p>
                   </div>
                 </div>
@@ -418,7 +418,7 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
                 <div className="flex items-center justify-between text-xs">
                   <div className="flex items-center gap-1">
                     <div className="w-2 h-2 rounded-full bg-blue-500" />
-                    <span>Concluídas</span>
+                    <span>ConcluÃƒÂ­das</span>
                   </div>
                   <span className="font-medium">{completedGoals}</span>
                 </div>
@@ -477,7 +477,7 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
                 }`}>
                   {overallProgress.toFixed(0)}%
                 </p>
-                <p className="text-xs text-muted-foreground">média das metas</p>
+                <p className="text-xs text-muted-foreground">mÃƒÂ©dia das metas</p>
               </div>
             </div>
           </CardContent>
@@ -488,7 +488,7 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
               <Award className="h-4 w-4 text-blue-600" />
-              Bônus Atual
+              BÃƒÂ´nus Atual
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -515,7 +515,7 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-base flex items-center gap-2">
                     <DollarSign className="h-5 w-5 text-blue-600" />
-                    Suas Bonificações
+                    Suas BonificaÃƒÂ§ÃƒÂµes
                   </CardTitle>
                   <div className="flex items-center gap-4">
                     <div className="text-right">
@@ -525,7 +525,7 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
                       </p>
                     </div>
                     <div className="text-right">
-                      <p className="text-xs text-muted-foreground">Potencial Máximo</p>
+                      <p className="text-xs text-muted-foreground">Potencial MÃƒÂ¡ximo</p>
                       <p className="text-xl font-bold text-muted-foreground">
                         {totalPotentialBonus.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
                       </p>
@@ -552,8 +552,8 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
                     <Progress value={Math.min(achievementRate, 100)} className="h-3" />
                     <p className="text-xs text-muted-foreground mt-2">
                       {achievementRate >= 100 
-                        ? "🎉 Parabéns! Você atingiu seu potencial máximo!" 
-                        : `Faltam ${(totalPotentialBonus - totalCurrentBonus).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} para o máximo`}
+                        ? "Ã°Å¸Å½â€° ParabÃƒÂ©ns! VocÃƒÂª atingiu seu potencial mÃƒÂ¡ximo!" 
+                        : `Faltam ${(totalPotentialBonus - totalCurrentBonus).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} para o mÃƒÂ¡ximo`}
                     </p>
                   </div>
 
@@ -607,7 +607,7 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
                                   <div className="flex items-center gap-2 mt-1">
                                     <Progress value={Math.min(progress, 100)} className="h-1.5 w-20" />
                                     <span className="text-xs text-muted-foreground">
-                                      {progress.toFixed(0)}% → <span className="font-medium">{effectivePct}%</span> do bônus
+                                      {progress.toFixed(0)}% Ã¢â€ â€™ <span className="font-medium">{effectivePct}%</span> do bÃƒÂ´nus
                                       {isBlocked && <span className="text-red-500 ml-1">(travado)</span>}
                                     </span>
                                   </div>
@@ -630,7 +630,7 @@ export function PDIEmployeeView({ userEmail, userId }: PDIEmployeeViewProps) {
 
                   {periodBreakdown.length === 0 && (
                     <p className="text-sm text-muted-foreground text-center py-4">
-                      Nenhuma meta com bonificação encontrada para o filtro selecionado.
+                      Nenhuma meta com bonificaÃƒÂ§ÃƒÂ£o encontrada para o filtro selecionado.
                     </p>
                   )}
                 </div>

@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { supabase } from "../../integrations/supabase/client";
+import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
+import { Badge } from "../ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { Users, FileSpreadsheet, UserPlus, Timer, Clock } from "lucide-react";
 import { subDays, startOfMonth, endOfMonth, subMonths } from "date-fns";
 
@@ -20,10 +20,10 @@ type AgentMetrics = {
 };
 
 const PERIOD_OPTIONS = [
-  { value: "7d", label: "Últimos 7 dias" },
-  { value: "30d", label: "Últimos 30 dias" },
-  { value: "this_month", label: "Mês atual" },
-  { value: "last_month", label: "Mês anterior" },
+  { value: "7d", label: "ÃƒÅ¡ltimos 7 dias" },
+  { value: "30d", label: "ÃƒÅ¡ltimos 30 dias" },
+  { value: "this_month", label: "MÃƒÂªs atual" },
+  { value: "last_month", label: "MÃƒÂªs anterior" },
   { value: "all", label: "Todos" },
 ];
 
@@ -152,7 +152,7 @@ export function AgentMetricsDashboard() {
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold flex items-center gap-2">
           <Users className="h-5 w-5" />
-          Métricas por Agente
+          MÃƒÂ©tricas por Agente
         </h3>
         <Select value={period} onValueChange={setPeriod}>
           <SelectTrigger className="w-[180px]">
@@ -169,10 +169,10 @@ export function AgentMetricsDashboard() {
       </div>
 
       {isLoading ? (
-        <div className="text-center py-8 text-muted-foreground">Carregando métricas...</div>
+        <div className="text-center py-8 text-muted-foreground">Carregando mÃƒÂ©tricas...</div>
       ) : !metrics || metrics.length === 0 ? (
         <div className="text-center py-8 text-muted-foreground">
-          Nenhum agente de cadastro configurado. Vá em Configurações para ativar agentes.
+          Nenhum agente de cadastro configurado. VÃƒÂ¡ em ConfiguraÃƒÂ§ÃƒÂµes para ativar agentes.
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -200,7 +200,7 @@ export function AgentMetricsDashboard() {
                 <div className="flex items-center justify-between p-2 rounded-lg border">
                   <div className="flex items-center gap-2">
                     <Timer className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm">SLA Médio</span>
+                    <span className="text-sm">SLA MÃƒÂ©dio</span>
                   </div>
                   <Badge
                     variant={

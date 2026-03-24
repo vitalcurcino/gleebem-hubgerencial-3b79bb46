@@ -1,12 +1,12 @@
 import { useState, useEffect } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "../integrations/supabase/client";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
+} from "./ui/card";
 import { toast } from "sonner";
 import { Video, PlayCircle } from "lucide-react";
 
@@ -36,7 +36,7 @@ export function TutorialVideos({ companyId }: TutorialVideosProps) {
   }, [companyId]);
 
   useEffect(() => {
-    // Carregar URLs dos vídeos
+    // Carregar URLs dos vÃƒÂ­deos
     const loadUrls = async () => {
       const urls: Record<string, string> = {};
       for (const video of videos) {
@@ -53,7 +53,7 @@ export function TutorialVideos({ companyId }: TutorialVideosProps) {
   const loadVideos = async () => {
     setLoading(true);
     try {
-      // Carregar serviços contratados se tiver companyId
+      // Carregar serviÃƒÂ§os contratados se tiver companyId
       if (companyId) {
         const { data: company, error: companyError } = await supabase
           .from("companies")
@@ -71,7 +71,7 @@ export function TutorialVideos({ companyId }: TutorialVideosProps) {
         setContractedServices(services);
       }
 
-      // Carregar vídeos ativos
+      // Carregar vÃƒÂ­deos ativos
       const { data, error } = await supabase
         .from("tutorial_videos" as any)
         .select("*")
@@ -80,17 +80,17 @@ export function TutorialVideos({ companyId }: TutorialVideosProps) {
 
       if (error) throw error;
 
-      // Filtrar vídeos relevantes
+      // Filtrar vÃƒÂ­deos relevantes
       const relevantVideos = ((data || []) as any[]).filter((video: any) => {
-        // Vídeos de boas-vindas (service_type null) aparecem para todos
+        // VÃƒÂ­deos de boas-vindas (service_type null) aparecem para todos
         if (!video.service_type) return true;
-        // Vídeos de serviços específicos só aparecem se a empresa tiver o serviço
+        // VÃƒÂ­deos de serviÃƒÂ§os especÃƒÂ­ficos sÃƒÂ³ aparecem se a empresa tiver o serviÃƒÂ§o
         return contractedServices.includes(video.service_type);
       });
 
       setVideos(relevantVideos as TutorialVideo[]);
     } catch (error: any) {
-      toast.error("Erro ao carregar vídeos: " + error.message);
+      toast.error("Erro ao carregar vÃƒÂ­deos: " + error.message);
     } finally {
       setLoading(false);
     }
@@ -111,7 +111,7 @@ export function TutorialVideos({ companyId }: TutorialVideosProps) {
       return videoId ? `https://player.vimeo.com/video/${videoId}` : video.video_url;
     }
     
-    // Upload local - usar signed URL com expiração longa
+    // Upload local - usar signed URL com expiraÃƒÂ§ÃƒÂ£o longa
     if (video.video_path) {
       const { data, error } = await supabase.storage
         .from("tutorial-videos")
@@ -154,7 +154,7 @@ export function TutorialVideos({ companyId }: TutorialVideosProps) {
     return (
       <Card>
         <CardContent className="py-8">
-          <p className="text-center text-muted-foreground">Carregando vídeos...</p>
+          <p className="text-center text-muted-foreground">Carregando vÃƒÂ­deos...</p>
         </CardContent>
       </Card>
     );
@@ -171,7 +171,7 @@ export function TutorialVideos({ companyId }: TutorialVideosProps) {
           <Video className="h-6 w-6 text-primary" />
         </div>
         <div>
-          <h2 className="text-2xl font-bold">Vídeos Tutoriais</h2>
+          <h2 className="text-2xl font-bold">VÃƒÂ­deos Tutoriais</h2>
           <p className="text-sm text-muted-foreground">Aprenda a usar a plataforma</p>
         </div>
       </div>
@@ -195,7 +195,7 @@ export function TutorialVideos({ companyId }: TutorialVideosProps) {
                     key={videoUrls[video.id]}
                   >
                     <source src={videoUrls[video.id]} type={getVideoMimeType(video.video_path)} />
-                    Seu navegador não suporta a reprodução de vídeos.
+                    Seu navegador nÃƒÂ£o suporta a reproduÃƒÂ§ÃƒÂ£o de vÃƒÂ­deos.
                   </video>
                 ) : (
                   <iframe
@@ -210,9 +210,9 @@ export function TutorialVideos({ companyId }: TutorialVideosProps) {
                   {video.video_source === 'upload' ? (
                     <PlayCircle className="h-3.5 w-3.5 text-primary" />
                   ) : video.video_source === 'youtube' ? (
-                    <span className="text-xs font-medium text-red-500">▶ YouTube</span>
+                    <span className="text-xs font-medium text-red-500">Ã¢â€“Â¶ YouTube</span>
                   ) : (
-                    <span className="text-xs font-medium text-blue-500">🎬 Vimeo</span>
+                    <span className="text-xs font-medium text-blue-500">Ã°Å¸Å½Â¬ Vimeo</span>
                   )}
                 </div>
               </div>

@@ -1,10 +1,10 @@
 import { UseFormReturn } from 'react-hook-form';
 import { FormData } from '../RegistrationWizard';
-import { FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
-import { AppIcon } from '@/components/AppIcon';
+import { FormField, FormItem, FormLabel, FormControl, FormMessage } from "../ui/form";
+import { RadioGroup, RadioGroupItem } from "../ui/radio-group";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import { Textarea } from "../ui/textarea";
+import { AppIcon } from "../AppIcon";
 
 interface ServicesStepProps {
   form: UseFormReturn<FormData>;

@@ -1,13 +1,13 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
-import { Header } from "@/components/Header";
-import { DashboardSidebar } from "@/components/DashboardSidebar";
-import { MobileBottomNav } from "@/components/MobileBottomNav";
-import { PDIManagerDashboard } from "@/components/pdi/PDIManagerDashboard";
-import { PDIEmployeeView } from "@/components/pdi/PDIEmployeeView";
+import { supabase } from "../integrations/supabase/client";
+import { Header } from "../components/Header";
+import { DashboardSidebar } from "../components/DashboardSidebar";
+import { MobileBottomNav } from "../components/MobileBottomNav";
+import { PDIManagerDashboard } from "../components/pdi/PDIManagerDashboard";
+import { PDIEmployeeView } from "../components/pdi/PDIEmployeeView";
 import { Loader2 } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "../hooks/use-toast";
 
 export default function PDI() {
   const navigate = useNavigate();
@@ -60,7 +60,7 @@ export default function PDI() {
       console.error("Error checking auth:", error);
       toast({
         title: "Erro",
-        description: "Erro ao verificar permissões",
+        description: "Erro ao verificar permissÃƒÂµes",
         variant: "destructive",
       });
     } finally {

@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
+import { supabase } from "../../integrations/supabase/client";
+import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
+import { Input } from "../ui/input";
+import { Badge } from "../ui/badge";
 import {
   Users,
   FileCheck,
@@ -22,8 +22,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
-import { Button } from "@/components/ui/button";
+} from "../ui/table";
+import { Button } from "../ui/button";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
@@ -142,7 +142,7 @@ export function V3Panel() {
       title: "Vidas Cadastradas",
       value: summary?.total_cadastradas || 0,
       icon: Users,
-      description: "Total de usuários cadastrados",
+      description: "Total de usuÃƒÂ¡rios cadastrados",
       color: "text-blue-600",
     },
     {
@@ -153,7 +153,7 @@ export function V3Panel() {
       color: "text-purple-600",
     },
     {
-      title: "Taxa de Ocupação",
+      title: "Taxa de OcupaÃƒÂ§ÃƒÂ£o",
       value: summary?.total_contratadas
         ? `${((summary.total_cadastradas / summary.total_contratadas) * 100).toFixed(1)}%`
         : "0%",
@@ -200,9 +200,9 @@ export function V3Panel() {
         <div className="p-4 rounded-full bg-muted/50 mb-4">
           <Users className="h-8 w-8 text-muted-foreground" />
         </div>
-        <h3 className="font-semibold text-lg mb-2">Nenhum dado disponível</h3>
+        <h3 className="font-semibold text-lg mb-2">Nenhum dado disponÃƒÂ­vel</h3>
         <p className="text-muted-foreground max-w-md">
-          Ainda não há dados do Painel V3. Configure o webhook no n8n para enviar os dados.
+          Ainda nÃƒÂ£o hÃƒÂ¡ dados do Painel V3. Configure o webhook no n8n para enviar os dados.
         </p>
       </div>
     );
@@ -210,10 +210,10 @@ export function V3Panel() {
 
   return (
     <div className="space-y-6">
-      {/* Última atualização */}
+      {/* ÃƒÅ¡ltima atualizaÃƒÂ§ÃƒÂ£o */}
       <div className="text-sm text-muted-foreground">
-        Última atualização:{" "}
-        {format(new Date(summary.gerado_em), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
+        ÃƒÅ¡ltima atualizaÃƒÂ§ÃƒÂ£o:{" "}
+        {format(new Date(summary.gerado_em), "dd/MM/yyyy 'ÃƒÂ s' HH:mm", { locale: ptBR })}
       </div>
 
       {/* Stats Cards */}
@@ -289,9 +289,9 @@ export function V3Panel() {
                     <SortButton field="gap_contratadas">Gap</SortButton>
                   </TableHead>
                   <TableHead className="text-right">
-                    <SortButton field="ocupacao_contratadas">Ocupação</SortButton>
+                    <SortButton field="ocupacao_contratadas">OcupaÃƒÂ§ÃƒÂ£o</SortButton>
                   </TableHead>
-                  <TableHead>Observação</TableHead>
+                  <TableHead>ObservaÃƒÂ§ÃƒÂ£o</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

@@ -1,10 +1,10 @@
 import { UseFormReturn } from 'react-hook-form';
 import { FormData } from '../RegistrationWizard';
-import { FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { AppIcon } from '@/components/AppIcon';
-import { sanitizeDigits, isValidEmail, isValidCell } from '@/lib/validations';
+import { FormField, FormItem, FormLabel, FormControl, FormMessage } from "../ui/form";
+import { Input } from "../ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import { AppIcon } from "../AppIcon";
+import { sanitizeDigits, isValidEmail, isValidCell } from "../../lib/validations";
 
 interface CompanyStepProps {
   form: UseFormReturn<FormData>;

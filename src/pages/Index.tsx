@@ -1,4 +1,4 @@
-import { RegistrationWizard } from '@/components/RegistrationWizard';
+import { RegistrationWizard } from "../components/RegistrationWizard";
 
 const Index = () => {
   return <RegistrationWizard />;

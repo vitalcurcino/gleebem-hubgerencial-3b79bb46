@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { AlertTriangle, CheckCircle2, Clock, XCircle } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "../ui/badge";
 import { ContactButton } from "./ContactButton";
 import { NPSInput } from "./NPSInput";
 import { ChurnDialog } from "./ChurnDialog";
-import { cn } from "@/lib/utils";
-import { getIdealSinistralidade, getSinistralityStatus, formatSinistralidade } from "@/lib/sinistralidade-ideal";
-import { Button } from "@/components/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { cn } from "../../lib/utils";
+import { getIdealSinistralidade, getSinistralityStatus, formatSinistralidade } from "../../lib/sinistralidade-ideal";
+import { Button } from "../ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
 
 export type CompanyStatus = "needs-attention" | "waiting" | "active";
 

@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
-import { DashboardSidebar } from "@/components/DashboardSidebar";
-import { Header } from "@/components/Header";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { supabase } from "../integrations/supabase/client";
+import { DashboardSidebar } from "../components/DashboardSidebar";
+import { Header } from "../components/Header";
+import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
+import { Input } from "../components/ui/input";
+import { Label } from "../components/ui/label";
+import { Badge } from "../components/ui/badge";
+import { Popover, PopoverContent, PopoverTrigger } from "../components/ui/popover";
 import { Users, DollarSign, TrendingUp, Layers } from "lucide-react";
 import { toast } from "sonner";
 
@@ -38,14 +38,14 @@ interface MatrixCell {
 }
 
 const segmentsBadges = {
-  "Novos": { emoji: "🆕", class: "bg-blue-100 text-blue-700" },
-  "Em Potenciais": { emoji: "🌟", class: "bg-blue-100 text-blue-700" },
-  "Promissores": { emoji: "🚀", class: "bg-blue-100 text-blue-700" },
-  "Campeões": { emoji: "🏆", class: "bg-blue-200 text-blue-900" },
-  "Fiéis": { emoji: "💘", class: "bg-pink-100 text-pink-700" },
-  "Em Risco": { emoji: "🔥", class: "bg-orange-100 text-orange-700" },
-  "Hibernando": { emoji: "💤", class: "bg-zinc-100 text-zinc-700" },
-  "Quase dormentes": { emoji: "🌙", class: "bg-violet-200 text-white" },
+  "Novos": { emoji: "Ã°Å¸â€ â€¢", class: "bg-blue-100 text-blue-700" },
+  "Em Potenciais": { emoji: "Ã°Å¸Å’Å¸", class: "bg-blue-100 text-blue-700" },
+  "Promissores": { emoji: "Ã°Å¸Å¡â‚¬", class: "bg-blue-100 text-blue-700" },
+  "CampeÃƒÂµes": { emoji: "Ã°Å¸Ââ€ ", class: "bg-blue-200 text-blue-900" },
+  "FiÃƒÂ©is": { emoji: "Ã°Å¸â€™Ëœ", class: "bg-pink-100 text-pink-700" },
+  "Em Risco": { emoji: "Ã°Å¸â€Â¥", class: "bg-orange-100 text-orange-700" },
+  "Hibernando": { emoji: "Ã°Å¸â€™Â¤", class: "bg-zinc-100 text-zinc-700" },
+  "Quase dormentes": { emoji: "Ã°Å¸Å’â„¢", class: "bg-violet-200 text-white" },
 };
 
 const AnaliseRFV = () => {
@@ -80,8 +80,8 @@ const AnaliseRFV = () => {
 
       await loadData();
     } catch (error) {
-      console.error("Erro ao verificar autenticação:", error);
-      toast.error("Erro ao verificar permissões");
+      console.error("Erro ao verificar autenticaÃƒÂ§ÃƒÂ£o:", error);
+      toast.error("Erro ao verificar permissÃƒÂµes");
       navigate("/");
     } finally {
       setLoading(false);
@@ -99,7 +99,7 @@ const AnaliseRFV = () => {
 
       const analyses = (data as any[]) || [];
       
-      // Calcular métricas
+      // Calcular mÃƒÂ©tricas
       const uniqueClients = new Set(analyses.map(a => a.customer_id));
       const totalValor = analyses.reduce((sum, a) => sum + (a.receita_bruta_mensal || 0), 0);
       const uniqueSegments = new Set(analyses.map(a => a.segment).filter(Boolean));
@@ -111,7 +111,7 @@ const AnaliseRFV = () => {
         segmentosAtivos: uniqueSegments.size,
       });
 
-      // Calcular distribuição por segmentos
+      // Calcular distribuiÃƒÂ§ÃƒÂ£o por segmentos
       const segmentCount: Record<string, { count: number; totalValor: number }> = {};
       analyses.forEach(a => {
         const seg = a.segment || "Outros";
@@ -123,7 +123,7 @@ const AnaliseRFV = () => {
       });
 
       const segmentsData: SegmentData[] = Object.entries(segmentCount).map(([nome, data]) => {
-        const badge = segmentsBadges[nome as keyof typeof segmentsBadges] || { emoji: "📊", class: "bg-gray-100 text-gray-700" };
+        const badge = segmentsBadges[nome as keyof typeof segmentsBadges] || { emoji: "Ã°Å¸â€œÅ ", class: "bg-gray-100 text-gray-700" };
         return {
           nome,
           emoji: badge.emoji,
@@ -164,13 +164,13 @@ const AnaliseRFV = () => {
       setMatrix(matrixData);
     } catch (error) {
       console.error("Erro ao carregar dados:", error);
-      toast.error("Erro ao carregar análise RFV");
+      toast.error("Erro ao carregar anÃƒÂ¡lise RFV");
     }
   };
 
   const getClusterName = (r: number, fm: number): string => {
-    if (r >= 4 && fm >= 4) return "Campeões";
-    if (r >= 4 && fm >= 2) return "Fiéis";
+    if (r >= 4 && fm >= 4) return "CampeÃƒÂµes";
+    if (r >= 4 && fm >= 2) return "FiÃƒÂ©is";
     if (r >= 3 && fm >= 3) return "Promissores";
     if (r >= 3) return "Em Potenciais";
     if (r >= 2 && fm >= 3) return "Novos";
@@ -181,8 +181,8 @@ const AnaliseRFV = () => {
 
   const getClusterColor = (cluster: string): string => {
     const colors: Record<string, string> = {
-      "Campeões": "bg-blue-200 hover:bg-blue-300",
-      "Fiéis": "bg-pink-100 hover:bg-pink-200",
+      "CampeÃƒÂµes": "bg-blue-200 hover:bg-blue-300",
+      "FiÃƒÂ©is": "bg-pink-100 hover:bg-pink-200",
       "Promissores": "bg-blue-100 hover:bg-blue-200",
       "Em Potenciais": "bg-blue-100 hover:bg-blue-200",
       "Novos": "bg-blue-100 hover:bg-blue-200",
@@ -217,8 +217,8 @@ const AnaliseRFV = () => {
           <div className="max-w-[1200px] mx-auto space-y-6">
             {/* Header */}
             <div>
-              <h1 className="text-2xl font-semibold text-zinc-900">Análise RFV</h1>
-              <p className="text-sm text-zinc-500 mt-1">Recência, Frequência e Valor dos clientes</p>
+              <h1 className="text-2xl font-semibold text-zinc-900">AnÃƒÂ¡lise RFV</h1>
+              <p className="text-sm text-zinc-500 mt-1">RecÃƒÂªncia, FrequÃƒÂªncia e Valor dos clientes</p>
             </div>
 
             {/* Filtros */}
@@ -226,7 +226,7 @@ const AnaliseRFV = () => {
               <CardContent className="p-5">
                 <div className="flex gap-4 flex-wrap">
                   <div className="space-y-2">
-                    <Label htmlFor="start-date" className="text-sm text-zinc-600">Data Início</Label>
+                    <Label htmlFor="start-date" className="text-sm text-zinc-600">Data InÃƒÂ­cio</Label>
                     <Input
                       id="start-date"
                       type="date"
@@ -279,7 +279,7 @@ const AnaliseRFV = () => {
                 <CardContent className="p-5">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-sm text-zinc-500">Ticket Médio</p>
+                      <p className="text-sm text-zinc-500">Ticket MÃƒÂ©dio</p>
                       <p className="text-2xl font-semibold mt-1">{formatCurrency(metrics.ticketMedio)}</p>
                     </div>
                     <TrendingUp className="h-8 w-8 text-blue-600" />
@@ -300,10 +300,10 @@ const AnaliseRFV = () => {
               </Card>
             </div>
 
-            {/* Distribuição por Segmentos */}
+            {/* DistribuiÃƒÂ§ÃƒÂ£o por Segmentos */}
             <Card className="rounded-2xl shadow-sm">
               <CardHeader className="p-5">
-                <CardTitle className="text-xl font-semibold">Distribuição por Segmentos RFV</CardTitle>
+                <CardTitle className="text-xl font-semibold">DistribuiÃƒÂ§ÃƒÂ£o por Segmentos RFV</CardTitle>
               </CardHeader>
               <CardContent className="p-5 pt-0">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -315,7 +315,7 @@ const AnaliseRFV = () => {
                       </Badge>
                       <p className="text-2xl font-bold text-zinc-900">{seg.count}</p>
                       <p className="text-sm text-zinc-500">{seg.percentual.toFixed(1)}% do total</p>
-                      <p className="text-xs text-zinc-400 mt-2">Valor médio: {formatCurrency(seg.valorMedio)}</p>
+                      <p className="text-xs text-zinc-400 mt-2">Valor mÃƒÂ©dio: {formatCurrency(seg.valorMedio)}</p>
                     </div>
                   ))}
                 </div>
@@ -325,8 +325,8 @@ const AnaliseRFV = () => {
             {/* Matriz RFV 5x5 */}
             <Card className="rounded-2xl shadow-sm">
               <CardHeader className="p-5">
-                <CardTitle className="text-xl font-semibold">Matriz de Classificação RFV</CardTitle>
-                <p className="text-sm text-zinc-500 mt-1">Recência (R) × Frequência+Monetário (FM)</p>
+                <CardTitle className="text-xl font-semibold">Matriz de ClassificaÃƒÂ§ÃƒÂ£o RFV</CardTitle>
+                <p className="text-sm text-zinc-500 mt-1">RecÃƒÂªncia (R) Ãƒâ€” FrequÃƒÂªncia+MonetÃƒÂ¡rio (FM)</p>
               </CardHeader>
               <CardContent className="p-5 pt-0">
                 <div className="overflow-x-auto">
@@ -385,15 +385,15 @@ const AnaliseRFV = () => {
                                     </div>
 
                                     <div className="bg-blue-50 p-3 rounded-lg">
-                                      <p className="text-xs font-semibold text-blue-900 mb-1">Ação recomendada</p>
+                                      <p className="text-xs font-semibold text-blue-900 mb-1">AÃƒÂ§ÃƒÂ£o recomendada</p>
                                       <p className="text-xs text-blue-700">
-                                        {cell.cluster === "Campeões" && "Manter engajamento com programas VIP"}
-                                        {cell.cluster === "Fiéis" && "Reforçar relacionamento e cross-sell"}
-                                        {cell.cluster === "Promissores" && "Incentivar aumento de frequência"}
-                                        {cell.cluster === "Em Potenciais" && "Campanhas de ativação"}
+                                        {cell.cluster === "CampeÃƒÂµes" && "Manter engajamento com programas VIP"}
+                                        {cell.cluster === "FiÃƒÂ©is" && "ReforÃƒÂ§ar relacionamento e cross-sell"}
+                                        {cell.cluster === "Promissores" && "Incentivar aumento de frequÃƒÂªncia"}
+                                        {cell.cluster === "Em Potenciais" && "Campanhas de ativaÃƒÂ§ÃƒÂ£o"}
                                         {cell.cluster === "Novos" && "Onboarding e primeira compra"}
                                         {cell.cluster === "Em Risco" && "Reengajamento urgente"}
-                                        {cell.cluster === "Hibernando" && "Campanha de reativação"}
+                                        {cell.cluster === "Hibernando" && "Campanha de reativaÃƒÂ§ÃƒÂ£o"}
                                         {cell.cluster === "Quase dormentes" && "Win-back agressivo"}
                                       </p>
                                     </div>

@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { supabase } from "../../integrations/supabase/client";
+import { Card, CardContent } from "../ui/card";
+import { Badge } from "../ui/badge";
+import { Input } from "../ui/input";
+import { Button } from "../ui/button";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
 import {
   ClipboardList, Search, CheckCircle2, XCircle, Clock,
   UserPlus, UserMinus, Eye
@@ -80,7 +80,7 @@ export function PartnerRegistrations({ userId, userIds }: { userId: string; user
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-lg font-semibold">Histórico de Cadastros</h2>
+        <h2 className="text-lg font-semibold">HistÃƒÂ³rico de Cadastros</h2>
         <p className="text-sm text-muted-foreground">
           Todos os cadastros enviados pelas suas empresas clientes
         </p>
@@ -228,7 +228,7 @@ export function PartnerRegistrations({ userId, userIds }: { userId: string; user
               </div>
               {selected.rejection_reason && (
                 <div className="p-3 bg-destructive/10 rounded-lg text-sm">
-                  <p className="text-muted-foreground mb-1">Motivo da negação</p>
+                  <p className="text-muted-foreground mb-1">Motivo da negaÃƒÂ§ÃƒÂ£o</p>
                   <p>{selected.rejection_reason}</p>
                 </div>
               )}

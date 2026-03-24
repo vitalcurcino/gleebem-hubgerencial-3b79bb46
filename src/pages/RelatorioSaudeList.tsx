@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { supabase } from "../integrations/supabase/client";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
+import { Button } from "../components/ui/button";
+import { Skeleton } from "../components/ui/skeleton";
 import { Building2, Calendar, TrendingUp, FileText, AlertCircle } from "lucide-react";
-import { Header } from "@/components/Header";
-import { useToast } from "@/hooks/use-toast";
+import { Header } from "../components/Header";
+import { useToast } from "../hooks/use-toast";
 
 interface HealthReport {
   id: string;
@@ -20,7 +20,7 @@ interface HealthReport {
 }
 
 const formatBRL = (value: number | null) => {
-  if (value == null) return "—";
+  if (value == null) return "Ã¢â‚¬â€";
   return new Intl.NumberFormat("pt-BR", {
     style: "currency",
     currency: "BRL",
@@ -57,7 +57,7 @@ export default function RelatorioSaudeList() {
   useEffect(() => {
     fetchReports();
 
-    // Realtime: atualiza automaticamente quando novos relatórios chegarem
+    // Realtime: atualiza automaticamente quando novos relatÃƒÂ³rios chegarem
     const channel = supabase
       .channel('health-reports-changes')
       .on(
@@ -68,13 +68,13 @@ export default function RelatorioSaudeList() {
           table: 'health_reports'
         },
         (payload) => {
-          console.log('✅ Novo relatório recebido:', payload.new);
+          console.log('Ã¢Å“â€¦ Novo relatÃƒÂ³rio recebido:', payload.new);
           const newReport = payload.new as HealthReport;
           setReports((prev) => [newReport, ...prev]);
           
           toast({
-            title: "Novo relatório recebido!",
-            description: `Relatório de ${newReport.empresa} foi adicionado.`,
+            title: "Novo relatÃƒÂ³rio recebido!",
+            description: `RelatÃƒÂ³rio de ${newReport.empresa} foi adicionado.`,
           });
         }
       )
@@ -86,7 +86,7 @@ export default function RelatorioSaudeList() {
           table: 'health_reports'
         },
         (payload) => {
-          console.log('🔄 Relatório atualizado:', payload.new);
+          console.log('Ã°Å¸â€â€ž RelatÃƒÂ³rio atualizado:', payload.new);
           setReports((prev) => 
             prev.map((r) => r.id === (payload.new as HealthReport).id ? payload.new as HealthReport : r)
           );
@@ -112,7 +112,7 @@ export default function RelatorioSaudeList() {
       if (fetchError) throw fetchError;
       setReports(data || []);
     } catch (err: any) {
-      setError(err.message || "Erro ao carregar relatórios");
+      setError(err.message || "Erro ao carregar relatÃƒÂ³rios");
     } finally {
       setLoading(false);
     }
@@ -166,19 +166,19 @@ export default function RelatorioSaudeList() {
         <div className="mb-8">
           <h1 className="text-4xl font-bold text-foreground mb-2 flex items-center gap-3">
             <FileText className="h-8 w-8" />
-            Relatórios de Saúde Corporativo
+            RelatÃƒÂ³rios de SaÃƒÂºde Corporativo
           </h1>
           <p className="text-muted-foreground text-lg">
-            {reports.length} {reports.length === 1 ? "relatório encontrado" : "relatórios encontrados"}
+            {reports.length} {reports.length === 1 ? "relatÃƒÂ³rio encontrado" : "relatÃƒÂ³rios encontrados"}
           </p>
         </div>
         {reports.length === 0 ? (
           <Card>
             <CardContent className="flex flex-col items-center justify-center py-12">
               <FileText className="h-16 w-16 text-muted-foreground mb-4" />
-              <p className="text-xl font-semibold mb-2">Nenhum relatório encontrado</p>
+              <p className="text-xl font-semibold mb-2">Nenhum relatÃƒÂ³rio encontrado</p>
               <p className="text-muted-foreground text-center">
-                Os relatórios enviados via webhook aparecerão aqui.
+                Os relatÃƒÂ³rios enviados via webhook aparecerÃƒÂ£o aqui.
               </p>
             </CardContent>
           </Card>
@@ -208,7 +208,7 @@ export default function RelatorioSaudeList() {
                   
                   {report.total_usuarios != null && (
                     <div className="flex items-center justify-between">
-                      <span className="text-sm text-muted-foreground">Usuários</span>
+                      <span className="text-sm text-muted-foreground">UsuÃƒÂ¡rios</span>
                       <span className="font-semibold">{report.total_usuarios}</span>
                     </div>
                   )}

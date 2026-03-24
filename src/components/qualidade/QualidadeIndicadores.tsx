@@ -2,18 +2,18 @@ import { useEffect, useMemo, useState } from "react";
 import { format } from "date-fns";
 import { CalendarIcon, Minus, Pencil, Plus, Search, Trash2, TrendingDown, TrendingUp } from "lucide-react";
 
-import { qualityIndicators, getTrafficLight, getTrend, trafficLightColors, type TrafficLight, type QualityIndicatorMock } from "@/data/qualidadeMockData";
-import { supabase } from "@/integrations/supabase/client";
-import { toast } from "@/hooks/use-toast";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Textarea } from "@/components/ui/textarea";
+import { qualityIndicators, getTrafficLight, getTrend, trafficLightColors, type TrafficLight, type QualityIndicatorMock } from "../../data/qualidadeMockData";
+import { supabase } from "../../integrations/supabase/client";
+import { toast } from "../../hooks/use-toast";
+import { Badge } from "../ui/badge";
+import { Button } from "../ui/button";
+import { Card, CardContent } from "../ui/card";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "../ui/dialog";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
+import { Textarea } from "../ui/textarea";
 import { EditIndicatorDialog } from "./EditIndicatorDialog";
 
 type DbIndicator = {
@@ -53,7 +53,7 @@ type QualityCategory = {
   name: string;
 };
 
-// generateTargetPeriods removed — monthly targets managed via MonthlyTargetsEditor
+// generateTargetPeriods removed Ã¢â‚¬â€ monthly targets managed via MonthlyTargetsEditor
 
 const trafficLabels: Record<TrafficLight, string> = { green: "Na meta", yellow: "Atencao", red: "Fora da meta" };
 const categories = [...new Set(qualityIndicators.map((indicator) => indicator.category))];
@@ -211,7 +211,7 @@ export function QualidadeIndicadores() {
 
   const allIndicators = useMemo<UnifiedIndicator[]>(() => {
     const dbTitles = new Set(dbIndicators.map((d) => d.title.toLowerCase()));
-    const freqLabel: Record<string, string> = { diario: "Diário", semanal: "Semanal", mensal: "Mensal", trimestral: "Trimestral", anual: "Anual" };
+    const freqLabel: Record<string, string> = { diario: "DiÃƒÂ¡rio", semanal: "Semanal", mensal: "Mensal", trimestral: "Trimestral", anual: "Anual" };
 
     const fromMock: UnifiedIndicator[] = qualityIndicators
       .filter((m) => !dbTitles.has(m.title.toLowerCase()))
@@ -279,10 +279,10 @@ export function QualidadeIndicadores() {
 
   const handleDelete = async (ind: typeof allIndicators[number]) => {
     if (!ind.isDb) {
-      toast({ title: "Indicadores modelo não podem ser excluídos", variant: "destructive" });
+      toast({ title: "Indicadores modelo nÃƒÂ£o podem ser excluÃƒÂ­dos", variant: "destructive" });
       return;
     }
-    const confirmed = window.confirm(`Tem certeza que deseja excluir o indicador "${ind.title}"? Esta ação não pode ser desfeita.`);
+    const confirmed = window.confirm(`Tem certeza que deseja excluir o indicador "${ind.title}"? Esta aÃƒÂ§ÃƒÂ£o nÃƒÂ£o pode ser desfeita.`);
     if (!confirmed) return;
 
     const { error } = await supabase.from("quality_indicators").update({ is_active: false } as any).eq("id", ind.id);
@@ -290,7 +290,7 @@ export function QualidadeIndicadores() {
       toast({ title: "Erro ao excluir", description: error.message, variant: "destructive" });
       return;
     }
-    toast({ title: "Indicador excluído com sucesso" });
+    toast({ title: "Indicador excluÃƒÂ­do com sucesso" });
     loadDbIndicators();
   };
 
@@ -537,7 +537,7 @@ export function QualidadeIndicadores() {
                         {ind.trafficLight ? (
                           <div className="mx-auto h-3 w-3 rounded-full" style={{ backgroundColor: trafficLightColors[ind.trafficLight] }} title={trafficLabels[ind.trafficLight]} />
                         ) : (
-                          <div className="mx-auto h-3 w-3 rounded-full bg-muted" title="Sem lançamento" />
+                          <div className="mx-auto h-3 w-3 rounded-full bg-muted" title="Sem lanÃƒÂ§amento" />
                         )}
                       </TableCell>
                       <TableCell>
@@ -548,11 +548,11 @@ export function QualidadeIndicadores() {
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-wrap gap-1">
-                          {ind.area ? <Badge variant="outline" className="text-[10px]">{ind.area}</Badge> : <span className="text-xs text-muted-foreground">—</span>}
+                          {ind.area ? <Badge variant="outline" className="text-[10px]">{ind.area}</Badge> : <span className="text-xs text-muted-foreground">Ã¢â‚¬â€</span>}
                           {ind.category ? <Badge variant="secondary" className="text-[10px]">{ind.category}</Badge> : null}
                         </div>
                       </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{ind.owner || "—"}</TableCell>
+                      <TableCell className="text-sm text-muted-foreground">{ind.owner || "Ã¢â‚¬â€"}</TableCell>
                       <TableCell className="text-right text-sm font-medium text-muted-foreground">{ind.target} {ind.unit}</TableCell>
                       <TableCell className="text-right">
                         {ind.currentValue != null ? (
@@ -560,7 +560,7 @@ export function QualidadeIndicadores() {
                             {ind.currentValue} {ind.unit}
                           </span>
                         ) : (
-                          <span className="text-xs text-muted-foreground">—</span>
+                          <span className="text-xs text-muted-foreground">Ã¢â‚¬â€</span>
                         )}
                       </TableCell>
                       <TableCell className="text-center">

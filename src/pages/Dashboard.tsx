@@ -3,17 +3,17 @@ import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { addDays, format, isThisWeek, isToday, isTomorrow, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Briefcase, CalendarDays, ChevronRight, DollarSign, Megaphone, Plus, ShieldCheck, Target, TrendingUp, Users, Video } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import { DashboardSidebar } from "@/components/DashboardSidebar";
-import { Header } from "@/components/Header";
-import { MobileBottomNav } from "@/components/MobileBottomNav";
-import { DashboardCalendar } from "@/components/dashboard/DashboardCalendar";
-import { DashboardEventForm } from "@/components/dashboard/DashboardEventForm";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Briefcase, BriefcaseBusiness, CalendarDays, ChevronRight, DollarSign, Megaphone, Plus, ShieldCheck, Target, TrendingUp, Users, Video } from "lucide-react";
+import { supabase } from "../integrations/supabase/client";
+import { DashboardSidebar } from "../components/DashboardSidebar";
+import { Header } from "../components/Header";
+import { MobileBottomNav } from "../components/MobileBottomNav";
+import { DashboardCalendar } from "../components/dashboard/DashboardCalendar";
+import { DashboardEventForm } from "../components/dashboard/DashboardEventForm";
+import { Badge } from "../components/ui/badge";
+import { Button } from "../components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
+import { Skeleton } from "../components/ui/skeleton";
 
 interface CompanyEvent {
   id: string;
@@ -28,6 +28,13 @@ interface CompanyEvent {
 }
 
 const moduleCards = [
+  {
+    title: "CRM",
+    description: "Leads, pipeline e agenda comercial",
+    icon: BriefcaseBusiness,
+    path: "/crm",
+    iconBg: "bg-indigo-50 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-300"
+  },
   {
     title: "CISC",
     description: "Customer Success Center",
@@ -52,7 +59,7 @@ const moduleCards = [
   },
   {
     title: "Marketing",
-    description: "Campanhas e Nutrição de Funil",
+    description: "Campanhas e NutriÃƒÂ§ÃƒÂ£o de Funil",
     icon: Megaphone,
     path: "/marketing",
     iconBg: "bg-pink-50 text-pink-600 dark:bg-pink-500/20 dark:text-pink-300"
@@ -66,7 +73,7 @@ const moduleCards = [
   },
   {
     title: "Qualidade",
-    description: "Indicadores e Gestão da Qualidade",
+    description: "Indicadores e GestÃƒÂ£o da Qualidade",
     icon: ShieldCheck,
     path: "/qualidade",
     iconBg: "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-300"

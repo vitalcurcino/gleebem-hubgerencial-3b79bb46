@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { supabase } from "../integrations/supabase/client";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
+import { Button } from "../components/ui/button";
+import { Skeleton } from "../components/ui/skeleton";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from "recharts";
 import { AlertCircle, TrendingUp, Users, Clock, Star, DollarSign, Activity, ArrowLeft, Lightbulb } from "lucide-react";
-import { Header } from "@/components/Header";
+import { Header } from "../components/Header";
 
 interface HealthReport {
   id: string;
@@ -37,7 +37,7 @@ interface Economy {
 }
 
 const formatBRL = (value: number | null) => {
-  if (value == null) return "—";
+  if (value == null) return "Ã¢â‚¬â€";
   return new Intl.NumberFormat("pt-BR", {
     style: "currency",
     currency: "BRL",
@@ -45,12 +45,12 @@ const formatBRL = (value: number | null) => {
 };
 
 const formatNumber = (value: number | null) => {
-  if (value == null) return "—";
+  if (value == null) return "Ã¢â‚¬â€";
   return new Intl.NumberFormat("pt-BR").format(value);
 };
 
 const formatMinutos = (value: number | null) => {
-  if (value == null) return "—";
+  if (value == null) return "Ã¢â‚¬â€";
   return `${value.toFixed(1)} min`;
 };
 
@@ -88,14 +88,14 @@ export default function RelatorioSaudeDetalhes() {
       if (reportError) throw reportError;
       
       if (!reportData) {
-        setError("Relatório não encontrado.");
+        setError("RelatÃƒÂ³rio nÃƒÂ£o encontrado.");
         setLoading(false);
         return;
       }
 
       setReport(reportData);
 
-      // Buscar diagnósticos
+      // Buscar diagnÃƒÂ³sticos
       const { data: diagData } = await supabase
         .from("health_report_diagnoses")
         .select("*")
@@ -113,7 +113,7 @@ export default function RelatorioSaudeDetalhes() {
 
       setEconomy(ecoData || []);
     } catch (err: any) {
-      setError(err.message || "Erro ao carregar o relatório");
+      setError(err.message || "Erro ao carregar o relatÃƒÂ³rio");
     } finally {
       setLoading(false);
     }
@@ -189,15 +189,15 @@ export default function RelatorioSaudeDetalhes() {
             Voltar para lista
           </Button>
           <h1 className="text-4xl font-bold text-foreground mb-2">
-            Relatório de Saúde Corporativo
+            RelatÃƒÂ³rio de SaÃƒÂºde Corporativo
           </h1>
           <p className="text-muted-foreground text-lg">{report.empresa}</p>
           <p className="text-muted-foreground text-sm">
-            Período: {formatDate(report.periodo_inicio)} a {formatDate(report.periodo_fim)}
+            PerÃƒÂ­odo: {formatDate(report.periodo_inicio)} a {formatDate(report.periodo_fim)}
           </p>
         </div>
 
-        {/* Métricas Principais */}
+        {/* MÃƒÂ©tricas Principais */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between pb-2">
@@ -211,7 +211,7 @@ export default function RelatorioSaudeDetalhes() {
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium">Total de Usuários</CardTitle>
+              <CardTitle className="text-sm font-medium">Total de UsuÃƒÂ¡rios</CardTitle>
               <Users className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
@@ -221,7 +221,7 @@ export default function RelatorioSaudeDetalhes() {
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium">Tempo Médio de Espera</CardTitle>
+              <CardTitle className="text-sm font-medium">Tempo MÃƒÂ©dio de Espera</CardTitle>
               <Clock className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
@@ -231,12 +231,12 @@ export default function RelatorioSaudeDetalhes() {
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium">Satisfação (CSAT)</CardTitle>
+              <CardTitle className="text-sm font-medium">SatisfaÃƒÂ§ÃƒÂ£o (CSAT)</CardTitle>
               <Star className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">
-                {report.csat ? report.csat.toFixed(1) : "—"}
+                {report.csat ? report.csat.toFixed(1) : "Ã¢â‚¬â€"}
               </div>
             </CardContent>
           </Card>
@@ -248,7 +248,7 @@ export default function RelatorioSaudeDetalhes() {
             </CardHeader>
             <CardContent>
               <div className="text-lg font-semibold truncate">
-                {report.especialidade_principal || "—"}
+                {report.especialidade_principal || "Ã¢â‚¬â€"}
               </div>
             </CardContent>
           </Card>
@@ -264,12 +264,12 @@ export default function RelatorioSaudeDetalhes() {
           </Card>
         </div>
 
-        {/* Diagnósticos mais recorrentes */}
+        {/* DiagnÃƒÂ³sticos mais recorrentes */}
         {diagnoses.length > 0 && (
           <Card>
             <CardHeader>
-              <CardTitle>Diagnósticos mais Recorrentes</CardTitle>
-              <CardDescription>Top {diagnoses.length} diagnósticos identificados</CardDescription>
+              <CardTitle>DiagnÃƒÂ³sticos mais Recorrentes</CardTitle>
+              <CardDescription>Top {diagnoses.length} diagnÃƒÂ³sticos identificados</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-2">
@@ -284,7 +284,7 @@ export default function RelatorioSaudeDetalhes() {
                     <div className="flex-1 min-w-0">
                       <p className="font-medium">{diag.name}</p>
                       {diag.code && (
-                        <p className="text-sm text-muted-foreground">Código: {diag.code}</p>
+                        <p className="text-sm text-muted-foreground">CÃƒÂ³digo: {diag.code}</p>
                       )}
                     </div>
                   </div>
@@ -294,12 +294,12 @@ export default function RelatorioSaudeDetalhes() {
           </Card>
         )}
 
-        {/* Gráfico de Consultas por Especialidade */}
+        {/* GrÃƒÂ¡fico de Consultas por Especialidade */}
         {chartData.length > 0 && (
           <Card>
             <CardHeader>
               <CardTitle>Consultas por Especialidade</CardTitle>
-              <CardDescription>Distribuição de consultas realizadas</CardDescription>
+              <CardDescription>DistribuiÃƒÂ§ÃƒÂ£o de consultas realizadas</CardDescription>
             </CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={300}>
@@ -336,7 +336,7 @@ export default function RelatorioSaudeDetalhes() {
           <Card>
             <CardHeader>
               <CardTitle>Economia por Especialidade</CardTitle>
-              <CardDescription>Detalhamento de economia gerada por área médica</CardDescription>
+              <CardDescription>Detalhamento de economia gerada por ÃƒÂ¡rea mÃƒÂ©dica</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="overflow-x-auto">
@@ -345,7 +345,7 @@ export default function RelatorioSaudeDetalhes() {
                     <tr className="border-b border-border">
                       <th className="text-left p-3 font-semibold">Especialidade</th>
                       <th className="text-right p-3 font-semibold">Consultas</th>
-                      <th className="text-right p-3 font-semibold">Valor Médio</th>
+                      <th className="text-right p-3 font-semibold">Valor MÃƒÂ©dio</th>
                       <th className="text-right p-3 font-semibold">Valor Total</th>
                     </tr>
                   </thead>
@@ -395,13 +395,13 @@ export default function RelatorioSaudeDetalhes() {
           </Card>
         )}
 
-        {/* Soluções */}
+        {/* SoluÃƒÂ§ÃƒÂµes */}
         {solucoes.length > 0 && (
           <Card className="border-blue-500/50">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-blue-600 dark:text-blue-400">
                 <Lightbulb className="h-5 w-5" />
-                Soluções Propostas
+                SoluÃƒÂ§ÃƒÂµes Propostas
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -409,7 +409,7 @@ export default function RelatorioSaudeDetalhes() {
                 {solucoes.map((solucao: any, idx: number) => (
                   <div key={idx} className="border-l-4 border-blue-500 pl-4 py-2">
                     <h4 className="font-semibold text-sm mb-2 capitalize text-blue-700 dark:text-blue-300">
-                      {solucao.tipo?.replace(/_/g, ' ') || 'Solução'}
+                      {solucao.tipo?.replace(/_/g, ' ') || 'SoluÃƒÂ§ÃƒÂ£o'}
                     </h4>
                     <p className="text-sm text-muted-foreground whitespace-pre-wrap">
                       {solucao.descricao || solucao}
@@ -421,20 +421,20 @@ export default function RelatorioSaudeDetalhes() {
           </Card>
         )}
 
-        {/* Recomendações */}
+        {/* RecomendaÃƒÂ§ÃƒÂµes */}
         {recomendacoes.length > 0 && (
           <Card className="border-primary/50">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-primary">
                 <TrendingUp className="h-5 w-5" />
-                Recomendações
+                RecomendaÃƒÂ§ÃƒÂµes
               </CardTitle>
             </CardHeader>
             <CardContent>
               <ul className="space-y-2">
                 {recomendacoes.map((rec: any, idx: number) => (
                   <li key={idx} className="flex items-start gap-2">
-                    <span className="text-primary mt-1">•</span>
+                    <span className="text-primary mt-1">Ã¢â‚¬Â¢</span>
                     <span className="whitespace-pre-wrap">
                       {typeof rec === 'string' ? rec : rec.descricao || JSON.stringify(rec)}
                     </span>

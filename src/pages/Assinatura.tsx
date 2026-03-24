@@ -1,13 +1,13 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
-import { Header } from "@/components/Header";
-import { DashboardSidebar } from "@/components/DashboardSidebar";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { AssinaturaDashboard } from "@/components/assinatura/AssinaturaDashboard";
-import { AssinaturaPlano } from "@/components/assinatura/AssinaturaPlano";
-import { AssinaturaDependentes } from "@/components/assinatura/AssinaturaDependentes";
-import { AssinaturaPagamentos } from "@/components/assinatura/AssinaturaPagamentos";
+import { supabase } from "../integrations/supabase/client";
+import { Header } from "../components/Header";
+import { DashboardSidebar } from "../components/DashboardSidebar";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
+import { AssinaturaDashboard } from "../components/assinatura/AssinaturaDashboard";
+import { AssinaturaPlano } from "../components/assinatura/AssinaturaPlano";
+import { AssinaturaDependentes } from "../components/assinatura/AssinaturaDependentes";
+import { AssinaturaPagamentos } from "../components/assinatura/AssinaturaPagamentos";
 import { CreditCard, LayoutDashboard, Package, Users, Receipt } from "lucide-react";
 
 export default function Assinatura() {

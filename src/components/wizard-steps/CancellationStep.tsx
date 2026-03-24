@@ -1,8 +1,8 @@
 import { UseFormReturn } from 'react-hook-form';
 import { FormData } from '../RegistrationWizard';
-import { FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
-import { AppIcon } from '@/components/AppIcon';
+import { FormField, FormItem, FormLabel, FormControl, FormMessage } from "../ui/form";
+import { Input } from "../ui/input";
+import { AppIcon } from "../AppIcon";
 
 interface CancellationStepProps {
   form: UseFormReturn<FormData>;

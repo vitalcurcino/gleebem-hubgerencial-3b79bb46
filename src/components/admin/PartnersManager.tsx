@@ -1,16 +1,16 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { supabase } from "../../integrations/supabase/client";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../ui/card";
+import { Badge } from "../ui/badge";
+import { Switch } from "../ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "../ui/dialog";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "../ui/alert-dialog";
 import { Plus, Building2, Users, ChevronRight, ArrowLeft, UserPlus, Shield, Eye, Pencil, Copy, ExternalLink, CheckCircle2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
@@ -145,11 +145,11 @@ export function PartnersManager() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["partner-organizations"] });
-      toast.success("Organização parceira criada!");
+      toast.success("OrganizaÃƒÂ§ÃƒÂ£o parceira criada!");
       setOrgDialogOpen(false);
       setOrgForm(defaultOrgForm);
     },
-    onError: (e: any) => toast.error(e.message || "Erro ao criar organização"),
+    onError: (e: any) => toast.error(e.message || "Erro ao criar organizaÃƒÂ§ÃƒÂ£o"),
   });
 
   // Update organization
@@ -168,7 +168,7 @@ export function PartnersManager() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["partner-organizations"] });
-      toast.success("Organização atualizada!");
+      toast.success("OrganizaÃƒÂ§ÃƒÂ£o atualizada!");
       setEditOrgDialogOpen(false);
       if (selectedOrg) {
         setSelectedOrg({
@@ -202,7 +202,7 @@ export function PartnersManager() {
   // Add user to org
   const addUserMutation = useMutation({
     mutationFn: async (data: typeof defaultUserForm) => {
-      if (!selectedOrg) throw new Error("Nenhuma organização selecionada");
+      if (!selectedOrg) throw new Error("Nenhuma organizaÃƒÂ§ÃƒÂ£o selecionada");
       const { data: { session } } = await supabase.auth.getSession();
 
       // Create auth user via edge function
@@ -218,7 +218,7 @@ export function PartnersManager() {
       if (error) throw error;
       if (result?.error) throw new Error(result.error);
       const newUserId = result.user?.id;
-      if (!newUserId) throw new Error("Usuário não criado");
+      if (!newUserId) throw new Error("UsuÃƒÂ¡rio nÃƒÂ£o criado");
 
       // Create partner_users entry linked to org
       const { error: partnerError } = await supabase.from("partner_users").insert({
@@ -236,11 +236,11 @@ export function PartnersManager() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["partner-org-users", selectedOrg?.id] });
       queryClient.invalidateQueries({ queryKey: ["partner-org-stats"] });
-      toast.success("Usuário adicionado ao parceiro!");
+      toast.success("UsuÃƒÂ¡rio adicionado ao parceiro!");
       setUserDialogOpen(false);
       setUserForm(defaultUserForm);
     },
-    onError: (e: any) => toast.error(e.message || "Erro ao criar usuário"),
+    onError: (e: any) => toast.error(e.message || "Erro ao criar usuÃƒÂ¡rio"),
   });
 
   // Toggle user active
@@ -254,7 +254,7 @@ export function PartnersManager() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["partner-org-users", selectedOrg?.id] });
-      toast.success("Status do usuário atualizado!");
+      toast.success("Status do usuÃƒÂ¡rio atualizado!");
     },
     onError: (e: any) => toast.error(e.message),
   });
@@ -270,7 +270,7 @@ export function PartnersManager() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["partner-org-users", selectedOrg?.id] });
-      toast.success("Permissão atualizada!");
+      toast.success("PermissÃƒÂ£o atualizada!");
     },
     onError: (e: any) => toast.error(e.message),
   });
@@ -303,11 +303,11 @@ export function PartnersManager() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["partner-organizations"] });
       queryClient.invalidateQueries({ queryKey: ["partner-org-stats"] });
-      toast.success("Organização removida!");
+      toast.success("OrganizaÃƒÂ§ÃƒÂ£o removida!");
       setDeleteOrgTarget(null);
       setSelectedOrg(null);
     },
-    onError: (e: any) => toast.error(e.message || "Erro ao remover organização"),
+    onError: (e: any) => toast.error(e.message || "Erro ao remover organizaÃƒÂ§ÃƒÂ£o"),
   });
 
   const roleLabel = (role: string) => PARTNER_ROLES.find(r => r.value === role)?.label || role;
@@ -317,7 +317,7 @@ export function PartnersManager() {
     return "outline";
   };
 
-  // ─── Detail View (selected org) ───
+  // Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ Detail View (selected org) Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
   if (selectedOrg) {
     return (
       <div className="space-y-6">
@@ -367,13 +367,13 @@ export function PartnersManager() {
           <CardHeader>
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle className="text-base">Usuários com Acesso</CardTitle>
+                <CardTitle className="text-base">UsuÃƒÂ¡rios com Acesso</CardTitle>
                 <CardDescription>
-                  Gerencie quem tem acesso ao Portal do Parceiro desta organização
+                  Gerencie quem tem acesso ao Portal do Parceiro desta organizaÃƒÂ§ÃƒÂ£o
                 </CardDescription>
               </div>
               <Button onClick={() => { setUserForm(defaultUserForm); setUserDialogOpen(true); }}>
-                <UserPlus className="h-4 w-4 mr-2" /> Novo Usuário
+                <UserPlus className="h-4 w-4 mr-2" /> Novo UsuÃƒÂ¡rio
               </Button>
             </div>
           </CardHeader>
@@ -383,17 +383,17 @@ export function PartnersManager() {
             ) : !orgUsers?.length ? (
               <div className="flex flex-col items-center justify-center py-12 text-center">
                 <Users className="h-12 w-12 text-muted-foreground/30 mb-4" />
-                <p className="text-muted-foreground">Nenhum usuário cadastrado nesta organização.</p>
+                <p className="text-muted-foreground">Nenhum usuÃƒÂ¡rio cadastrado nesta organizaÃƒÂ§ÃƒÂ£o.</p>
                 <Button className="mt-4" onClick={() => { setUserForm(defaultUserForm); setUserDialogOpen(true); }}>
-                  <UserPlus className="h-4 w-4 mr-2" /> Adicionar Primeiro Usuário
+                  <UserPlus className="h-4 w-4 mr-2" /> Adicionar Primeiro UsuÃƒÂ¡rio
                 </Button>
               </div>
             ) : (
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Usuário</TableHead>
-                    <TableHead>Permissão</TableHead>
+                    <TableHead>UsuÃƒÂ¡rio</TableHead>
+                    <TableHead>PermissÃƒÂ£o</TableHead>
                     <TableHead className="hidden md:table-cell">Desde</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead className="w-10"></TableHead>
@@ -462,8 +462,8 @@ export function PartnersManager() {
         <Dialog open={userDialogOpen} onOpenChange={setUserDialogOpen}>
           <DialogContent className="max-w-md">
             <DialogHeader>
-              <DialogTitle>Novo Usuário</DialogTitle>
-              <DialogDescription>Adicionar usuário à organização {selectedOrg.name}</DialogDescription>
+              <DialogTitle>Novo UsuÃƒÂ¡rio</DialogTitle>
+              <DialogDescription>Adicionar usuÃƒÂ¡rio ÃƒÂ  organizaÃƒÂ§ÃƒÂ£o {selectedOrg.name}</DialogDescription>
             </DialogHeader>
             <div className="space-y-4">
               <div className="space-y-2">
@@ -492,16 +492,16 @@ export function PartnersManager() {
                 />
               </div>
               <div className="space-y-2">
-                <Label>Senha Provisória *</Label>
+                <Label>Senha ProvisÃƒÂ³ria *</Label>
                 <Input
                   type="password"
                   value={userForm.password}
                   onChange={(e) => setUserForm(p => ({ ...p, password: e.target.value }))}
-                  placeholder="Mínimo 8 caracteres"
+                  placeholder="MÃƒÂ­nimo 8 caracteres"
                 />
               </div>
               <div className="space-y-2">
-                <Label>Nível de Acesso</Label>
+                <Label>NÃƒÂ­vel de Acesso</Label>
                 <Select
                   value={userForm.partner_role}
                   onValueChange={(val) => setUserForm(p => ({ ...p, partner_role: val }))}
@@ -522,7 +522,7 @@ export function PartnersManager() {
                 </Select>
               </div>
               <p className="text-xs text-muted-foreground">
-                O usuário poderá acessar em <strong>/partner/login</strong>.
+                O usuÃƒÂ¡rio poderÃƒÂ¡ acessar em <strong>/partner/login</strong>.
               </p>
             </div>
             <DialogFooter>
@@ -531,7 +531,7 @@ export function PartnersManager() {
                 onClick={() => addUserMutation.mutate(userForm)}
                 disabled={!userForm.name || !userForm.email || !userForm.password || addUserMutation.isPending}
               >
-                {addUserMutation.isPending ? "Criando..." : "Adicionar Usuário"}
+                {addUserMutation.isPending ? "Criando..." : "Adicionar UsuÃƒÂ¡rio"}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -541,12 +541,12 @@ export function PartnersManager() {
         <Dialog open={editOrgDialogOpen} onOpenChange={setEditOrgDialogOpen}>
           <DialogContent className="max-w-md">
             <DialogHeader>
-              <DialogTitle>Editar Organização</DialogTitle>
-              <DialogDescription>Atualize os dados da organização parceira</DialogDescription>
+              <DialogTitle>Editar OrganizaÃƒÂ§ÃƒÂ£o</DialogTitle>
+              <DialogDescription>Atualize os dados da organizaÃƒÂ§ÃƒÂ£o parceira</DialogDescription>
             </DialogHeader>
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label>Nome da Organização *</Label>
+                <Label>Nome da OrganizaÃƒÂ§ÃƒÂ£o *</Label>
                 <Input value={orgForm.name} onChange={(e) => setOrgForm(p => ({ ...p, name: e.target.value }))} />
               </div>
               <div className="space-y-2">
@@ -580,7 +580,7 @@ export function PartnersManager() {
             <AlertDialogHeader>
               <AlertDialogTitle>Remover membro</AlertDialogTitle>
               <AlertDialogDescription>
-                Tem certeza que deseja remover <strong>{deleteUserTarget?.name || deleteUserTarget?.email}</strong> desta organização? Esta ação não pode ser desfeita.
+                Tem certeza que deseja remover <strong>{deleteUserTarget?.name || deleteUserTarget?.email}</strong> desta organizaÃƒÂ§ÃƒÂ£o? Esta aÃƒÂ§ÃƒÂ£o nÃƒÂ£o pode ser desfeita.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -599,9 +599,9 @@ export function PartnersManager() {
         <AlertDialog open={!!deleteOrgTarget} onOpenChange={(open) => !open && setDeleteOrgTarget(null)}>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Excluir organização</AlertDialogTitle>
+              <AlertDialogTitle>Excluir organizaÃƒÂ§ÃƒÂ£o</AlertDialogTitle>
               <AlertDialogDescription>
-                Tem certeza que deseja excluir a organização <strong>{deleteOrgTarget?.name}</strong>? Todos os membros vinculados também serão removidos. Esta ação não pode ser desfeita.
+                Tem certeza que deseja excluir a organizaÃƒÂ§ÃƒÂ£o <strong>{deleteOrgTarget?.name}</strong>? Todos os membros vinculados tambÃƒÂ©m serÃƒÂ£o removidos. Esta aÃƒÂ§ÃƒÂ£o nÃƒÂ£o pode ser desfeita.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -610,7 +610,7 @@ export function PartnersManager() {
                 className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                 onClick={() => deleteOrgTarget && deleteOrgMutation.mutate(deleteOrgTarget.id)}
               >
-                {deleteOrgMutation.isPending ? "Excluindo..." : "Excluir Organização"}
+                {deleteOrgMutation.isPending ? "Excluindo..." : "Excluir OrganizaÃƒÂ§ÃƒÂ£o"}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
@@ -619,7 +619,7 @@ export function PartnersManager() {
     );
   }
 
-  // ─── Organizations List ───
+  // Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ Organizations List Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
   return (
     <div className="space-y-4">
       {/* Partner Login Link Shortcut */}
@@ -643,13 +643,13 @@ export function PartnersManager() {
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle>Organizações Parceiras</CardTitle>
+              <CardTitle>OrganizaÃƒÂ§ÃƒÂµes Parceiras</CardTitle>
               <CardDescription>
-                Cada organização pode ter múltiplos usuários com diferentes níveis de acesso
+                Cada organizaÃƒÂ§ÃƒÂ£o pode ter mÃƒÂºltiplos usuÃƒÂ¡rios com diferentes nÃƒÂ­veis de acesso
               </CardDescription>
             </div>
             <Button onClick={() => { setOrgForm(defaultOrgForm); setOrgDialogOpen(true); }}>
-              <Plus className="h-4 w-4 mr-2" /> Nova Organização
+              <Plus className="h-4 w-4 mr-2" /> Nova OrganizaÃƒÂ§ÃƒÂ£o
             </Button>
           </div>
         </CardHeader>
@@ -659,18 +659,18 @@ export function PartnersManager() {
           ) : !orgs?.length ? (
             <div className="flex flex-col items-center justify-center py-12 text-center">
               <Building2 className="h-12 w-12 text-muted-foreground/30 mb-4" />
-              <p className="text-muted-foreground">Nenhuma organização parceira cadastrada.</p>
+              <p className="text-muted-foreground">Nenhuma organizaÃƒÂ§ÃƒÂ£o parceira cadastrada.</p>
             </div>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Organização</TableHead>
-                  <TableHead className="hidden md:table-cell">Usuários</TableHead>
+                  <TableHead>OrganizaÃƒÂ§ÃƒÂ£o</TableHead>
+                  <TableHead className="hidden md:table-cell">UsuÃƒÂ¡rios</TableHead>
                   <TableHead className="hidden md:table-cell">Empresas Clientes</TableHead>
                   <TableHead className="hidden md:table-cell">Desde</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Ações</TableHead>
+                  <TableHead className="text-right">AÃƒÂ§ÃƒÂµes</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -725,12 +725,12 @@ export function PartnersManager() {
       <Dialog open={orgDialogOpen} onOpenChange={setOrgDialogOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Nova Organização Parceira</DialogTitle>
-            <DialogDescription>Crie uma organização e depois adicione os usuários com acesso</DialogDescription>
+            <DialogTitle>Nova OrganizaÃƒÂ§ÃƒÂ£o Parceira</DialogTitle>
+            <DialogDescription>Crie uma organizaÃƒÂ§ÃƒÂ£o e depois adicione os usuÃƒÂ¡rios com acesso</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>Nome da Organização *</Label>
+              <Label>Nome da OrganizaÃƒÂ§ÃƒÂ£o *</Label>
               <Input
                 value={orgForm.name}
                 onChange={(e) => setOrgForm(p => ({ ...p, name: e.target.value }))}
@@ -769,7 +769,7 @@ export function PartnersManager() {
               onClick={() => createOrgMutation.mutate(orgForm)}
               disabled={!orgForm.name || createOrgMutation.isPending}
             >
-              {createOrgMutation.isPending ? "Criando..." : "Criar Organização"}
+              {createOrgMutation.isPending ? "Criando..." : "Criar OrganizaÃƒÂ§ÃƒÂ£o"}
             </Button>
           </DialogFooter>
         </DialogContent>

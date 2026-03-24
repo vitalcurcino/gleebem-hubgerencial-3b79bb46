@@ -1,12 +1,12 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
-import { Header } from "@/components/Header";
-import { DashboardSidebar } from "@/components/DashboardSidebar";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { EmpresaDashboard } from "@/components/empresa/EmpresaDashboard";
-import { EmpresaColaboradores } from "@/components/empresa/EmpresaColaboradores";
-import { EmpresaPagamentos } from "@/components/empresa/EmpresaPagamentos";
+import { supabase } from "../integrations/supabase/client";
+import { Header } from "../components/Header";
+import { DashboardSidebar } from "../components/DashboardSidebar";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
+import { EmpresaDashboard } from "../components/empresa/EmpresaDashboard";
+import { EmpresaColaboradores } from "../components/empresa/EmpresaColaboradores";
+import { EmpresaPagamentos } from "../components/empresa/EmpresaPagamentos";
 import { Building2, LayoutDashboard, Users, Receipt } from "lucide-react";
 
 export default function Empresa() {

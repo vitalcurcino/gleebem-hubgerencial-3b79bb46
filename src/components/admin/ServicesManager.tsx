@@ -1,15 +1,15 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '@/integrations/supabase/client';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { supabase } from '../../integrations/supabase/client';
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
+import { Textarea } from "../ui/textarea";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "../ui/dialog";
 import { toast } from 'sonner';
 import { Plus, Edit, Trash2 } from 'lucide-react';
-import { Switch } from '@/components/ui/switch';
+import { Switch } from "../ui/switch";
 
 export const ServicesManager = () => {
   const [services, setServices] = useState<any[]>([]);
@@ -33,8 +33,8 @@ export const ServicesManager = () => {
       if (error) throw error;
       setServices(data || []);
     } catch (error: any) {
-      console.error('Erro ao carregar serviços:', error);
-      toast.error('Erro ao carregar serviços');
+      console.error('Erro ao carregar serviÃƒÂ§os:', error);
+      toast.error('Erro ao carregar serviÃƒÂ§os');
     } finally {
       setLoading(false);
     }
@@ -46,7 +46,7 @@ export const ServicesManager = () => {
 
     try {
       if (editingService) {
-        // Atualizar serviço existente
+        // Atualizar serviÃƒÂ§o existente
         const { error } = await supabase
           .from('services')
           .update({
@@ -57,9 +57,9 @@ export const ServicesManager = () => {
           .eq('id', editingService.id);
 
         if (error) throw error;
-        toast.success('Serviço atualizado com sucesso!');
+        toast.success('ServiÃƒÂ§o atualizado com sucesso!');
       } else {
-        // Criar novo serviço
+        // Criar novo serviÃƒÂ§o
         const { error } = await supabase
           .from('services')
           .insert({
@@ -69,7 +69,7 @@ export const ServicesManager = () => {
           });
 
         if (error) throw error;
-        toast.success('Serviço criado com sucesso!');
+        toast.success('ServiÃƒÂ§o criado com sucesso!');
       }
 
       setFormData({ name: '', description: '', is_active: true });
@@ -77,8 +77,8 @@ export const ServicesManager = () => {
       setShowCreateDialog(false);
       loadServices();
     } catch (error: any) {
-      console.error('Erro ao salvar serviço:', error);
-      toast.error(error.message || 'Erro ao salvar serviço');
+      console.error('Erro ao salvar serviÃƒÂ§o:', error);
+      toast.error(error.message || 'Erro ao salvar serviÃƒÂ§o');
     } finally {
       setLoading(false);
     }
@@ -95,7 +95,7 @@ export const ServicesManager = () => {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Tem certeza que deseja excluir este serviço?')) return;
+    if (!confirm('Tem certeza que deseja excluir este serviÃƒÂ§o?')) return;
 
     try {
       const { error } = await supabase
@@ -104,11 +104,11 @@ export const ServicesManager = () => {
         .eq('id', id);
 
       if (error) throw error;
-      toast.success('Serviço excluído com sucesso!');
+      toast.success('ServiÃƒÂ§o excluÃƒÂ­do com sucesso!');
       loadServices();
     } catch (error: any) {
-      console.error('Erro ao excluir serviço:', error);
-      toast.error('Erro ao excluir serviço');
+      console.error('Erro ao excluir serviÃƒÂ§o:', error);
+      toast.error('Erro ao excluir serviÃƒÂ§o');
     }
   };
 
@@ -123,27 +123,27 @@ export const ServicesManager = () => {
       <CardHeader>
         <div className="flex items-center justify-between">
           <div>
-            <CardTitle>Gerenciar Serviços</CardTitle>
+            <CardTitle>Gerenciar ServiÃƒÂ§os</CardTitle>
             <CardDescription>
-              Adicione, edite ou remova serviços disponíveis
+              Adicione, edite ou remova serviÃƒÂ§os disponÃƒÂ­veis
             </CardDescription>
           </div>
           <Dialog open={showCreateDialog} onOpenChange={handleDialogClose}>
             <DialogTrigger asChild>
               <Button>
                 <Plus className="w-4 h-4 mr-2" />
-                Novo Serviço
+                Novo ServiÃƒÂ§o
               </Button>
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
                 <DialogTitle>
-                  {editingService ? 'Editar Serviço' : 'Criar Novo Serviço'}
+                  {editingService ? 'Editar ServiÃƒÂ§o' : 'Criar Novo ServiÃƒÂ§o'}
                 </DialogTitle>
               </DialogHeader>
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
-                  <Label htmlFor="name">Nome do Serviço</Label>
+                  <Label htmlFor="name">Nome do ServiÃƒÂ§o</Label>
                   <Input
                     id="name"
                     value={formData.name}
@@ -152,7 +152,7 @@ export const ServicesManager = () => {
                   />
                 </div>
                 <div>
-                  <Label htmlFor="description">Descrição</Label>
+                  <Label htmlFor="description">DescriÃƒÂ§ÃƒÂ£o</Label>
                   <Textarea
                     id="description"
                     value={formData.description}
@@ -166,7 +166,7 @@ export const ServicesManager = () => {
                     checked={formData.is_active}
                     onCheckedChange={(checked) => setFormData({ ...formData, is_active: checked })}
                   />
-                  <Label htmlFor="is_active">Serviço ativo</Label>
+                  <Label htmlFor="is_active">ServiÃƒÂ§o ativo</Label>
                 </div>
                 <div className="flex gap-2">
                   <Button type="submit" disabled={loading}>
@@ -186,9 +186,9 @@ export const ServicesManager = () => {
           <TableHeader>
             <TableRow>
               <TableHead>Nome</TableHead>
-              <TableHead>Descrição</TableHead>
+              <TableHead>DescriÃƒÂ§ÃƒÂ£o</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead>Ações</TableHead>
+              <TableHead>AÃƒÂ§ÃƒÂµes</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

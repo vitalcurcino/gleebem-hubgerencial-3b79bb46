@@ -1,4 +1,4 @@
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent } from "../../ui/card";
 import { Users, UserPlus, Grid3X3 } from "lucide-react";
 import type { IGProfile } from "./InstagramDashboard";
 

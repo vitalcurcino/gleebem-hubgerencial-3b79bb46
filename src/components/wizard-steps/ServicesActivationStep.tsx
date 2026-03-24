@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react';
 import { UseFormReturn } from 'react-hook-form';
 import { FormData } from '../RegistrationWizard';
-import { FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Textarea } from '@/components/ui/textarea';
-import { supabase } from '@/integrations/supabase/client';
+import { FormField, FormItem, FormLabel, FormControl, FormMessage } from "../ui/form";
+import { RadioGroup, RadioGroupItem } from "../ui/radio-group";
+import { Checkbox } from "../ui/checkbox";
+import { Textarea } from "../ui/textarea";
+import { supabase } from '../../integrations/supabase/client';
 import { toast } from 'sonner';
 
 interface ServicesActivationStepProps {
@@ -26,10 +26,10 @@ export const ServicesActivationStep = ({ form }: ServicesActivationStepProps) =>
     try {
       setLoading(true);
       
-      // Buscar sessão do usuário
+      // Buscar sessÃƒÂ£o do usuÃƒÂ¡rio
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
-        toast.error('Usuário não autenticado');
+        toast.error('UsuÃƒÂ¡rio nÃƒÂ£o autenticado');
         return;
       }
 
@@ -42,7 +42,7 @@ export const ServicesActivationStep = ({ form }: ServicesActivationStepProps) =>
 
       if (profileError) throw profileError;
       if (!profile?.company_id) {
-        toast.error('Empresa não encontrada');
+        toast.error('Empresa nÃƒÂ£o encontrada');
         return;
       }
 
@@ -55,7 +55,7 @@ export const ServicesActivationStep = ({ form }: ServicesActivationStepProps) =>
 
       if (companyError) throw companyError;
 
-      // Buscar todos os serviços ativos
+      // Buscar todos os serviÃƒÂ§os ativos
       const { data: allServices, error: servicesError } = await supabase
         .from('services')
         .select('*')
@@ -65,19 +65,19 @@ export const ServicesActivationStep = ({ form }: ServicesActivationStepProps) =>
 
       if (servicesError) throw servicesError;
 
-      // Mapear nomes de serviços para os campos da tabela companies
+      // Mapear nomes de serviÃƒÂ§os para os campos da tabela companies
       const serviceFieldMapping: Record<string, string> = {
-        'Telemedicina Básica': 'services_telemedicina_basica',
-        'Telemedicina Intermediária': 'services_telemedicina_intermediaria',
+        'Telemedicina BÃƒÂ¡sica': 'services_telemedicina_basica',
+        'Telemedicina IntermediÃƒÂ¡ria': 'services_telemedicina_intermediaria',
         'Telemedicina Premium': 'services_telemedicina_premium',
-        'Rede Saúde Familiar': 'services_rede_saude_familiar',
+        'Rede SaÃƒÂºde Familiar': 'services_rede_saude_familiar',
         'Seguro AP': 'services_seguro_ap',
         'Seguro Plano Funeral': 'services_seguro_plano_funeral',
-        'Plano Odontológico': 'services_plano_odontologico',
-        'Checkup Médico Anual': 'services_checkup_medico_anual',
+        'Plano OdontolÃƒÂ³gico': 'services_plano_odontologico',
+        'Checkup MÃƒÂ©dico Anual': 'services_checkup_medico_anual',
       };
 
-      // Filtrar apenas os serviços contratados pela empresa
+      // Filtrar apenas os serviÃƒÂ§os contratados pela empresa
       const contractedServices = (allServices || []).filter(service => {
         const fieldName = serviceFieldMapping[service.name];
         return fieldName && company[fieldName] === true;
@@ -85,8 +85,8 @@ export const ServicesActivationStep = ({ form }: ServicesActivationStepProps) =>
 
       setServices(contractedServices);
     } catch (error: any) {
-      console.error('Erro ao carregar serviços contratados:', error);
-      toast.error('Erro ao carregar serviços contratados');
+      console.error('Erro ao carregar serviÃƒÂ§os contratados:', error);
+      toast.error('Erro ao carregar serviÃƒÂ§os contratados');
     } finally {
       setLoading(false);
     }
@@ -103,9 +103,9 @@ export const ServicesActivationStep = ({ form }: ServicesActivationStepProps) =>
   return (
     <div className="space-y-6">
       <div className="text-center mb-6">
-        <h3 className="text-2xl font-bold text-foreground mb-2">Serviços para Ativar</h3>
+        <h3 className="text-2xl font-bold text-foreground mb-2">ServiÃƒÂ§os para Ativar</h3>
         <p className="text-muted-foreground">
-          Escolha o plano ou serviços que deseja contratar
+          Escolha o plano ou serviÃƒÂ§os que deseja contratar
         </p>
       </div>
 
@@ -114,7 +114,7 @@ export const ServicesActivationStep = ({ form }: ServicesActivationStepProps) =>
         name="serviceType"
         render={({ field }) => (
           <FormItem>
-            <FormLabel className="text-base font-semibold">Tipo de Serviço</FormLabel>
+            <FormLabel className="text-base font-semibold">Tipo de ServiÃƒÂ§o</FormLabel>
             <FormControl>
               <RadioGroup
                 onValueChange={field.onChange}
@@ -132,7 +132,7 @@ export const ServicesActivationStep = ({ form }: ServicesActivationStepProps) =>
                   </FormItem>
                   {!loading && services.length > 0 && (
                     <div className="ml-9 text-xs text-muted-foreground space-y-0.5">
-                      <p className="font-medium">Serviços contratados:</p>
+                      <p className="font-medium">ServiÃƒÂ§os contratados:</p>
                       <ul className="list-disc list-inside">
                         {services.map((service) => (
                           <li key={service.id}>{service.name}</li>
@@ -146,7 +146,7 @@ export const ServicesActivationStep = ({ form }: ServicesActivationStepProps) =>
                     <RadioGroupItem value="telemedicina" />
                   </FormControl>
                   <FormLabel className="font-normal cursor-pointer">
-                    Ativar Serviços Específicos
+                    Ativar ServiÃƒÂ§os EspecÃƒÂ­ficos
                   </FormLabel>
                 </FormItem>
               </RadioGroup>
@@ -158,14 +158,14 @@ export const ServicesActivationStep = ({ form }: ServicesActivationStepProps) =>
 
       {serviceType === 'telemedicina' && (
         <div className="space-y-3 mt-4">
-          <FormLabel className="text-base font-semibold">Selecione os Serviços</FormLabel>
+          <FormLabel className="text-base font-semibold">Selecione os ServiÃƒÂ§os</FormLabel>
           {loading ? (
             <div className="border rounded-lg p-4 text-center text-muted-foreground">
-              Carregando serviços contratados...
+              Carregando serviÃƒÂ§os contratados...
             </div>
           ) : services.length === 0 ? (
             <div className="border rounded-lg p-4 text-center text-muted-foreground">
-              Nenhum serviço contratado pela empresa. Entre em contato com o administrador.
+              Nenhum serviÃƒÂ§o contratado pela empresa. Entre em contato com o administrador.
             </div>
           ) : (
             <div className="space-y-2 border rounded-lg p-4">
@@ -199,10 +199,10 @@ export const ServicesActivationStep = ({ form }: ServicesActivationStepProps) =>
         name="observations"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>Observações (Opcional)</FormLabel>
+            <FormLabel>ObservaÃƒÂ§ÃƒÂµes (Opcional)</FormLabel>
             <FormControl>
               <Textarea
-                placeholder="Adicione observações sobre os serviços..."
+                placeholder="Adicione observaÃƒÂ§ÃƒÂµes sobre os serviÃƒÂ§os..."
                 className="min-h-[100px]"
                 {...field}
               />
@@ -213,14 +213,14 @@ export const ServicesActivationStep = ({ form }: ServicesActivationStepProps) =>
       />
 
       <div className="bg-muted/50 p-4 rounded-lg">
-        <h4 className="font-semibold mb-2">Informações sobre os Serviços</h4>
+        <h4 className="font-semibold mb-2">InformaÃƒÂ§ÃƒÂµes sobre os ServiÃƒÂ§os</h4>
         {serviceType === 'plano-completo' ? (
           <p className="text-sm text-muted-foreground">
-            O Plano Completo inclui acesso a todos os serviços de telemedicina disponíveis.
+            O Plano Completo inclui acesso a todos os serviÃƒÂ§os de telemedicina disponÃƒÂ­veis.
           </p>
         ) : serviceType === 'telemedicina' && selectedServices.length > 0 ? (
           <div className="text-sm text-muted-foreground">
-            <p className="mb-2">Serviços selecionados:</p>
+            <p className="mb-2">ServiÃƒÂ§os selecionados:</p>
             <ul className="list-disc list-inside space-y-1">
               {selectedServices.map((serviceId) => {
                 const service = services.find(s => s.id === serviceId);
@@ -230,7 +230,7 @@ export const ServicesActivationStep = ({ form }: ServicesActivationStepProps) =>
           </div>
         ) : (
           <p className="text-sm text-muted-foreground">
-            Selecione os serviços que deseja contratar acima.
+            Selecione os serviÃƒÂ§os que deseja contratar acima.
           </p>
         )}
       </div>

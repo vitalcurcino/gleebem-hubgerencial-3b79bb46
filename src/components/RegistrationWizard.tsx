@@ -2,28 +2,28 @@ import React, { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Button } from "@/components/ui/button";
-import { Form } from "@/components/ui/form";
-import { WizardCard } from "@/components/ui/wizard-card";
-import { useToast } from "@/hooks/use-toast";
-import { supabase } from "@/integrations/supabase/client";
+import { Button } from "./ui/button";
+import { Form } from "./ui/form";
+import { WizardCard } from "./ui/wizard-card";
+import { useToast } from "../hooks/use-toast";
+import { supabase } from "../integrations/supabase/client";
 
-import { AppIcon } from "@/components/AppIcon";
+import { AppIcon } from "./AppIcon";
 import { CompanyStep } from "./wizard-steps/CompanyStep";
 import { RegistrationTypeStep } from "./wizard-steps/RegistrationTypeStep";
 import { IndividualStep } from "./wizard-steps/IndividualStep";
 import { ServicesActivationStep } from "./wizard-steps/ServicesActivationStep";
 import { CancellationStep } from "./wizard-steps/CancellationStep";
 import { ConfirmationStep } from "./wizard-steps/ConfirmationStep";
-import { isValidCPF, isValidEmail, isValidCell } from "@/lib/validations";
-import { BrandLogo } from "@/components/BrandLogo";
+import { isValidCPF, isValidEmail, isValidCell } from "../lib/validations";
+import { BrandLogo } from "./BrandLogo";
 
 // Step definitions
 type StepId =
   | "empresa" // dados da empresa (etapa 1)
-  | "tipoCadastro" // individual x importação
-  | "cadastroIndividual" // formulário pessoa (se individual)
-  | "servicos" // escolha do plano/telemedicina (SEMPRE para ação 'cadastro')
+  | "tipoCadastro" // individual x importaÃƒÂ§ÃƒÂ£o
+  | "cadastroIndividual" // formulÃƒÂ¡rio pessoa (se individual)
+  | "servicos" // escolha do plano/telemedicina (SEMPRE para aÃƒÂ§ÃƒÂ£o 'cadastro')
   | "cancelamento" // dados de cancelamento
   | "confirmacao"; // tela final
 
@@ -40,20 +40,20 @@ const steps = [
   { id: "empresa", title: "Dados da Empresa", icon: "company" },
   { id: "tipoCadastro", title: "Tipo de Cadastro", icon: "users" },
   { id: "cadastroIndividual", title: "Cadastro Individual", icon: "user" },
-  { id: "servicos", title: "Serviços para Ativar", icon: "stethoscope" },
-  { id: "cancelamento", title: "Cancelamento/Exclusão", icon: "error" },
-  { id: "confirmacao", title: "Confirmação", icon: "success" },
+  { id: "servicos", title: "ServiÃƒÂ§os para Ativar", icon: "stethoscope" },
+  { id: "cancelamento", title: "Cancelamento/ExclusÃƒÂ£o", icon: "error" },
+  { id: "confirmacao", title: "ConfirmaÃƒÂ§ÃƒÂ£o", icon: "success" },
 ];
 
 export const formSchema = z
   .object({
     // Company data
-    companyName: z.string().min(1, "Nome da empresa é obrigatório"),
-    companyCellphone: z.string().refine((val) => isValidCell(val), "Informe um celular válido (apenas números)"),
+    companyName: z.string().min(1, "Nome da empresa ÃƒÂ© obrigatÃƒÂ³rio"),
+    companyCellphone: z.string().refine((val) => isValidCell(val), "Informe um celular vÃƒÂ¡lido (apenas nÃƒÂºmeros)"),
     companyEmail: z
       .string()
-      .email("E-mail corporativo inválido")
-      .refine((val) => isValidEmail(val), "Informe um e-mail válido"),
+      .email("E-mail corporativo invÃƒÂ¡lido")
+      .refine((val) => isValidEmail(val), "Informe um e-mail vÃƒÂ¡lido"),
     desiredAction: z.enum(["Cadastro", "Cancelamento"]),
 
     // Registration type
@@ -65,18 +65,18 @@ export const formSchema = z
     cpf: z
       .string()
       .optional()
-      .refine((val) => !val || isValidCPF(val), "CPF inválido"),
+      .refine((val) => !val || isValidCPF(val), "CPF invÃƒÂ¡lido"),
     birthDate: z.date().optional(),
     motherName: z.string().optional(),
     gender: z.enum(["Masculino", "Feminino", "Outro"]).optional(),
     cellphone: z
       .string()
       .optional()
-      .refine((val) => !val || isValidCell(val), "Informe um celular válido (apenas números)"),
+      .refine((val) => !val || isValidCell(val), "Informe um celular vÃƒÂ¡lido (apenas nÃƒÂºmeros)"),
     email: z
       .string()
       .optional()
-      .refine((val) => !val || val === "" || isValidEmail(val), "Informe um e-mail válido"),
+      .refine((val) => !val || val === "" || isValidEmail(val), "Informe um e-mail vÃƒÂ¡lido"),
     address: z.string().optional(),
     neighborhood: z.string().optional(),
     city: z.string().optional(),
@@ -86,7 +86,7 @@ export const formSchema = z
     holderCpf: z
       .string()
       .optional()
-      .refine((val) => !val || isValidCPF(val), "CPF inválido"),
+      .refine((val) => !val || isValidCPF(val), "CPF invÃƒÂ¡lido"),
 
     // Services
     serviceType: z.enum(["plano-completo", "telemedicina"]).optional(),
@@ -98,10 +98,10 @@ export const formSchema = z
     cancellationCpf: z
       .string()
       .optional()
-      .refine((val) => !val || isValidCPF(val), "CPF inválido"),
+      .refine((val) => !val || isValidCPF(val), "CPF invÃƒÂ¡lido"),
     cancellationFile: z.any().optional(),
   })
-  // 🔒 Regra: arquivo obrigatório quando Cadastro + Importacao
+  // Ã°Å¸â€â€™ Regra: arquivo obrigatÃƒÂ³rio quando Cadastro + Importacao
   .superRefine((values, ctx) => {
     if (values.desiredAction === "Cadastro" && values.registrationType === "Importacao") {
       const raw = (values as any).uploadFile;
@@ -111,7 +111,7 @@ export const formSchema = z
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ["uploadFile"],
-          message: "Selecione o arquivo de importação.",
+          message: "Selecione o arquivo de importaÃƒÂ§ÃƒÂ£o.",
         });
       }
     }
@@ -153,7 +153,7 @@ export function RegistrationWizard() {
           return;
         }
 
-        // Primeiro, buscar o perfil do usuário para obter o company_id
+        // Primeiro, buscar o perfil do usuÃƒÂ¡rio para obter o company_id
         const { data: profile, error: profileError } = await supabase
           .from("profiles")
           .select("company_id")
@@ -166,7 +166,7 @@ export function RegistrationWizard() {
           return;
         }
 
-        // Se o usuário tem uma empresa vinculada, buscar os dados dela
+        // Se o usuÃƒÂ¡rio tem uma empresa vinculada, buscar os dados dela
         if (profile?.company_id) {
           const { data: company, error: companyError } = await supabase
             .from("companies")
@@ -277,8 +277,8 @@ export function RegistrationWizard() {
     if (!isStepValid(currentStepId)) {
       console.debug(`Cannot advance from ${currentStepId} - validation failed`);
       toast({
-        title: "Atenção",
-        description: "Preencha todos os campos obrigatórios antes de continuar.",
+        title: "AtenÃƒÂ§ÃƒÂ£o",
+        description: "Preencha todos os campos obrigatÃƒÂ³rios antes de continuar.",
         variant: "destructive",
       });
       return;
@@ -313,7 +313,7 @@ export function RegistrationWizard() {
   });
 
   const onSubmit = async (data: FormData) => {
-    // Só permite submit nas etapas corretas
+    // SÃƒÂ³ permite submit nas etapas corretas
     if (currentStepId !== "servicos" && currentStepId !== "cancelamento") return;
 
     setIsSubmitting(true);
@@ -327,7 +327,7 @@ export function RegistrationWizard() {
         return undefined;
       };
 
-      // Buscar serviços contratados pela empresa
+      // Buscar serviÃƒÂ§os contratados pela empresa
       let contractedServices: string[] = [];
       try {
         const { data: { session } } = await supabase.auth.getSession();
@@ -353,14 +353,14 @@ export function RegistrationWizard() {
                 .neq("name", "Plano Completo");
 
               const serviceFieldMapping: Record<string, string> = {
-                "Telemedicina Básica": "services_telemedicina_basica",
-                "Telemedicina Intermediária": "services_telemedicina_intermediaria",
+                "Telemedicina BÃƒÂ¡sica": "services_telemedicina_basica",
+                "Telemedicina IntermediÃƒÂ¡ria": "services_telemedicina_intermediaria",
                 "Telemedicina Premium": "services_telemedicina_premium",
-                "Rede Saúde Familiar": "services_rede_saude_familiar",
+                "Rede SaÃƒÂºde Familiar": "services_rede_saude_familiar",
                 "Seguro AP": "services_seguro_ap",
                 "Seguro Plano Funeral": "services_seguro_plano_funeral",
-                "Plano Odontológico": "services_plano_odontologico",
-                "Checkup Médico Anual": "services_checkup_medico_anual",
+                "Plano OdontolÃƒÂ³gico": "services_plano_odontologico",
+                "Checkup MÃƒÂ©dico Anual": "services_checkup_medico_anual",
               };
 
               contractedServices = (allServices || [])
@@ -373,7 +373,7 @@ export function RegistrationWizard() {
           }
         }
       } catch (error) {
-        console.error("Erro ao buscar serviços contratados:", error);
+        console.error("Erro ao buscar serviÃƒÂ§os contratados:", error);
       }
 
       // Payload JSON que acompanha o arquivo
@@ -409,18 +409,18 @@ export function RegistrationWizard() {
       const mainFile = firstFile((data as any).uploadFile);
       const cancelFile = firstFile((data as any).cancellationFile);
 
-      // Regra de obrigatoriedade já no schema; aqui só reforçamos UX
+      // Regra de obrigatoriedade jÃƒÂ¡ no schema; aqui sÃƒÂ³ reforÃƒÂ§amos UX
       if (data.desiredAction === "Cadastro" && data.registrationType === "Importacao" && !mainFile) {
         toast({
-          title: "Arquivo obrigatório",
-          description: "Selecione o arquivo de importação antes de enviar.",
+          title: "Arquivo obrigatÃƒÂ³rio",
+          description: "Selecione o arquivo de importaÃƒÂ§ÃƒÂ£o antes de enviar.",
           variant: "destructive",
         });
         setIsSubmitting(false);
         return;
       }
 
-      // Monta MULTIPART para a função
+      // Monta MULTIPART para a funÃƒÂ§ÃƒÂ£o
       const fd = new FormData();
       fd.append("payload", JSON.stringify(formDataForWebhook));
       if (mainFile) fd.append("file", mainFile, mainFile.name);
@@ -429,10 +429,10 @@ export function RegistrationWizard() {
       // Construir URL absoluta para a Edge Function
       const functionsUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/upload-and-forward`;
 
-      // Obter token de autenticação
+      // Obter token de autenticaÃƒÂ§ÃƒÂ£o
       const { data: { session } } = await supabase.auth.getSession();
       
-      // Chamada à Edge Function com fetch
+      // Chamada ÃƒÂ  Edge Function com fetch
       const res = await fetch(functionsUrl, {
         method: "POST",
         headers: session?.access_token
@@ -441,18 +441,18 @@ export function RegistrationWizard() {
         body: fd,
       });
 
-      // Verificar se a resposta é JSON (e não HTML)
+      // Verificar se a resposta ÃƒÂ© JSON (e nÃƒÂ£o HTML)
       const contentType = res.headers.get("content-type") || "";
       if (!contentType.includes("application/json")) {
         const text = await res.text();
-        console.error("Resposta inesperada da função:", text.slice(0, 300));
-        throw new Error("Função não respondeu JSON — verifique o caminho da rota.");
+        console.error("Resposta inesperada da funÃƒÂ§ÃƒÂ£o:", text.slice(0, 300));
+        throw new Error("FunÃƒÂ§ÃƒÂ£o nÃƒÂ£o respondeu JSON Ã¢â‚¬â€ verifique o caminho da rota.");
       }
 
       // Parsear resposta JSON
       const responseData = await res.json();
       if (!responseData?.ok) {
-        throw new Error(responseData?.error || "Falha desconhecida na função");
+        throw new Error(responseData?.error || "Falha desconhecida na funÃƒÂ§ÃƒÂ£o");
       }
 
       // Backup local e sucesso
@@ -498,7 +498,7 @@ export function RegistrationWizard() {
           {/* Desktop Layout */}
           <div className="hidden md:flex items-center justify-between mb-4">
             <div>
-              <h1 className="text-4xl font-bold text-foreground mb-2">Formulário de Cadastro</h1>
+              <h1 className="text-4xl font-bold text-foreground mb-2">FormulÃƒÂ¡rio de Cadastro</h1>
               <p className="text-muted-foreground text-lg">Plataforma de Telemedicina</p>
             </div>
             <div className="flex-shrink-0">
@@ -511,7 +511,7 @@ export function RegistrationWizard() {
             <div className="mb-4">
               <BrandLogo variant="light" className="h-12 mx-auto" />
             </div>
-            <h1 className="text-3xl font-bold text-foreground mb-2">Formulário de Cadastro</h1>
+            <h1 className="text-3xl font-bold text-foreground mb-2">FormulÃƒÂ¡rio de Cadastro</h1>
             <p className="text-muted-foreground">Plataforma de Telemedicina</p>
           </div>
         </div>
@@ -606,7 +606,7 @@ export function RegistrationWizard() {
                   disabled={!canProceed()}
                   className="flex items-center gap-2 bg-[#0966ff] text-white hover:bg-[#0966ff]/80 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  Próximo
+                  PrÃƒÂ³ximo
                   <AppIcon name="next" className="w-4 h-4" />
                 </Button>
               )}

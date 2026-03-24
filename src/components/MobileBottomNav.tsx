@@ -1,9 +1,10 @@
-import { Home, Users, Briefcase, DollarSign, Settings, Target } from "lucide-react";
+import { Home, Users, BriefcaseBusiness, Briefcase, DollarSign, Target } from "lucide-react";
 import { NavLink } from "react-router-dom";
-import { cn } from "@/lib/utils";
+import { cn } from "../lib/utils";
 
 const navItems = [
   { title: "Home", icon: Home, path: "/" },
+  { title: "CRM", icon: BriefcaseBusiness, path: "/crm" },
   { title: "CISC", icon: Users, path: "/cisc" },
   { title: "CIC", icon: Briefcase, path: "/cic" },
   { title: "PDI", icon: Target, path: "/pdi" },

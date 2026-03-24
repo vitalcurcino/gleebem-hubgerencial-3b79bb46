@@ -14,11 +14,11 @@ import {
   Target,
 } from "lucide-react";
 
-import { DashboardSidebar } from "@/components/DashboardSidebar";
-import { Header } from "@/components/Header";
-import { Card, CardContent } from "@/components/ui/card";
-import { supabase } from "@/integrations/supabase/client";
-import { cn } from "@/lib/utils";
+import { DashboardSidebar } from "../components/DashboardSidebar";
+import { Header } from "../components/Header";
+import { Card, CardContent } from "../components/ui/card";
+import { supabase } from "../integrations/supabase/client";
+import { cn } from "../lib/utils";
 
 const subNavItems = [
   {

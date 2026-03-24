@@ -1,5 +1,5 @@
 import { useEffect, useRef, useCallback } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "../integrations/supabase/client";
 import { toast } from "sonner";
 
 const NOTIFICATION_SOUND_URL = "data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdH2JkZqTi4J8eX+GjpKOh4F8e3+FipCMhoB7eX6EiY6KhH97e3+EiY2JhH97e3+EiY2JhH97e32DiY2Jg397e32DiI2Ig397e32CiIyIg357e32CiIyIg357e3yCh4yIg357e3yCh4uHgn17e3yCh4uHgn17enuBhouHgn16enuBhouHgn16enuBhouGgX16enuBhYuGgX16enuBhYqGgX16enqAhYqGgX16";
@@ -22,7 +22,7 @@ export function useRegistrationNotifications(enabled: boolean) {
   const showBrowserNotification = useCallback((name: string, company: string) => {
     if (Notification.permission === "granted") {
       new Notification("Novo cadastro de vida", {
-        body: `${name || "Importação"} — ${company || "Sem empresa"}`,
+        body: `${name || "ImportaÃƒÂ§ÃƒÂ£o"} Ã¢â‚¬â€ ${company || "Sem empresa"}`,
         icon: "/pwa-192x192.png",
         tag: "new-registration",
       });
@@ -84,12 +84,12 @@ export function useRegistrationNotifications(enabled: boolean) {
         (payload) => {
           const reg = payload.new as any;
           const name = reg.registration_type === "importacao"
-            ? "Importação por planilha"
+            ? "ImportaÃƒÂ§ÃƒÂ£o por planilha"
             : reg.full_name || "Novo cadastro";
           const company = reg.company_name || "";
 
           // 1. Toast on screen
-          toast.info(`📋 ${name}`, {
+          toast.info(`Ã°Å¸â€œâ€¹ ${name}`, {
             description: company ? `Empresa: ${company}` : "Novo cadastro recebido",
             duration: 8000,
           });

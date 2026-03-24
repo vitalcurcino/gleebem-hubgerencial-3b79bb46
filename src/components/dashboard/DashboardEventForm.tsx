@@ -1,13 +1,13 @@
 import { useState, useEffect } from "react";
 import { format } from "date-fns";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "../../integrations/supabase/client";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogDescription,
-} from "@/components/ui/dialog";
+} from "../ui/dialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,18 +17,18 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+} from "../ui/alert-dialog";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
+import { Textarea } from "../ui/textarea";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "../ui/select";
 import { toast } from "sonner";
 import { Loader2, Trash2, Send } from "lucide-react";
 import { EventAttendeesSelector, Attendee } from "./EventAttendeesSelector";
@@ -55,9 +55,9 @@ interface DashboardEventFormProps {
 
 const EVENT_TYPES = [
   { value: "general", label: "Geral", color: "bg-blue-500" },
-  { value: "meeting", label: "Reunião", color: "bg-purple-500" },
+  { value: "meeting", label: "ReuniÃƒÂ£o", color: "bg-purple-500" },
   { value: "deadline", label: "Prazo", color: "bg-red-500" },
-  { value: "celebration", label: "Celebração", color: "bg-blue-500" },
+  { value: "celebration", label: "CelebraÃƒÂ§ÃƒÂ£o", color: "bg-blue-500" },
   { value: "training", label: "Treinamento", color: "bg-orange-500" },
 ];
 
@@ -120,12 +120,12 @@ export function DashboardEventForm({ open, onClose, onSuccess, defaultDate, even
     e.preventDefault();
     
     if (!formData.title.trim()) {
-      toast.error("Título é obrigatório");
+      toast.error("TÃƒÂ­tulo ÃƒÂ© obrigatÃƒÂ³rio");
       return;
     }
 
     if (!formData.event_date) {
-      toast.error("Data é obrigatória");
+      toast.error("Data ÃƒÂ© obrigatÃƒÂ³ria");
       return;
     }
 
@@ -135,7 +135,7 @@ export function DashboardEventForm({ open, onClose, onSuccess, defaultDate, even
       const { data: { user } } = await supabase.auth.getUser();
       
       if (!user) {
-        toast.error("Usuário não autenticado");
+        toast.error("UsuÃƒÂ¡rio nÃƒÂ£o autenticado");
         return;
       }
 
@@ -222,7 +222,7 @@ export function DashboardEventForm({ open, onClose, onSuccess, defaultDate, even
 
       if (error) throw error;
       
-      toast.success("Evento excluído!");
+      toast.success("Evento excluÃƒÂ­do!");
       onSuccess();
     } catch (error: any) {
       console.error("Error deleting event:", error);
@@ -241,7 +241,7 @@ export function DashboardEventForm({ open, onClose, onSuccess, defaultDate, even
     try {
       const { data: session } = await supabase.auth.getSession();
       if (!session?.session?.access_token) {
-        toast.error("Sessão expirada, faça login novamente");
+        toast.error("SessÃƒÂ£o expirada, faÃƒÂ§a login novamente");
         return;
       }
 
@@ -274,13 +274,13 @@ export function DashboardEventForm({ open, onClose, onSuccess, defaultDate, even
           <DialogHeader>
             <DialogTitle>{isEditing ? "Editar Evento" : "Novo Evento"}</DialogTitle>
             <DialogDescription>
-              {isEditing ? "Atualize as informações do evento" : "Adicione um novo evento ao calendário da empresa"}
+              {isEditing ? "Atualize as informaÃƒÂ§ÃƒÂµes do evento" : "Adicione um novo evento ao calendÃƒÂ¡rio da empresa"}
             </DialogDescription>
           </DialogHeader>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="title">Título *</Label>
+              <Label htmlFor="title">TÃƒÂ­tulo *</Label>
               <Input
                 id="title"
                 value={formData.title}
@@ -291,7 +291,7 @@ export function DashboardEventForm({ open, onClose, onSuccess, defaultDate, even
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="description">Descrição</Label>
+              <Label htmlFor="description">DescriÃƒÂ§ÃƒÂ£o</Label>
               <Textarea
                 id="description"
                 value={formData.description}
@@ -313,7 +313,7 @@ export function DashboardEventForm({ open, onClose, onSuccess, defaultDate, even
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="event_time">Horário</Label>
+                <Label htmlFor="event_time">HorÃƒÂ¡rio</Label>
                 <Input
                   id="event_time"
                   type="time"
@@ -334,7 +334,7 @@ export function DashboardEventForm({ open, onClose, onSuccess, defaultDate, even
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="end_time">Horário Fim</Label>
+                <Label htmlFor="end_time">HorÃƒÂ¡rio Fim</Label>
                 <Input
                   id="end_time"
                   type="time"
@@ -420,7 +420,7 @@ export function DashboardEventForm({ open, onClose, onSuccess, defaultDate, even
           <AlertDialogHeader>
             <AlertDialogTitle>Excluir evento?</AlertDialogTitle>
             <AlertDialogDescription>
-              Esta ação não pode ser desfeita. O evento "{event?.title}" será excluído permanentemente.
+              Esta aÃƒÂ§ÃƒÂ£o nÃƒÂ£o pode ser desfeita. O evento "{event?.title}" serÃƒÂ¡ excluÃƒÂ­do permanentemente.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

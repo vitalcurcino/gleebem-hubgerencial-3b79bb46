@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Bell, HelpCircle, LogOut, Plus, RefreshCw, Search, Sparkles } from "lucide-react";
 import { useLocation } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
-import { ThemeToggle } from "@/components/ThemeToggle";
-import { Button } from "@/components/ui/button";
+import { supabase } from "../integrations/supabase/client";
+import { ThemeToggle } from "./ThemeToggle";
+import { Button } from "./ui/button";
 import { toast } from "sonner";
 
 const titleByPath: Record<string, string> = {
@@ -12,6 +12,7 @@ const titleByPath: Record<string, string> = {
   "/admin/rfms": "RFMS",
   "/register": "Cadastro",
   "/companies": "Empresas",
+  "/crm": "CRM",
   "/cisc": "CISC",
   "/cic": "CIC",
   "/receita": "Receita",

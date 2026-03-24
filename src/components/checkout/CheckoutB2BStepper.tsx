@@ -1,5 +1,5 @@
 import { Check } from "lucide-react";
-import logoIcon from "@/assets/logo-gleebem-icon-blue.png";
+import logoIcon from "../../assets/logo-gleebem-icon-blue.png";
 
 interface Props {
   currentStep: number;

@@ -1,9 +1,9 @@
 import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { BrandLogo } from "@/components/BrandLogo";
-import { PublicRegistrationWizard } from "@/components/public/PublicRegistrationWizard";
-import { supabase } from "@/integrations/supabase/client";
+import { BrandLogo } from "../components/BrandLogo";
+import { PublicRegistrationWizard } from "../components/public/PublicRegistrationWizard";
+import { supabase } from "../integrations/supabase/client";
 import { Loader2, AlertCircle, Shield, Clock, Users } from "lucide-react";
 
 // Partner form page - handles /pf/:slug routes
@@ -54,7 +54,7 @@ const PartnerFormPage = () => {
 
   useEffect(() => {
     const loadForm = async () => {
-      if (!slug) { setError("Formulário não encontrado."); setLoading(false); return; }
+      if (!slug) { setError("FormulÃƒÂ¡rio nÃƒÂ£o encontrado."); setLoading(false); return; }
 
       const { data, error: formError } = await supabase
         .from("partner_forms")
@@ -64,7 +64,7 @@ const PartnerFormPage = () => {
         .maybeSingle();
 
       if (formError || !data) {
-        setError("Formulário não encontrado ou expirado.");
+        setError("FormulÃƒÂ¡rio nÃƒÂ£o encontrado ou expirado.");
         setLoading(false);
         return;
       }
@@ -89,7 +89,7 @@ const PartnerFormPage = () => {
               <Loader2 className="h-8 w-8 animate-spin text-primary" />
             </div>
           </div>
-          <p className="text-muted-foreground font-medium">Carregando formulário...</p>
+          <p className="text-muted-foreground font-medium">Carregando formulÃƒÂ¡rio...</p>
         </motion.div>
       </div>
     );
@@ -112,7 +112,7 @@ const PartnerFormPage = () => {
             </div>
             <h2 className="text-xl font-semibold text-center mb-2">Ops!</h2>
             <p className="text-muted-foreground text-center">
-              {error || "Formulário não encontrado"}
+              {error || "FormulÃƒÂ¡rio nÃƒÂ£o encontrado"}
             </p>
           </div>
         </motion.div>
@@ -143,7 +143,7 @@ const PartnerFormPage = () => {
             </div>
             <div className="flex items-center gap-1.5">
               <Users className="h-3.5 w-3.5 text-primary" />
-              <span>Múltiplos cadastros</span>
+              <span>MÃƒÂºltiplos cadastros</span>
             </div>
           </div>
         </div>
@@ -171,7 +171,7 @@ const PartnerFormPage = () => {
       {/* Footer */}
       <footer className="fixed bottom-0 left-0 right-0 bg-background/90 backdrop-blur-xl border-t border-border/50 py-3">
         <p className="text-center text-xs text-muted-foreground">
-          © {new Date().getFullYear()} Gleebem • Seus dados estão seguros conosco
+          Ã‚Â© {new Date().getFullYear()} Gleebem Ã¢â‚¬Â¢ Seus dados estÃƒÂ£o seguros conosco
         </p>
       </footer>
     </div>

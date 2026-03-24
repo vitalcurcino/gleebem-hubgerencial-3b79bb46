@@ -1,12 +1,12 @@
 import { useState, useCallback, useRef } from "react";
-import { cn } from "@/lib/utils";
+import { cn } from "../../lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowLeft, ArrowRight, Check, Plus, List, Clock, Send, Loader2, Upload, FileSpreadsheet, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
-import { WizardCard } from "@/components/ui/wizard-card";
+import { Button } from "../ui/button";
+import { Progress } from "../ui/progress";
+import { WizardCard } from "../ui/wizard-card";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "../../integrations/supabase/client";
 
 import { PublicActionStep } from "./steps/PublicActionStep";
 import { PublicBeneficiaryStep } from "./steps/PublicBeneficiaryStep";
@@ -82,9 +82,9 @@ export interface PublicRegistrationWizardProps {
 }
 
 const STEPS = [
-  { id: 'action', title: 'Ação', icon: List },
+  { id: 'action', title: 'AÃƒÂ§ÃƒÂ£o', icon: List },
   { id: 'beneficiary', title: 'Dados', icon: Clock },
-  { id: 'services', title: 'Serviços', icon: Check },
+  { id: 'services', title: 'ServiÃƒÂ§os', icon: Check },
   { id: 'confirmation', title: 'Confirmar', icon: Send },
 ];
 
@@ -164,7 +164,7 @@ export function PublicRegistrationWizard({ company, form, onReset }: PublicRegis
     setFormData(emptyRegistration);
     setSelectedFile(null);
     setCurrentStep(0);
-    toast.success("Cadastro adicionado à sessão!");
+    toast.success("Cadastro adicionado ÃƒÂ  sessÃƒÂ£o!");
   };
 
   const handleRemoveFromSession = (id: string) => {
@@ -182,7 +182,7 @@ export function PublicRegistrationWizard({ company, form, onReset }: PublicRegis
   const validateAndSetFile = (file: File) => {
     const ext = '.' + file.name.split('.').pop()?.toLowerCase();
     if (!ALLOWED_EXTENSIONS.includes(ext)) {
-      toast.error("Formato não suportado. Use .xls, .xlsx ou .csv.");
+      toast.error("Formato nÃƒÂ£o suportado. Use .xls, .xlsx ou .csv.");
       return;
     }
     setSelectedFile(file);
@@ -197,7 +197,7 @@ export function PublicRegistrationWizard({ company, form, onReset }: PublicRegis
         const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
         const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY;
 
-        if (!SUPABASE_URL) throw new Error("Configuração de servidor não encontrada");
+        if (!SUPABASE_URL) throw new Error("ConfiguraÃƒÂ§ÃƒÂ£o de servidor nÃƒÂ£o encontrada");
 
         const payload: Record<string, unknown> = { sessionId };
         if (form?._partnerFormId) {
@@ -237,7 +237,7 @@ export function PublicRegistrationWizard({ company, form, onReset }: PublicRegis
 
         if (!resp.ok || !result.ok) throw new Error(result.error || "Erro ao enviar planilha");
 
-        toast.success("Planilha enviada com sucesso! Os cadastros serão processados em breve.");
+        toast.success("Planilha enviada com sucesso! Os cadastros serÃƒÂ£o processados em breve.");
         setCurrentScreen('summary');
         setPendingRegistrations([]);
         setSelectedFile(null);
@@ -329,16 +329,16 @@ export function PublicRegistrationWizard({ company, form, onReset }: PublicRegis
     setCurrentScreen('wizard');
   };
 
-  // Obter serviços contratados da empresa
+  // Obter serviÃƒÂ§os contratados da empresa
   const companyServices = company ? [
-    company.services_telemedicina_basica && 'Telemedicina Básica',
-    company.services_telemedicina_intermediaria && 'Telemedicina Intermediária',
+    company.services_telemedicina_basica && 'Telemedicina BÃƒÂ¡sica',
+    company.services_telemedicina_intermediaria && 'Telemedicina IntermediÃƒÂ¡ria',
     company.services_telemedicina_premium && 'Telemedicina Premium',
-    company.services_rede_saude_familiar && 'Rede Saúde Familiar',
+    company.services_rede_saude_familiar && 'Rede SaÃƒÂºde Familiar',
     company.services_seguro_ap && 'Seguro AP',
     company.services_seguro_plano_funeral && 'Plano Funeral',
-    company.services_plano_odontologico && 'Plano Odontológico',
-    company.services_checkup_medico_anual && 'Checkup Médico Anual',
+    company.services_plano_odontologico && 'Plano OdontolÃƒÂ³gico',
+    company.services_checkup_medico_anual && 'Checkup MÃƒÂ©dico Anual',
   ].filter(Boolean) as string[] : (form?.preset_services as string[] || []);
 
   const hasOdonto = company
@@ -360,7 +360,7 @@ export function PublicRegistrationWizard({ company, form, onReset }: PublicRegis
   // Import confirmation screen
   if (currentScreen === 'import-confirm' && selectedFile) {
     const companyDisplayName = company?.name || form?.company_name || 'Empresa';
-    const formDisplayName = form?.name || 'Formulário';
+    const formDisplayName = form?.name || 'FormulÃƒÂ¡rio';
     return (
       <div className="max-w-xl mx-auto">
         <motion.div
@@ -407,7 +407,7 @@ export function PublicRegistrationWizard({ company, form, onReset }: PublicRegis
                 </div>
                 {form && (
                   <div className="p-3 bg-muted/50 rounded-lg">
-                    <p className="text-xs text-muted-foreground">Formulário</p>
+                    <p className="text-xs text-muted-foreground">FormulÃƒÂ¡rio</p>
                     <p className="font-medium text-foreground text-sm truncate">{formDisplayName}</p>
                   </div>
                 )}
@@ -415,7 +415,7 @@ export function PublicRegistrationWizard({ company, form, onReset }: PublicRegis
             </div>
 
             <div className="p-3 bg-muted border border-border rounded-lg text-sm text-muted-foreground">
-              Os cadastros serão processados em breve após o envio.
+              Os cadastros serÃƒÂ£o processados em breve apÃƒÂ³s o envio.
             </div>
           </div>
 
@@ -468,13 +468,13 @@ export function PublicRegistrationWizard({ company, form, onReset }: PublicRegis
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
             <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
           </span>
-          Cadastro rápido e seguro
+          Cadastro rÃƒÂ¡pido e seguro
         </div>
         <h1 className="text-2xl sm:text-3xl font-bold text-foreground mb-2">
-          {form?.welcome_message || `Olá, Parceiro ${company?.name || form?.company_name || ''}!`}
+          {form?.welcome_message || `OlÃƒÂ¡, Parceiro ${company?.name || form?.company_name || ''}!`}
         </h1>
         <p className="text-muted-foreground">
-          Cadastre os beneficiários de forma simples e rápida
+          Cadastre os beneficiÃƒÂ¡rios de forma simples e rÃƒÂ¡pida
         </p>
         {!form && company && (
           <Button variant="ghost" size="sm" onClick={onReset} className="mt-3 text-xs">
@@ -483,7 +483,7 @@ export function PublicRegistrationWizard({ company, form, onReset }: PublicRegis
         )}
       </motion.div>
 
-      {/* Progress Steps — hide steps 2-4 when in import mode on step 0 */}
+      {/* Progress Steps Ã¢â‚¬â€ hide steps 2-4 when in import mode on step 0 */}
       {!isImportMode && (
         <div className="mb-8">
           <div className="flex justify-between items-center mb-4">
@@ -627,7 +627,7 @@ export function PublicRegistrationWizard({ company, form, onReset }: PublicRegis
                     />
                   </div>
                   <p className="text-center text-xs text-muted-foreground">
-                    Não tem o modelo?{" "}
+                    NÃƒÂ£o tem o modelo?{" "}
                     <a
                       href={MODEL_URL}
                       target="_blank"
@@ -732,7 +732,7 @@ export function PublicRegistrationWizard({ company, form, onReset }: PublicRegis
                 }
                 className="gap-2 bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 shadow-lg shadow-primary/25"
               >
-                <span>Próximo</span>
+                <span>PrÃƒÂ³ximo</span>
                 <ArrowRight className="h-4 w-4" />
               </Button>
             )}

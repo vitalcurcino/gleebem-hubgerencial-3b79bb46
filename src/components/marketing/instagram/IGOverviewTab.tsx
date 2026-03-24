@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "../../ui/card";
+import { Button } from "../../ui/button";
 import { RadialBarChart, RadialBar, PolarAngleAxis } from "recharts";
 import { IGProfileCard } from "./IGProfileCard";
 import { IGMetricCard } from "./IGMetricCard";

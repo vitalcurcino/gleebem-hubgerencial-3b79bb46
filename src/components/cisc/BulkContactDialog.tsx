@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Phone, MessageCircle, Users, CalendarIcon, Search, Check } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "../ui/button";
 import {
   Dialog,
   DialogContent,
@@ -8,25 +8,25 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Textarea } from "@/components/ui/textarea";
-import { Calendar } from "@/components/ui/calendar";
+} from "../ui/dialog";
+import { Label } from "../ui/label";
+import { RadioGroup, RadioGroupItem } from "../ui/radio-group";
+import { Textarea } from "../ui/textarea";
+import { Calendar } from "../ui/calendar";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/ui/popover";
-import { Input } from "@/components/ui/input";
-import { Checkbox } from "@/components/ui/checkbox";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { useToast } from "@/hooks/use-toast";
-import { supabase } from "@/integrations/supabase/client";
-import { cn } from "@/lib/utils";
+} from "../ui/popover";
+import { Input } from "../ui/input";
+import { Checkbox } from "../ui/checkbox";
+import { ScrollArea } from "../ui/scroll-area";
+import { useToast } from "../../hooks/use-toast";
+import { supabase } from "../../integrations/supabase/client";
+import { cn } from "../../lib/utils";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "../ui/badge";
 
 interface Company {
   company_id: string;
@@ -42,16 +42,16 @@ interface BulkContactDialogProps {
 
 const contactTypes = [
   { value: "presencial", label: "Presencial", icon: Users },
-  { value: "ligacao", label: "Ligação", icon: Phone },
+  { value: "ligacao", label: "LigaÃƒÂ§ÃƒÂ£o", icon: Phone },
   { value: "whatsapp", label: "WhatsApp", icon: MessageCircle },
 ];
 
 const sentimentOptions = [
-  { value: "muito_positivo", label: "Muito Positivo", emoji: "😄", color: "text-blue-600" },
-  { value: "positivo", label: "Positivo", emoji: "🙂", color: "text-blue-500" },
-  { value: "neutro", label: "Neutro", emoji: "😐", color: "text-yellow-500" },
-  { value: "negativo", label: "Negativo", emoji: "😟", color: "text-orange-500" },
-  { value: "muito_negativo", label: "Muito Negativo", emoji: "😢", color: "text-red-500" },
+  { value: "muito_positivo", label: "Muito Positivo", emoji: "Ã°Å¸Ëœâ€ž", color: "text-blue-600" },
+  { value: "positivo", label: "Positivo", emoji: "Ã°Å¸â„¢â€š", color: "text-blue-500" },
+  { value: "neutro", label: "Neutro", emoji: "Ã°Å¸ËœÂ", color: "text-yellow-500" },
+  { value: "negativo", label: "Negativo", emoji: "Ã°Å¸ËœÅ¸", color: "text-orange-500" },
+  { value: "muito_negativo", label: "Muito Negativo", emoji: "Ã°Å¸ËœÂ¢", color: "text-red-500" },
 ];
 
 export function BulkContactDialog({
@@ -101,7 +101,7 @@ export function BulkContactDialog({
 
     if (!contactType) {
       toast({
-        title: "Tipo de contato obrigatório",
+        title: "Tipo de contato obrigatÃƒÂ³rio",
         description: "Por favor, selecione o tipo de contato.",
         variant: "destructive",
       });
@@ -110,7 +110,7 @@ export function BulkContactDialog({
 
     if (!sentiment) {
       toast({
-        title: "Avaliação obrigatória",
+        title: "AvaliaÃƒÂ§ÃƒÂ£o obrigatÃƒÂ³ria",
         description: "Por favor, avalie como foi o contato.",
         variant: "destructive",
       });
@@ -123,7 +123,7 @@ export function BulkContactDialog({
         data: { session },
       } = await supabase.auth.getSession();
       if (!session) {
-        throw new Error("Usuário não autenticado");
+        throw new Error("UsuÃƒÂ¡rio nÃƒÂ£o autenticado");
       }
 
       const { data: profile, error: profileError } = await supabase
@@ -224,12 +224,12 @@ export function BulkContactDialog({
         <DialogHeader>
           <DialogTitle>Registrar Contato em Massa</DialogTitle>
           <DialogDescription>
-            Registre um contato para múltiplas empresas de uma vez
+            Registre um contato para mÃƒÂºltiplas empresas de uma vez
           </DialogDescription>
         </DialogHeader>
 
         <div className="flex-1 overflow-y-auto space-y-6 py-4 pr-2">
-          {/* Seleção de Empresas */}
+          {/* SeleÃƒÂ§ÃƒÂ£o de Empresas */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <Label className="text-base font-semibold">Empresas</Label>
@@ -366,7 +366,7 @@ export function BulkContactDialog({
             </RadioGroup>
           </div>
 
-          {/* Avaliação do Contato */}
+          {/* AvaliaÃƒÂ§ÃƒÂ£o do Contato */}
           <div className="space-y-3">
             <Label className="text-base font-semibold">Como foi o contato?</Label>
             <RadioGroup value={sentiment} onValueChange={setSentiment}>
@@ -395,14 +395,14 @@ export function BulkContactDialog({
             </RadioGroup>
           </div>
 
-          {/* Observações */}
+          {/* ObservaÃƒÂ§ÃƒÂµes */}
           <div className="space-y-3">
             <Label htmlFor="notes" className="text-base font-semibold">
-              Observações <span className="text-muted-foreground font-normal">(opcional)</span>
+              ObservaÃƒÂ§ÃƒÂµes <span className="text-muted-foreground font-normal">(opcional)</span>
             </Label>
             <Textarea
               id="notes"
-              placeholder="Adicione detalhes sobre o contato, próximos passos, tópicos discutidos..."
+              placeholder="Adicione detalhes sobre o contato, prÃƒÂ³ximos passos, tÃƒÂ³picos discutidos..."
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               className="min-h-[100px] resize-none"

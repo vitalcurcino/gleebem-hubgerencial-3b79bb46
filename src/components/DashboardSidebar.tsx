@@ -1,9 +1,9 @@
 import { type ComponentType, useEffect, useState } from "react";
-import { BarChart3, Briefcase, CreditCard, DollarSign, Home, Megaphone, Menu, MoreHorizontal, Settings, ShieldCheck, Target, Users, X } from "lucide-react";
+import { BarChart3, Briefcase, BriefcaseBusiness, CreditCard, DollarSign, Home, Megaphone, Menu, MoreHorizontal, Settings, ShieldCheck, Target, Users, X } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
-import { cn } from "@/lib/utils";
-import logoGleebemIconWhite from "@/assets/logo-gleebem-icon-white.png";
+import { supabase } from "../integrations/supabase/client";
+import { cn } from "../lib/utils";
+import logoGleebemIconWhite from "../assets/logo-gleebem-icon-white.png";
 
 type SidebarItem = {
   title: string;
@@ -14,6 +14,7 @@ type SidebarItem = {
 
 const mainItems: SidebarItem[] = [
   { title: "Inicio", icon: Home, path: "/" },
+  { title: "CRM", icon: BriefcaseBusiness, path: "/crm" },
   { title: "CISC", icon: Users, path: "/cisc" },
   { title: "Vendas (CIC)", icon: Briefcase, path: "/cic" },
   { title: "Marketing", icon: Megaphone, path: "/marketing" },

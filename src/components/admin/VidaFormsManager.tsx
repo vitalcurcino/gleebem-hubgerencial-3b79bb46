@@ -1,17 +1,17 @@
 import { useState, useEffect } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Separator } from "@/components/ui/separator";
+import { supabase } from "../../integrations/supabase/client";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
+import { Switch } from "../ui/switch";
+import { Checkbox } from "../ui/checkbox";
+import { Textarea } from "../ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "../ui/dialog";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
+import { Badge } from "../ui/badge";
+import { Alert, AlertDescription } from "../ui/alert";
+import { Separator } from "../ui/separator";
 import { toast } from "sonner";
 import { Plus, Link2, Copy, Trash2, Edit, ExternalLink, Loader2, BarChart2, AlertTriangle, Clock, FlaskConical, Building2 } from "lucide-react";
 import { format, formatDistanceToNow } from "date-fns";
@@ -19,14 +19,14 @@ import { ptBR } from "date-fns/locale";
 import { FormRegistrationsSheet } from "./FormRegistrationsSheet";
 
 const AVAILABLE_SERVICES = [
-  { key: 'Telemedicina Básica', label: 'Telemedicina Básica' },
-  { key: 'Telemedicina Intermediária', label: 'Telemedicina Intermediária' },
+  { key: 'Telemedicina BÃƒÂ¡sica', label: 'Telemedicina BÃƒÂ¡sica' },
+  { key: 'Telemedicina IntermediÃƒÂ¡ria', label: 'Telemedicina IntermediÃƒÂ¡ria' },
   { key: 'Telemedicina Premium', label: 'Telemedicina Premium' },
-  { key: 'Rede Saúde Familiar', label: 'Rede Saúde Familiar' },
+  { key: 'Rede SaÃƒÂºde Familiar', label: 'Rede SaÃƒÂºde Familiar' },
   { key: 'Seguro AP', label: 'Seguro AP' },
   { key: 'Plano Funeral', label: 'Plano Funeral' },
-  { key: 'Plano Odontológico', label: 'Plano Odontológico' },
-  { key: 'Checkup Médico Anual', label: 'Checkup Médico Anual' },
+  { key: 'Plano OdontolÃƒÂ³gico', label: 'Plano OdontolÃƒÂ³gico' },
+  { key: 'Checkup MÃƒÂ©dico Anual', label: 'Checkup MÃƒÂ©dico Anual' },
 ];
 
 interface VidaForm {
@@ -62,7 +62,7 @@ export function VidaFormsManager() {
   // Form fields
   const [name, setName] = useState("");
   const [companyId, setCompanyId] = useState<string>("");
-  const [welcomeMessage, setWelcomeMessage] = useState("Olá! Vamos cadastrar seus benefícios?");
+  const [welcomeMessage, setWelcomeMessage] = useState("OlÃƒÂ¡! Vamos cadastrar seus benefÃƒÂ­cios?");
   const [allowMultiple, setAllowMultiple] = useState(true);
   const [showServices, setShowServices] = useState(true);
   const [actionType, setActionType] = useState("ambos");
@@ -87,14 +87,14 @@ export function VidaFormsManager() {
   const [creatingCompany, setCreatingCompany] = useState(false);
 
   const SERVICE_FLAGS = [
-    { key: 'services_telemedicina_basica', label: 'Telemedicina Básica' },
-    { key: 'services_telemedicina_intermediaria', label: 'Telemedicina Intermediária' },
+    { key: 'services_telemedicina_basica', label: 'Telemedicina BÃƒÂ¡sica' },
+    { key: 'services_telemedicina_intermediaria', label: 'Telemedicina IntermediÃƒÂ¡ria' },
     { key: 'services_telemedicina_premium', label: 'Telemedicina Premium' },
-    { key: 'services_rede_saude_familiar', label: 'Rede Saúde Familiar' },
+    { key: 'services_rede_saude_familiar', label: 'Rede SaÃƒÂºde Familiar' },
     { key: 'services_seguro_ap', label: 'Seguro AP' },
     { key: 'services_seguro_plano_funeral', label: 'Seguro Plano Funeral' },
-    { key: 'services_plano_odontologico', label: 'Plano Odontológico' },
-    { key: 'services_checkup_medico_anual', label: 'Checkup Médico Anual' },
+    { key: 'services_plano_odontologico', label: 'Plano OdontolÃƒÂ³gico' },
+    { key: 'services_checkup_medico_anual', label: 'Checkup MÃƒÂ©dico Anual' },
   ];
 
   const resetNewCompanyForm = () => {
@@ -133,13 +133,13 @@ export function VidaFormsManager() {
 
   const handleQuickCreateCompany = async () => {
     if (!newCompanyName.trim()) {
-      toast.error("Nome da empresa é obrigatório");
+      toast.error("Nome da empresa ÃƒÂ© obrigatÃƒÂ³rio");
       return;
     }
     setCreatingCompany(true);
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { toast.error("Não autenticado"); return; }
+      if (!user) { toast.error("NÃƒÂ£o autenticado"); return; }
 
       const { data, error } = await supabase
         .from('companies')
@@ -200,7 +200,7 @@ export function VidaFormsManager() {
   const resetFormFields = () => {
     setName("");
     setCompanyId("");
-    setWelcomeMessage("Olá! Vamos cadastrar seus benefícios?");
+    setWelcomeMessage("OlÃƒÂ¡! Vamos cadastrar seus benefÃƒÂ­cios?");
     setAllowMultiple(true);
     setShowServices(true);
     setActionType("ambos");
@@ -234,12 +234,12 @@ export function VidaFormsManager() {
 
   const handleSave = async () => {
     if (!name.trim()) {
-      toast.error("Nome do formulário é obrigatório");
+      toast.error("Nome do formulÃƒÂ¡rio ÃƒÂ© obrigatÃƒÂ³rio");
       return;
     }
     if (isTestForm && (!validityDays || parseInt(validityDays) < 1)) {
       if (!editingForm?.expires_at) {
-        toast.error("Defina o prazo de vigência para formulários de teste");
+        toast.error("Defina o prazo de vigÃƒÂªncia para formulÃƒÂ¡rios de teste");
         return;
       }
     }
@@ -274,7 +274,7 @@ export function VidaFormsManager() {
           .eq('id', editingForm.id);
 
         if (error) throw error;
-        toast.success("Formulário atualizado!");
+        toast.success("FormulÃƒÂ¡rio atualizado!");
       } else {
         const { error } = await supabase
           .from('vida_forms')
@@ -284,7 +284,7 @@ export function VidaFormsManager() {
           });
 
         if (error) throw error;
-        toast.success("Formulário criado!");
+        toast.success("FormulÃƒÂ¡rio criado!");
       }
 
       setDialogOpen(false);
@@ -306,7 +306,7 @@ export function VidaFormsManager() {
         .eq('id', form.id);
 
       if (error) throw error;
-      toast.success(form.is_active ? "Formulário desativado" : "Formulário ativado");
+      toast.success(form.is_active ? "FormulÃƒÂ¡rio desativado" : "FormulÃƒÂ¡rio ativado");
       loadData();
     } catch (err) {
       toast.error("Erro ao atualizar status");
@@ -314,7 +314,7 @@ export function VidaFormsManager() {
   };
 
   const handleDelete = async (form: VidaForm) => {
-    if (!confirm(`Deletar o formulário "${form.name}"?`)) return;
+    if (!confirm(`Deletar o formulÃƒÂ¡rio "${form.name}"?`)) return;
 
     try {
       const { error } = await supabase
@@ -323,7 +323,7 @@ export function VidaFormsManager() {
         .eq('id', form.id);
 
       if (error) throw error;
-      toast.success("Formulário deletado");
+      toast.success("FormulÃƒÂ¡rio deletado");
       loadData();
     } catch (err) {
       toast.error("Erro ao deletar");
@@ -373,13 +373,13 @@ export function VidaFormsManager() {
           <AlertTriangle className="h-4 w-4 text-destructive" />
           <AlertDescription>
             <p className="font-semibold text-destructive mb-2">
-              {expiredForms.length} formulário(s) expirado(s) — ainda ativo(s)
+              {expiredForms.length} formulÃƒÂ¡rio(s) expirado(s) Ã¢â‚¬â€ ainda ativo(s)
             </p>
             <div className="space-y-1">
               {expiredForms.map(f => (
                 <div key={f.id} className="flex items-center justify-between">
                   <span className="text-sm">
-                    <strong>{f.name}</strong> — expirou {formatDistanceToNow(new Date(f.expires_at!), { locale: ptBR, addSuffix: true })}
+                    <strong>{f.name}</strong> Ã¢â‚¬â€ expirou {formatDistanceToNow(new Date(f.expires_at!), { locale: ptBR, addSuffix: true })}
                   </span>
                   <Button
                     size="sm"
@@ -401,11 +401,11 @@ export function VidaFormsManager() {
           <Clock className="h-4 w-4" />
           <AlertDescription>
             <p className="font-semibold mb-1">
-              {expiringSoonForms.length} formulário(s) vence(m) em breve
+              {expiringSoonForms.length} formulÃƒÂ¡rio(s) vence(m) em breve
             </p>
             {expiringSoonForms.map(f => (
               <p key={f.id} className="text-sm">
-                <strong>{f.name}</strong> — vence {formatDistanceToNow(new Date(f.expires_at!), { locale: ptBR, addSuffix: true })}
+                <strong>{f.name}</strong> Ã¢â‚¬â€ vence {formatDistanceToNow(new Date(f.expires_at!), { locale: ptBR, addSuffix: true })}
               </p>
             ))}
           </AlertDescription>
@@ -414,25 +414,25 @@ export function VidaFormsManager() {
 
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold">Formulários de Cadastro</h2>
-          <p className="text-muted-foreground">Crie links de cadastro para enviar às empresas</p>
+          <h2 className="text-2xl font-bold">FormulÃƒÂ¡rios de Cadastro</h2>
+          <p className="text-muted-foreground">Crie links de cadastro para enviar ÃƒÂ s empresas</p>
         </div>
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogTrigger asChild>
             <Button onClick={openCreateDialog}>
               <Plus className="h-4 w-4 mr-2" />
-              Novo Formulário
+              Novo FormulÃƒÂ¡rio
             </Button>
           </DialogTrigger>
           <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle>{editingForm ? "Editar Formulário" : "Novo Formulário"}</DialogTitle>
+              <DialogTitle>{editingForm ? "Editar FormulÃƒÂ¡rio" : "Novo FormulÃƒÂ¡rio"}</DialogTitle>
             </DialogHeader>
             <div className="space-y-5 py-2">
 
               {/* Nome */}
               <div className="space-y-2">
-                <Label>Nome do Formulário *</Label>
+                <Label>Nome do FormulÃƒÂ¡rio *</Label>
                 <Input
                   placeholder="Ex: Cadastro TopConta Janeiro"
                   value={name}
@@ -441,7 +441,7 @@ export function VidaFormsManager() {
               </div>
 
               <Separator />
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Configurações</p>
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">ConfiguraÃƒÂ§ÃƒÂµes</p>
 
               {/* Empresa */}
               <div className="space-y-2">
@@ -452,7 +452,7 @@ export function VidaFormsManager() {
                       <SelectValue placeholder="Selecione uma empresa (opcional)" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="none">Nenhuma (genérico / teste)</SelectItem>
+                      <SelectItem value="none">Nenhuma (genÃƒÂ©rico / teste)</SelectItem>
                       {companies.map(c => (
                         <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
                       ))}
@@ -503,7 +503,7 @@ export function VidaFormsManager() {
                           />
                         </div>
                         <div className="space-y-2">
-                          <Label>Serviços Contratados</Label>
+                          <Label>ServiÃƒÂ§os Contratados</Label>
                           <div className="space-y-2 border rounded-lg p-3">
                             {SERVICE_FLAGS.map(s => (
                               <div key={s.key} className="flex items-center gap-2">
@@ -541,12 +541,12 @@ export function VidaFormsManager() {
                 </div>
               </div>
 
-              {/* Serviços — só aparece quando sem empresa */}
+              {/* ServiÃƒÂ§os Ã¢â‚¬â€ sÃƒÂ³ aparece quando sem empresa */}
               {(!companyId || companyId === "none") && (
                 <div className="space-y-2">
-                  <Label>Serviços disponíveis neste link</Label>
+                  <Label>ServiÃƒÂ§os disponÃƒÂ­veis neste link</Label>
                   <p className="text-xs text-muted-foreground">
-                    Como não há empresa vinculada, selecione quais serviços serão exibidos no formulário
+                    Como nÃƒÂ£o hÃƒÂ¡ empresa vinculada, selecione quais serviÃƒÂ§os serÃƒÂ£o exibidos no formulÃƒÂ¡rio
                   </p>
                   <div className="grid grid-cols-2 gap-2 p-3 rounded-lg border bg-muted/30">
                     {AVAILABLE_SERVICES.map(s => (
@@ -570,16 +570,16 @@ export function VidaFormsManager() {
               <div className="space-y-2">
                 <Label>Mensagem de Boas-vindas</Label>
                 <Textarea
-                  placeholder="Olá! Vamos cadastrar seus benefícios?"
+                  placeholder="OlÃƒÂ¡! Vamos cadastrar seus benefÃƒÂ­cios?"
                   value={welcomeMessage}
                   onChange={(e) => setWelcomeMessage(e.target.value)}
                   rows={2}
                 />
               </div>
 
-              {/* Tipo de Ação */}
+              {/* Tipo de AÃƒÂ§ÃƒÂ£o */}
               <div className="space-y-2">
-                <Label>Tipo de Ação</Label>
+                <Label>Tipo de AÃƒÂ§ÃƒÂ£o</Label>
                 <Select value={actionType} onValueChange={setActionType}>
                   <SelectTrigger>
                     <SelectValue />
@@ -593,21 +593,21 @@ export function VidaFormsManager() {
               </div>
 
               <Separator />
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Configurações avançadas</p>
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">ConfiguraÃƒÂ§ÃƒÂµes avanÃƒÂ§adas</p>
 
-              {/* Card de formulário de teste */}
+              {/* Card de formulÃƒÂ¡rio de teste */}
               <div className="rounded-lg border-2 border-dashed border-muted p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <FlaskConical className="h-4 w-4 text-muted-foreground" />
-                    <Label className="cursor-pointer">É um formulário de teste?</Label>
+                    <Label className="cursor-pointer">Ãƒâ€° um formulÃƒÂ¡rio de teste?</Label>
                   </div>
                   <Switch checked={isTestForm} onCheckedChange={setIsTestForm} />
                 </div>
 
                 {isTestForm && (
                   <div className="space-y-2 pt-2 border-t">
-                    <Label>Prazo de Vigência (dias) *</Label>
+                    <Label>Prazo de VigÃƒÂªncia (dias) *</Label>
                     <Input
                       type="number"
                       min="1"
@@ -622,7 +622,7 @@ export function VidaFormsManager() {
                     )}
                     {!validityDays && editingForm?.expires_at && (
                       <p className="text-xs text-muted-foreground">
-                        Expiração atual: {format(new Date(editingForm.expires_at), "dd/MM/yyyy", { locale: ptBR })}. Preencha para redefini-la.
+                        ExpiraÃƒÂ§ÃƒÂ£o atual: {format(new Date(editingForm.expires_at), "dd/MM/yyyy", { locale: ptBR })}. Preencha para redefini-la.
                       </p>
                     )}
                   </div>
@@ -631,12 +631,12 @@ export function VidaFormsManager() {
 
               {/* Toggles */}
               <div className="flex items-center justify-between">
-                <Label>Permitir múltiplos cadastros por sessão</Label>
+                <Label>Permitir mÃƒÂºltiplos cadastros por sessÃƒÂ£o</Label>
                 <Switch checked={allowMultiple} onCheckedChange={setAllowMultiple} />
               </div>
 
               <div className="flex items-center justify-between">
-                <Label>Exibir seleção de serviços</Label>
+                <Label>Exibir seleÃƒÂ§ÃƒÂ£o de serviÃƒÂ§os</Label>
                 <Switch checked={showServices} onCheckedChange={setShowServices} />
               </div>
             </div>
@@ -645,7 +645,7 @@ export function VidaFormsManager() {
               <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancelar</Button>
               <Button onClick={handleSave} disabled={saving}>
                 {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                {editingForm ? "Salvar" : "Criar Formulário"}
+                {editingForm ? "Salvar" : "Criar FormulÃƒÂ¡rio"}
               </Button>
             </div>
           </DialogContent>
@@ -656,10 +656,10 @@ export function VidaFormsManager() {
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-12">
             <Link2 className="h-12 w-12 text-muted-foreground mb-4" />
-            <p className="text-muted-foreground">Nenhum formulário criado ainda</p>
+            <p className="text-muted-foreground">Nenhum formulÃƒÂ¡rio criado ainda</p>
             <Button className="mt-4" onClick={openCreateDialog}>
               <Plus className="h-4 w-4 mr-2" />
-              Criar Primeiro Formulário
+              Criar Primeiro FormulÃƒÂ¡rio
             </Button>
           </CardContent>
         </Card>
@@ -676,7 +676,7 @@ export function VidaFormsManager() {
                     <div>
                       <CardTitle className="text-lg">{form.name}</CardTitle>
                       <CardDescription>
-                        {form.company_name || "Formulário genérico / teste"}
+                        {form.company_name || "FormulÃƒÂ¡rio genÃƒÂ©rico / teste"}
                       </CardDescription>
                     </div>
                     <div className="flex flex-col gap-1 items-end">
@@ -709,7 +709,7 @@ export function VidaFormsManager() {
                     <p>Criado em {format(new Date(form.created_at), "dd/MM/yyyy", { locale: ptBR })}</p>
                     {form.expires_at && (
                       <p className={isExpired ? "text-destructive font-medium" : isExpiringSoon ? "text-muted-foreground font-medium" : ""}>
-                        {isExpired ? "⚠ Expirou" : "Expira"} em {format(new Date(form.expires_at), "dd/MM/yyyy", { locale: ptBR })}
+                        {isExpired ? "Ã¢Å¡Â  Expirou" : "Expira"} em {format(new Date(form.expires_at), "dd/MM/yyyy", { locale: ptBR })}
                       </p>
                     )}
                   </div>
@@ -717,7 +717,7 @@ export function VidaFormsManager() {
                   <div className="flex flex-wrap items-center gap-2 pt-2 border-t">
                     <Button size="sm" variant="outline" onClick={() => handleOpenReport(form)}>
                       <BarChart2 className="h-3 w-3 mr-1" />
-                      Relatório
+                      RelatÃƒÂ³rio
                     </Button>
                     <Button size="sm" variant="outline" onClick={() => openEditDialog(form)}>
                       <Edit className="h-3 w-3 mr-1" />

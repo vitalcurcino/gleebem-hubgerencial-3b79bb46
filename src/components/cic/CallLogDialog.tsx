@@ -1,16 +1,16 @@
 import { useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Checkbox } from "@/components/ui/checkbox";
-import { useToast } from "@/hooks/use-toast";
+import { supabase } from "../../integrations/supabase/client";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../ui/dialog";
+import { Button } from "../ui/button";
+import { Label } from "../ui/label";
+import { Textarea } from "../ui/textarea";
+import { Input } from "../ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import { RadioGroup, RadioGroupItem } from "../ui/radio-group";
+import { Checkbox } from "../ui/checkbox";
+import { useToast } from "../../hooks/use-toast";
 import { Phone } from "lucide-react";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { ScrollArea } from "../ui/scroll-area";
 
 interface Prospect {
   id: string;
@@ -26,11 +26,11 @@ interface CallLogDialogProps {
 }
 
 const PITCH_STAGES = [
-  { id: "inicio_pitch", label: "Início do Pitch" },
-  { id: "situacao", label: "Situação" },
+  { id: "inicio_pitch", label: "InÃƒÂ­cio do Pitch" },
+  { id: "situacao", label: "SituaÃƒÂ§ÃƒÂ£o" },
   { id: "problema", label: "Problema" },
-  { id: "implicacao", label: "Implicação do Problema" },
-  { id: "necessidade", label: "Necessidade de Solução" },
+  { id: "implicacao", label: "ImplicaÃƒÂ§ÃƒÂ£o do Problema" },
+  { id: "necessidade", label: "Necessidade de SoluÃƒÂ§ÃƒÂ£o" },
 ];
 
 export function CallLogDialog({ open, onOpenChange, prospect, onSuccess }: CallLogDialogProps) {
@@ -49,7 +49,7 @@ export function CallLogDialog({ open, onOpenChange, prospect, onSuccess }: CallL
     setLoading(true);
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Usuário não autenticado");
+      if (!user) throw new Error("UsuÃƒÂ¡rio nÃƒÂ£o autenticado");
 
       // Get user profile for name
       const { data: profile } = await supabase
@@ -110,17 +110,17 @@ export function CallLogDialog({ open, onOpenChange, prospect, onSuccess }: CallL
 
       toast({
         title: "Sucesso!",
-        description: "Ligação registrada com sucesso."
+        description: "LigaÃƒÂ§ÃƒÂ£o registrada com sucesso."
       });
 
       // Reset and close
       resetForm();
       onSuccess();
     } catch (err: any) {
-      console.error("Erro ao registrar ligação:", err);
+      console.error("Erro ao registrar ligaÃƒÂ§ÃƒÂ£o:", err);
       toast({
         title: "Erro",
-        description: err.message || "Não foi possível registrar a ligação.",
+        description: err.message || "NÃƒÂ£o foi possÃƒÂ­vel registrar a ligaÃƒÂ§ÃƒÂ£o.",
         variant: "destructive"
       });
     } finally {
@@ -154,28 +154,28 @@ export function CallLogDialog({ open, onOpenChange, prospect, onSuccess }: CallL
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Phone className="h-5 w-5" />
-            Registrar Ligação - {prospect.empresa}
+            Registrar LigaÃƒÂ§ÃƒÂ£o - {prospect.empresa}
           </DialogTitle>
         </DialogHeader>
 
         <ScrollArea className="max-h-[60vh] pr-4">
           <div className="space-y-4">
             {prospect.telefone && (
-              <p className="text-sm text-muted-foreground">📞 {prospect.telefone}</p>
+              <p className="text-sm text-muted-foreground">Ã°Å¸â€œÅ¾ {prospect.telefone}</p>
             )}
 
             <div className="space-y-2">
-              <Label>Status da Ligação</Label>
+              <Label>Status da LigaÃƒÂ§ÃƒÂ£o</Label>
               <Select value={status} onValueChange={setStatus}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="atendeu">✅ Atendeu</SelectItem>
-                  <SelectItem value="nao_atendeu">❌ Não Atendeu</SelectItem>
-                  <SelectItem value="ocupado">🔴 Ocupado</SelectItem>
-                  <SelectItem value="caixa_postal">📭 Caixa Postal</SelectItem>
-                  <SelectItem value="numero_invalido">⚠️ Número Inválido</SelectItem>
+                  <SelectItem value="atendeu">Ã¢Å“â€¦ Atendeu</SelectItem>
+                  <SelectItem value="nao_atendeu">Ã¢ÂÅ’ NÃƒÂ£o Atendeu</SelectItem>
+                  <SelectItem value="ocupado">Ã°Å¸â€Â´ Ocupado</SelectItem>
+                  <SelectItem value="caixa_postal">Ã°Å¸â€œÂ­ Caixa Postal</SelectItem>
+                  <SelectItem value="numero_invalido">Ã¢Å¡Â Ã¯Â¸Â NÃƒÂºmero InvÃƒÂ¡lido</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -183,7 +183,7 @@ export function CallLogDialog({ open, onOpenChange, prospect, onSuccess }: CallL
             {status === "atendeu" && (
               <>
                 <div className="space-y-2">
-                  <Label>Duração (minutos)</Label>
+                  <Label>DuraÃƒÂ§ÃƒÂ£o (minutos)</Label>
                   <Input
                     type="number"
                     placeholder="Ex: 5"
@@ -196,9 +196,9 @@ export function CallLogDialog({ open, onOpenChange, prospect, onSuccess }: CallL
 
                 {/* Pitch Progress Section */}
                 <div className="space-y-3 p-3 bg-muted/50 rounded-lg border">
-                  <Label className="text-sm font-semibold">📊 Progresso do Pitch (SPIN)</Label>
+                  <Label className="text-sm font-semibold">Ã°Å¸â€œÅ  Progresso do Pitch (SPIN)</Label>
                   <p className="text-xs text-muted-foreground">
-                    Marque as etapas que você conseguiu cobrir na ligação:
+                    Marque as etapas que vocÃƒÂª conseguiu cobrir na ligaÃƒÂ§ÃƒÂ£o:
                   </p>
                   <div className="space-y-2">
                     {PITCH_STAGES.map((stage) => (
@@ -221,16 +221,16 @@ export function CallLogDialog({ open, onOpenChange, prospect, onSuccess }: CallL
                   </div>
 
                   <div className="pt-2 border-t">
-                    <Label className="text-sm">Perdeu atenção em qual etapa?</Label>
+                    <Label className="text-sm">Perdeu atenÃƒÂ§ÃƒÂ£o em qual etapa?</Label>
                     <Select value={lostAttentionAt} onValueChange={setLostAttentionAt}>
                       <SelectTrigger className="mt-1">
-                        <SelectValue placeholder="Selecione (se aplicável)" />
+                        <SelectValue placeholder="Selecione (se aplicÃƒÂ¡vel)" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="nenhum">✅ Manteve atenção até o fim</SelectItem>
+                        <SelectItem value="nenhum">Ã¢Å“â€¦ Manteve atenÃƒÂ§ÃƒÂ£o atÃƒÂ© o fim</SelectItem>
                         {PITCH_STAGES.map((stage) => (
                           <SelectItem key={stage.id} value={stage.id}>
-                            ❌ {stage.label}
+                            Ã¢ÂÅ’ {stage.label}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -244,25 +244,25 @@ export function CallLogDialog({ open, onOpenChange, prospect, onSuccess }: CallL
                     <div className="flex items-center space-x-2">
                       <RadioGroupItem value="agendou_reuniao" id="agendou" />
                       <Label htmlFor="agendou" className="font-normal cursor-pointer">
-                        📅 Agendou reunião
+                        Ã°Å¸â€œâ€¦ Agendou reuniÃƒÂ£o
                       </Label>
                     </div>
                     <div className="flex items-center space-x-2">
                       <RadioGroupItem value="enviou_material" id="material" />
                       <Label htmlFor="material" className="font-normal cursor-pointer">
-                        📱 Enviou WhatsApp/Material
+                        Ã°Å¸â€œÂ± Enviou WhatsApp/Material
                       </Label>
                     </div>
                     <div className="flex items-center space-x-2">
                       <RadioGroupItem value="sem_interesse" id="sem_interesse" />
                       <Label htmlFor="sem_interesse" className="font-normal cursor-pointer">
-                        🚫 Sem interesse
+                        Ã°Å¸Å¡Â« Sem interesse
                       </Label>
                     </div>
                     <div className="flex items-center space-x-2">
                       <RadioGroupItem value="callback" id="callback" />
                       <Label htmlFor="callback" className="font-normal cursor-pointer">
-                        🔄 Callback (ligar novamente)
+                        Ã°Å¸â€â€ž Callback (ligar novamente)
                       </Label>
                     </div>
                   </RadioGroup>
@@ -291,9 +291,9 @@ export function CallLogDialog({ open, onOpenChange, prospect, onSuccess }: CallL
             )}
 
             <div className="space-y-2">
-              <Label>Observações</Label>
+              <Label>ObservaÃƒÂ§ÃƒÂµes</Label>
               <Textarea
-                placeholder="Notas sobre a ligação..."
+                placeholder="Notas sobre a ligaÃƒÂ§ÃƒÂ£o..."
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 rows={3}
@@ -307,7 +307,7 @@ export function CallLogDialog({ open, onOpenChange, prospect, onSuccess }: CallL
             Cancelar
           </Button>
           <Button onClick={handleSubmit} disabled={loading}>
-            {loading ? "Salvando..." : "Salvar Ligação"}
+            {loading ? "Salvando..." : "Salvar LigaÃƒÂ§ÃƒÂ£o"}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -1,14 +1,14 @@
 import { useState, useRef } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { toast } from "@/hooks/use-toast";
+import { supabase } from "../../integrations/supabase/client";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../ui/dialog";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
+import { Textarea } from "../ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import { Card, CardContent } from "../ui/card";
+import { Badge } from "../ui/badge";
+import { toast } from "../../hooks/use-toast";
 import { AlertTriangle, Upload, X, Plus, Trash2 } from "lucide-react";
 
 type ActionItem = {
@@ -73,7 +73,7 @@ export function NCFormDialog({
       return;
     }
     if (actions.some(a => !a.what.trim())) {
-      toast({ title: "Preencha o campo 'O quê' de cada ação", variant: "destructive" });
+      toast({ title: "Preencha o campo 'O quÃƒÂª' de cada aÃƒÂ§ÃƒÂ£o", variant: "destructive" });
       return;
     }
 
@@ -98,7 +98,7 @@ export function NCFormDialog({
       }).select("id").single();
 
       if (entryError) {
-        toast({ title: "Erro ao lançar resultado", description: entryError.message, variant: "destructive" });
+        toast({ title: "Erro ao lanÃƒÂ§ar resultado", description: entryError.message, variant: "destructive" });
         setSaving(false);
         return;
       }
@@ -106,7 +106,7 @@ export function NCFormDialog({
     }
 
     const gap = indicatorTarget - actualValue;
-    const title = `${indicatorTitle} – resultado ${actualValue}${indicatorUnit} (meta: ${indicatorTarget}${indicatorUnit}, desvio: ${gap > 0 ? "-" : "+"}${Math.abs(gap).toFixed(1)})`;
+    const title = `${indicatorTitle} Ã¢â‚¬â€œ resultado ${actualValue}${indicatorUnit} (meta: ${indicatorTarget}${indicatorUnit}, desvio: ${gap > 0 ? "-" : "+"}${Math.abs(gap).toFixed(1)})`;
 
     const { error } = await supabase.from("quality_nonconformities" as any).insert({
       entry_id: entryId,
@@ -126,7 +126,7 @@ export function NCFormDialog({
     if (error) {
       toast({ title: "Erro ao registrar NC", description: error.message, variant: "destructive" });
     } else {
-      toast({ title: "Resultado lançado e NC registrada com sucesso" });
+      toast({ title: "Resultado lanÃƒÂ§ado e NC registrada com sucesso" });
       setRootCause("");
       setActions([{ ...emptyAction }]);
       setFiles([]);
@@ -142,38 +142,38 @@ export function NCFormDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-destructive">
             <AlertTriangle className="h-5 w-5" />
-            Resultado Abaixo da Meta — Registro de NC
+            Resultado Abaixo da Meta Ã¢â‚¬â€ Registro de NC
           </DialogTitle>
           <DialogDescription className="text-sm">
             O indicador <strong>{indicatorTitle}</strong> ficou com resultado{" "}
             <strong>{actualValue} {indicatorUnit}</strong> (meta: {indicatorTarget} {indicatorUnit}).
-            Preencha a análise abaixo para registro da Não Conformidade.
+            Preencha a anÃƒÂ¡lise abaixo para registro da NÃƒÂ£o Conformidade.
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-5 mt-2">
           {/* Causa Raiz */}
           <div>
-            <Label className="text-sm font-semibold">1. Análise de Causa Raiz *</Label>
+            <Label className="text-sm font-semibold">1. AnÃƒÂ¡lise de Causa Raiz *</Label>
             <p className="text-xs text-muted-foreground mb-1.5">Descreva a causa principal que levou ao desvio do indicador.</p>
             <Textarea
               value={rootCause}
               onChange={e => setRootCause(e.target.value)}
-              placeholder="Ex: Atraso na entrega dos insumos pelo fornecedor, causando parada na produção por 3 dias..."
+              placeholder="Ex: Atraso na entrega dos insumos pelo fornecedor, causando parada na produÃƒÂ§ÃƒÂ£o por 3 dias..."
               rows={4}
               maxLength={1000}
             />
           </div>
 
-          {/* Plano de Ação 5W2H */}
+          {/* Plano de AÃƒÂ§ÃƒÂ£o 5W2H */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
               <div>
-                <Label className="text-sm font-semibold">2. Plano de Ação (5W2H) *</Label>
-                <p className="text-xs text-muted-foreground">Defina as ações corretivas para resolver a não conformidade.</p>
+                <Label className="text-sm font-semibold">2. Plano de AÃƒÂ§ÃƒÂ£o (5W2H) *</Label>
+                <p className="text-xs text-muted-foreground">Defina as aÃƒÂ§ÃƒÂµes corretivas para resolver a nÃƒÂ£o conformidade.</p>
               </div>
               <Button variant="outline" size="sm" onClick={addAction} className="h-7 text-xs">
-                <Plus className="h-3 w-3 mr-1" /> Ação
+                <Plus className="h-3 w-3 mr-1" /> AÃƒÂ§ÃƒÂ£o
               </Button>
             </div>
 
@@ -181,7 +181,7 @@ export function NCFormDialog({
               <Card key={i} className="mb-3 border-border">
                 <CardContent className="p-3 space-y-2">
                   <div className="flex items-center justify-between">
-                    <Badge variant="secondary" className="text-xs">Ação {i + 1}</Badge>
+                    <Badge variant="secondary" className="text-xs">AÃƒÂ§ÃƒÂ£o {i + 1}</Badge>
                     {actions.length > 1 && (
                       <Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={() => removeAction(i)}>
                         <Trash2 className="h-3 w-3 text-muted-foreground" />
@@ -189,17 +189,17 @@ export function NCFormDialog({
                     )}
                   </div>
                   <div>
-                    <Label className="text-xs">O quê? (What) *</Label>
-                    <Input value={action.what} onChange={e => updateAction(i, "what", e.target.value)} placeholder="Qual ação será tomada?" className="h-8 text-sm" maxLength={200} />
+                    <Label className="text-xs">O quÃƒÂª? (What) *</Label>
+                    <Input value={action.what} onChange={e => updateAction(i, "what", e.target.value)} placeholder="Qual aÃƒÂ§ÃƒÂ£o serÃƒÂ¡ tomada?" className="h-8 text-sm" maxLength={200} />
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <Label className="text-xs">Por quê? (Why)</Label>
-                      <Input value={action.why} onChange={e => updateAction(i, "why", e.target.value)} placeholder="Motivo da ação" className="h-8 text-sm" maxLength={200} />
+                      <Label className="text-xs">Por quÃƒÂª? (Why)</Label>
+                      <Input value={action.why} onChange={e => updateAction(i, "why", e.target.value)} placeholder="Motivo da aÃƒÂ§ÃƒÂ£o" className="h-8 text-sm" maxLength={200} />
                     </div>
                     <div>
                       <Label className="text-xs">Quem? (Who)</Label>
-                      <Input value={action.who} onChange={e => updateAction(i, "who", e.target.value)} placeholder="Responsável" className="h-8 text-sm" maxLength={100} />
+                      <Input value={action.who} onChange={e => updateAction(i, "who", e.target.value)} placeholder="ResponsÃƒÂ¡vel" className="h-8 text-sm" maxLength={100} />
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
@@ -215,7 +215,7 @@ export function NCFormDialog({
                   <div className="grid grid-cols-2 gap-2">
                     <div>
                       <Label className="text-xs">Como? (How)</Label>
-                      <Input value={action.how} onChange={e => updateAction(i, "how", e.target.value)} placeholder="Método / procedimento" className="h-8 text-sm" maxLength={200} />
+                      <Input value={action.how} onChange={e => updateAction(i, "how", e.target.value)} placeholder="MÃƒÂ©todo / procedimento" className="h-8 text-sm" maxLength={200} />
                     </div>
                     <div>
                       <Label className="text-xs">Quanto custa? (How much)</Label>
@@ -227,10 +227,10 @@ export function NCFormDialog({
             ))}
           </div>
 
-          {/* Evidências */}
+          {/* EvidÃƒÂªncias */}
           <div>
-            <Label className="text-sm font-semibold">3. Evidências / Anexos</Label>
-            <p className="text-xs text-muted-foreground mb-1.5">Anexe documentos, fotos ou relatórios que comprovem a situação.</p>
+            <Label className="text-sm font-semibold">3. EvidÃƒÂªncias / Anexos</Label>
+            <p className="text-xs text-muted-foreground mb-1.5">Anexe documentos, fotos ou relatÃƒÂ³rios que comprovem a situaÃƒÂ§ÃƒÂ£o.</p>
             <input ref={fileRef} type="file" multiple className="hidden" onChange={handleFileChange} accept=".pdf,.jpg,.jpeg,.png,.xlsx,.docx,.csv" />
             <Button variant="outline" size="sm" className="h-8 text-xs mb-2" onClick={() => fileRef.current?.click()}>
               <Upload className="h-3.5 w-3.5 mr-1" /> Selecionar Arquivos
@@ -251,7 +251,7 @@ export function NCFormDialog({
           </div>
 
           <Button onClick={handleSave} disabled={saving} className="w-full" variant="destructive">
-            {saving ? "Registrando..." : "Registrar Não Conformidade"}
+            {saving ? "Registrando..." : "Registrar NÃƒÂ£o Conformidade"}
           </Button>
         </div>
       </DialogContent>

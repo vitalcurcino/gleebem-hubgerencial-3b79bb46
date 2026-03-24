@@ -2,18 +2,18 @@ import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Checkbox } from "../ui/checkbox";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "../ui/form";
 import { toast } from 'sonner';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '../../integrations/supabase/client';
 
 const companySchema = z.object({
-  name: z.string().min(1, 'Nome é obrigatório'),
-  cnpj: z.string().min(1, 'CNPJ é obrigatório'),
-  email: z.string().email('E-mail inválido').optional().or(z.literal('')),
+  name: z.string().min(1, 'Nome ÃƒÂ© obrigatÃƒÂ³rio'),
+  cnpj: z.string().min(1, 'CNPJ ÃƒÂ© obrigatÃƒÂ³rio'),
+  email: z.string().email('E-mail invÃƒÂ¡lido').optional().or(z.literal('')),
   phone: z.string().optional(),
   services_telemedicina_basica: z.boolean(),
   services_telemedicina_intermediaria: z.boolean(),
@@ -35,14 +35,14 @@ interface EditCompanyDialogProps {
 }
 
 const services = [
-  { key: 'services_telemedicina_basica', label: 'Telemedicina Básica' },
-  { key: 'services_telemedicina_intermediaria', label: 'Telemedicina Intermediária' },
+  { key: 'services_telemedicina_basica', label: 'Telemedicina BÃƒÂ¡sica' },
+  { key: 'services_telemedicina_intermediaria', label: 'Telemedicina IntermediÃƒÂ¡ria' },
   { key: 'services_telemedicina_premium', label: 'Telemedicina Premium' },
-  { key: 'services_rede_saude_familiar', label: 'Rede Saúde Familiar' },
+  { key: 'services_rede_saude_familiar', label: 'Rede SaÃƒÂºde Familiar' },
   { key: 'services_seguro_ap', label: 'Seguro AP' },
   { key: 'services_seguro_plano_funeral', label: 'Seguro Plano Funeral' },
-  { key: 'services_plano_odontologico', label: 'Plano Odontológico' },
-  { key: 'services_checkup_medico_anual', label: 'Checkup Médico Anual' },
+  { key: 'services_plano_odontologico', label: 'Plano OdontolÃƒÂ³gico' },
+  { key: 'services_checkup_medico_anual', label: 'Checkup MÃƒÂ©dico Anual' },
 ];
 
 export function EditCompanyDialog({ company, open, onOpenChange, onCompanyUpdated }: EditCompanyDialogProps) {
@@ -204,7 +204,7 @@ export function EditCompanyDialog({ company, open, onOpenChange, onCompanyUpdate
             />
 
             <div className="space-y-3">
-              <FormLabel>Serviços Contratados</FormLabel>
+              <FormLabel>ServiÃƒÂ§os Contratados</FormLabel>
               {services.map((service) => (
                 <FormField
                   key={service.key}
@@ -232,7 +232,7 @@ export function EditCompanyDialog({ company, open, onOpenChange, onCompanyUpdate
                 Cancelar
               </Button>
               <Button type="submit" disabled={loading}>
-                {loading ? 'Salvando...' : 'Salvar Alterações'}
+                {loading ? 'Salvando...' : 'Salvar AlteraÃƒÂ§ÃƒÂµes'}
               </Button>
             </div>
           </form>

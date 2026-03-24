@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
-import { Input } from "@/components/ui/input";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { supabase } from "../../integrations/supabase/client";
+import { useToast } from "../../hooks/use-toast";
+import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
+import { Button } from "../ui/button";
+import { Badge } from "../ui/badge";
+import { Progress } from "../ui/progress";
+import { Input } from "../ui/input";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "../ui/collapsible";
 import { Loader2, Edit, Save, X, History, MessageSquare, TrendingUp, TrendingDown, Flag, DollarSign, Users, User, ChevronDown, ChevronUp, Info, Calendar, CalendarDays, Lock } from "lucide-react";
 import { PDIGoalHistoryDialog } from "./PDIGoalHistoryDialog";
 import { PDIEditGoalDialog } from "./PDIEditGoalDialog";
@@ -110,9 +110,9 @@ export function PDIGoalsList({ goals, employees, loading, onRefresh, isManager, 
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "concluida":
-        return <Badge className="bg-blue-500/10 text-blue-600 border-blue-500/20">Concluída</Badge>;
+        return <Badge className="bg-blue-500/10 text-blue-600 border-blue-500/20">ConcluÃƒÂ­da</Badge>;
       case "nao_atingida":
-        return <Badge className="bg-red-500/10 text-red-600 border-red-500/20">Não Atingida</Badge>;
+        return <Badge className="bg-red-500/10 text-red-600 border-red-500/20">NÃƒÂ£o Atingida</Badge>;
       default:
         return <Badge className="bg-blue-500/10 text-blue-600 border-blue-500/20">Em Andamento</Badge>;
     }
@@ -120,11 +120,11 @@ export function PDIGoalsList({ goals, employees, loading, onRefresh, isManager, 
 
   const getProgressFlag = (progress: number) => {
     if (progress >= 100) {
-      return { color: "text-blue-500", bg: "bg-blue-500/10", label: "Verde", tooltip: "Meta atingida (≥100%)" };
+      return { color: "text-blue-500", bg: "bg-blue-500/10", label: "Verde", tooltip: "Meta atingida (Ã¢â€°Â¥100%)" };
     } else if (progress >= 70) {
-      return { color: "text-yellow-500", bg: "bg-yellow-500/10", label: "Amarela", tooltip: "Em progresso (≥70%)" };
+      return { color: "text-yellow-500", bg: "bg-yellow-500/10", label: "Amarela", tooltip: "Em progresso (Ã¢â€°Â¥70%)" };
     } else {
-      return { color: "text-red-500", bg: "bg-red-500/10", label: "Vermelha", tooltip: "Atenção (<70%)" };
+      return { color: "text-red-500", bg: "bg-red-500/10", label: "Vermelha", tooltip: "AtenÃƒÂ§ÃƒÂ£o (<70%)" };
     }
   };
 
@@ -140,7 +140,7 @@ export function PDIGoalsList({ goals, employees, loading, onRefresh, isManager, 
     }
     // Format "2025-01" to "Janeiro 2025"
     const [year, month] = reference.split("-");
-    const months = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", 
+    const months = ["Janeiro", "Fevereiro", "MarÃƒÂ§o", "Abril", "Maio", "Junho", 
                     "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
     return `${months[parseInt(month) - 1]} ${year}`;
   };
@@ -169,7 +169,7 @@ export function PDIGoalsList({ goals, employees, loading, onRefresh, isManager, 
     setSaving(true);
     try {
       if (isSyncGoal) {
-        // Para metas sincronizadas, atualiza TODAS com mesmo título e período
+        // Para metas sincronizadas, atualiza TODAS com mesmo tÃƒÂ­tulo e perÃƒÂ­odo
         const { error: updateError } = await supabase
           .from("pdi_goals")
           .update({ current_value: editValue })
@@ -179,7 +179,7 @@ export function PDIGoalsList({ goals, employees, loading, onRefresh, isManager, 
 
         if (updateError) throw updateError;
 
-        // Busca todos os IDs das metas sincronizadas para registrar histórico
+        // Busca todos os IDs das metas sincronizadas para registrar histÃƒÂ³rico
         const { data: syncGoals } = await supabase
           .from("pdi_goals")
           .select("id, current_value")
@@ -187,7 +187,7 @@ export function PDIGoalsList({ goals, employees, loading, onRefresh, isManager, 
           .eq("period_type", goal.period_type)
           .eq("period_reference", goal.period_reference);
 
-        // Insere histórico para cada meta sincronizada
+        // Insere histÃƒÂ³rico para cada meta sincronizada
         if (syncGoals && syncGoals.length > 0) {
           const historyEntries = syncGoals.map((g) => ({
             goal_id: g.id,
@@ -200,7 +200,7 @@ export function PDIGoalsList({ goals, employees, loading, onRefresh, isManager, 
           await supabase.from("pdi_goal_history").insert(historyEntries);
         }
       } else {
-        // Para metas normais, atualiza apenas a específica
+        // Para metas normais, atualiza apenas a especÃƒÂ­fica
         const { error: updateError } = await supabase
           .from("pdi_goals")
           .update({ current_value: editValue })
@@ -529,7 +529,7 @@ function GoalCard({
               {goal.counts_for_flag && (
                 <Badge className="text-xs flex items-center gap-1 bg-indigo-500/10 text-indigo-600 border-indigo-500/20">
                   <Flag className="h-3 w-3" />
-                  Primária
+                  PrimÃƒÂ¡ria
                 </Badge>
               )}
               {goal.goal_order && goal.goal_order > 1 && (
@@ -544,7 +544,7 @@ function GoalCard({
               )}
               {goal.only_counts_after_100 && (
                 <Badge className="text-xs bg-orange-500/10 text-orange-600 border-orange-500/20">
-                  Só após 100%
+                  SÃƒÂ³ apÃƒÂ³s 100%
                 </Badge>
               )}
               {goal.custom_bonus_tiers && (
@@ -596,7 +596,7 @@ function GoalCard({
               <TrendingUp className="h-3 w-3 text-blue-500" />
             )}
             <span className="text-xs">
-              {goal.direction === "lower_is_better" ? "Menos é melhor" : "Mais é melhor"}
+              {goal.direction === "lower_is_better" ? "Menos ÃƒÂ© melhor" : "Mais ÃƒÂ© melhor"}
             </span>
           </span>
         </div>
@@ -724,7 +724,7 @@ function GoalCard({
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <DollarSign className={`h-4 w-4 ${bonusColors.icon}`} />
-                    <span className="text-sm font-medium">Bonificação</span>
+                    <span className="text-sm font-medium">BonificaÃƒÂ§ÃƒÂ£o</span>
                   </div>
                   <div className="text-right">
                     {isQuarterly ? (
@@ -741,7 +741,7 @@ function GoalCard({
                           {(progress >= 100 ? (goal.bonus_value ?? 0) : 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
                         </span>
                         <p className="text-xs text-muted-foreground">
-                          {progress >= 100 ? "100% (meta atingida)" : "0% (não atingiu)"}
+                          {progress >= 100 ? "100% (meta atingida)" : "0% (nÃƒÂ£o atingiu)"}
                         </p>
                       </>
                     ) : isWeighted ? (
@@ -757,7 +757,7 @@ function GoalCard({
                             </span>
                           </div>
                           <p className="text-xs text-muted-foreground mt-1">
-                            Bônus compartilhado ({weightedGoalsInPeriod.length} metas) • Média: {weightedBonusInfo.weightedProgress.toFixed(0)}%
+                            BÃƒÂ´nus compartilhado ({weightedGoalsInPeriod.length} metas) Ã¢â‚¬Â¢ MÃƒÂ©dia: {weightedBonusInfo.weightedProgress.toFixed(0)}%
                           </p>
                           <p className="text-xs text-muted-foreground">
                             Total: {weightedBonusInfo.totalBonus.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
@@ -767,10 +767,10 @@ function GoalCard({
                         // Other weighted goals show they're part of shared bonus
                         <>
                           <span className="text-sm text-muted-foreground italic">
-                            Bônus compartilhado
+                            BÃƒÂ´nus compartilhado
                           </span>
                           <p className="text-xs text-muted-foreground">
-                            Peso {goal.weight}% • Ver primeira meta
+                            Peso {goal.weight}% Ã¢â‚¬Â¢ Ver primeira meta
                           </p>
                         </>
                       )
@@ -799,7 +799,7 @@ function GoalCard({
                   <CollapsibleTrigger asChild>
                     <button className="w-full flex items-center justify-center gap-2 py-2 text-xs text-muted-foreground hover:bg-background/50 transition-colors border-t border-dashed border-current/20">
                       <Info className="h-3 w-3" />
-                      <span>Ver tabela de bonificação</span>
+                      <span>Ver tabela de bonificaÃƒÂ§ÃƒÂ£o</span>
                       {bonusTiersOpen ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
                     </button>
                   </CollapsibleTrigger>
@@ -810,7 +810,7 @@ function GoalCard({
                           <thead>
                             <tr className="border-b border-border/50">
                               <th className="text-left py-2 px-3 font-medium text-muted-foreground">Atingimento</th>
-                              <th className="text-right py-2 px-3 font-medium text-muted-foreground">Bonificação</th>
+                              <th className="text-right py-2 px-3 font-medium text-muted-foreground">BonificaÃƒÂ§ÃƒÂ£o</th>
                               <th className="text-right py-2 px-3 font-medium text-muted-foreground">Valor</th>
                             </tr>
                           </thead>
@@ -830,7 +830,7 @@ function GoalCard({
                                 }`}
                               >
                                 <td className={`py-2 px-3 ${isCurrentTier ? 'text-primary' : ''}`}>
-                                  {isCurrentTier && <span className="mr-1">→</span>}
+                                  {isCurrentTier && <span className="mr-1">Ã¢â€ â€™</span>}
                                   {tier.range}
                                 </td>
                                 <td className={`text-right py-2 px-3 ${isCurrentTier ? 'text-primary' : ''}`}>

@@ -3,8 +3,8 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine, ReferenceArea } from "recharts";
 
-import { qualityIndicators } from "@/data/qualidadeMockData";
-import { supabase } from "@/integrations/supabase/client";
+import { qualityIndicators } from "../../data/qualidadeMockData";
+import { supabase } from "../../integrations/supabase/client";
 
 type DbIndicator = {
   id: string;

@@ -1,19 +1,19 @@
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
+import { Checkbox } from "../ui/checkbox";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "../ui/select";
 import { CreditCard, Lock, QrCode, FileText, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
-import { formatCEP, formatCPF, formatDate, formatPhone, onlyDigits } from "@/lib/validations";
-import { fetchCep } from "@/lib/cep";
+import { formatCEP, formatCPF, formatDate, formatPhone, onlyDigits } from "../../lib/validations";
+import { fetchCep } from "../../lib/cep";
 
 type PaymentMethod = "card" | "pix" | "boleto";
 

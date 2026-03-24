@@ -1,7 +1,7 @@
 import { UseFormReturn } from 'react-hook-form';
 import { FormData } from '../RegistrationWizard';
-import { Button } from '@/components/ui/button';
-import { AppIcon } from '@/components/AppIcon';
+import { Button } from "../ui/button";
+import { AppIcon } from "../AppIcon";
 
 interface ConfirmationStepProps {
   form: UseFormReturn<FormData>;
