@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/button";
+import { Button } from "../ui/button";
 import { Smartphone, Shield, Clock } from "lucide-react";
 
 export function PlanoHero() {

@@ -1,14 +1,14 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { supabase } from "../../integrations/supabase/client";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
+import { Card, CardContent } from "../ui/card";
+import { Badge } from "../ui/badge";
+import { Checkbox } from "../ui/checkbox";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../ui/dialog";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
 import { Plus, Building2, Link2, Pencil, Copy, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
@@ -17,14 +17,14 @@ import { ptBR } from "date-fns/locale";
 const PROD_URL = "https://hub-gerencial.gleebem.com.br";
 
 const AVAILABLE_SERVICES = [
-  { key: 'Telemedicina Básica', label: 'Telemedicina Básica' },
-  { key: 'Telemedicina Intermediária', label: 'Telemedicina Intermediária' },
+  { key: 'Telemedicina BÃƒÂ¡sica', label: 'Telemedicina BÃƒÂ¡sica' },
+  { key: 'Telemedicina IntermediÃƒÂ¡ria', label: 'Telemedicina IntermediÃƒÂ¡ria' },
   { key: 'Telemedicina Premium', label: 'Telemedicina Premium' },
-  { key: 'Rede Saúde Familiar', label: 'Rede Saúde Familiar' },
+  { key: 'Rede SaÃƒÂºde Familiar', label: 'Rede SaÃƒÂºde Familiar' },
   { key: 'Seguro AP', label: 'Seguro AP' },
   { key: 'Plano Funeral', label: 'Plano Funeral' },
-  { key: 'Plano Odontológico', label: 'Plano Odontológico' },
-  { key: 'Checkup Médico Anual', label: 'Checkup Médico Anual' },
+  { key: 'Plano OdontolÃƒÂ³gico', label: 'Plano OdontolÃƒÂ³gico' },
+  { key: 'Checkup MÃƒÂ©dico Anual', label: 'Checkup MÃƒÂ©dico Anual' },
 ];
 
 type PartnerCompany = {
@@ -137,7 +137,7 @@ export function PartnerCompanies({ userId, userIds }: { userId: string; userIds?
           partner_company_id: company.id,
           slug,
           name: `Cadastro - ${company.name}`,
-          welcome_message: `Olá! Bem-vindo ao cadastro de benefícios de ${company.name}.`,
+          welcome_message: `OlÃƒÂ¡! Bem-vindo ao cadastro de benefÃƒÂ­cios de ${company.name}.`,
           preset_services: company.services || [],
           show_services_selection: (company.services || []).length === 0,
         })
@@ -214,7 +214,7 @@ export function PartnerCompanies({ userId, userIds }: { userId: string; userIds?
             <Building2 className="h-12 w-12 text-muted-foreground/30 mb-4" />
             <p className="text-muted-foreground">Nenhuma empresa cadastrada ainda.</p>
             <p className="text-sm text-muted-foreground mt-1">
-              Clique em "Nova Empresa" para começar.
+              Clique em "Nova Empresa" para comeÃƒÂ§ar.
             </p>
           </CardContent>
         </Card>
@@ -225,9 +225,9 @@ export function PartnerCompanies({ userId, userIds }: { userId: string; userIds?
               <TableRow>
                 <TableHead>Empresa</TableHead>
                 <TableHead className="hidden md:table-cell">Contato</TableHead>
-                <TableHead className="hidden lg:table-cell">Serviços</TableHead>
+                <TableHead className="hidden lg:table-cell">ServiÃƒÂ§os</TableHead>
                 <TableHead>Links Ativos</TableHead>
-                <TableHead className="text-right">Ações</TableHead>
+                <TableHead className="text-right">AÃƒÂ§ÃƒÂµes</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -349,7 +349,7 @@ export function PartnerCompanies({ userId, userIds }: { userId: string; userIds?
               <Input
                 value={formData.contact_name}
                 onChange={(e) => setFormData(p => ({ ...p, contact_name: e.target.value }))}
-                placeholder="Nome do responsável"
+                placeholder="Nome do responsÃƒÂ¡vel"
               />
             </div>
             <div className="space-y-2">
@@ -370,12 +370,12 @@ export function PartnerCompanies({ userId, userIds }: { userId: string; userIds?
               />
             </div>
 
-            {/* Serviços */}
+            {/* ServiÃƒÂ§os */}
             <div className="space-y-3">
               <div>
-                <Label>Serviços Contratados</Label>
+                <Label>ServiÃƒÂ§os Contratados</Label>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Selecione os serviços disponíveis para esta empresa. Se nenhum for selecionado, todos serão exibidos.
+                  Selecione os serviÃƒÂ§os disponÃƒÂ­veis para esta empresa. Se nenhum for selecionado, todos serÃƒÂ£o exibidos.
                 </p>
               </div>
               <div className="grid grid-cols-1 gap-2 p-3 rounded-lg border bg-muted/30">
@@ -397,7 +397,7 @@ export function PartnerCompanies({ userId, userIds }: { userId: string; userIds?
               </div>
               {formData.services.length > 0 && (
                 <p className="text-xs text-primary font-medium">
-                  {formData.services.length} serviço(s) selecionado(s)
+                  {formData.services.length} serviÃƒÂ§o(s) selecionado(s)
                 </p>
               )}
             </div>

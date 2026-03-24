@@ -1,31 +1,31 @@
 import { useEffect, useState, useMemo } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { getIdealSinistralidade, getSinistralityStatus, formatSinistralidade, getEffectiveSinistralidade } from "@/lib/sinistralidade-ideal";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Tooltip as UITooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { supabase } from "../../integrations/supabase/client";
+import { getIdealSinistralidade, getSinistralityStatus, formatSinistralidade, getEffectiveSinistralidade } from "../../lib/sinistralidade-ideal";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "../ui/sheet";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../ui/dialog";
+import { ScrollArea } from "../ui/scroll-area";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
+import { Badge } from "../ui/badge";
+import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
+import { Tooltip as UITooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../ui/tooltip";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "../ui/collapsible";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "../ui/alert-dialog";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "../ui/command";
 import { toast } from "sonner";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend, ResponsiveContainer } from "recharts";
 import { Users, DollarSign, TrendingUp, Layers, Target, Info as InfoIcon, ChevronDown, AlertTriangle, HelpCircle, Settings2, X, Plus, UserMinus, Check, ChevronsUpDown, ArrowUpDown, ArrowUp, ArrowDown, Download, Activity, CheckCircle2 } from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
-import { RFVCriteriaLegend } from "@/components/rfv/RFVCriteriaLegend";
-import { RFVLabelToggle } from "@/components/rfv/RFVLabelToggle";
-import { RFVCellDrawer } from "@/components/rfv/RFVCellDrawer";
-import { RFVEducationSection } from "@/components/rfv/RFVEducationSection";
-import { RFVGlossary } from "@/components/rfv/RFVGlossary";
-import { segmentGlossary } from "@/data/segmentGlossary";
-import { cn } from "@/lib/utils";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
+import { Button } from "../ui/button";
+import { RFVCriteriaLegend } from "../rfv/RFVCriteriaLegend";
+import { RFVLabelToggle } from "../rfv/RFVLabelToggle";
+import { RFVCellDrawer } from "../rfv/RFVCellDrawer";
+import { RFVEducationSection } from "../rfv/RFVEducationSection";
+import { RFVGlossary } from "../rfv/RFVGlossary";
+import { segmentGlossary } from "../../data/segmentGlossary";
+import { cn } from "../../lib/utils";
 
 // Interface atualizada para RFMS Enriquecido (usando view rfms_enriched)
 interface RFMSAnalysis {
@@ -35,16 +35,16 @@ interface RFMSAnalysis {
   empresa: string | null;
   segment: string | null;
   
-  // R - Recência
+  // R - RecÃƒÂªncia
   r_original: number | null;
   r_corrigido: number | null;
   recency_days: number | null;
   recency_dias: number | null;
   
-  // F - Frequência
+  // F - FrequÃƒÂªncia
   f: number | null;
   
-  // M - Monetário
+  // M - MonetÃƒÂ¡rio
   m: number | null;
   receita_bruta_mensal: number | null;
   ticket: number | null;
@@ -82,17 +82,17 @@ interface MatrixCell {
 }
 
 const segmentsBadges = {
-  "Alerta": { emoji: "⚠️", class: "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300" },
-  "Alto Risco": { emoji: "🔥", class: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300" },
-  "VIP": { emoji: "🏆", class: "bg-blue-200 text-blue-900 dark:bg-blue-900/30 dark:text-blue-300" },
-  "Em risco": { emoji: "💤", class: "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300" },
-  "Campeões": { emoji: "🏆", class: "bg-blue-200 text-blue-900 dark:bg-blue-900/30 dark:text-blue-300" },
-  "Fiéis": { emoji: "💘", class: "bg-pink-100 text-pink-700 dark:bg-pink-900/30 dark:text-pink-300" },
-  "Promissores": { emoji: "🚀", class: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300" },
-  "Em Potenciais": { emoji: "🌟", class: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300" },
-  "Novos": { emoji: "🆕", class: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300" },
-  "Hibernando": { emoji: "💤", class: "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300" },
-  "Quase dormentes": { emoji: "🌙", class: "bg-violet-200 text-violet-800 dark:bg-violet-900/30 dark:text-violet-300" },
+  "Alerta": { emoji: "Ã¢Å¡Â Ã¯Â¸Â", class: "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300" },
+  "Alto Risco": { emoji: "Ã°Å¸â€Â¥", class: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300" },
+  "VIP": { emoji: "Ã°Å¸Ââ€ ", class: "bg-blue-200 text-blue-900 dark:bg-blue-900/30 dark:text-blue-300" },
+  "Em risco": { emoji: "Ã°Å¸â€™Â¤", class: "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300" },
+  "CampeÃƒÂµes": { emoji: "Ã°Å¸Ââ€ ", class: "bg-blue-200 text-blue-900 dark:bg-blue-900/30 dark:text-blue-300" },
+  "FiÃƒÂ©is": { emoji: "Ã°Å¸â€™Ëœ", class: "bg-pink-100 text-pink-700 dark:bg-pink-900/30 dark:text-pink-300" },
+  "Promissores": { emoji: "Ã°Å¸Å¡â‚¬", class: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300" },
+  "Em Potenciais": { emoji: "Ã°Å¸Å’Å¸", class: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300" },
+  "Novos": { emoji: "Ã°Å¸â€ â€¢", class: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300" },
+  "Hibernando": { emoji: "Ã°Å¸â€™Â¤", class: "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300" },
+  "Quase dormentes": { emoji: "Ã°Å¸Å’â„¢", class: "bg-violet-200 text-violet-800 dark:bg-violet-900/30 dark:text-violet-300" },
 };
 
 interface HealthExclusion {
@@ -128,14 +128,14 @@ export const RFMSAnalysis = () => {
   const [segmentBreakdown, setSegmentBreakdown] = useState<Record<string, Record<string, number>>>({});
   const [isGlossaryOpen, setIsGlossaryOpen] = useState(false);
 
-  // Exclusões do cálculo de saúde
+  // ExclusÃƒÂµes do cÃƒÂ¡lculo de saÃƒÂºde
   const [healthExclusions, setHealthExclusions] = useState<HealthExclusion[]>([]);
   const [isExclusionsOpen, setIsExclusionsOpen] = useState(false);
   
   // Combobox de Empresa
   const [empresaComboOpen, setEmpresaComboOpen] = useState(false);
   
-  // Dialog de empresas saudáveis/em risco
+  // Dialog de empresas saudÃƒÂ¡veis/em risco
   const [healthDialogOpen, setHealthDialogOpen] = useState(false);
   const [healthDialogType, setHealthDialogType] = useState<"healthy" | "atRisk">("healthy");
   
@@ -143,12 +143,12 @@ export const RFMSAnalysis = () => {
   const [sinistIdealDialogOpen, setSinistIdealDialogOpen] = useState(false);
   const [sinistIdealDialogType, setSinistIdealDialogType] = useState<"ok" | "below">("ok");
 
-  // Ordenação da tabela
+  // OrdenaÃƒÂ§ÃƒÂ£o da tabela
   type SortField = "customer_id" | "empresa" | "r_corrigido" | "segment" | "receita_bruta_mensal" | "sinistralidade" | "status";
   const [sortField, setSortField] = useState<SortField | null>(null);
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
 
-  // Métricas
+  // MÃƒÂ©tricas
   const [metrics, setMetrics] = useState({
     totalCustomers: 0,
     avgTicket: 0,
@@ -181,7 +181,7 @@ export const RFMSAnalysis = () => {
       if (error) throw error;
       setHealthExclusions((data as HealthExclusion[]) || []);
     } catch (error) {
-      console.error("Erro ao carregar exclusões:", error);
+      console.error("Erro ao carregar exclusÃƒÂµes:", error);
     }
   };
 
@@ -198,14 +198,14 @@ export const RFMSAnalysis = () => {
         });
 
       if (error) throw error;
-      toast.success(`${empresa || customerId} excluída do cálculo de saúde`);
+      toast.success(`${empresa || customerId} excluÃƒÂ­da do cÃƒÂ¡lculo de saÃƒÂºde`);
       await loadHealthExclusions();
     } catch (error: any) {
       if (error?.code === "23505") {
-        toast.error("Esta empresa já está excluída");
+        toast.error("Esta empresa jÃƒÂ¡ estÃƒÂ¡ excluÃƒÂ­da");
       } else {
         console.error("Erro ao excluir empresa:", error);
-        toast.error("Erro ao excluir empresa do cálculo");
+        toast.error("Erro ao excluir empresa do cÃƒÂ¡lculo");
       }
     }
   };
@@ -218,18 +218,18 @@ export const RFMSAnalysis = () => {
         .eq("id", exclusionId);
 
       if (error) throw error;
-      toast.success("Empresa incluída novamente no cálculo de saúde");
+      toast.success("Empresa incluÃƒÂ­da novamente no cÃƒÂ¡lculo de saÃƒÂºde");
       await loadHealthExclusions();
     } catch (error) {
       console.error("Erro ao incluir empresa:", error);
-      toast.error("Erro ao incluir empresa no cálculo");
+      toast.error("Erro ao incluir empresa no cÃƒÂ¡lculo");
     }
   };
 
   const loadAnalyses = async () => {
     try {
       setLoading(true);
-      // Usa a view rfms_enriched que cruza dados de adimplência e vidas
+      // Usa a view rfms_enriched que cruza dados de adimplÃƒÂªncia e vidas
       const { data, error } = await supabase
         .from("rfms_enriched" as any)
         .select("*")
@@ -240,7 +240,7 @@ export const RFMSAnalysis = () => {
       setAnalyses((data as any) || []);
       setFilteredAnalyses((data as any) || []);
     } catch (error) {
-      console.error("Erro ao carregar análises:", error);
+      console.error("Erro ao carregar anÃƒÂ¡lises:", error);
       toast.error("Erro ao carregar dados RFMS");
     } finally {
       setLoading(false);
@@ -256,17 +256,17 @@ export const RFMSAnalysis = () => {
 
       if (error) throw error;
 
-      toast.success("Análise excluída com sucesso");
+      toast.success("AnÃƒÂ¡lise excluÃƒÂ­da com sucesso");
       await loadAnalyses();
     } catch (error) {
-      console.error("Erro ao excluir análise:", error);
-      toast.error("Erro ao excluir análise");
+      console.error("Erro ao excluir anÃƒÂ¡lise:", error);
+      toast.error("Erro ao excluir anÃƒÂ¡lise");
     }
   };
 
   const deleteClienteFromAnalyses = async (customerId: string | null) => {
     const clienteDisplay = customerId || "sem cliente definido";
-    if (!confirm(`Tem certeza que deseja excluir TODAS as análises do cliente "${clienteDisplay}"?`)) {
+    if (!confirm(`Tem certeza que deseja excluir TODAS as anÃƒÂ¡lises do cliente "${clienteDisplay}"?`)) {
       return;
     }
 
@@ -289,11 +289,11 @@ export const RFMSAnalysis = () => {
 
       if (error) throw error;
 
-      toast.success(`Todas as análises do cliente "${clienteDisplay}" foram excluídas`);
+      toast.success(`Todas as anÃƒÂ¡lises do cliente "${clienteDisplay}" foram excluÃƒÂ­das`);
       await loadAnalyses();
     } catch (error) {
-      console.error("Erro ao excluir análises do cliente:", error);
-      toast.error("Erro ao excluir análises do cliente");
+      console.error("Erro ao excluir anÃƒÂ¡lises do cliente:", error);
+      toast.error("Erro ao excluir anÃƒÂ¡lises do cliente");
     }
   };
 
@@ -314,7 +314,7 @@ export const RFMSAnalysis = () => {
     
     filtered = Array.from(latestByCustomer.values());
 
-    // Filtrar empresas excluídas do cálculo de saúde
+    // Filtrar empresas excluÃƒÂ­das do cÃƒÂ¡lculo de saÃƒÂºde
     const excludedCustomerIds = new Set(healthExclusions.map(e => e.customer_id));
     filtered = filtered.filter(a => !a.customer_id || !excludedCustomerIds.has(a.customer_id));
 
@@ -402,7 +402,7 @@ export const RFMSAnalysis = () => {
       
       setSegmentBreakdown(breakdown);
     } catch (error) {
-      console.error('Erro ao carregar distribuição por segment:', error);
+      console.error('Erro ao carregar distribuiÃƒÂ§ÃƒÂ£o por segment:', error);
     }
   };
 
@@ -418,7 +418,7 @@ export const RFMSAnalysis = () => {
     });
 
     return Object.entries(segmentCount).map(([nome, data]) => {
-      const badge = segmentsBadges[nome as keyof typeof segmentsBadges] || { emoji: "📊", class: "bg-muted text-muted-foreground" };
+      const badge = segmentsBadges[nome as keyof typeof segmentsBadges] || { emoji: "Ã°Å¸â€œÅ ", class: "bg-muted text-muted-foreground" };
       return {
         nome,
         emoji: badge.emoji,
@@ -450,8 +450,8 @@ export const RFMSAnalysis = () => {
   };
 
   const getClusterName = (r: number, fm: number): string => {
-    if (r >= 4 && fm >= 4) return "Campeões";
-    if (r >= 4 && fm >= 2) return "Fiéis";
+    if (r >= 4 && fm >= 4) return "CampeÃƒÂµes";
+    if (r >= 4 && fm >= 2) return "FiÃƒÂ©is";
     if (r >= 3 && fm >= 3) return "Promissores";
     if (r >= 3) return "Em Potenciais";
     if (r >= 2 && fm >= 3) return "Novos";
@@ -475,7 +475,7 @@ export const RFMSAnalysis = () => {
     return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
   };
 
-  // Função de ordenação
+  // FunÃƒÂ§ÃƒÂ£o de ordenaÃƒÂ§ÃƒÂ£o
   const handleSort = (field: SortField) => {
     if (sortField === field) {
       setSortDirection(sortDirection === "asc" ? "desc" : "asc");
@@ -589,7 +589,7 @@ export const RFMSAnalysis = () => {
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
     
-    toast.success("Exportação concluída!", { description: `${sortedAnalyses.length} registros exportados.` });
+    toast.success("ExportaÃƒÂ§ÃƒÂ£o concluÃƒÂ­da!", { description: `${sortedAnalyses.length} registros exportados.` });
   };
 
   const getSegmentData = () => {
@@ -632,7 +632,7 @@ export const RFMSAnalysis = () => {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <p className="text-muted-foreground">Carregando análise RFMS...</p>
+        <p className="text-muted-foreground">Carregando anÃƒÂ¡lise RFMS...</p>
       </div>
     );
   }
@@ -657,9 +657,9 @@ export const RFMSAnalysis = () => {
           <CardContent className="p-5">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Score M Médio</p>
+                <p className="text-sm text-muted-foreground">Score M MÃƒÂ©dio</p>
                 <p className="text-2xl font-semibold mt-1">{metrics.avgTicket.toFixed(1)}</p>
-                <p className="text-xs text-muted-foreground">Score monetário (0-5)</p>
+                <p className="text-xs text-muted-foreground">Score monetÃƒÂ¡rio (0-5)</p>
               </div>
               <DollarSign className="h-8 w-8 text-blue-600" />
             </div>
@@ -691,14 +691,14 @@ export const RFMSAnalysis = () => {
         </Card>
       </div>
 
-      {/* Widget Saúde das Empresas */}
+      {/* Widget SaÃƒÂºde das Empresas */}
       {(() => {
         const excludedCustomerIds = new Set(healthExclusions.map(e => e.customer_id));
         
-        // Filtrar empresas para o cálculo de saúde (exclui as marcadas)
+        // Filtrar empresas para o cÃƒÂ¡lculo de saÃƒÂºde (exclui as marcadas)
         const healthAnalyses = filteredAnalyses.filter(a => !excludedCustomerIds.has(a.customer_id || ""));
         
-        // Empresas saudáveis = R3, R4 ou R5 (usando r_corrigido)
+        // Empresas saudÃƒÂ¡veis = R3, R4 ou R5 (usando r_corrigido)
         const healthyCompanies = healthAnalyses.filter(a => (a.r_corrigido ?? 0) >= 3);
         const atRiskCompanies = healthAnalyses.filter(a => (a.r_corrigido ?? 0) < 3);
         const healthyCount = healthyCompanies.length;
@@ -720,13 +720,13 @@ export const RFMSAnalysis = () => {
                 <div>
                   <CardTitle className="text-lg flex items-center gap-2">
                     <Target className="h-5 w-5 text-primary" />
-                    Saúde das Empresas
+                    SaÃƒÂºde das Empresas
                   </CardTitle>
                   <CardDescription>
-                    Visão geral do status de saúde dos clientes
+                    VisÃƒÂ£o geral do status de saÃƒÂºde dos clientes
                     {healthExclusions.length > 0 && (
                       <span className="ml-2 text-orange-600 dark:text-orange-400">
-                        ({healthExclusions.length} excluída{healthExclusions.length > 1 ? "s" : ""})
+                        ({healthExclusions.length} excluÃƒÂ­da{healthExclusions.length > 1 ? "s" : ""})
                       </span>
                     )}
                   </CardDescription>
@@ -743,16 +743,16 @@ export const RFMSAnalysis = () => {
               </div>
             </CardHeader>
             <CardContent className="p-5 pt-0 space-y-4">
-              {/* Gerenciador de exclusões */}
+              {/* Gerenciador de exclusÃƒÂµes */}
               <Collapsible open={isExclusionsOpen} onOpenChange={setIsExclusionsOpen}>
                 <CollapsibleContent className="space-y-3">
                   <div className="p-4 rounded-xl bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-800">
                     <p className="text-sm font-medium text-orange-700 dark:text-orange-400 mb-3">
-                      Empresas excluídas do cálculo de saúde:
+                      Empresas excluÃƒÂ­das do cÃƒÂ¡lculo de saÃƒÂºde:
                     </p>
                     
                     {healthExclusions.length === 0 ? (
-                      <p className="text-sm text-muted-foreground">Nenhuma empresa excluída.</p>
+                      <p className="text-sm text-muted-foreground">Nenhuma empresa excluÃƒÂ­da.</p>
                     ) : (
                       <div className="space-y-2 max-h-40 overflow-y-auto">
                         {healthExclusions.map((exclusion) => (
@@ -776,9 +776,9 @@ export const RFMSAnalysis = () => {
                       </div>
                     )}
 
-                    {/* Adicionar exclusão */}
+                    {/* Adicionar exclusÃƒÂ£o */}
                     <div className="mt-3 pt-3 border-t border-orange-200 dark:border-orange-700">
-                      <p className="text-xs text-muted-foreground mb-2">Adicionar empresa à exclusão:</p>
+                      <p className="text-xs text-muted-foreground mb-2">Adicionar empresa ÃƒÂ  exclusÃƒÂ£o:</p>
                       <div className="flex gap-2">
                         <Select onValueChange={(customerId) => {
                           const empresa = filteredAnalyses.find(a => a.customer_id === customerId);
@@ -805,7 +805,7 @@ export const RFMSAnalysis = () => {
 
               <TooltipProvider>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {/* Saudáveis */}
+                  {/* SaudÃƒÂ¡veis */}
                   <div 
                     className="flex items-center gap-4 p-4 rounded-xl bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 cursor-pointer hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors"
                     onClick={() => openHealthDialog("healthy")}
@@ -817,13 +817,13 @@ export const RFMSAnalysis = () => {
                     </div>
                     <div className="flex-1">
                       <div className="flex items-center gap-1.5">
-                        <p className="text-sm font-medium text-blue-700 dark:text-blue-400">Saudáveis</p>
+                        <p className="text-sm font-medium text-blue-700 dark:text-blue-400">SaudÃƒÂ¡veis</p>
                         <UITooltip>
                           <TooltipTrigger asChild>
                             <HelpCircle className="h-3.5 w-3.5 text-blue-500 cursor-help" />
                           </TooltipTrigger>
                           <TooltipContent side="top" className="max-w-xs">
-                            <p className="font-medium mb-1">Empresas com R ≥ 3</p>
+                            <p className="font-medium mb-1">Empresas com R Ã¢â€°Â¥ 3</p>
                             <p className="text-xs">Clique para ver a lista completa</p>
                           </TooltipContent>
                         </UITooltip>
@@ -852,13 +852,13 @@ export const RFMSAnalysis = () => {
                             <HelpCircle className="h-3.5 w-3.5 text-red-500 cursor-help" />
                           </TooltipTrigger>
                           <TooltipContent side="top" className="max-w-xs">
-                            <p className="font-medium mb-1">Empresas com R ≤ 2</p>
+                            <p className="font-medium mb-1">Empresas com R Ã¢â€°Â¤ 2</p>
                             <p className="text-xs">Clique para ver a lista completa</p>
                           </TooltipContent>
                         </UITooltip>
                       </div>
                       <p className="text-2xl font-bold text-red-900 dark:text-red-300">{atRiskCount}</p>
-                      <p className="text-xs text-red-600 dark:text-red-500">empresas precisam de atenção</p>
+                      <p className="text-xs text-red-600 dark:text-red-500">empresas precisam de atenÃƒÂ§ÃƒÂ£o</p>
                     </div>
                     <AlertTriangle className="h-8 w-8 text-red-500" />
                   </div>
@@ -873,7 +873,7 @@ export const RFMSAnalysis = () => {
                       {healthDialogType === "healthy" ? (
                         <>
                           <TrendingUp className="h-5 w-5 text-blue-500" />
-                          <span>Empresas Saudáveis</span>
+                          <span>Empresas SaudÃƒÂ¡veis</span>
                           <Badge variant="secondary" className="bg-blue-100 text-blue-700">{healthyCount}</Badge>
                         </>
                       ) : (
@@ -886,8 +886,8 @@ export const RFMSAnalysis = () => {
                     </DialogTitle>
                     <DialogDescription>
                       {healthDialogType === "healthy" 
-                        ? "Empresas com score de recência R ≥ 3 (ativas e engajadas)" 
-                        : "Empresas com score de recência R ≤ 2 (precisam de atenção)"}
+                        ? "Empresas com score de recÃƒÂªncia R Ã¢â€°Â¥ 3 (ativas e engajadas)" 
+                        : "Empresas com score de recÃƒÂªncia R Ã¢â€°Â¤ 2 (precisam de atenÃƒÂ§ÃƒÂ£o)"}
                     </DialogDescription>
                   </DialogHeader>
                   <ScrollArea className="max-h-[60vh] pr-4">
@@ -957,7 +957,7 @@ export const RFMSAnalysis = () => {
                   />
                 </div>
                 <div className="flex justify-between mt-2 text-xs text-muted-foreground">
-                  <span>Saudáveis: {healthyPct.toFixed(1)}%</span>
+                  <span>SaudÃƒÂ¡veis: {healthyPct.toFixed(1)}%</span>
                   <span>Em Risco: {atRiskPct.toFixed(1)}%</span>
                 </div>
               </div>
@@ -998,7 +998,7 @@ export const RFMSAnalysis = () => {
                 Faixa de Uso Ideal
               </CardTitle>
               <CardDescription>
-                Comparação da sinistralidade real vs. ideal com base na quantidade de vidas ativas
+                ComparaÃƒÂ§ÃƒÂ£o da sinistralidade real vs. ideal com base na quantidade de vidas ativas
               </CardDescription>
             </CardHeader>
             <CardContent className="p-5 pt-0 space-y-4">
@@ -1020,7 +1020,7 @@ export const RFMSAnalysis = () => {
                     <div className="flex-1">
                       <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400">Dentro do Ideal</p>
                       <p className="text-2xl font-bold text-emerald-900 dark:text-emerald-300">{withinIdeal.length}</p>
-                      <p className="text-xs text-emerald-600 dark:text-emerald-500">taxa de uso ≥ faixa ideal</p>
+                      <p className="text-xs text-emerald-600 dark:text-emerald-500">taxa de uso Ã¢â€°Â¥ faixa ideal</p>
                     </div>
                     <CheckCircle2 className="h-8 w-8 text-emerald-500" />
                   </div>
@@ -1082,7 +1082,7 @@ export const RFMSAnalysis = () => {
                     <DialogDescription>
                       {sinistIdealDialogType === "ok"
                         ? "Empresas com taxa de uso igual ou acima da faixa ideal para seu porte"
-                        : "Empresas com taxa de uso abaixo da faixa ideal — requerem atenção"}
+                        : "Empresas com taxa de uso abaixo da faixa ideal Ã¢â‚¬â€ requerem atenÃƒÂ§ÃƒÂ£o"}
                     </DialogDescription>
                   </DialogHeader>
                   <ScrollArea className="max-h-[60vh] pr-4">
@@ -1093,7 +1093,7 @@ export const RFMSAnalysis = () => {
                           <TableHead className="text-center">Vidas</TableHead>
                           <TableHead className="text-center">Sinistralidade</TableHead>
                           <TableHead className="text-center">Ideal</TableHead>
-                          <TableHead className="text-center">Diferença</TableHead>
+                          <TableHead className="text-center">DiferenÃƒÂ§a</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -1105,7 +1105,7 @@ export const RFMSAnalysis = () => {
                             return (
                               <TableRow key={company.id}>
                                 <TableCell className="font-medium">{company.empresa || company.customer_id}</TableCell>
-                                <TableCell className="text-center">{company.vidas ?? "—"}</TableCell>
+                                <TableCell className="text-center">{company.vidas ?? "Ã¢â‚¬â€"}</TableCell>
                                 <TableCell className="text-center">
                                   <Badge variant="outline" className={cn(
                                     "min-w-[50px]",
@@ -1115,14 +1115,14 @@ export const RFMSAnalysis = () => {
                                   </Badge>
                                 </TableCell>
                                 <TableCell className="text-center text-muted-foreground">
-                                  ≥{ideal != null ? `${ideal}%` : "—"}
+                                  Ã¢â€°Â¥{ideal != null ? `${ideal}%` : "Ã¢â‚¬â€"}
                                 </TableCell>
                                 <TableCell className="text-center">
                                   {diff != null ? (
                                     <span className={cn("text-sm font-medium", diff >= 0 ? "text-emerald-600" : "text-red-600")}>
                                       {diff > 0 ? "+" : ""}{diff.toFixed(1)}pp
                                     </span>
-                                  ) : "—"}
+                                  ) : "Ã¢â‚¬â€"}
                                 </TableCell>
                               </TableRow>
                             );
@@ -1145,7 +1145,7 @@ export const RFMSAnalysis = () => {
         <CardContent className="p-5 pt-0">
           <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="start-date">Data Início</Label>
+              <Label htmlFor="start-date">Data InÃƒÂ­cio</Label>
               <Input id="start-date" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="bg-muted" />
             </div>
 
@@ -1260,11 +1260,11 @@ export const RFMSAnalysis = () => {
         </CardContent>
       </Card>
 
-      {/* Distribuição por Segmentos */}
+      {/* DistribuiÃƒÂ§ÃƒÂ£o por Segmentos */}
       <Card className="rounded-2xl shadow-sm">
         <CardHeader className="p-5">
-          <CardTitle className="text-lg">Distribuição por Segmentos</CardTitle>
-          <CardDescription>{filteredAnalyses.length} análise(s) encontrada(s)</CardDescription>
+          <CardTitle className="text-lg">DistribuiÃƒÂ§ÃƒÂ£o por Segmentos</CardTitle>
+          <CardDescription>{filteredAnalyses.length} anÃƒÂ¡lise(s) encontrada(s)</CardDescription>
         </CardHeader>
         <CardContent className="p-5 pt-0">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -1276,7 +1276,7 @@ export const RFMSAnalysis = () => {
                 </Badge>
                 <p className="text-2xl font-bold text-foreground">{seg.count}</p>
                 <p className="text-sm text-muted-foreground">{seg.percentual.toFixed(1)}% do total</p>
-                <p className="text-xs text-muted-foreground/70 mt-2">Valor médio: {formatCurrency(seg.valorMedio)}</p>
+                <p className="text-xs text-muted-foreground/70 mt-2">Valor mÃƒÂ©dio: {formatCurrency(seg.valorMedio)}</p>
               </div>
             ))}
           </div>
@@ -1286,8 +1286,8 @@ export const RFMSAnalysis = () => {
       {/* Matriz RFV 5x5 */}
       <Card className="rounded-2xl shadow-sm">
         <CardHeader className="p-5">
-          <CardTitle className="text-lg">Matriz de Classificação RFV</CardTitle>
-          <CardDescription>Recência (R) × Frequência+Monetário (FM)</CardDescription>
+          <CardTitle className="text-lg">Matriz de ClassificaÃƒÂ§ÃƒÂ£o RFV</CardTitle>
+          <CardDescription>RecÃƒÂªncia (R) Ãƒâ€” FrequÃƒÂªncia+MonetÃƒÂ¡rio (FM)</CardDescription>
         </CardHeader>
         <CardContent className="p-5 pt-0">
           <div className="overflow-x-auto">
@@ -1328,17 +1328,17 @@ export const RFMSAnalysis = () => {
                             <PopoverContent className="w-80" side="right">
                               <div className="space-y-3">
                                 <div>
-                                  <h4 className="font-semibold text-sm mb-1">Por que empresas estão aqui</h4>
+                                  <h4 className="font-semibold text-sm mb-1">Por que empresas estÃƒÂ£o aqui</h4>
                                   <div className="text-xs text-muted-foreground space-y-1">
-                                    <p>• <strong>R = {r}:</strong> {
-                                      r === 5 ? "Muito recentes (≤7 dias)" :
+                                    <p>Ã¢â‚¬Â¢ <strong>R = {r}:</strong> {
+                                      r === 5 ? "Muito recentes (Ã¢â€°Â¤7 dias)" :
                                       r === 4 ? "Recentes (8-14 dias)" :
                                       r === 3 ? "Moderadas (15-30 dias)" :
                                       r === 2 ? "Distantes (31-60 dias)" :
                                       "Inativos (60+ dias)"
                                     }</p>
-                                    <p>• <strong>FM = {fm}:</strong> Combinação de Frequência + Valor Monetário</p>
-                                    <p className="pt-1">Células com FM alto indicam clientes frequentes e/ou de alto valor.</p>
+                                    <p>Ã¢â‚¬Â¢ <strong>FM = {fm}:</strong> CombinaÃƒÂ§ÃƒÂ£o de FrequÃƒÂªncia + Valor MonetÃƒÂ¡rio</p>
+                                    <p className="pt-1">CÃƒÂ©lulas com FM alto indicam clientes frequentes e/ou de alto valor.</p>
                                   </div>
                                 </div>
                                 
@@ -1354,7 +1354,7 @@ export const RFMSAnalysis = () => {
                                     <div className="bg-blue-50 p-2 rounded">
                                       <p className="text-xs font-medium text-blue-900 mb-1">
                                         <Target className="h-3 w-3 inline mr-1" />
-                                        Ação Sugerida
+                                        AÃƒÂ§ÃƒÂ£o Sugerida
                                       </p>
                                       <p className="text-xs text-blue-800">
                                         {segmentGlossary[label as keyof typeof segmentGlossary].acaoSugerida}
@@ -1376,7 +1376,7 @@ export const RFMSAnalysis = () => {
         </CardContent>
       </Card>
 
-      {/* Drawer de detalhes da célula */}
+      {/* Drawer de detalhes da cÃƒÂ©lula */}
       {selectedCell && (
         <RFVCellDrawer
           open={!!selectedCell}
@@ -1387,14 +1387,14 @@ export const RFMSAnalysis = () => {
         />
       )}
 
-      {/* Glossário RFV (Expansível) */}
+      {/* GlossÃƒÂ¡rio RFV (ExpansÃƒÂ­vel) */}
       <Card className="rounded-2xl shadow-sm border-2 border-primary/20">
         <Collapsible open={isGlossaryOpen} onOpenChange={setIsGlossaryOpen}>
           <CollapsibleTrigger asChild>
             <button className="w-full p-5 flex items-center justify-between hover:bg-muted/50 transition-colors">
               <div className="flex items-center gap-2">
-                <span className="text-2xl">📘</span>
-                <h3 className="text-lg font-semibold">Entenda a Classificação RFV</h3>
+                <span className="text-2xl">Ã°Å¸â€œËœ</span>
+                <h3 className="text-lg font-semibold">Entenda a ClassificaÃƒÂ§ÃƒÂ£o RFV</h3>
               </div>
               <ChevronDown 
                 className={`h-5 w-5 text-muted-foreground transition-transform ${isGlossaryOpen ? 'rotate-180' : ''}`} 
@@ -1412,11 +1412,11 @@ export const RFMSAnalysis = () => {
         </Collapsible>
       </Card>
 
-      {/* Gráficos */}
+      {/* GrÃƒÂ¡ficos */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card className="rounded-2xl shadow-sm">
           <CardHeader className="p-5">
-            <CardTitle className="text-lg">Distribuição por Segmento</CardTitle>
+            <CardTitle className="text-lg">DistribuiÃƒÂ§ÃƒÂ£o por Segmento</CardTitle>
           </CardHeader>
           <CardContent className="p-5 pt-0">
             <ResponsiveContainer width="100%" height={300}>
@@ -1434,7 +1434,7 @@ export const RFMSAnalysis = () => {
 
         <Card className="rounded-2xl shadow-sm">
           <CardHeader className="p-5">
-            <CardTitle className="text-lg">Distribuição Monetária (Score M)</CardTitle>
+            <CardTitle className="text-lg">DistribuiÃƒÂ§ÃƒÂ£o MonetÃƒÂ¡ria (Score M)</CardTitle>
           </CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={300}>
@@ -1457,7 +1457,7 @@ export const RFMSAnalysis = () => {
           <div>
             <CardTitle>Registros RFMS Recentes</CardTitle>
             <CardDescription>
-              {filteredAnalyses.length} análise(s) encontrada(s)
+              {filteredAnalyses.length} anÃƒÂ¡lise(s) encontrada(s)
             </CardDescription>
           </div>
           <Button
@@ -1531,7 +1531,7 @@ export const RFMSAnalysis = () => {
                       Status {getSortIcon("status")}
                     </div>
                   </TableHead>
-                  <TableHead className="w-[100px]">Ações</TableHead>
+                  <TableHead className="w-[100px]">AÃƒÂ§ÃƒÂµes</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -1606,9 +1606,9 @@ export const RFMSAnalysis = () => {
                           </AlertDialogTrigger>
                           <AlertDialogContent onClick={(e) => e.stopPropagation()}>
                             <AlertDialogHeader>
-                              <AlertDialogTitle>Excluir do cálculo de saúde?</AlertDialogTitle>
+                              <AlertDialogTitle>Excluir do cÃƒÂ¡lculo de saÃƒÂºde?</AlertDialogTitle>
                               <AlertDialogDescription>
-                                A empresa <strong>{row.empresa || row.customer_id}</strong> será removida do cálculo de saúde da carteira. Você poderá incluí-la novamente na seção "Empresas Excluídas".
+                                A empresa <strong>{row.empresa || row.customer_id}</strong> serÃƒÂ¡ removida do cÃƒÂ¡lculo de saÃƒÂºde da carteira. VocÃƒÂª poderÃƒÂ¡ incluÃƒÂ­-la novamente na seÃƒÂ§ÃƒÂ£o "Empresas ExcluÃƒÂ­das".
                               </AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
@@ -1636,7 +1636,7 @@ export const RFMSAnalysis = () => {
         </CardContent>
       </Card>
 
-      {/* Seção de Empresas Excluídas */}
+      {/* SeÃƒÂ§ÃƒÂ£o de Empresas ExcluÃƒÂ­das */}
       {healthExclusions.length > 0 && (
         <Card>
           <CardHeader>
@@ -1644,10 +1644,10 @@ export const RFMSAnalysis = () => {
               <div>
                 <CardTitle className="flex items-center gap-2">
                   <UserMinus className="h-5 w-5 text-muted-foreground" />
-                  Empresas Excluídas do Cálculo de Saúde
+                  Empresas ExcluÃƒÂ­das do CÃƒÂ¡lculo de SaÃƒÂºde
                 </CardTitle>
                 <CardDescription>
-                  {healthExclusions.length} empresa(s) excluída(s) - clique em "Incluir" para adicionar novamente ao cálculo
+                  {healthExclusions.length} empresa(s) excluÃƒÂ­da(s) - clique em "Incluir" para adicionar novamente ao cÃƒÂ¡lculo
                 </CardDescription>
               </div>
             </div>
@@ -1659,9 +1659,9 @@ export const RFMSAnalysis = () => {
                   <TableRow>
                     <TableHead>Empresa</TableHead>
                     <TableHead>Motivo</TableHead>
-                    <TableHead>Excluído por</TableHead>
+                    <TableHead>ExcluÃƒÂ­do por</TableHead>
                     <TableHead>Data</TableHead>
-                    <TableHead className="w-[100px]">Ações</TableHead>
+                    <TableHead className="w-[100px]">AÃƒÂ§ÃƒÂµes</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -1697,7 +1697,7 @@ export const RFMSAnalysis = () => {
       <Sheet open={isDrawerOpen} onOpenChange={setIsDrawerOpen}>
         <SheetContent className="overflow-y-auto">
           <SheetHeader>
-            <SheetTitle>Detalhes da Análise RFMS</SheetTitle>
+            <SheetTitle>Detalhes da AnÃƒÂ¡lise RFMS</SheetTitle>
             <SheetDescription>Cliente: {selectedRow?.customer_id || "N/A"}</SheetDescription>
           </SheetHeader>
 
@@ -1730,7 +1730,7 @@ export const RFMSAnalysis = () => {
                     )}
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    {selectedRow.recency_days != null ? `${selectedRow.recency_days} dias de recência` : ""}
+                    {selectedRow.recency_days != null ? `${selectedRow.recency_days} dias de recÃƒÂªncia` : ""}
                   </p>
                 </div>
 
@@ -1750,7 +1750,7 @@ export const RFMSAnalysis = () => {
                     <p>Receita Bruta Mensal: <span className="font-medium">
                       {selectedRow.receita_bruta_mensal != null ? formatCurrency(selectedRow.receita_bruta_mensal) : "-"}
                     </span></p>
-                    <p>Ticket Médio: <span className="font-medium">
+                    <p>Ticket MÃƒÂ©dio: <span className="font-medium">
                       {selectedRow.ticket != null ? formatCurrency(selectedRow.ticket) : "-"}
                     </span></p>
                   </div>
@@ -1762,7 +1762,7 @@ export const RFMSAnalysis = () => {
                 </div>
 
                 <div>
-                  <Label className="font-semibold">Último Contato:</Label>
+                  <Label className="font-semibold">ÃƒÅ¡ltimo Contato:</Label>
                   <p className="text-sm text-muted-foreground">
                     {selectedRow.last_contact_date ? new Date(selectedRow.last_contact_date).toLocaleDateString("pt-BR") : "-"}
                   </p>
@@ -1774,7 +1774,7 @@ export const RFMSAnalysis = () => {
                 </div>
 
                 <div>
-                  <Label className="font-semibold">Contatos este Mês:</Label>
+                  <Label className="font-semibold">Contatos este MÃƒÂªs:</Label>
                   <p className="text-sm text-muted-foreground">{selectedRow.contact_this_month ?? 0}</p>
                 </div>
 

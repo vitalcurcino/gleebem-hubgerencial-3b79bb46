@@ -1,11 +1,11 @@
 import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { BrandLogo } from "@/components/BrandLogo";
-import { PublicRegistrationWizard } from "@/components/public/PublicRegistrationWizard";
-import { supabase } from "@/integrations/supabase/client";
+import { BrandLogo } from "../components/BrandLogo";
+import { PublicRegistrationWizard } from "../components/public/PublicRegistrationWizard";
+import { supabase } from "../integrations/supabase/client";
 import { Loader2, AlertCircle, Shield, Users, Clock } from "lucide-react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Alert, AlertDescription } from "../components/ui/alert";
 
 interface VidaForm {
   id: string;
@@ -66,13 +66,13 @@ export default function PublicFormPage() {
       if (formError) throw formError;
       
       if (!formData) {
-        setError("Formulário não encontrado ou expirado.");
+        setError("FormulÃƒÂ¡rio nÃƒÂ£o encontrado ou expirado.");
         setLoading(false);
         return;
       }
 
       if (formData.expires_at && new Date(formData.expires_at) < new Date()) {
-        setError("Este formulário expirou.");
+        setError("Este formulÃƒÂ¡rio expirou.");
         setLoading(false);
         return;
       }
@@ -96,7 +96,7 @@ export default function PublicFormPage() {
       }
     } catch (err: any) {
       console.error('Load form error:', err);
-      setError("Erro ao carregar formulário.");
+      setError("Erro ao carregar formulÃƒÂ¡rio.");
     } finally {
       setLoading(false);
     }
@@ -116,7 +116,7 @@ export default function PublicFormPage() {
               <Loader2 className="h-8 w-8 animate-spin text-primary" />
             </div>
           </div>
-          <p className="text-muted-foreground font-medium">Carregando formulário...</p>
+          <p className="text-muted-foreground font-medium">Carregando formulÃƒÂ¡rio...</p>
         </motion.div>
       </div>
     );
@@ -139,7 +139,7 @@ export default function PublicFormPage() {
             </div>
             <h2 className="text-xl font-semibold text-center mb-2">Ops!</h2>
             <p className="text-muted-foreground text-center">
-              {error || "Formulário não encontrado"}
+              {error || "FormulÃƒÂ¡rio nÃƒÂ£o encontrado"}
             </p>
           </div>
         </motion.div>
@@ -170,7 +170,7 @@ export default function PublicFormPage() {
             </div>
             <div className="flex items-center gap-1.5">
               <Users className="h-3.5 w-3.5 text-primary" />
-              <span>Múltiplos cadastros</span>
+              <span>MÃƒÂºltiplos cadastros</span>
             </div>
           </div>
         </div>
@@ -198,7 +198,7 @@ export default function PublicFormPage() {
       {/* Footer */}
       <footer className="fixed bottom-0 left-0 right-0 bg-background/90 backdrop-blur-xl border-t border-border/50 py-3 safe-area-bottom">
         <p className="text-center text-xs text-muted-foreground">
-          © {new Date().getFullYear()} Gleebem • Seus dados estão seguros conosco
+          Ã‚Â© {new Date().getFullYear()} Gleebem Ã¢â‚¬Â¢ Seus dados estÃƒÂ£o seguros conosco
         </p>
       </footer>
     </div>

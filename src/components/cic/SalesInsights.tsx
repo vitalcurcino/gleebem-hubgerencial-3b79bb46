@@ -1,4 +1,4 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
 import { TrendingUp, Target, Users, DollarSign, Award, AlertCircle } from "lucide-react";
 
 export function SalesInsights() {

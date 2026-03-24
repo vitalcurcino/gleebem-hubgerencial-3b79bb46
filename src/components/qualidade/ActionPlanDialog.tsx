@@ -1,13 +1,13 @@
 import { useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { toast } from "@/hooks/use-toast";
+import { supabase } from "../../integrations/supabase/client";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../ui/dialog";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
+import { Textarea } from "../ui/textarea";
+import { Card, CardContent } from "../ui/card";
+import { Badge } from "../ui/badge";
+import { toast } from "../../hooks/use-toast";
 import { AlertCircle, Plus, Trash2 } from "lucide-react";
 
 type ActionItem = {
@@ -58,7 +58,7 @@ export function ActionPlanDialog({
 
   const handleSave = async () => {
     if (actions.some(a => !a.what.trim())) {
-      toast({ title: "Preencha o campo 'O quê' de cada ação", variant: "destructive" });
+      toast({ title: "Preencha o campo 'O quÃƒÂª' de cada aÃƒÂ§ÃƒÂ£o", variant: "destructive" });
       return;
     }
 
@@ -66,8 +66,8 @@ export function ActionPlanDialog({
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) { setSaving(false); return; }
 
-    const planSummary = actions.map((a, i) => `Ação ${i + 1}: ${a.what}${a.who ? ` (resp: ${a.who})` : ""}${a.when ? ` até ${a.when}` : ""}`).join("; ");
-    const fullObs = `[Plano de Ação] ${observation ? observation + " | " : ""}${planSummary}`;
+    const planSummary = actions.map((a, i) => `AÃƒÂ§ÃƒÂ£o ${i + 1}: ${a.what}${a.who ? ` (resp: ${a.who})` : ""}${a.when ? ` atÃƒÂ© ${a.when}` : ""}`).join("; ");
+    const fullObs = `[Plano de AÃƒÂ§ÃƒÂ£o] ${observation ? observation + " | " : ""}${planSummary}`;
 
     // Create the pending entry with action plan in observation
     if (pendingEntry) {
@@ -78,13 +78,13 @@ export function ActionPlanDialog({
       });
 
       if (entryError) {
-        toast({ title: "Erro ao lançar resultado", description: entryError.message, variant: "destructive" });
+        toast({ title: "Erro ao lanÃƒÂ§ar resultado", description: entryError.message, variant: "destructive" });
         setSaving(false);
         return;
       }
     }
 
-    toast({ title: "Resultado lançado e plano de ação registrado com sucesso" });
+    toast({ title: "Resultado lanÃƒÂ§ado e plano de aÃƒÂ§ÃƒÂ£o registrado com sucesso" });
     setObservation("");
     setActions([{ ...emptyAction }]);
     onOpenChange(false);
@@ -98,19 +98,19 @@ export function ActionPlanDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-amber-600 dark:text-amber-400">
             <AlertCircle className="h-5 w-5" />
-            Resultado Abaixo da Meta — Plano de Ação
+            Resultado Abaixo da Meta Ã¢â‚¬â€ Plano de AÃƒÂ§ÃƒÂ£o
           </DialogTitle>
           <DialogDescription className="text-sm">
             O indicador <strong>{indicatorTitle}</strong> ficou com resultado{" "}
             <strong>{actualValue} {indicatorUnit}</strong> (meta: {indicatorTarget} {indicatorUnit}).
-            O resultado está <strong>dentro da tolerância</strong>, mas é necessário um plano de ação para correção.
+            O resultado estÃƒÂ¡ <strong>dentro da tolerÃƒÂ¢ncia</strong>, mas ÃƒÂ© necessÃƒÂ¡rio um plano de aÃƒÂ§ÃƒÂ£o para correÃƒÂ§ÃƒÂ£o.
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-5 mt-2">
-          {/* Observação */}
+          {/* ObservaÃƒÂ§ÃƒÂ£o */}
           <div>
-            <Label className="text-sm font-semibold">Observação</Label>
+            <Label className="text-sm font-semibold">ObservaÃƒÂ§ÃƒÂ£o</Label>
             <p className="text-xs text-muted-foreground mb-1.5">Descreva brevemente o contexto do desvio.</p>
             <Textarea
               value={observation}
@@ -121,15 +121,15 @@ export function ActionPlanDialog({
             />
           </div>
 
-          {/* Plano de Ação 5W2H */}
+          {/* Plano de AÃƒÂ§ÃƒÂ£o 5W2H */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
               <div>
-                <Label className="text-sm font-semibold">Plano de Ação (5W2H) *</Label>
-                <p className="text-xs text-muted-foreground">Defina as ações para retornar o indicador à meta.</p>
+                <Label className="text-sm font-semibold">Plano de AÃƒÂ§ÃƒÂ£o (5W2H) *</Label>
+                <p className="text-xs text-muted-foreground">Defina as aÃƒÂ§ÃƒÂµes para retornar o indicador ÃƒÂ  meta.</p>
               </div>
               <Button variant="outline" size="sm" onClick={addAction} className="h-7 text-xs">
-                <Plus className="h-3 w-3 mr-1" /> Ação
+                <Plus className="h-3 w-3 mr-1" /> AÃƒÂ§ÃƒÂ£o
               </Button>
             </div>
 
@@ -137,7 +137,7 @@ export function ActionPlanDialog({
               <Card key={i} className="mb-3 border-border">
                 <CardContent className="p-3 space-y-2">
                   <div className="flex items-center justify-between">
-                    <Badge variant="secondary" className="text-xs">Ação {i + 1}</Badge>
+                    <Badge variant="secondary" className="text-xs">AÃƒÂ§ÃƒÂ£o {i + 1}</Badge>
                     {actions.length > 1 && (
                       <Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={() => removeAction(i)}>
                         <Trash2 className="h-3 w-3 text-muted-foreground" />
@@ -145,17 +145,17 @@ export function ActionPlanDialog({
                     )}
                   </div>
                   <div>
-                    <Label className="text-xs">O quê? (What) *</Label>
-                    <Input value={action.what} onChange={e => updateAction(i, "what", e.target.value)} placeholder="Qual ação será tomada?" className="h-8 text-sm" maxLength={200} />
+                    <Label className="text-xs">O quÃƒÂª? (What) *</Label>
+                    <Input value={action.what} onChange={e => updateAction(i, "what", e.target.value)} placeholder="Qual aÃƒÂ§ÃƒÂ£o serÃƒÂ¡ tomada?" className="h-8 text-sm" maxLength={200} />
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <Label className="text-xs">Por quê? (Why)</Label>
-                      <Input value={action.why} onChange={e => updateAction(i, "why", e.target.value)} placeholder="Motivo da ação" className="h-8 text-sm" maxLength={200} />
+                      <Label className="text-xs">Por quÃƒÂª? (Why)</Label>
+                      <Input value={action.why} onChange={e => updateAction(i, "why", e.target.value)} placeholder="Motivo da aÃƒÂ§ÃƒÂ£o" className="h-8 text-sm" maxLength={200} />
                     </div>
                     <div>
                       <Label className="text-xs">Quem? (Who)</Label>
-                      <Input value={action.who} onChange={e => updateAction(i, "who", e.target.value)} placeholder="Responsável" className="h-8 text-sm" maxLength={100} />
+                      <Input value={action.who} onChange={e => updateAction(i, "who", e.target.value)} placeholder="ResponsÃƒÂ¡vel" className="h-8 text-sm" maxLength={100} />
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
@@ -171,7 +171,7 @@ export function ActionPlanDialog({
                   <div className="grid grid-cols-2 gap-2">
                     <div>
                       <Label className="text-xs">Como? (How)</Label>
-                      <Input value={action.how} onChange={e => updateAction(i, "how", e.target.value)} placeholder="Método / procedimento" className="h-8 text-sm" maxLength={200} />
+                      <Input value={action.how} onChange={e => updateAction(i, "how", e.target.value)} placeholder="MÃƒÂ©todo / procedimento" className="h-8 text-sm" maxLength={200} />
                     </div>
                     <div>
                       <Label className="text-xs">Quanto custa? (How much)</Label>
@@ -184,7 +184,7 @@ export function ActionPlanDialog({
           </div>
 
           <Button onClick={handleSave} disabled={saving} className="w-full bg-amber-600 hover:bg-amber-700 text-white">
-            {saving ? "Registrando..." : "Registrar Plano de Ação"}
+            {saving ? "Registrando..." : "Registrar Plano de AÃƒÂ§ÃƒÂ£o"}
           </Button>
         </div>
       </DialogContent>

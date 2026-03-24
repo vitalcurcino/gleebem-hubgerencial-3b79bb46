@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
+import { Card, CardHeader, CardTitle, CardContent } from "../../ui/card";
+import { Input } from "../../ui/input";
+import { Label } from "../../ui/label";
+import { Switch } from "../../ui/switch";
+import { Button } from "../../ui/button";
+import { Badge } from "../../ui/badge";
+import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "../../ui/table";
 import { toast } from 'sonner';
 import { Save, Eye, EyeOff, Copy, Plug, CreditCard, FileDown, Download } from 'lucide-react';
 

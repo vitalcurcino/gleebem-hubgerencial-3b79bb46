@@ -1,21 +1,21 @@
 import { useState, useEffect, useMemo } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { supabase } from "../../integrations/supabase/client";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
+} from "../ui/dialog";
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
-} from "@/components/ui/accordion";
+} from "../ui/accordion";
 import {
   Table,
   TableBody,
@@ -23,16 +23,16 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
+} from "../ui/table";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/ui/popover";
-import { ScrollArea } from "@/components/ui/scroll-area";
+} from "../ui/popover";
+import { ScrollArea } from "../ui/scroll-area";
 import { Handshake, Save, Trash2, Plus, Building2, Check, ChevronsUpDown, X } from "lucide-react";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
+import { cn } from "../../lib/utils";
 
 interface Partner {
   id: string;
@@ -151,7 +151,7 @@ export function PartnersManager({ onUpdate }: { onUpdate?: () => void }) {
 
   const handleAddPartner = async () => {
     if (!newPartnerName.trim()) {
-      toast.error("Nome do parceiro é obrigatório");
+      toast.error("Nome do parceiro ÃƒÂ© obrigatÃƒÂ³rio");
       return;
     }
 
@@ -161,7 +161,7 @@ export function PartnersManager({ onUpdate }: { onUpdate?: () => void }) {
 
     if (error) {
       if (error.code === "23505") {
-        toast.error("Parceiro já existe");
+        toast.error("Parceiro jÃƒÂ¡ existe");
       } else {
         toast.error("Erro ao adicionar parceiro");
       }
@@ -199,7 +199,7 @@ export function PartnersManager({ onUpdate }: { onUpdate?: () => void }) {
 
     const existing = pendingCommissions[partnerId] || [];
     if (existing.some(p => p.cliente === data.cliente)) {
-      toast.error("Cliente já está na lista");
+      toast.error("Cliente jÃƒÂ¡ estÃƒÂ¡ na lista");
       return;
     }
 
@@ -226,7 +226,7 @@ export function PartnersManager({ onUpdate }: { onUpdate?: () => void }) {
   const handleSaveAllPending = async (partnerId: string) => {
     const pending = pendingCommissions[partnerId] || [];
     if (pending.length === 0) {
-      toast.error("Nenhuma comissão para salvar");
+      toast.error("Nenhuma comissÃƒÂ£o para salvar");
       return;
     }
 
@@ -240,12 +240,12 @@ export function PartnersManager({ onUpdate }: { onUpdate?: () => void }) {
 
     if (error) {
       if (error.code === "23505") {
-        toast.error("Alguns clientes já estão vinculados a este parceiro");
+        toast.error("Alguns clientes jÃƒÂ¡ estÃƒÂ£o vinculados a este parceiro");
       } else {
-        toast.error("Erro ao salvar comissões");
+        toast.error("Erro ao salvar comissÃƒÂµes");
       }
     } else {
-      toast.success(`${pending.length} comissão(ões) salva(s)!`);
+      toast.success(`${pending.length} comissÃƒÂ£o(ÃƒÂµes) salva(s)!`);
       setPendingCommissions({ ...pendingCommissions, [partnerId]: [] });
       loadData();
       onUpdate?.();
@@ -267,7 +267,7 @@ export function PartnersManager({ onUpdate }: { onUpdate?: () => void }) {
     if (error) {
       toast.error("Erro ao salvar");
     } else {
-      toast.success("Comissão atualizada!");
+      toast.success("ComissÃƒÂ£o atualizada!");
       onUpdate?.();
     }
   };
@@ -278,7 +278,7 @@ export function PartnersManager({ onUpdate }: { onUpdate?: () => void }) {
     if (error) {
       toast.error("Erro ao remover");
     } else {
-      toast.success("Comissão removida");
+      toast.success("ComissÃƒÂ£o removida");
       loadData();
       onUpdate?.();
     }
@@ -303,7 +303,7 @@ export function PartnersManager({ onUpdate }: { onUpdate?: () => void }) {
 
         <div className="space-y-4">
           <p className="text-sm text-muted-foreground">
-            Configure os intermediadores e suas comissões sobre as vendas de cada cliente.
+            Configure os intermediadores e suas comissÃƒÂµes sobre as vendas de cada cliente.
           </p>
 
           {/* Add New Partner */}
@@ -311,7 +311,7 @@ export function PartnersManager({ onUpdate }: { onUpdate?: () => void }) {
             <div className="flex-1">
               <Label className="text-xs">Nome do Parceiro/Intermediador</Label>
               <Input
-                placeholder="Ex: João Silva"
+                placeholder="Ex: JoÃƒÂ£o Silva"
                 value={newPartnerName}
                 onChange={(e) => setNewPartnerName(e.target.value)}
                 className="mt-1"
@@ -456,7 +456,7 @@ export function PartnersManager({ onUpdate }: { onUpdate?: () => void }) {
                         <div className="p-2 bg-primary/5 border border-primary/20 rounded-md space-y-2">
                           <div className="flex justify-between items-center">
                             <span className="text-xs font-medium text-primary">
-                              {pending.length} comissão(ões) pendente(s)
+                              {pending.length} comissÃƒÂ£o(ÃƒÂµes) pendente(s)
                             </span>
                             <Button
                               size="sm"
@@ -495,8 +495,8 @@ export function PartnersManager({ onUpdate }: { onUpdate?: () => void }) {
                           <TableHeader>
                             <TableRow>
                               <TableHead className="text-xs">Cliente</TableHead>
-                              <TableHead className="text-xs w-24 text-center">% Comissão</TableHead>
-                              <TableHead className="text-xs w-20 text-center">Ações</TableHead>
+                              <TableHead className="text-xs w-24 text-center">% ComissÃƒÂ£o</TableHead>
+                              <TableHead className="text-xs w-20 text-center">AÃƒÂ§ÃƒÂµes</TableHead>
                             </TableRow>
                           </TableHeader>
                           <TableBody>

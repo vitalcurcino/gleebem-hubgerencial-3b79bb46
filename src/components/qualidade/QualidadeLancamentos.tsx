@@ -3,17 +3,17 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { AlertCircle, CalendarIcon, CheckCircle2, ClipboardList, Clock, Plus, Trash2, XCircle } from "lucide-react";
 
-import { supabase } from "@/integrations/supabase/client";
-import { toast } from "@/hooks/use-toast";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Textarea } from "@/components/ui/textarea";
+import { supabase } from "../../integrations/supabase/client";
+import { toast } from "../../hooks/use-toast";
+import { Badge } from "../ui/badge";
+import { Button } from "../ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../ui/dialog";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
+import { Textarea } from "../ui/textarea";
 import { ActionPlanDialog } from "./ActionPlanDialog";
 import { NCFormDialog } from "./NCFormDialog";
 import { RetroactiveEntriesEditor } from "./RetroactiveEntriesEditor";
@@ -196,7 +196,7 @@ export function QualidadeLancamentos() {
       const indicator = indicatorMap.get(entry.indicator_id);
       return {
         ...entry,
-        indicator_title: indicator?.title || "—",
+        indicator_title: indicator?.title || "Ã¢â‚¬â€",
         indicator_unit: indicator?.unit || "",
         indicator_target: indicator ? resolveTargetValue(entry.indicator_id, entry.period_reference, indicator.target_value) : 0,
         indicator_direction: indicator?.direction || "higher_is_better",
@@ -421,7 +421,7 @@ export function QualidadeLancamentos() {
     const { error: auditError } = await supabase.from("quality_entry_deletions").insert({
       entry_id: deleteTarget.id,
       indicator_id: deleteTarget.indicator_id,
-      indicator_title: deleteTarget.indicator_title || "—",
+      indicator_title: deleteTarget.indicator_title || "Ã¢â‚¬â€",
       period_reference: deleteTarget.period_reference,
       actual_value: deleteTarget.actual_value,
       observation: deleteTarget.observation,
@@ -525,7 +525,7 @@ export function QualidadeLancamentos() {
                 <Input type="number" step="any" value={form.actual_value} onChange={(event) => setForm((state) => ({ ...state, actual_value: event.target.value }))} placeholder="0" />
                 {selectedTarget ? (
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Meta: <strong>{selectedTarget.target_value} {selectedTarget.unit}</strong> ({hasMonthlyTarget(selectedTarget.id, form.period_reference) ? "meta mensal" : "meta padrao"}) • {selectedTarget.direction === "higher_is_better" ? "Maior e melhor" : "Menor e melhor"}
+                    Meta: <strong>{selectedTarget.target_value} {selectedTarget.unit}</strong> ({hasMonthlyTarget(selectedTarget.id, form.period_reference) ? "meta mensal" : "meta padrao"}) Ã¢â‚¬Â¢ {selectedTarget.direction === "higher_is_better" ? "Maior e melhor" : "Menor e melhor"}
                   </p>
                 ) : null}
               </div>
@@ -643,7 +643,7 @@ export function QualidadeLancamentos() {
                             {status.label}
                           </Badge>
                         </TableCell>
-                        <TableCell className="max-w-[200px] truncate text-xs text-muted-foreground">{entry.observation || "—"}</TableCell>
+                        <TableCell className="max-w-[200px] truncate text-xs text-muted-foreground">{entry.observation || "Ã¢â‚¬â€"}</TableCell>
                         {isAdmin ? (
                           <TableCell className="text-right">
                             <div className="flex justify-end gap-1">

@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Switch } from "@/components/ui/switch";
+import { supabase } from "../../integrations/supabase/client";
+import { Button } from "../ui/button";
+import { Badge } from "../ui/badge";
+import { Card, CardContent } from "../ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
+import { Switch } from "../ui/switch";
 import { Copy, CheckCircle2, Link2, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
@@ -93,7 +93,7 @@ export function PartnerForms({ userId, userIds }: { userId: string; userIds?: st
                 <TableHead>Link</TableHead>
                 <TableHead className="hidden md:table-cell">Criado em</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead className="text-right">Ações</TableHead>
+                <TableHead className="text-right">AÃƒÂ§ÃƒÂµes</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

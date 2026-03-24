@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
+import { Badge } from "../ui/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
 import { ShieldCheck, CheckCircle2, AlertTriangle, XCircle, Wrench, TrendingUp, TrendingDown, Minus, ChevronRight } from "lucide-react";
 
-import { getTrafficLight, getTrend, qualityIndicators, trafficLightColors, type TrafficLight } from "@/data/qualidadeMockData";
-import { supabase } from "@/integrations/supabase/client";
+import { getTrafficLight, getTrend, qualityIndicators, trafficLightColors, type TrafficLight } from "../../data/qualidadeMockData";
+import { supabase } from "../../integrations/supabase/client";
 import { QualidadePerformanceChart } from "./QualidadePerformanceChart";
 import { QualidadeStatCard } from "./QualidadeStatCard";
 
@@ -219,7 +219,7 @@ export function QualidadeOverview() {
                     />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium text-foreground">{indicator.title}</p>
-                      <p className="text-[11px] text-muted-foreground">{indicator.area || "Sem area"} • {indicator.owner || "Sem responsavel"}</p>
+                      <p className="text-[11px] text-muted-foreground">{indicator.area || "Sem area"} Ã¢â‚¬Â¢ {indicator.owner || "Sem responsavel"}</p>
                       <div className="mt-1.5 flex items-center gap-3">
                         <span className="text-xs text-muted-foreground">Meta: {indicator.target} {indicator.unit}</span>
                         <span className="text-sm font-bold" style={{ color: indicator.trafficLight ? trafficLightColors[indicator.trafficLight] : undefined }}>

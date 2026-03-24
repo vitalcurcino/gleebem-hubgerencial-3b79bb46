@@ -1,23 +1,23 @@
 import { useState, useEffect } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { supabase } from "../../integrations/supabase/client";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
+import { Textarea } from "../ui/textarea";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "../ui/select";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
+} from "../ui/card";
 import {
   Table,
   TableBody,
@@ -25,10 +25,10 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
+} from "../ui/table";
 import { toast } from "sonner";
 import { Upload, Trash2, Video } from "lucide-react";
-import { Switch } from "@/components/ui/switch";
+import { Switch } from "../ui/switch";
 import { EditVideoDialog } from "./EditVideoDialog";
 
 interface TutorialVideo {
@@ -74,7 +74,7 @@ export function TutorialVideosManager() {
       if (error) throw error;
       setVideos((data as any) || []);
     } catch (error: any) {
-      toast.error("Erro ao carregar vídeos: " + error.message);
+      toast.error("Erro ao carregar vÃƒÂ­deos: " + error.message);
     } finally {
       setLoading(false);
     }
@@ -84,17 +84,17 @@ export function TutorialVideosManager() {
     e.preventDefault();
     
     if (!title) {
-      toast.error("Preencha o título");
+      toast.error("Preencha o tÃƒÂ­tulo");
       return;
     }
 
     if (uploadMethod === 'file' && !file) {
-      toast.error("Selecione um vídeo");
+      toast.error("Selecione um vÃƒÂ­deo");
       return;
     }
 
     if (uploadMethod === 'url' && !videoUrl) {
-      toast.error("Cole a URL do vídeo");
+      toast.error("Cole a URL do vÃƒÂ­deo");
       return;
     }
 
@@ -102,7 +102,7 @@ export function TutorialVideosManager() {
     if (uploadMethod === 'file' && file) {
       const maxSize = 2147483648;
       if (file.size > maxSize) {
-        toast.error(`O vídeo é muito grande. Tamanho máximo: 2GB. Seu arquivo: ${(file.size / 1024 / 1024 / 1024).toFixed(2)}GB`);
+        toast.error(`O vÃƒÂ­deo ÃƒÂ© muito grande. Tamanho mÃƒÂ¡ximo: 2GB. Seu arquivo: ${(file.size / 1024 / 1024 / 1024).toFixed(2)}GB`);
         return;
       }
     }
@@ -116,7 +116,7 @@ export function TutorialVideosManager() {
       let videoSource: 'upload' | 'youtube' | 'vimeo' = 'upload';
 
       if (uploadMethod === 'url') {
-        // Validar e determinar fonte do vídeo
+        // Validar e determinar fonte do vÃƒÂ­deo
         const url = videoUrl.trim();
         if (url.includes('youtube.com') || url.includes('youtu.be')) {
           videoSource = 'youtube';
@@ -125,16 +125,16 @@ export function TutorialVideosManager() {
           videoSource = 'vimeo';
           finalVideoUrl = url;
         } else {
-          toast.error("URL não reconhecida. Use YouTube ou Vimeo.");
+          toast.error("URL nÃƒÂ£o reconhecida. Use YouTube ou Vimeo.");
           return;
         }
         setUploadProgress(100);
       } else if (file) {
-        // FORÇAR detecção do content-type correto SEMPRE
+        // FORÃƒâ€¡AR detecÃƒÂ§ÃƒÂ£o do content-type correto SEMPRE
         const fileExtension = file.name.split('.').pop()?.toLowerCase();
         let contentType: string;
         
-        // Mapear extensão para mime type - NUNCA confiar no browser
+        // Mapear extensÃƒÂ£o para mime type - NUNCA confiar no browser
         switch (fileExtension) {
           case 'mp4':
             contentType = 'video/mp4';
@@ -152,7 +152,7 @@ export function TutorialVideosManager() {
             contentType = 'video/x-msvideo';
             break;
           default:
-            // Se não reconhecer, tentar usar o tipo do arquivo ou forçar mp4
+            // Se nÃƒÂ£o reconhecer, tentar usar o tipo do arquivo ou forÃƒÂ§ar mp4
             contentType = (file.type && file.type !== 'application/octet-stream') 
               ? file.type 
               : 'video/mp4';
@@ -163,13 +163,13 @@ export function TutorialVideosManager() {
         // Upload direto do arquivo completo SEM criar novo File
         fileName = `${Date.now()}-${file.name}`;
         
-        toast.info("Enviando vídeo...");
+        toast.info("Enviando vÃƒÂ­deo...");
         
         // Upload do arquivo ORIGINAL apenas especificando contentType correto
         const { error: uploadError } = await supabase.storage
           .from("tutorial-videos")
           .upload(fileName, file, {
-            contentType, // Força o tipo correto
+            contentType, // ForÃƒÂ§a o tipo correto
             cacheControl: '3600',
             upsert: false,
           });
@@ -200,7 +200,7 @@ export function TutorialVideosManager() {
 
       if (insertError) throw insertError;
 
-      toast.success("Vídeo enviado com sucesso!");
+      toast.success("VÃƒÂ­deo enviado com sucesso!");
       
       // Limpar form
       setTitle("");
@@ -214,7 +214,7 @@ export function TutorialVideosManager() {
       // Recarregar lista
       loadVideos();
     } catch (error: any) {
-      toast.error("Erro ao enviar vídeo: " + error.message);
+      toast.error("Erro ao enviar vÃƒÂ­deo: " + error.message);
     } finally {
       setUploading(false);
       setUploadProgress(0);
@@ -222,7 +222,7 @@ export function TutorialVideosManager() {
   };
 
   const handleDelete = async (video: TutorialVideo) => {
-    if (!confirm(`Deseja realmente deletar o vídeo "${video.title}"?`)) return;
+    if (!confirm(`Deseja realmente deletar o vÃƒÂ­deo "${video.title}"?`)) return;
 
     try {
       // Deletar arquivo se for upload
@@ -242,10 +242,10 @@ export function TutorialVideosManager() {
 
       if (deleteError) throw deleteError;
 
-      toast.success("Vídeo deletado com sucesso!");
+      toast.success("VÃƒÂ­deo deletado com sucesso!");
       loadVideos();
     } catch (error: any) {
-      toast.error("Erro ao deletar vídeo: " + error.message);
+      toast.error("Erro ao deletar vÃƒÂ­deo: " + error.message);
     }
   };
 
@@ -259,19 +259,19 @@ export function TutorialVideosManager() {
       if (error) throw error;
 
       toast.success(
-        video.is_active ? "Vídeo desativado" : "Vídeo ativado"
+        video.is_active ? "VÃƒÂ­deo desativado" : "VÃƒÂ­deo ativado"
       );
       loadVideos();
     } catch (error: any) {
-      toast.error("Erro ao atualizar vídeo: " + error.message);
+      toast.error("Erro ao atualizar vÃƒÂ­deo: " + error.message);
     }
   };
 
   const getServiceTypeLabel = (serviceType: string | null) => {
     if (!serviceType) return "Boas-vindas (Todos)";
     const labels: Record<string, string> = {
-      telemedicina_basica: "Telemedicina Básica",
-      telemedicina_intermediaria: "Telemedicina Intermediária",
+      telemedicina_basica: "Telemedicina BÃƒÂ¡sica",
+      telemedicina_intermediaria: "Telemedicina IntermediÃƒÂ¡ria",
       telemedicina_premium: "Telemedicina Premium",
     };
     return labels[serviceType] || serviceType;
@@ -281,36 +281,36 @@ export function TutorialVideosManager() {
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle>Upload de Vídeos Tutoriais</CardTitle>
+          <CardTitle>Upload de VÃƒÂ­deos Tutoriais</CardTitle>
           <CardDescription>
-            Envie vídeos de boas-vindas e tutoriais específicos para cada serviço
+            Envie vÃƒÂ­deos de boas-vindas e tutoriais especÃƒÂ­ficos para cada serviÃƒÂ§o
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleUpload} className="space-y-4">
             <div>
-              <Label htmlFor="title">Título *</Label>
+              <Label htmlFor="title">TÃƒÂ­tulo *</Label>
               <Input
                 id="title"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="Ex: Bem-vindo à plataforma"
+                placeholder="Ex: Bem-vindo ÃƒÂ  plataforma"
                 required
               />
             </div>
 
             <div>
-              <Label htmlFor="description">Descrição</Label>
+              <Label htmlFor="description">DescriÃƒÂ§ÃƒÂ£o</Label>
               <Textarea
                 id="description"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Descrição do vídeo..."
+                placeholder="DescriÃƒÂ§ÃƒÂ£o do vÃƒÂ­deo..."
               />
             </div>
 
             <div>
-              <Label>Método de Upload *</Label>
+              <Label>MÃƒÂ©todo de Upload *</Label>
               <div className="flex gap-4 mt-2">
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
@@ -337,7 +337,7 @@ export function TutorialVideosManager() {
 
             {uploadMethod === 'file' ? (
               <div>
-                <Label htmlFor="video">Arquivo de Vídeo * (MP4, WebM, OGG, MOV - Máx: 2GB)</Label>
+                <Label htmlFor="video">Arquivo de VÃƒÂ­deo * (MP4, WebM, OGG, MOV - MÃƒÂ¡x: 2GB)</Label>
                 <Input
                   id="video"
                   type="file"
@@ -347,7 +347,7 @@ export function TutorialVideosManager() {
                     if (selectedFile) {
                       const sizeInGB = selectedFile.size / 1024 / 1024 / 1024;
                       if (sizeInGB > 2) {
-                        toast.error(`Arquivo muito grande (${sizeInGB.toFixed(2)}GB). Máximo: 2GB. Use YouTube para vídeos maiores.`);
+                        toast.error(`Arquivo muito grande (${sizeInGB.toFixed(2)}GB). MÃƒÂ¡ximo: 2GB. Use YouTube para vÃƒÂ­deos maiores.`);
                         e.target.value = '';
                         return;
                       }
@@ -363,7 +363,7 @@ export function TutorialVideosManager() {
                     </p>
                     {file.size > 100 * 1024 * 1024 && (
                       <p className="text-sm text-yellow-600">
-                        💡 Dica: Para vídeos grandes, recomendamos usar YouTube para melhor desempenho
+                        Ã°Å¸â€™Â¡ Dica: Para vÃƒÂ­deos grandes, recomendamos usar YouTube para melhor desempenho
                       </p>
                     )}
                   </div>
@@ -371,7 +371,7 @@ export function TutorialVideosManager() {
               </div>
             ) : (
               <div>
-                <Label htmlFor="videoUrl">URL do Vídeo * (YouTube ou Vimeo)</Label>
+                <Label htmlFor="videoUrl">URL do VÃƒÂ­deo * (YouTube ou Vimeo)</Label>
                 <Input
                   id="videoUrl"
                   type="url"
@@ -381,13 +381,13 @@ export function TutorialVideosManager() {
                   required={uploadMethod === 'url'}
                 />
                 <p className="text-xs text-muted-foreground mt-1">
-                  Cole o link completo do vídeo do YouTube ou Vimeo
+                  Cole o link completo do vÃƒÂ­deo do YouTube ou Vimeo
                 </p>
               </div>
             )}
 
             <div>
-              <Label htmlFor="serviceType">Tipo de Serviço</Label>
+              <Label htmlFor="serviceType">Tipo de ServiÃƒÂ§o</Label>
               <Select value={serviceType} onValueChange={setServiceType}>
                 <SelectTrigger>
                   <SelectValue />
@@ -395,10 +395,10 @@ export function TutorialVideosManager() {
                 <SelectContent>
                   <SelectItem value="welcome">Boas-vindas (Todos)</SelectItem>
                   <SelectItem value="telemedicina_basica">
-                    Telemedicina Básica
+                    Telemedicina BÃƒÂ¡sica
                   </SelectItem>
                   <SelectItem value="telemedicina_intermediaria">
-                    Telemedicina Intermediária
+                    Telemedicina IntermediÃƒÂ¡ria
                   </SelectItem>
                   <SelectItem value="telemedicina_premium">
                     Telemedicina Premium
@@ -408,7 +408,7 @@ export function TutorialVideosManager() {
             </div>
 
             <div>
-              <Label htmlFor="displayOrder">Ordem de Exibição</Label>
+              <Label htmlFor="displayOrder">Ordem de ExibiÃƒÂ§ÃƒÂ£o</Label>
               <Input
                 id="displayOrder"
                 type="number"
@@ -438,7 +438,7 @@ export function TutorialVideosManager() {
               ) : (
                 <>
                   <Upload className="mr-2 h-4 w-4" />
-                  Enviar Vídeo
+                  Enviar VÃƒÂ­deo
                 </>
               )}
             </Button>
@@ -448,23 +448,23 @@ export function TutorialVideosManager() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Vídeos Cadastrados</CardTitle>
+          <CardTitle>VÃƒÂ­deos Cadastrados</CardTitle>
         </CardHeader>
         <CardContent>
           {loading ? (
             <p className="text-muted-foreground">Carregando...</p>
           ) : videos.length === 0 ? (
-            <p className="text-muted-foreground">Nenhum vídeo cadastrado ainda.</p>
+            <p className="text-muted-foreground">Nenhum vÃƒÂ­deo cadastrado ainda.</p>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Título</TableHead>
-                  <TableHead>Tipo de Serviço</TableHead>
+                  <TableHead>TÃƒÂ­tulo</TableHead>
+                  <TableHead>Tipo de ServiÃƒÂ§o</TableHead>
                   <TableHead>Origem</TableHead>
                   <TableHead>Ordem</TableHead>
                   <TableHead>Ativo</TableHead>
-                  <TableHead>Ações</TableHead>
+                  <TableHead>AÃƒÂ§ÃƒÂµes</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -487,9 +487,9 @@ export function TutorialVideosManager() {
                       {getServiceTypeLabel(video.service_type)}
                     </TableCell>
                     <TableCell>
-                      {video.video_source === 'upload' ? '📁 Upload' : 
-                       video.video_source === 'youtube' ? '▶️ YouTube' : 
-                       '🎬 Vimeo'}
+                      {video.video_source === 'upload' ? 'Ã°Å¸â€œÂ Upload' : 
+                       video.video_source === 'youtube' ? 'Ã¢â€“Â¶Ã¯Â¸Â YouTube' : 
+                       'Ã°Å¸Å½Â¬ Vimeo'}
                     </TableCell>
                     <TableCell>{video.display_order}</TableCell>
                     <TableCell>

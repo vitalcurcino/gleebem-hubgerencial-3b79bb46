@@ -1,30 +1,30 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { supabase } from '@/integrations/supabase/client';
-import { Header } from '@/components/Header';
-import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { supabase } from '../integrations/supabase/client';
+import { Header } from "../components/Header";
+import { Card, CardHeader, CardTitle, CardDescription } from "../components/ui/card";
+import { Button } from "../components/ui/button";
 import { toast } from 'sonner';
 import {
   ArrowLeft, ChevronRight, Construction,
   Crown, BarChart3, UserPlus, Building2, Ticket, TrendingDown, Settings,
 } from 'lucide-react';
-import VendasDashboard from '@/components/admin/assinaturas/VendasDashboard';
-import AssinantesDashboard from '@/components/admin/assinaturas/AssinantesDashboard';
-import EmpresasB2BDashboard from '@/components/admin/assinaturas/EmpresasB2BDashboard';
-import CuponsDashboard from '@/components/admin/assinaturas/CuponsDashboard';
-import ConfigDashboard from '@/components/admin/assinaturas/ConfigDashboard';
-import InadimplenciaDashboard from '@/components/admin/assinaturas/InadimplenciaDashboard';
-import PlanosDashboard from '@/components/admin/assinaturas/PlanosDashboard';
+import VendasDashboard from "../components/admin/assinaturas/VendasDashboard";
+import AssinantesDashboard from "../components/admin/assinaturas/AssinantesDashboard";
+import EmpresasB2BDashboard from "../components/admin/assinaturas/EmpresasB2BDashboard";
+import CuponsDashboard from "../components/admin/assinaturas/CuponsDashboard";
+import ConfigDashboard from "../components/admin/assinaturas/ConfigDashboard";
+import InadimplenciaDashboard from "../components/admin/assinaturas/InadimplenciaDashboard";
+import PlanosDashboard from "../components/admin/assinaturas/PlanosDashboard";
 
 const sections = [
-  { key: 'planos', title: 'Planos', description: 'Crie e gerencie planos de assinatura e preços.', icon: Crown, iconBg: 'bg-purple-100 dark:bg-purple-950', iconColor: 'text-purple-600 dark:text-purple-400' },
-  { key: 'vendas', title: 'Vendas e Adesões', description: 'Acompanhe MRR, adesões e métricas de receita.', icon: BarChart3, iconBg: 'bg-sky-100 dark:bg-sky-950', iconColor: 'text-sky-600 dark:text-sky-400' },
-  { key: 'assinantes', title: 'Assinantes', description: 'Gestão completa de assinantes PF e dependentes.', icon: UserPlus, iconBg: 'bg-sky-100 dark:bg-sky-950', iconColor: 'text-sky-600 dark:text-sky-400' },
+  { key: 'planos', title: 'Planos', description: 'Crie e gerencie planos de assinatura e preÃƒÂ§os.', icon: Crown, iconBg: 'bg-purple-100 dark:bg-purple-950', iconColor: 'text-purple-600 dark:text-purple-400' },
+  { key: 'vendas', title: 'Vendas e AdesÃƒÂµes', description: 'Acompanhe MRR, adesÃƒÂµes e mÃƒÂ©tricas de receita.', icon: BarChart3, iconBg: 'bg-sky-100 dark:bg-sky-950', iconColor: 'text-sky-600 dark:text-sky-400' },
+  { key: 'assinantes', title: 'Assinantes', description: 'GestÃƒÂ£o completa de assinantes PF e dependentes.', icon: UserPlus, iconBg: 'bg-sky-100 dark:bg-sky-950', iconColor: 'text-sky-600 dark:text-sky-400' },
   { key: 'empresas', title: 'Empresas B2B', description: 'Empresas do self-service e seus colaboradores.', icon: Building2, iconBg: 'bg-sky-100 dark:bg-sky-950', iconColor: 'text-sky-600 dark:text-sky-400' },
   { key: 'cupons', title: 'Cupons', description: 'Crie e gerencie campanhas de desconto.', icon: Ticket, iconBg: 'bg-amber-100 dark:bg-amber-950', iconColor: 'text-amber-600 dark:text-amber-400' },
-  { key: 'inadimplencia', title: 'Inadimplência', description: 'Monitore pagamentos em atraso e fluxo de cobrança.', icon: TrendingDown, iconBg: 'bg-red-100 dark:bg-red-950', iconColor: 'text-red-600 dark:text-red-400' },
-  { key: 'config', title: 'Configurações', description: 'Regras de inadimplência, notificações e integrações.', icon: Settings, iconBg: 'bg-gray-100 dark:bg-gray-900', iconColor: 'text-gray-600 dark:text-gray-400' },
+  { key: 'inadimplencia', title: 'InadimplÃƒÂªncia', description: 'Monitore pagamentos em atraso e fluxo de cobranÃƒÂ§a.', icon: TrendingDown, iconBg: 'bg-red-100 dark:bg-red-950', iconColor: 'text-red-600 dark:text-red-400' },
+  { key: 'config', title: 'ConfiguraÃƒÂ§ÃƒÂµes', description: 'Regras de inadimplÃƒÂªncia, notificaÃƒÂ§ÃƒÂµes e integraÃƒÂ§ÃƒÂµes.', icon: Settings, iconBg: 'bg-gray-100 dark:bg-gray-900', iconColor: 'text-gray-600 dark:text-gray-400' },
 ];
 
 const basePath = '/admin/assinaturas';
@@ -55,7 +55,7 @@ const AdminAssinaturas = () => {
     setIsAdmin(hasAdminRole || false);
 
     if (!hasAdminRole) {
-      toast.error('Acesso negado. Apenas administradores podem acessar esta página.');
+      toast.error('Acesso negado. Apenas administradores podem acessar esta pÃƒÂ¡gina.');
       navigate('/');
     }
   };
@@ -88,12 +88,12 @@ const AdminAssinaturas = () => {
             {isHub ? 'Voltar ao painel' : 'Voltar'}
           </Button>
           <h1 className="text-[1.75rem] font-medium text-foreground">
-            {isHub ? 'Gestão de Assinaturas' : activeSection.title}
+            {isHub ? 'GestÃƒÂ£o de Assinaturas' : activeSection.title}
           </h1>
         </div>
 
         {isHub ? (
-          /* Card grid — same visual as /admin */
+          /* Card grid Ã¢â‚¬â€ same visual as /admin */
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {sections.map((section) => {
               const Icon = section.icon;
@@ -112,7 +112,7 @@ const AdminAssinaturas = () => {
                   </div>
                   <div className="flex justify-end">
                     <span className="text-[13px] font-medium text-primary opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-                      Acessar →
+                      Acessar Ã¢â€ â€™
                     </span>
                   </div>
                 </button>
@@ -139,7 +139,7 @@ const AdminAssinaturas = () => {
             <CardHeader className="flex flex-col items-center justify-center py-12">
               <Construction className="w-12 h-12 text-muted-foreground mb-4" />
               <CardTitle>{activeSection.title}</CardTitle>
-              <CardDescription>Em construção</CardDescription>
+              <CardDescription>Em construÃƒÂ§ÃƒÂ£o</CardDescription>
             </CardHeader>
           </Card>
         )}

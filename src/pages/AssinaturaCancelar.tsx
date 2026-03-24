@@ -1,21 +1,21 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
-import { Header } from "@/components/Header";
-import { DashboardSidebar } from "@/components/DashboardSidebar";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { supabase } from "../integrations/supabase/client";
+import { Header } from "../components/Header";
+import { DashboardSidebar } from "../components/DashboardSidebar";
+import { Card, CardContent } from "../components/ui/card";
+import { Button } from "../components/ui/button";
+import { RadioGroup, RadioGroupItem } from "../components/ui/radio-group";
+import { Checkbox } from "../components/ui/checkbox";
+import { Label } from "../components/ui/label";
+import { Alert, AlertDescription } from "../components/ui/alert";
 import { ArrowLeft, HeartCrack, ShieldCheck, Pause, Calendar, AlertTriangle } from "lucide-react";
-import { toast } from "@/hooks/use-toast";
+import { toast } from "../hooks/use-toast";
 
 const REASONS = [
-  { value: "expensive", label: "Está caro para mim" },
-  { value: "no_use", label: "Não estou utilizando" },
-  { value: "unsatisfied", label: "Estou insatisfeito com o serviço" },
+  { value: "expensive", label: "EstÃƒÂ¡ caro para mim" },
+  { value: "no_use", label: "NÃƒÂ£o estou utilizando" },
+  { value: "unsatisfied", label: "Estou insatisfeito com o serviÃƒÂ§o" },
   { value: "alternative", label: "Encontrei uma alternativa melhor" },
   { value: "other", label: "Outro motivo" },
 ];
@@ -48,7 +48,7 @@ export default function AssinaturaCancelar() {
   }
 
   const handleConfirmCancel = () => {
-    toast({ title: "Assinatura cancelada", description: `Seu acesso continua até ${MOCK_END_DATE}.` });
+    toast({ title: "Assinatura cancelada", description: `Seu acesso continua atÃƒÂ© ${MOCK_END_DATE}.` });
     navigate("/assinatura/b2c");
   };
 
@@ -109,9 +109,9 @@ export default function AssinaturaCancelar() {
                   {reason === "expensive" && (
                     <div className="text-center space-y-4">
                       <ShieldCheck className="h-12 w-12 text-primary mx-auto" />
-                      <h2 className="text-xl font-semibold text-foreground">Que tal mudar para o plano Básico?</h2>
+                      <h2 className="text-xl font-semibold text-foreground">Que tal mudar para o plano BÃƒÂ¡sico?</h2>
                       <p className="text-sm text-muted-foreground">
-                        Continue com acesso à telemedicina por um valor menor. Você pode trocar agora mesmo.
+                        Continue com acesso ÃƒÂ  telemedicina por um valor menor. VocÃƒÂª pode trocar agora mesmo.
                       </p>
                       <Button className="w-full" onClick={() => navigate("/assinatura/b2c")}>
                         Trocar plano
@@ -124,7 +124,7 @@ export default function AssinaturaCancelar() {
                       <Pause className="h-12 w-12 text-primary mx-auto" />
                       <h2 className="text-xl font-semibold text-foreground">Pause por 30 dias</h2>
                       <p className="text-sm text-muted-foreground">
-                        Sem cobrança durante a pausa. Sua assinatura volta automaticamente após 30 dias.
+                        Sem cobranÃƒÂ§a durante a pausa. Sua assinatura volta automaticamente apÃƒÂ³s 30 dias.
                       </p>
                       <Button className="w-full" onClick={() => {
                         toast({ title: "Assinatura pausada", description: "Sua assinatura foi pausada por 30 dias." });
@@ -138,9 +138,9 @@ export default function AssinaturaCancelar() {
                   {reason !== "expensive" && reason !== "no_use" && (
                     <div className="text-center space-y-4">
                       <Calendar className="h-12 w-12 text-muted-foreground/40 mx-auto" />
-                      <h2 className="text-xl font-semibold text-foreground">Seu acesso continua até {MOCK_END_DATE}</h2>
+                      <h2 className="text-xl font-semibold text-foreground">Seu acesso continua atÃƒÂ© {MOCK_END_DATE}</h2>
                       <p className="text-sm text-muted-foreground">
-                        Você poderá utilizar todos os serviços normalmente até o fim do ciclo atual.
+                        VocÃƒÂª poderÃƒÂ¡ utilizar todos os serviÃƒÂ§os normalmente atÃƒÂ© o fim do ciclo atual.
                       </p>
                     </div>
                   )}
@@ -171,9 +171,9 @@ export default function AssinaturaCancelar() {
 
                   <Alert className="border-destructive/30 bg-destructive/5 text-foreground">
                     <AlertDescription>
-                      O cancelamento será efetivado em <strong>{MOCK_END_DATE}</strong>. Você e{" "}
-                      <strong>{MOCK_DEPS_COUNT} dependente{MOCK_DEPS_COUNT > 1 ? "s" : ""}</strong> perderão
-                      acesso a todos os serviços após essa data.
+                      O cancelamento serÃƒÂ¡ efetivado em <strong>{MOCK_END_DATE}</strong>. VocÃƒÂª e{" "}
+                      <strong>{MOCK_DEPS_COUNT} dependente{MOCK_DEPS_COUNT > 1 ? "s" : ""}</strong> perderÃƒÂ£o
+                      acesso a todos os serviÃƒÂ§os apÃƒÂ³s essa data.
                     </AlertDescription>
                   </Alert>
 
@@ -184,7 +184,7 @@ export default function AssinaturaCancelar() {
                       className="mt-0.5"
                     />
                     <span className="text-sm text-foreground">
-                      Entendo que perderei acesso aos serviços e que meus dependentes também serão desativados.
+                      Entendo que perderei acesso aos serviÃƒÂ§os e que meus dependentes tambÃƒÂ©m serÃƒÂ£o desativados.
                     </span>
                   </label>
 

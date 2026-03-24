@@ -1,4 +1,4 @@
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "../ui/badge";
 import { Info } from "lucide-react";
 
 export const RFVCriteriaLegend = () => {

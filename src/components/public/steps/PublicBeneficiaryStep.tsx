@@ -1,12 +1,12 @@
 import { useState, useCallback } from "react";
 import { User, Users, Loader2 } from "lucide-react";
-import { fetchCep } from "@/lib/cep";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { fetchCep } from "../../../lib/cep";
+import { Input } from "../../ui/input";
+import { Label } from "../../ui/label";
+import { Textarea } from "../../ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../ui/select";
 import { RegistrationData } from "../PublicRegistrationWizard";
-import { formatCPF, formatPhone, formatDate, formatCEP, isValidCPF, isValidDate, isValidEmail, isValidCell } from "@/lib/validations";
+import { formatCPF, formatPhone, formatDate, formatCEP, isValidCPF, isValidDate, isValidEmail, isValidCell } from "../../../lib/validations";
 
 interface PublicBeneficiaryStepProps {
   data: RegistrationData;

@@ -1,16 +1,16 @@
 import { useEffect, useState, useMemo } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { supabase } from "../../integrations/supabase/client";
+import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { 
   PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, 
   CartesianGrid, Tooltip, Legend, LineChart, Line, Area, AreaChart 
 } from "recharts";
 import { DollarSign, TrendingUp, AlertTriangle, CheckCircle2, Clock, Users, Search, X, LineChartIcon, Percent, Handshake, Calculator } from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Skeleton } from "../ui/skeleton";
+import { Input } from "../ui/input";
+import { Button } from "../ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
 import { MarginDashboard } from "./MarginDashboard";
 import { PartnershipsTab } from "./PartnershipsTab";
 import { CACAnalysisPanel } from "./CACAnalysisPanel";
@@ -78,7 +78,7 @@ export function RevenueDashboard({ onRefreshReady }: RevenueDashboardProps = {})
   const [canViewMargin, setCanViewMargin] = useState(false);
   const [activeTab, setActiveTab] = useState("faturamento");
 
-  // Lista única de clientes para o filtro
+  // Lista ÃƒÂºnica de clientes para o filtro
   const clientList = useMemo(() => {
     return [...new Set(clientData.map(c => c.cliente_nome))].sort();
   }, [clientData]);
@@ -136,10 +136,10 @@ export function RevenueDashboard({ onRefreshReady }: RevenueDashboardProps = {})
       setMonths(monthsList);
 
       if (monthsList.length > 0) {
-        // Selecionar o mês atual se disponível, senão o mais recente (primeiro da lista já ordenada decrescente)
+        // Selecionar o mÃƒÂªs atual se disponÃƒÂ­vel, senÃƒÂ£o o mais recente (primeiro da lista jÃƒÂ¡ ordenada decrescente)
         const now = new Date();
         const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-        // monthsList já está ordenado do mais recente ao mais antigo (por causa do .reverse())
+        // monthsList jÃƒÂ¡ estÃƒÂ¡ ordenado do mais recente ao mais antigo (por causa do .reverse())
         const monthToSelect = monthsList.includes(currentMonth) ? currentMonth : monthsList[0];
         setSelectedMonth(monthToSelect);
       } else {
@@ -211,7 +211,7 @@ export function RevenueDashboard({ onRefreshReady }: RevenueDashboardProps = {})
         const breakdown = breakdownByClient[c.cliente_nome];
         
         // Se temos dados de entries, usar o breakdown correto
-        // Senão, para dados antigos, considerar tudo como atrasado
+        // SenÃƒÂ£o, para dados antigos, considerar tudo como atrasado
         let valorAtrasado = 0;
         let valorEmAberto = 0;
         
@@ -237,7 +237,7 @@ export function RevenueDashboard({ onRefreshReady }: RevenueDashboardProps = {})
 
       setClientData(clientDataMapped);
     } catch (error) {
-      console.error("Erro ao carregar dados do mês:", error);
+      console.error("Erro ao carregar dados do mÃƒÂªs:", error);
     } finally {
       setLoading(false);
     }
@@ -246,14 +246,14 @@ export function RevenueDashboard({ onRefreshReady }: RevenueDashboardProps = {})
   const formatMonthLabel = (month: string) => {
     const [year, m] = month.split("-");
     const monthNames = [
-      "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+      "Janeiro", "Fevereiro", "MarÃƒÂ§o", "Abril", "Maio", "Junho",
       "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
     ];
     return `${monthNames[parseInt(m) - 1]} ${year}`;
   };
 
-  // Filtrar clientes com base no status selecionado usando dados já carregados
-  // (revenue_entries só tem dados do mês atual, então usamos clientData agregado)
+  // Filtrar clientes com base no status selecionado usando dados jÃƒÂ¡ carregados
+  // (revenue_entries sÃƒÂ³ tem dados do mÃƒÂªs atual, entÃƒÂ£o usamos clientData agregado)
   const filterClientsByStatus = (status: string | null) => {
     if (!status) {
       return clientData;
@@ -261,13 +261,13 @@ export function RevenueDashboard({ onRefreshReady }: RevenueDashboardProps = {})
 
     // Filtrar baseado no status
     if (status === "RECEBIDO") {
-      // Clientes que têm valor pago > 0
+      // Clientes que tÃƒÂªm valor pago > 0
       return clientData.filter(c => c.valor_pago > 0);
     } else if (status === "ATRASADO") {
-      // Clientes que têm valor atrasado > 0
+      // Clientes que tÃƒÂªm valor atrasado > 0
       return clientData.filter(c => c.valor_atrasado > 0);
     } else if (status === "EM_ABERTO") {
-      // Clientes que têm valor em aberto > 0
+      // Clientes que tÃƒÂªm valor em aberto > 0
       return clientData.filter(c => c.valor_em_aberto > 0);
     }
     
@@ -277,7 +277,7 @@ export function RevenueDashboard({ onRefreshReady }: RevenueDashboardProps = {})
   const handleStatusClick = (status: string | null) => {
     const newStatus = selectedStatus === status ? null : status;
     setSelectedStatus(newStatus);
-    // Filtro é aplicado no useEffect abaixo
+    // Filtro ÃƒÂ© aplicado no useEffect abaixo
   };
 
   // Sync filteredClientData when clientData, status or search changes
@@ -311,7 +311,7 @@ export function RevenueDashboard({ onRefreshReady }: RevenueDashboardProps = {})
     valor_atrasado: c.valor_atrasado,
   }));
 
-  // Cálculo do Ticket Médio
+  // CÃƒÂ¡lculo do Ticket MÃƒÂ©dio
   const ticketMedioComBanese = useMemo(() => {
     if (clientData.length === 0) return 0;
     const total = clientData.reduce((sum, c) => sum + c.valor_total, 0);
@@ -325,7 +325,7 @@ export function RevenueDashboard({ onRefreshReady }: RevenueDashboardProps = {})
     return total / semBanese.length;
   }, [clientData]);
 
-  // Dados para gráfico de evolução temporal
+  // Dados para grÃƒÂ¡fico de evoluÃƒÂ§ÃƒÂ£o temporal
   const timelineChartData = useMemo(() => {
     return allMonthsSummary.map((m) => {
       const [year, month] = m.mes_referencia.split("-");
@@ -363,9 +363,9 @@ export function RevenueDashboard({ onRefreshReady }: RevenueDashboardProps = {})
       <Card className="border-border/50 bg-card/50">
         <CardContent className="p-8 text-center">
           <DollarSign className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-foreground mb-2">Nenhum dado de receita disponível</h3>
+          <h3 className="text-lg font-medium text-foreground mb-2">Nenhum dado de receita disponÃƒÂ­vel</h3>
           <p className="text-muted-foreground">
-            Os dados serão exibidos aqui assim que forem recebidos via webhook.
+            Os dados serÃƒÂ£o exibidos aqui assim que forem recebidos via webhook.
           </p>
         </CardContent>
       </Card>
@@ -422,10 +422,10 @@ export function RevenueDashboard({ onRefreshReady }: RevenueDashboardProps = {})
       {/* Filters */}
       <div className="flex flex-col gap-3">
         <div className="flex flex-col gap-2">
-          <label className="text-sm font-medium text-foreground">Mês:</label>
+          <label className="text-sm font-medium text-foreground">MÃƒÂªs:</label>
           <Select value={selectedMonth} onValueChange={setSelectedMonth}>
             <SelectTrigger className="w-full">
-              <SelectValue placeholder="Selecione o mês" />
+              <SelectValue placeholder="Selecione o mÃƒÂªs" />
             </SelectTrigger>
             <SelectContent>
               {months.map((month) => (
@@ -540,7 +540,7 @@ export function RevenueDashboard({ onRefreshReady }: RevenueDashboardProps = {})
             </Card>
           </div>
 
-          {/* Ticket Médio Cards */}
+          {/* Ticket MÃƒÂ©dio Cards */}
           <div className="grid grid-cols-2 gap-2 md:gap-4">
             <Card className="border-border/50 bg-card/50">
               <CardContent className="p-2 md:p-4">
@@ -548,7 +548,7 @@ export function RevenueDashboard({ onRefreshReady }: RevenueDashboardProps = {})
                   <div className="p-1.5 md:p-2 rounded-lg bg-purple-500/10 w-fit">
                     <TrendingUp className="h-4 w-4 md:h-5 md:w-5 text-purple-500" />
                   </div>
-                  <p className="text-[10px] md:text-xs text-muted-foreground">Ticket Médio (c/ Banese)</p>
+                  <p className="text-[10px] md:text-xs text-muted-foreground">Ticket MÃƒÂ©dio (c/ Banese)</p>
                   <p className="text-sm md:text-lg font-bold text-purple-500 truncate">
                     {formatCurrency(ticketMedioComBanese)}
                   </p>
@@ -563,7 +563,7 @@ export function RevenueDashboard({ onRefreshReady }: RevenueDashboardProps = {})
                   <div className="p-1.5 md:p-2 rounded-lg bg-orange-500/10 w-fit">
                     <TrendingUp className="h-4 w-4 md:h-5 md:w-5 text-orange-500" />
                   </div>
-                  <p className="text-[10px] md:text-xs text-muted-foreground">Ticket Médio (s/ Banese)</p>
+                  <p className="text-[10px] md:text-xs text-muted-foreground">Ticket MÃƒÂ©dio (s/ Banese)</p>
                   <p className="text-sm md:text-lg font-bold text-orange-500 truncate">
                     {formatCurrency(ticketMedioSemBanese)}
                   </p>
@@ -575,14 +575,14 @@ export function RevenueDashboard({ onRefreshReady }: RevenueDashboardProps = {})
             </Card>
           </div>
 
-          {/* Timeline Chart - Evolução Temporal */}
+          {/* Timeline Chart - EvoluÃƒÂ§ÃƒÂ£o Temporal */}
           {timelineChartData.length > 1 && (
             <Card className="border-border/50 bg-card/50">
               <CardHeader className="pb-2 md:pb-6">
                 <CardTitle className="flex items-center gap-2 text-sm md:text-lg">
                   <LineChartIcon className="h-4 w-4 md:h-5 md:w-5 text-primary" />
-                  <span className="hidden sm:inline">Evolução do Faturamento ao Longo do Tempo</span>
-                  <span className="sm:hidden">Evolução do Faturamento</span>
+                  <span className="hidden sm:inline">EvoluÃƒÂ§ÃƒÂ£o do Faturamento ao Longo do Tempo</span>
+                  <span className="sm:hidden">EvoluÃƒÂ§ÃƒÂ£o do Faturamento</span>
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-2 md:p-6">
@@ -682,7 +682,7 @@ export function RevenueDashboard({ onRefreshReady }: RevenueDashboardProps = {})
                 style={{ backgroundColor: STATUS_COLORS[selectedStatus] }}
                 onClick={() => setSelectedStatus(null)}
               >
-                {STATUS_LABELS[selectedStatus]} ✕
+                {STATUS_LABELS[selectedStatus]} Ã¢Å“â€¢
               </span>
             </div>
           )}
@@ -694,7 +694,7 @@ export function RevenueDashboard({ onRefreshReady }: RevenueDashboardProps = {})
               <CardHeader className="pb-2 md:pb-6">
                 <CardTitle className="flex items-center gap-2 text-sm md:text-lg">
                   <TrendingUp className="h-4 w-4 md:h-5 md:w-5 text-primary" />
-                  Distribuição por Status
+                  DistribuiÃƒÂ§ÃƒÂ£o por Status
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-2 md:p-6">

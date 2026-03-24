@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { CHECKOUT_PLANS, type CheckoutPlan } from "@/lib/checkoutPlans";
-import type { Json } from "@/integrations/supabase/types";
+import { supabase } from "../integrations/supabase/client";
+import { CHECKOUT_PLANS, type CheckoutPlan } from "../lib/checkoutPlans";
+import type { Json } from "../integrations/supabase/types";
 
 export interface SubscriptionPlan {
   id: string;
@@ -103,7 +103,7 @@ export function useSubscriptionPlans(includeInactive = false) {
           setPlans(data.map(rowToSubscriptionPlan));
           setError(null);
         } else {
-          // Empty table — use fallback
+          // Empty table Ã¢â‚¬â€ use fallback
           setPlans(fallbackPlans.filter((p) => includeInactive || p.is_active));
           setError(null);
         }

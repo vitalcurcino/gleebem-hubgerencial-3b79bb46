@@ -1,16 +1,16 @@
 import { useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { supabase } from "../../integrations/supabase/client";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
+import { Textarea } from "../ui/textarea";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "../ui/select";
 import {
   Dialog,
   DialogContent,
@@ -18,7 +18,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
-} from "@/components/ui/dialog";
+} from "../ui/dialog";
 import { toast } from "sonner";
 import { Pencil } from "lucide-react";
 
@@ -51,7 +51,7 @@ export function EditVideoDialog({ video, onVideoUpdated }: EditVideoDialogProps)
 
   const handleSave = async () => {
     if (!title.trim()) {
-      toast.error("O título é obrigatório");
+      toast.error("O tÃƒÂ­tulo ÃƒÂ© obrigatÃƒÂ³rio");
       return;
     }
 
@@ -60,7 +60,7 @@ export function EditVideoDialog({ video, onVideoUpdated }: EditVideoDialogProps)
       let finalVideoUrl = videoUrl;
       let videoSource = video.video_source;
 
-      // Se o vídeo foi de URL e a URL foi alterada, validar novamente
+      // Se o vÃƒÂ­deo foi de URL e a URL foi alterada, validar novamente
       if (video.video_source !== 'upload' && videoUrl !== video.video_url) {
         const url = videoUrl.trim();
         if (url.includes('youtube.com') || url.includes('youtu.be')) {
@@ -70,7 +70,7 @@ export function EditVideoDialog({ video, onVideoUpdated }: EditVideoDialogProps)
           videoSource = 'vimeo';
           finalVideoUrl = url;
         } else if (url) {
-          toast.error("URL não reconhecida. Use YouTube ou Vimeo.");
+          toast.error("URL nÃƒÂ£o reconhecida. Use YouTube ou Vimeo.");
           setSaving(false);
           return;
         }
@@ -92,11 +92,11 @@ export function EditVideoDialog({ video, onVideoUpdated }: EditVideoDialogProps)
 
       if (error) throw error;
 
-      toast.success("Vídeo atualizado com sucesso!");
+      toast.success("VÃƒÂ­deo atualizado com sucesso!");
       setOpen(false);
       onVideoUpdated();
     } catch (error: any) {
-      toast.error("Erro ao atualizar vídeo: " + error.message);
+      toast.error("Erro ao atualizar vÃƒÂ­deo: " + error.message);
     } finally {
       setSaving(false);
     }
@@ -104,8 +104,8 @@ export function EditVideoDialog({ video, onVideoUpdated }: EditVideoDialogProps)
 
   const getServiceTypeLabel = (type: string | null) => {
     const labels: Record<string, string> = {
-      telemedicina_basica: "Telemedicina Básica",
-      telemedicina_intermediaria: "Telemedicina Intermediária",
+      telemedicina_basica: "Telemedicina BÃƒÂ¡sica",
+      telemedicina_intermediaria: "Telemedicina IntermediÃƒÂ¡ria",
       telemedicina_premium: "Telemedicina Premium",
     };
     return type ? labels[type] || type : "Boas-vindas";
@@ -124,37 +124,37 @@ export function EditVideoDialog({ video, onVideoUpdated }: EditVideoDialogProps)
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Editar Vídeo Tutorial</DialogTitle>
+            <DialogTitle>Editar VÃƒÂ­deo Tutorial</DialogTitle>
             <DialogDescription>
-              Atualize as informações do vídeo tutorial
+              Atualize as informaÃƒÂ§ÃƒÂµes do vÃƒÂ­deo tutorial
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4 py-4">
             <div className="space-y-2">
-              <Label htmlFor="edit-title">Título *</Label>
+              <Label htmlFor="edit-title">TÃƒÂ­tulo *</Label>
               <Input
                 id="edit-title"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="Digite o título do vídeo"
+                placeholder="Digite o tÃƒÂ­tulo do vÃƒÂ­deo"
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="edit-description">Descrição</Label>
+              <Label htmlFor="edit-description">DescriÃƒÂ§ÃƒÂ£o</Label>
               <Textarea
                 id="edit-description"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Descreva brevemente o conteúdo do vídeo"
+                placeholder="Descreva brevemente o conteÃƒÂºdo do vÃƒÂ­deo"
                 rows={3}
               />
             </div>
 
             {video.video_source !== 'upload' && (
               <div className="space-y-2">
-                <Label htmlFor="edit-url">URL do Vídeo</Label>
+                <Label htmlFor="edit-url">URL do VÃƒÂ­deo</Label>
                 <Input
                   id="edit-url"
                   type="url"
@@ -169,22 +169,22 @@ export function EditVideoDialog({ video, onVideoUpdated }: EditVideoDialogProps)
             )}
 
             <div className="space-y-2">
-              <Label htmlFor="edit-service">Tipo de Serviço</Label>
+              <Label htmlFor="edit-service">Tipo de ServiÃƒÂ§o</Label>
               <Select value={serviceType} onValueChange={setServiceType}>
                 <SelectTrigger id="edit-service">
                   <SelectValue placeholder="Selecione o tipo" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="welcome">Boas-vindas (todos os usuários)</SelectItem>
-                  <SelectItem value="telemedicina_basica">Telemedicina Básica</SelectItem>
-                  <SelectItem value="telemedicina_intermediaria">Telemedicina Intermediária</SelectItem>
+                  <SelectItem value="welcome">Boas-vindas (todos os usuÃƒÂ¡rios)</SelectItem>
+                  <SelectItem value="telemedicina_basica">Telemedicina BÃƒÂ¡sica</SelectItem>
+                  <SelectItem value="telemedicina_intermediaria">Telemedicina IntermediÃƒÂ¡ria</SelectItem>
                   <SelectItem value="telemedicina_premium">Telemedicina Premium</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="edit-order">Ordem de Exibição</Label>
+              <Label htmlFor="edit-order">Ordem de ExibiÃƒÂ§ÃƒÂ£o</Label>
               <Input
                 id="edit-order"
                 type="number"
@@ -200,7 +200,7 @@ export function EditVideoDialog({ video, onVideoUpdated }: EditVideoDialogProps)
                   <strong>Arquivo:</strong> {video.video_path.split('/').pop()}
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">
-                  Para alterar o vídeo, você precisa fazer um novo upload
+                  Para alterar o vÃƒÂ­deo, vocÃƒÂª precisa fazer um novo upload
                 </p>
               </div>
             )}
@@ -215,7 +215,7 @@ export function EditVideoDialog({ video, onVideoUpdated }: EditVideoDialogProps)
               Cancelar
             </Button>
             <Button onClick={handleSave} disabled={saving}>
-              {saving ? "Salvando..." : "Salvar Alterações"}
+              {saving ? "Salvando..." : "Salvar AlteraÃƒÂ§ÃƒÂµes"}
             </Button>
           </DialogFooter>
         </DialogContent>

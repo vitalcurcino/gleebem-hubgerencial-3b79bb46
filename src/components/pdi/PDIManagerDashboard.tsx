@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { supabase } from "../../integrations/supabase/client";
+import { useToast } from "../../hooks/use-toast";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
 import { PDICreateGoalDialog } from "./PDICreateGoalDialog";
 import { PDIManagersManager } from "./PDIManagersManager";
 import { PDIEmployeesManager } from "./PDIEmployeesManager";
 import { PDIGoalsList } from "./PDIGoalsList";
 import { getBonusPctFromTiers } from "./BonusTiersEditor";
-import { Button } from "@/components/ui/button";
+import { Button } from "../ui/button";
 import { Plus, Filter, CalendarDays, User, MoreHorizontal, ChevronDown } from "lucide-react";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import { Checkbox } from "../ui/checkbox";
 
 interface PDIManagerDashboardProps {
   isAdmin: boolean;

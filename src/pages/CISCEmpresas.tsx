@@ -1,23 +1,23 @@
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { getEffectiveSinistralidade } from "@/lib/sinistralidade-ideal";
-import { DashboardSidebar } from "@/components/DashboardSidebar";
-import { Header } from "@/components/Header";
-import { Input } from "@/components/ui/input";
+import { supabase } from "../integrations/supabase/client";
+import { getEffectiveSinistralidade } from "../lib/sinistralidade-ideal";
+import { DashboardSidebar } from "../components/DashboardSidebar";
+import { Header } from "../components/Header";
+import { Input } from "../components/ui/input";
 import { Search, AlertCircle, CheckCircle2, Clock, Filter, Eye, EyeOff } from "lucide-react";
-import { CompanyKanbanCard, type KanbanCompany, type CompanyStatus } from "@/components/cisc/CompanyKanbanCard";
-import { useToast } from "@/hooks/use-toast";
-import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
+import { CompanyKanbanCard, type KanbanCompany, type CompanyStatus } from "../components/cisc/CompanyKanbanCard";
+import { useToast } from "../hooks/use-toast";
+import { Switch } from "../components/ui/switch";
+import { Label } from "../components/ui/label";
+import { Badge } from "../components/ui/badge";
 
 function getCompanyStatus(
   lastContactDate: string | null,
   contactsThisMonth: number
 ): CompanyStatus {
-  // Contacted this month → active
+  // Contacted this month Ã¢â€ â€™ active
   if (contactsThisMonth > 0) return "active";
 
   // Has a previous contact but not this month
@@ -49,7 +49,7 @@ function getDaysSince(date: string | null): number | null {
 const COLUMN_CONFIG = [
   {
     key: "needs-attention" as CompanyStatus,
-    label: "Precisam de Atenção",
+    label: "Precisam de AtenÃƒÂ§ÃƒÂ£o",
     icon: AlertCircle,
     color: "text-destructive",
     barColor: "bg-destructive",
@@ -81,14 +81,14 @@ export default function CISCEmpresas() {
     const checkAccess = async () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
-        toast({ title: "Acesso negado", description: "Você precisa estar autenticado.", variant: "destructive" });
+        toast({ title: "Acesso negado", description: "VocÃƒÂª precisa estar autenticado.", variant: "destructive" });
         navigate("/auth");
         return;
       }
       const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", session.user.id);
       const userHasAccess = roles?.some((r) => r.role === "admin" || r.role === "colaborador");
       if (!userHasAccess) {
-        toast({ title: "Acesso negado", description: "Você não tem permissão para acessar o CISC.", variant: "destructive" });
+        toast({ title: "Acesso negado", description: "VocÃƒÂª nÃƒÂ£o tem permissÃƒÂ£o para acessar o CISC.", variant: "destructive" });
         navigate("/");
         return;
       }

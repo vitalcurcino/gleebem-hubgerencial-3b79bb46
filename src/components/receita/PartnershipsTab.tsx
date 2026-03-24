@@ -1,14 +1,14 @@
 import { useEffect, useState, useMemo, useRef } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
+import { supabase } from "../../integrations/supabase/client";
+import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
+import { Badge } from "../ui/badge";
+import { Skeleton } from "../ui/skeleton";
 import { Users, Building2, Percent, CheckCircle2, XCircle, AlertTriangle, Search, FileDown, Clock, TrendingUp } from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Input } from "../ui/input";
+import { Button } from "../ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "../ui/accordion";
 import { PartnersManager } from "./PartnersManager";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, Legend } from "recharts";
 
@@ -50,7 +50,7 @@ export function PartnershipsTab() {
   const [commissions, setCommissions] = useState<Commission[]>([]);
   const [revenueData, setRevenueData] = useState<RevenueClient[]>([]);
   const [allRevenueData, setAllRevenueData] = useState<RevenueClient[]>([]); // All months for pending calculation
-  const [revenueByClientWithPayment, setRevenueByClientWithPayment] = useState<RevenueClient[]>([]); // Clientes pagos no mês selecionado
+  const [revenueByClientWithPayment, setRevenueByClientWithPayment] = useState<RevenueClient[]>([]); // Clientes pagos no mÃƒÂªs selecionado
   const [selectedMonth, setSelectedMonth] = useState<string>("");
   const [months, setMonths] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
@@ -136,7 +136,7 @@ export function PartnershipsTab() {
       setAllRevenueData(allRevenueDataArray);
       
       if (uniqueMonths.length > 0) {
-        // Selecionar o mês atual se disponível, senão o mais recente (último da lista ordenada)
+        // Selecionar o mÃƒÂªs atual se disponÃƒÂ­vel, senÃƒÂ£o o mais recente (ÃƒÂºltimo da lista ordenada)
         const now = new Date();
         const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
         const sortedMonths = [...uniqueMonths].sort();
@@ -163,7 +163,7 @@ export function PartnershipsTab() {
     }
   };
 
-  // NOVO: Carregar dados de clientes pagos no mês selecionado (para detectar "Recebido Anterior")
+  // NOVO: Carregar dados de clientes pagos no mÃƒÂªs selecionado (para detectar "Recebido Anterior")
   const loadRevenueByClientWithPayment = async (month: string) => {
     try {
       const { data } = await supabase
@@ -181,7 +181,7 @@ export function PartnershipsTab() {
   const formatMonthLabel = (month: string) => {
     const [year, m] = month.split("-");
     const monthNames = [
-      "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+      "Janeiro", "Fevereiro", "MarÃƒÂ§o", "Abril", "Maio", "Junho",
       "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
     ];
     return `${monthNames[parseInt(m) - 1]} ${year}`;
@@ -247,7 +247,7 @@ export function PartnershipsTab() {
     return pendingByClient;
   }, [selectedMonth, months, commissions, allRevenueData]);
 
-  // NOVO: Calcular "Recebido Anterior" - dados de meses anteriores pagos no mês selecionado
+  // NOVO: Calcular "Recebido Anterior" - dados de meses anteriores pagos no mÃƒÂªs selecionado
   const getReceivedFromPreviousMonths = useMemo(() => {
     if (!selectedMonth || revenueByClientWithPayment.length === 0) {
       return new Map<string, { total: number; details: Array<{ month: string; amount: number }> }>();
@@ -259,14 +259,14 @@ export function PartnershipsTab() {
       const details: Array<{ month: string; amount: number }> = [];
       let totalReceivedCommission = 0;
       
-      // Encontrar clientes pagos no mês selecionado (mes_pagamento = selectedMonth)
-      // que são de meses anteriores (mes_referencia < selectedMonth)
+      // Encontrar clientes pagos no mÃƒÂªs selecionado (mes_pagamento = selectedMonth)
+      // que sÃƒÂ£o de meses anteriores (mes_referencia < selectedMonth)
       const clientRecords = revenueByClientWithPayment.filter(
         record => 
           record.cliente_nome.toLowerCase() === commission.cliente_nome.toLowerCase() &&
           record.mes_pagamento === selectedMonth &&
-          record.mes_referencia !== selectedMonth && // De mês diferente
-          record.mes_referencia < selectedMonth // De mês anterior
+          record.mes_referencia !== selectedMonth && // De mÃƒÂªs diferente
+          record.mes_referencia < selectedMonth // De mÃƒÂªs anterior
       );
       
       clientRecords.forEach(record => {
@@ -295,7 +295,7 @@ export function PartnershipsTab() {
       commissionValuePending: number; // Commission from pending invoices
       pendingFromPreviousMonths: number; // Accumulated pending from previous months (still unpaid)
       pendingDetails: Array<{ month: string; amount: number }>; // Details of which months are pending
-      receivedFromPreviousMonths: number; // NOVO: Faturas de meses anteriores pagas neste mês
+      receivedFromPreviousMonths: number; // NOVO: Faturas de meses anteriores pagas neste mÃƒÂªs
       receivedDetails: Array<{ month: string; amount: number }>; // NOVO: Detalhes de quais meses foram pagos
     }> = [];
 
@@ -614,16 +614,16 @@ export function PartnershipsTab() {
       <!DOCTYPE html>
       <html>
         <head>
-          <title>Relatório - ${partner.name}</title>
+          <title>RelatÃƒÂ³rio - ${partner.name}</title>
           <style>${getPDFStyles()}</style>
         </head>
         <body>
           <div class="container">
             <div class="header">
-              <div class="logo">GLEEBEM • RELATÓRIO DE PARCERIA</div>
+              <div class="logo">GLEEBEM Ã¢â‚¬Â¢ RELATÃƒâ€œRIO DE PARCERIA</div>
               <h1>${partner.name}</h1>
               <p class="subtitle">${monthLabel}</p>
-              <div class="partner-badge">📊 ${partnerData.length} empresa${partnerData.length !== 1 ? 's' : ''} vinculada${partnerData.length !== 1 ? 's' : ''}</div>
+              <div class="partner-badge">Ã°Å¸â€œÅ  ${partnerData.length} empresa${partnerData.length !== 1 ? 's' : ''} vinculada${partnerData.length !== 1 ? 's' : ''}</div>
             </div>
             
             <div class="content">
@@ -642,7 +642,7 @@ export function PartnershipsTab() {
                 </div>
                 <div class="metric">
                   <div class="metric-value">${formatCurrency(totalCommissionPaid)}</div>
-                  <div class="metric-label">Comissão Mês</div>
+                  <div class="metric-label">ComissÃƒÂ£o MÃƒÂªs</div>
                 </div>
                 ${totalReceivedPrevious > 0 ? `
                 <div class="metric">
@@ -652,7 +652,7 @@ export function PartnershipsTab() {
                 ` : ''}
                 <div class="metric">
                   <div class="metric-value success">${formatCurrency(totalCommissionGeral)}</div>
-                  <div class="metric-label">TOTAL COMISSÃO</div>
+                  <div class="metric-label">TOTAL COMISSÃƒÆ’O</div>
                 </div>
               </div>
 
@@ -664,7 +664,7 @@ export function PartnershipsTab() {
                     <th>Empresa</th>
                     <th class="text-center">%</th>
                     <th class="text-center">Status</th>
-                    <th class="text-right">Comissão Mês</th>
+                    <th class="text-right">ComissÃƒÂ£o MÃƒÂªs</th>
                     <th class="text-right">Receb. Anterior</th>
                     <th class="text-right">Pendente</th>
                     <th class="text-right">Acumulado</th>
@@ -681,24 +681,24 @@ export function PartnershipsTab() {
                           item.paymentStatus.status === "unpaid" ? "status-unpaid" : 
                           item.paymentStatus.status === "partial" ? "status-partial" : "status-none"
                         }">
-                          ${item.paymentStatus.status === "paid" ? "✓ Pago" :
-                            item.paymentStatus.status === "unpaid" ? "✗ Não Pago" :
-                            item.paymentStatus.status === "partial" ? "◐ Parcial" : "— Sem dados"}
+                          ${item.paymentStatus.status === "paid" ? "Ã¢Å“â€œ Pago" :
+                            item.paymentStatus.status === "unpaid" ? "Ã¢Å“â€” NÃƒÂ£o Pago" :
+                            item.paymentStatus.status === "partial" ? "Ã¢â€”Â Parcial" : "Ã¢â‚¬â€ Sem dados"}
                         </span>
                       </td>
-                      <td class="text-right currency success">${item.commissionValuePaid > 0 ? formatCurrency(item.commissionValuePaid) : "—"}</td>
+                      <td class="text-right currency success">${item.commissionValuePaid > 0 ? formatCurrency(item.commissionValuePaid) : "Ã¢â‚¬â€"}</td>
                       <td class="text-right">
                         ${item.receivedFromPreviousMonths > 0 ? `
                           <span class="currency" style="color: #7cb6ff;">${formatCurrency(item.receivedFromPreviousMonths)}</span>
                           <br><span style="font-size: 10px; color: #9ca3af;">${item.receivedDetails.map(d => formatMonthShort(d.month)).join(', ')}</span>
-                        ` : "—"}
+                        ` : "Ã¢â‚¬â€"}
                       </td>
-                      <td class="text-right currency" style="color: #f59e0b;">${item.commissionValuePending > 0 ? formatCurrency(item.commissionValuePending) : "—"}</td>
+                      <td class="text-right currency" style="color: #f59e0b;">${item.commissionValuePending > 0 ? formatCurrency(item.commissionValuePending) : "Ã¢â‚¬â€"}</td>
                       <td class="text-right">
                         ${item.pendingFromPreviousMonths > 0 ? `
                           <span class="currency" style="color: #ef4444;">${formatCurrency(item.pendingFromPreviousMonths)}</span>
                           <br><span style="font-size: 10px; color: #9ca3af;">${item.pendingDetails.map(d => formatMonthShort(d.month)).join(', ')}</span>
-                        ` : "—"}
+                        ` : "Ã¢â‚¬â€"}
                       </td>
                     </tr>
                   `).join("")}
@@ -710,7 +710,7 @@ export function PartnershipsTab() {
                     <td class="text-right currency" style="color: #ef4444;"><strong>${formatCurrency(totalAccumulated)}</strong></td>
                   </tr>
                   <tr class="total-row" style="background: linear-gradient(135deg, #0966ff20, #0966ff10);">
-                    <td colspan="4"><strong>💰 COMISSÃO TOTAL A PAGAR</strong></td>
+                    <td colspan="4"><strong>Ã°Å¸â€™Â° COMISSÃƒÆ’O TOTAL A PAGAR</strong></td>
                     <td colspan="3" class="text-right currency success" style="font-size: 18px;"><strong>${formatCurrency(totalCommissionGeral)}</strong></td>
                   </tr>
                 </tbody>
@@ -718,13 +718,13 @@ export function PartnershipsTab() {
             </div>
             
             <div class="footer">
-              Relatório gerado automaticamente em <strong>${new Date().toLocaleDateString("pt-BR", { 
+              RelatÃƒÂ³rio gerado automaticamente em <strong>${new Date().toLocaleDateString("pt-BR", { 
                 day: '2-digit', 
                 month: 'long', 
                 year: 'numeric',
                 hour: '2-digit',
                 minute: '2-digit'
-              })}</strong> • Gleebem Hub Gerencial
+              })}</strong> Ã¢â‚¬Â¢ Gleebem Hub Gerencial
             </div>
           </div>
         </body>
@@ -746,16 +746,16 @@ export function PartnershipsTab() {
       <!DOCTYPE html>
       <html>
         <head>
-          <title>Relatório Geral de Parcerias - ${monthLabel}</title>
+          <title>RelatÃƒÂ³rio Geral de Parcerias - ${monthLabel}</title>
           <style>${getPDFStyles()}</style>
         </head>
         <body>
           <div class="container">
             <div class="header">
-              <div class="logo">GLEEBEM • RELATÓRIO DE PARCERIAS</div>
-              <h1>Relatório Geral</h1>
+              <div class="logo">GLEEBEM Ã¢â‚¬Â¢ RELATÃƒâ€œRIO DE PARCERIAS</div>
+              <h1>RelatÃƒÂ³rio Geral</h1>
               <p class="subtitle">${monthLabel}</p>
-              <div class="partner-badge">📊 ${summaryStats.totalPartners} parceiro${summaryStats.totalPartners !== 1 ? 's' : ''} • ${summaryStats.totalClients} empresa${summaryStats.totalClients !== 1 ? 's' : ''}</div>
+              <div class="partner-badge">Ã°Å¸â€œÅ  ${summaryStats.totalPartners} parceiro${summaryStats.totalPartners !== 1 ? 's' : ''} Ã¢â‚¬Â¢ ${summaryStats.totalClients} empresa${summaryStats.totalClients !== 1 ? 's' : ''}</div>
             </div>
             
             <div class="content">
@@ -774,7 +774,7 @@ export function PartnershipsTab() {
                 </div>
                 <div class="metric">
                   <div class="metric-value">${formatCurrency(summaryStats.totalCommissionPaid)}</div>
-                  <div class="metric-label">Comissão Mês</div>
+                  <div class="metric-label">ComissÃƒÂ£o MÃƒÂªs</div>
                 </div>
                 ${summaryStats.totalReceivedFromPrevious > 0 ? `
                 <div class="metric">
@@ -784,7 +784,7 @@ export function PartnershipsTab() {
                 ` : ''}
                 <div class="metric">
                   <div class="metric-value success">${formatCurrency(summaryStats.totalCommissionPaid + summaryStats.totalReceivedFromPrevious)}</div>
-                  <div class="metric-label">TOTAL COMISSÃO</div>
+                  <div class="metric-label">TOTAL COMISSÃƒÆ’O</div>
                 </div>
               </div>
 
@@ -798,7 +798,7 @@ export function PartnershipsTab() {
                 const paidCount = partnerData.filter(item => item.paymentStatus.status === "paid").length;
                 
                 return `
-                  <div class="section-title">${partner.name} <span style="font-weight: 400; font-size: 14px; color: #9ca3af;">(${paidCount}/${partnerData.length} pagos) • Total: ${formatCurrency(totalGeralPartner)}</span></div>
+                  <div class="section-title">${partner.name} <span style="font-weight: 400; font-size: 14px; color: #9ca3af;">(${paidCount}/${partnerData.length} pagos) Ã¢â‚¬Â¢ Total: ${formatCurrency(totalGeralPartner)}</span></div>
                   
                   <table style="margin-bottom: 32px;">
                     <thead>
@@ -806,7 +806,7 @@ export function PartnershipsTab() {
                         <th>Empresa</th>
                         <th class="text-center">%</th>
                         <th class="text-center">Status</th>
-                        <th class="text-right">Mês</th>
+                        <th class="text-right">MÃƒÂªs</th>
                         <th class="text-right">Receb. Ant.</th>
                         <th class="text-right">Pendente</th>
                         <th class="text-right">Acumulado</th>
@@ -823,22 +823,22 @@ export function PartnershipsTab() {
                               item.paymentStatus.status === "unpaid" ? "status-unpaid" : 
                               item.paymentStatus.status === "partial" ? "status-partial" : "status-none"
                             }">
-                              ${item.paymentStatus.status === "paid" ? "✓" :
-                                item.paymentStatus.status === "unpaid" ? "✗" :
-                                item.paymentStatus.status === "partial" ? "◐" : "—"}
+                              ${item.paymentStatus.status === "paid" ? "Ã¢Å“â€œ" :
+                                item.paymentStatus.status === "unpaid" ? "Ã¢Å“â€”" :
+                                item.paymentStatus.status === "partial" ? "Ã¢â€”Â" : "Ã¢â‚¬â€"}
                             </span>
                           </td>
-                          <td class="text-right currency success">${item.commissionValuePaid > 0 ? formatCurrency(item.commissionValuePaid) : "—"}</td>
+                          <td class="text-right currency success">${item.commissionValuePaid > 0 ? formatCurrency(item.commissionValuePaid) : "Ã¢â‚¬â€"}</td>
                           <td class="text-right">
                             ${item.receivedFromPreviousMonths > 0 ? `
                               <span class="currency" style="color: #7cb6ff;">${formatCurrency(item.receivedFromPreviousMonths)}</span>
-                            ` : "—"}
+                            ` : "Ã¢â‚¬â€"}
                           </td>
-                          <td class="text-right currency" style="color: #f59e0b;">${item.commissionValuePending > 0 ? formatCurrency(item.commissionValuePending) : "—"}</td>
+                          <td class="text-right currency" style="color: #f59e0b;">${item.commissionValuePending > 0 ? formatCurrency(item.commissionValuePending) : "Ã¢â‚¬â€"}</td>
                           <td class="text-right">
                             ${item.pendingFromPreviousMonths > 0 ? `
                               <span class="currency" style="color: #ef4444;">${formatCurrency(item.pendingFromPreviousMonths)}</span>
-                            ` : "—"}
+                            ` : "Ã¢â‚¬â€"}
                           </td>
                         </tr>
                       `).join("")}
@@ -850,7 +850,7 @@ export function PartnershipsTab() {
                         <td class="text-right currency" style="color: #ef4444;"><strong>${formatCurrency(totalAccumulatedPartner)}</strong></td>
                       </tr>
                       <tr class="total-row" style="background: linear-gradient(135deg, #0966ff20, #0966ff10);">
-                        <td colspan="4"><strong>💰 COMISSÃO ${partner.name}</strong></td>
+                        <td colspan="4"><strong>Ã°Å¸â€™Â° COMISSÃƒÆ’O ${partner.name}</strong></td>
                         <td colspan="3" class="text-right currency success" style="font-size: 16px;"><strong>${formatCurrency(totalGeralPartner)}</strong></td>
                       </tr>
                     </tbody>
@@ -860,13 +860,13 @@ export function PartnershipsTab() {
             </div>
             
             <div class="footer">
-              Relatório gerado automaticamente em <strong>${new Date().toLocaleDateString("pt-BR", { 
+              RelatÃƒÂ³rio gerado automaticamente em <strong>${new Date().toLocaleDateString("pt-BR", { 
                 day: '2-digit', 
                 month: 'long', 
                 year: 'numeric',
                 hour: '2-digit',
                 minute: '2-digit'
-              })}</strong> • Gleebem Hub Gerencial
+              })}</strong> Ã¢â‚¬Â¢ Gleebem Hub Gerencial
             </div>
           </div>
         </body>
@@ -892,9 +892,9 @@ export function PartnershipsTab() {
       {/* Header with Manager Button */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h2 className="text-lg font-semibold text-foreground">Gestão de Parcerias</h2>
+          <h2 className="text-lg font-semibold text-foreground">GestÃƒÂ£o de Parcerias</h2>
           <p className="text-xs text-muted-foreground mt-1">
-            Comissões pendentes serão pagas quando a empresa efetuar o pagamento
+            ComissÃƒÂµes pendentes serÃƒÂ£o pagas quando a empresa efetuar o pagamento
           </p>
         </div>
         <div className="flex gap-2">
@@ -913,11 +913,11 @@ export function PartnershipsTab() {
             <Clock className="h-5 w-5 text-amber-500 mt-0.5 shrink-0" />
             <div>
               <p className="text-sm font-medium text-foreground">
-                {formatCurrency(summaryStats.totalCommissionPending)} em comissões pendentes
+                {formatCurrency(summaryStats.totalCommissionPending)} em comissÃƒÂµes pendentes
               </p>
               <p className="text-xs text-muted-foreground mt-1">
-                Essas comissões serão incluídas no pagamento do parceiro quando as empresas efetuarem o pagamento. 
-                Verifique no próximo mês se houve regularização.
+                Essas comissÃƒÂµes serÃƒÂ£o incluÃƒÂ­das no pagamento do parceiro quando as empresas efetuarem o pagamento. 
+                Verifique no prÃƒÂ³ximo mÃƒÂªs se houve regularizaÃƒÂ§ÃƒÂ£o.
               </p>
             </div>
           </div>
@@ -975,7 +975,7 @@ export function PartnershipsTab() {
                 <Percent className="h-5 w-5 text-amber-500" />
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">Comissão Mês</p>
+                <p className="text-xs text-muted-foreground">ComissÃƒÂ£o MÃƒÂªs</p>
                 <p className="text-lg font-bold text-success truncate">{formatCurrency(summaryStats.totalCommissionPaid)}</p>
               </div>
             </div>
@@ -997,7 +997,7 @@ export function PartnershipsTab() {
           </CardContent>
         </Card>
 
-        {/* Card Comissão Pendente Mês Atual */}
+        {/* Card ComissÃƒÂ£o Pendente MÃƒÂªs Atual */}
         <Card className="border-border/50 bg-card/50">
           <CardContent className="p-3 md:p-6">
             <div className="flex items-center gap-3">
@@ -1005,14 +1005,14 @@ export function PartnershipsTab() {
                 <Clock className="h-5 w-5 text-amber-500" />
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">Pendente (mês)</p>
+                <p className="text-xs text-muted-foreground">Pendente (mÃƒÂªs)</p>
                 <p className="text-lg font-bold text-amber-500 truncate">{formatCurrency(summaryStats.totalCommissionPending)}</p>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        {/* Card Comissão Acumulada de Meses Anteriores */}
+        {/* Card ComissÃƒÂ£o Acumulada de Meses Anteriores */}
         <Card className="border-border/50 bg-card/50">
           <CardContent className="p-3 md:p-6">
             <div className="flex items-center gap-3">
@@ -1032,7 +1032,7 @@ export function PartnershipsTab() {
       {chartData.length > 0 && (
         <Card className="border-border/50 bg-card/50">
           <CardHeader className="pb-2">
-            <CardTitle className="text-base font-semibold">Comissões por Parceiro</CardTitle>
+            <CardTitle className="text-base font-semibold">ComissÃƒÂµes por Parceiro</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="h-64">
@@ -1055,9 +1055,9 @@ export function PartnershipsTab() {
                   <Tooltip
                     formatter={(value: number, name: string) => {
                       const labels: Record<string, string> = {
-                        pago: "Comissão Mês",
+                        pago: "ComissÃƒÂ£o MÃƒÂªs",
                         recebidoAnterior: "Recebido Anterior",
-                        pendente: "Pendente (mês atual)",
+                        pendente: "Pendente (mÃƒÂªs atual)",
                         acumulado: "Acumulado (meses anteriores)"
                       };
                       return [formatCurrency(value), labels[name] || name];
@@ -1073,7 +1073,7 @@ export function PartnershipsTab() {
                   <Legend 
                     formatter={(value) => {
                       const labels: Record<string, string> = {
-                        pago: "Mês Atual",
+                        pago: "MÃƒÂªs Atual",
                         recebidoAnterior: "Recebido Ant.",
                         pendente: "Pendente",
                         acumulado: "Acumulado"
@@ -1119,7 +1119,7 @@ export function PartnershipsTab() {
 
         <Select value={selectedMonth} onValueChange={setSelectedMonth}>
           <SelectTrigger className="w-full sm:w-48">
-            <SelectValue placeholder="Mês de referência" />
+            <SelectValue placeholder="MÃƒÂªs de referÃƒÂªncia" />
           </SelectTrigger>
           <SelectContent>
             {months.map(m => (
@@ -1136,7 +1136,7 @@ export function PartnershipsTab() {
             <Users className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
             <h3 className="text-lg font-medium text-foreground mb-2">Nenhuma parceria cadastrada</h3>
             <p className="text-muted-foreground">
-              Use o botão "Gerenciar Parceiros" para adicionar intermediadores e suas comissões.
+              Use o botÃƒÂ£o "Gerenciar Parceiros" para adicionar intermediadores e suas comissÃƒÂµes.
             </p>
           </CardContent>
         </Card>
@@ -1184,7 +1184,7 @@ export function PartnershipsTab() {
                           <TableHead className="text-center">%</TableHead>
                           <TableHead className="text-center">Status</TableHead>
                           <TableHead className="text-right">Faturamento</TableHead>
-                          <TableHead className="text-right">Comissão Mês</TableHead>
+                          <TableHead className="text-right">ComissÃƒÂ£o MÃƒÂªs</TableHead>
                           <TableHead className="text-right text-blue-500">Receb. Anterior</TableHead>
                           <TableHead className="text-right">Acumulado</TableHead>
                         </TableRow>
@@ -1204,7 +1204,7 @@ export function PartnershipsTab() {
                                 </Badge>
                               )}
                               {item.paymentStatus.status === "unpaid" && (
-                                <Badge className="bg-amber-500/10 text-amber-500 border-amber-500/30" title="A comissão será paga quando a empresa efetuar o pagamento">
+                                <Badge className="bg-amber-500/10 text-amber-500 border-amber-500/30" title="A comissÃƒÂ£o serÃƒÂ¡ paga quando a empresa efetuar o pagamento">
                                   <Clock className="h-3 w-3 mr-1" />
                                   Aguardando
                                 </Badge>
@@ -1293,7 +1293,7 @@ export function PartnershipsTab() {
                         className="gap-2"
                       >
                         <FileDown className="h-4 w-4" />
-                        Exportar Relatório
+                        Exportar RelatÃƒÂ³rio
                       </Button>
                     </div>
                   </div>

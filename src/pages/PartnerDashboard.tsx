@@ -1,13 +1,13 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { BrandLogo } from "@/components/BrandLogo";
-import { PartnerCompanies } from "@/components/partner/PartnerCompanies";
-import { PartnerForms } from "@/components/partner/PartnerForms";
-import { PartnerRegistrations } from "@/components/partner/PartnerRegistrations";
+import { supabase } from "../integrations/supabase/client";
+import { Button } from "../components/ui/button";
+import { Card, CardContent } from "../components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
+import { BrandLogo } from "../components/BrandLogo";
+import { PartnerCompanies } from "../components/partner/PartnerCompanies";
+import { PartnerForms } from "../components/partner/PartnerForms";
+import { PartnerRegistrations } from "../components/partner/PartnerRegistrations";
 import { Building2, Link2, ClipboardList, LogOut, User } from "lucide-react";
 import { toast } from "sonner";
 
@@ -43,7 +43,7 @@ const PartnerDashboard = () => {
       const isAdmin = roles?.some(r => r.role === "admin");
 
       if (!isPartner && !isAdmin) {
-        toast.error("Acesso não autorizado ao Portal do Parceiro.");
+        toast.error("Acesso nÃƒÂ£o autorizado ao Portal do Parceiro.");
         await supabase.auth.signOut();
         navigate("/partner/login");
         return;
@@ -115,7 +115,7 @@ const PartnerDashboard = () => {
               <span className="text-muted-foreground">{profile?.name || profile?.email}</span>
               {profile?.company_name && (
                 <>
-                  <span className="text-muted-foreground/50">·</span>
+                  <span className="text-muted-foreground/50">Ã‚Â·</span>
                   <span className="font-medium">{profile.company_name}</span>
                 </>
               )}
@@ -132,7 +132,7 @@ const PartnerDashboard = () => {
         {/* Welcome */}
         <div className="mb-6">
           <h1 className="text-2xl font-bold text-foreground">
-            Olá, {profile?.name?.split(" ")[0] || "Parceiro"}! 👋
+            OlÃƒÂ¡, {profile?.name?.split(" ")[0] || "Parceiro"}! Ã°Å¸â€˜â€¹
           </h1>
           <p className="text-muted-foreground">
             Gerencie suas empresas clientes e acompanhe os cadastros de vidas.

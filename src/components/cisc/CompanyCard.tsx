@@ -1,12 +1,12 @@
 import { Building2, Calendar, Phone, Mail, AlertCircle, CheckCircle2, Clock } from "lucide-react";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader } from "../ui/card";
+import { Badge } from "../ui/badge";
 import { ContactButton } from "./ContactButton";
 import { NPSInput } from "./NPSInput";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { cn } from "@/lib/utils";
-import { getIdealSinistralidade, getSinistralityStatus, formatSinistralidade } from "@/lib/sinistralidade-ideal";
+import { cn } from "../../lib/utils";
+import { getIdealSinistralidade, getSinistralityStatus, formatSinistralidade } from "../../lib/sinistralidade-ideal";
 
 interface CompanyCardProps {
   company: {

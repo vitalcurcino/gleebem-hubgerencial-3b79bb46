@@ -1,18 +1,18 @@
 import { useState } from "react";
 import { BonusTiersEditor, BonusTier } from "./BonusTiersEditor";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
+import { supabase } from "../../integrations/supabase/client";
+import { useToast } from "../../hooks/use-toast";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+} from "../ui/dialog";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
+import { Textarea } from "../ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { Loader2 } from "lucide-react";
 import { TimeInput } from "./TimeInput";
 
@@ -89,7 +89,7 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
     if (!form.employee_id || !form.title || !periodReference) {
       toast({
         title: "Erro",
-        description: "Preencha os campos obrigatórios",
+        description: "Preencha os campos obrigatÃƒÂ³rios",
         variant: "destructive",
       });
       return;
@@ -216,7 +216,7 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
   const monthNames = [
     { value: "01", label: "Janeiro" },
     { value: "02", label: "Fevereiro" },
-    { value: "03", label: "Março" },
+    { value: "03", label: "MarÃƒÂ§o" },
     { value: "04", label: "Abril" },
     { value: "05", label: "Maio" },
     { value: "06", label: "Junho" },
@@ -229,22 +229,22 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
   ];
 
   const quarterOptions = [
-    { value: "1", label: "1º Trimestre (Jan-Mar)" },
-    { value: "2", label: "2º Trimestre (Abr-Jun)" },
-    { value: "3", label: "3º Trimestre (Jul-Set)" },
-    { value: "4", label: "4º Trimestre (Out-Dez)" },
+    { value: "1", label: "1Ã‚Âº Trimestre (Jan-Mar)" },
+    { value: "2", label: "2Ã‚Âº Trimestre (Abr-Jun)" },
+    { value: "3", label: "3Ã‚Âº Trimestre (Jul-Set)" },
+    { value: "4", label: "4Ã‚Âº Trimestre (Out-Dez)" },
   ];
 
   const valueTypeOptions = [
-    { value: "number", label: "Número", icon: "#", example: "Ex: 10 vendas" },
+    { value: "number", label: "NÃƒÂºmero", icon: "#", example: "Ex: 10 vendas" },
     { value: "currency", label: "Moeda (R$)", icon: "R$", example: "Ex: R$ 50.000" },
-    { value: "percentage", label: "Percentual (%)", icon: "%", example: "Ex: 95% satisfação" },
-    { value: "time", label: "Tempo (segundos)", icon: "⏱", example: "Ex: 30s SLA" },
+    { value: "percentage", label: "Percentual (%)", icon: "%", example: "Ex: 95% satisfaÃƒÂ§ÃƒÂ£o" },
+    { value: "time", label: "Tempo (segundos)", icon: "Ã¢ÂÂ±", example: "Ex: 30s SLA" },
   ];
 
   const directionOptions = [
     { value: "higher_is_better", label: "Quanto mais, melhor", description: "Ex: Vendas, Receita, Clientes" },
-    { value: "lower_is_better", label: "Quanto menos, melhor", description: "Ex: Churn, Reclamações, Custos" },
+    { value: "lower_is_better", label: "Quanto menos, melhor", description: "Ex: Churn, ReclamaÃƒÂ§ÃƒÂµes, Custos" },
   ];
 
   return (
@@ -259,7 +259,7 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
             <Label htmlFor="employee_id">Colaborador *</Label>
             {employees.length === 0 ? (
               <p className="text-sm text-muted-foreground py-2">
-                Nenhum colaborador cadastrado. Vá em "Colaboradores" para adicionar.
+                Nenhum colaborador cadastrado. VÃƒÂ¡ em "Colaboradores" para adicionar.
               </p>
             ) : (
               <Select 
@@ -277,7 +277,7 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
                 <SelectContent>
                   <SelectItem value="__all__">
                     <span className="flex items-center gap-2 font-medium text-primary">
-                      👥 Todos os colaboradores
+                      Ã°Å¸â€˜Â¥ Todos os colaboradores
                     </span>
                   </SelectItem>
                   <div className="h-px bg-border my-1" />
@@ -291,13 +291,13 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
             )}
             {form.employee_id === "__all__" && (
               <p className="text-xs text-muted-foreground mt-1">
-                A meta será criada para todos os {employees.length} colaboradores ativos.
+                A meta serÃƒÂ¡ criada para todos os {employees.length} colaboradores ativos.
               </p>
             )}
           </div>
 
           <div>
-            <Label htmlFor="title">Título da Meta *</Label>
+            <Label htmlFor="title">TÃƒÂ­tulo da Meta *</Label>
             <Input
               id="title"
               value={form.title}
@@ -308,7 +308,7 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
           </div>
 
           <div>
-            <Label htmlFor="description">Descrição</Label>
+            <Label htmlFor="description">DescriÃƒÂ§ÃƒÂ£o</Label>
             <Textarea
               id="description"
               value={form.description}
@@ -377,7 +377,7 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
 
           {/* Period Section */}
           <div className="space-y-3 p-4 bg-muted/30 rounded-lg">
-            <Label className="text-sm font-medium">Período *</Label>
+            <Label className="text-sm font-medium">PerÃƒÂ­odo *</Label>
             <div className="grid grid-cols-3 gap-3">
               <div>
                 <Label className="text-xs text-muted-foreground">Tipo</Label>
@@ -416,7 +416,7 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
 
               <div>
                 <Label className="text-xs text-muted-foreground">
-                  {form.period_type === "mensal" ? "Mês" : "Trimestre"}
+                  {form.period_type === "mensal" ? "MÃƒÂªs" : "Trimestre"}
                 </Label>
                 {form.period_type === "mensal" ? (
                   <Select 
@@ -516,7 +516,7 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
 
           {/* Direction Section */}
           <div className="space-y-3 p-4 bg-muted/30 rounded-lg">
-            <Label className="text-sm font-medium">Direção da Meta</Label>
+            <Label className="text-sm font-medium">DireÃƒÂ§ÃƒÂ£o da Meta</Label>
             <Select 
               value={form.direction} 
               onValueChange={(v) => setForm({ ...form, direction: v })}
@@ -542,12 +542,12 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
           {/* Bonus Section */}
           <div className="space-y-3 p-4 bg-gradient-to-r from-amber-500/5 to-yellow-500/5 rounded-lg border border-amber-500/20">
             <Label className="text-sm font-medium flex items-center gap-2">
-              <span>💰</span> Bonificação
+              <span>Ã°Å¸â€™Â°</span> BonificaÃƒÂ§ÃƒÂ£o
             </Label>
 
             {/* Bonus Type */}
             <div>
-              <Label className="text-xs text-muted-foreground">Tipo de Bonificação</Label>
+              <Label className="text-xs text-muted-foreground">Tipo de BonificaÃƒÂ§ÃƒÂ£o</Label>
               <Select 
                 value={form.bonus_type} 
                 onValueChange={(v: "tabela" | "cheio") => setForm({ ...form, bonus_type: v })}
@@ -558,7 +558,7 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
                 <SelectContent>
                   <SelectItem value="tabela">
                     <span className="flex flex-col items-start">
-                      <span className="font-medium">Tabela de Bonificação</span>
+                      <span className="font-medium">Tabela de BonificaÃƒÂ§ÃƒÂ£o</span>
                       <span className="text-xs text-muted-foreground">Paga conforme % de atingimento</span>
                     </span>
                   </SelectItem>
@@ -576,7 +576,7 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
               // Individual bonus per employee
               <div className="space-y-3">
                 <p className="text-xs text-muted-foreground">
-                  Defina o valor máximo de bonificação para cada colaborador:
+                  Defina o valor mÃƒÂ¡ximo de bonificaÃƒÂ§ÃƒÂ£o para cada colaborador:
                 </p>
                 <div className="max-h-48 overflow-y-auto space-y-2 pr-2">
                   {employees.map((emp) => (
@@ -603,7 +603,7 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
                   ))}
                 </div>
                 <div className="flex items-center justify-between pt-2 border-t">
-                  <span className="text-xs text-muted-foreground">Total de bonificações:</span>
+                  <span className="text-xs text-muted-foreground">Total de bonificaÃƒÂ§ÃƒÂµes:</span>
                   <span className="text-sm font-semibold text-amber-600">
                     {Object.values(employeeBonuses).reduce((sum, v) => sum + v, 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
                   </span>
@@ -612,7 +612,7 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
             ) : (
               // Single bonus value
               <div>
-                <Label className="text-xs text-muted-foreground">Valor Máximo da Bonificação (R$)</Label>
+                <Label className="text-xs text-muted-foreground">Valor MÃƒÂ¡ximo da BonificaÃƒÂ§ÃƒÂ£o (R$)</Label>
                 <div className="relative mt-1">
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">R$</span>
                   <Input
@@ -640,7 +640,7 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
           {/* Goal Order and Flag Section */}
           <div className="space-y-3 p-4 bg-muted/30 rounded-lg">
             <Label className="text-sm font-medium flex items-center gap-2">
-              <span>🏷️</span> Ordenação e Flag
+              <span>Ã°Å¸ÂÂ·Ã¯Â¸Â</span> OrdenaÃƒÂ§ÃƒÂ£o e Flag
             </Label>
             
             <div className="grid grid-cols-2 gap-4">
@@ -682,16 +682,16 @@ export function PDICreateGoalDialog({ open, onOpenChange, onSuccess, userId, emp
                   onChange={(e) => setForm({ ...form, only_counts_after_100: e.target.checked })}
                   className="h-4 w-4 rounded border-input"
                 />
-                <span className="text-sm font-medium">Só conta após 100%</span>
+                <span className="text-sm font-medium">SÃƒÂ³ conta apÃƒÂ³s 100%</span>
               </label>
               <p className="text-xs text-muted-foreground mt-1">
-                A bonificação só será calculada após atingir 100% da meta
+                A bonificaÃƒÂ§ÃƒÂ£o sÃƒÂ³ serÃƒÂ¡ calculada apÃƒÂ³s atingir 100% da meta
               </p>
             </div>
           </div>
 
           <div>
-            <Label htmlFor="manager_notes">Observações do Gestor</Label>
+            <Label htmlFor="manager_notes">ObservaÃƒÂ§ÃƒÂµes do Gestor</Label>
             <Textarea
               id="manager_notes"
               value={form.manager_notes}

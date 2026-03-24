@@ -1,17 +1,17 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Checkbox } from "../ui/checkbox";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "../ui/form";
 import { toast } from 'sonner';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '../../integrations/supabase/client';
 import { useState, useEffect } from 'react';
 
 const companySchema = z.object({
-  name: z.string().min(1, 'Nome da empresa é obrigatório'),
-  cnpj: z.string().min(14, 'CNPJ inválido'),
+  name: z.string().min(1, 'Nome da empresa ÃƒÂ© obrigatÃƒÂ³rio'),
+  cnpj: z.string().min(14, 'CNPJ invÃƒÂ¡lido'),
   selectedServices: z.array(z.string()).default([]),
 });
 
@@ -49,8 +49,8 @@ export function CreateCompanyDialog({ onCompanyCreated }: CreateCompanyDialogPro
       if (error) throw error;
       setServices(data || []);
     } catch (error: any) {
-      console.error('Erro ao carregar serviços:', error);
-      toast.error('Erro ao carregar serviços');
+      console.error('Erro ao carregar serviÃƒÂ§os:', error);
+      toast.error('Erro ao carregar serviÃƒÂ§os');
     }
   };
 
@@ -69,7 +69,7 @@ export function CreateCompanyDialog({ onCompanyCreated }: CreateCompanyDialogPro
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
-        toast.error('Usuário não autenticado');
+        toast.error('UsuÃƒÂ¡rio nÃƒÂ£o autenticado');
         return;
       }
 
@@ -86,7 +86,7 @@ export function CreateCompanyDialog({ onCompanyCreated }: CreateCompanyDialogPro
 
       if (companyError) throw companyError;
 
-      // Associar serviços selecionados
+      // Associar serviÃƒÂ§os selecionados
       if (data.selectedServices.length > 0) {
         const serviceInserts = data.selectedServices.map(serviceId => ({
           company_id: companyData.id,
@@ -147,7 +147,7 @@ export function CreateCompanyDialog({ onCompanyCreated }: CreateCompanyDialogPro
         />
 
         <div>
-          <FormLabel className="text-base mb-4 block">Serviços Contratados</FormLabel>
+          <FormLabel className="text-base mb-4 block">ServiÃƒÂ§os Contratados</FormLabel>
           <div className="space-y-3 border rounded-lg p-4 max-h-[300px] overflow-y-auto">
             {services.map((service) => (
               <FormField

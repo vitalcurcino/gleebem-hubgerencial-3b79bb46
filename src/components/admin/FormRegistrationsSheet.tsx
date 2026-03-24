@@ -1,10 +1,10 @@
 import { useState, useEffect } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { supabase } from "../../integrations/supabase/client";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "../ui/sheet";
+import { Badge } from "../ui/badge";
+import { Button } from "../ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
+import { ScrollArea } from "../ui/scroll-area";
 import { Loader2, ExternalLink, CheckCircle2, Clock, XCircle, AlertCircle, User } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -111,20 +111,20 @@ function DetailDialog({ reg, open, onClose }: { reg: Registration | null; open: 
             </div>
 
             <div className="grid grid-cols-2 gap-3 text-sm">
-              <div><p className="text-muted-foreground text-xs">CPF</p><p className="font-mono">{reg.cpf || "—"}</p></div>
-              <div><p className="text-muted-foreground text-xs">Data Nasc.</p><p>{reg.birth_date ? format(new Date(reg.birth_date), "dd/MM/yyyy") : "—"}</p></div>
-              <div><p className="text-muted-foreground text-xs">Gênero</p><p>{reg.gender || "—"}</p></div>
-              <div><p className="text-muted-foreground text-xs">Nome da Mãe</p><p>{reg.mother_name || "—"}</p></div>
-              <div><p className="text-muted-foreground text-xs">E-mail</p><p>{reg.email || "—"}</p></div>
-              <div><p className="text-muted-foreground text-xs">Celular</p><p>{reg.cellphone || "—"}</p></div>
-              <div className="col-span-2"><p className="text-muted-foreground text-xs">Endereço</p><p>{[reg.address, reg.neighborhood, reg.city, reg.state, reg.zip_code].filter(Boolean).join(", ") || "—"}</p></div>
-              <div><p className="text-muted-foreground text-xs">Empresa</p><p>{reg.company_name || "—"}</p></div>
-              <div><p className="text-muted-foreground text-xs">Titular (CPF)</p><p className="font-mono">{reg.holder_cpf || "—"}</p></div>
+              <div><p className="text-muted-foreground text-xs">CPF</p><p className="font-mono">{reg.cpf || "Ã¢â‚¬â€"}</p></div>
+              <div><p className="text-muted-foreground text-xs">Data Nasc.</p><p>{reg.birth_date ? format(new Date(reg.birth_date), "dd/MM/yyyy") : "Ã¢â‚¬â€"}</p></div>
+              <div><p className="text-muted-foreground text-xs">GÃƒÂªnero</p><p>{reg.gender || "Ã¢â‚¬â€"}</p></div>
+              <div><p className="text-muted-foreground text-xs">Nome da MÃƒÂ£e</p><p>{reg.mother_name || "Ã¢â‚¬â€"}</p></div>
+              <div><p className="text-muted-foreground text-xs">E-mail</p><p>{reg.email || "Ã¢â‚¬â€"}</p></div>
+              <div><p className="text-muted-foreground text-xs">Celular</p><p>{reg.cellphone || "Ã¢â‚¬â€"}</p></div>
+              <div className="col-span-2"><p className="text-muted-foreground text-xs">EndereÃƒÂ§o</p><p>{[reg.address, reg.neighborhood, reg.city, reg.state, reg.zip_code].filter(Boolean).join(", ") || "Ã¢â‚¬â€"}</p></div>
+              <div><p className="text-muted-foreground text-xs">Empresa</p><p>{reg.company_name || "Ã¢â‚¬â€"}</p></div>
+              <div><p className="text-muted-foreground text-xs">Titular (CPF)</p><p className="font-mono">{reg.holder_cpf || "Ã¢â‚¬â€"}</p></div>
             </div>
 
             {services.length > 0 && (
               <div>
-                <p className="text-muted-foreground text-xs mb-1">Serviços</p>
+                <p className="text-muted-foreground text-xs mb-1">ServiÃƒÂ§os</p>
                 <div className="flex flex-wrap gap-1">
                   {services.map(s => <Badge key={s} variant="secondary" className="text-xs">{s}</Badge>)}
                 </div>
@@ -132,10 +132,10 @@ function DetailDialog({ reg, open, onClose }: { reg: Registration | null; open: 
             )}
 
             {reg.observations && (
-              <div><p className="text-muted-foreground text-xs">Observações</p><p className="text-sm">{reg.observations}</p></div>
+              <div><p className="text-muted-foreground text-xs">ObservaÃƒÂ§ÃƒÂµes</p><p className="text-sm">{reg.observations}</p></div>
             )}
             {reg.rejection_reason && (
-              <div><p className="text-muted-foreground text-xs text-destructive">Motivo Negação</p><p className="text-sm text-destructive">{reg.rejection_reason}</p></div>
+              <div><p className="text-muted-foreground text-xs text-destructive">Motivo NegaÃƒÂ§ÃƒÂ£o</p><p className="text-sm text-destructive">{reg.rejection_reason}</p></div>
             )}
 
             <div className="border-t pt-3 text-xs text-muted-foreground space-y-1">
@@ -191,7 +191,7 @@ export function FormRegistrationsSheet({ form, open, onOpenChange }: Props) {
         <SheetContent side="right" className="w-full sm:max-w-2xl p-0 flex flex-col">
           <SheetHeader className="px-6 pt-6 pb-4 border-b">
             <SheetTitle className="flex items-center gap-2">
-              Relatório — {form?.name}
+              RelatÃƒÂ³rio Ã¢â‚¬â€ {form?.name}
             </SheetTitle>
             {form && (
               <div className="flex items-center gap-2 mt-1">
@@ -233,7 +233,7 @@ export function FormRegistrationsSheet({ form, open, onOpenChange }: Props) {
             ) : registrations.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
                 <User className="h-10 w-10 mb-3 opacity-30" />
-                <p className="text-sm">Nenhum cadastro enviado por este formulário</p>
+                <p className="text-sm">Nenhum cadastro enviado por este formulÃƒÂ¡rio</p>
               </div>
             ) : (
               <table className="w-full text-sm">
@@ -254,7 +254,7 @@ export function FormRegistrationsSheet({ form, open, onOpenChange }: Props) {
                       onClick={() => setSelectedReg(reg)}
                     >
                       <td className="py-3 px-4 font-medium">{reg.full_name || <span className="text-muted-foreground italic">Sem nome</span>}</td>
-                      <td className="py-3 px-2 font-mono text-xs text-muted-foreground">{reg.cpf || "—"}</td>
+                      <td className="py-3 px-2 font-mono text-xs text-muted-foreground">{reg.cpf || "Ã¢â‚¬â€"}</td>
                       <td className="py-3 px-2">
                         <Badge variant="outline" className="text-xs">
                           {reg.action_type === "cadastro" ? "Cadastro" : "Cancelamento"}

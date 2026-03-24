@@ -1,13 +1,13 @@
 import { useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { toast } from "@/hooks/use-toast";
+import { supabase } from "../../integrations/supabase/client";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../ui/dialog";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
+import { Textarea } from "../ui/textarea";
+import { Card, CardContent } from "../ui/card";
+import { Badge } from "../ui/badge";
+import { toast } from "../../hooks/use-toast";
 import { Trophy, Plus, Trash2 } from "lucide-react";
 
 type ActionItem = {
@@ -54,7 +54,7 @@ export function SuccessActionsDialog({
 
   const handleSave = async () => {
     if (actions.some(a => !a.what.trim())) {
-      toast({ title: "Preencha o campo 'O quê' de cada ação", variant: "destructive" });
+      toast({ title: "Preencha o campo 'O quÃƒÂª' de cada aÃƒÂ§ÃƒÂ£o", variant: "destructive" });
       return;
     }
 
@@ -63,7 +63,7 @@ export function SuccessActionsDialog({
     if (!session) { setSaving(false); return; }
 
     const actionsSummary = actions.map((a, i) =>
-      `Ação ${i + 1}: ${a.what}${a.who ? ` (resp: ${a.who})` : ""}${a.impact ? ` — impacto: ${a.impact}` : ""}`
+      `AÃƒÂ§ÃƒÂ£o ${i + 1}: ${a.what}${a.who ? ` (resp: ${a.who})` : ""}${a.impact ? ` Ã¢â‚¬â€ impacto: ${a.impact}` : ""}`
     ).join("; ");
     const fullObs = `[Meta Atingida] ${summary ? summary + " | " : ""}${actionsSummary}`;
 
@@ -76,13 +76,13 @@ export function SuccessActionsDialog({
       });
 
       if (entryError) {
-        toast({ title: "Erro ao lançar resultado", description: entryError.message, variant: "destructive" });
+        toast({ title: "Erro ao lanÃƒÂ§ar resultado", description: entryError.message, variant: "destructive" });
         setSaving(false);
         return;
       }
     }
 
-    toast({ title: "Resultado lançado e ações de sucesso registradas!" });
+    toast({ title: "Resultado lanÃƒÂ§ado e aÃƒÂ§ÃƒÂµes de sucesso registradas!" });
     setSummary("");
     setActions([{ ...emptyAction }]);
     onOpenChange(false);
@@ -98,13 +98,13 @@ export function SuccessActionsDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-green-700 dark:text-green-400">
             <Trophy className="h-5 w-5" />
-            Meta Atingida! — Registro de Ações
+            Meta Atingida! Ã¢â‚¬â€ Registro de AÃƒÂ§ÃƒÂµes
           </DialogTitle>
           <DialogDescription className="text-sm">
             O indicador <strong>{indicatorTitle}</strong> atingiu{" "}
             <strong>{actualValue} {indicatorUnit}</strong> (meta: {indicatorTarget} {indicatorUnit}
-            {gap !== 0 && <>, superação: <strong>+{Math.abs(gap).toFixed(1)}</strong></>}).
-            Registre as ações que contribuíram para esse resultado.
+            {gap !== 0 && <>, superaÃƒÂ§ÃƒÂ£o: <strong>+{Math.abs(gap).toFixed(1)}</strong></>}).
+            Registre as aÃƒÂ§ÃƒÂµes que contribuÃƒÂ­ram para esse resultado.
           </DialogDescription>
         </DialogHeader>
 
@@ -122,15 +122,15 @@ export function SuccessActionsDialog({
             />
           </div>
 
-          {/* Ações Realizadas */}
+          {/* AÃƒÂ§ÃƒÂµes Realizadas */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
               <div>
-                <Label className="text-sm font-semibold">Ações Realizadas *</Label>
-                <p className="text-xs text-muted-foreground">Liste as ações que contribuíram para atingir a meta.</p>
+                <Label className="text-sm font-semibold">AÃƒÂ§ÃƒÂµes Realizadas *</Label>
+                <p className="text-xs text-muted-foreground">Liste as aÃƒÂ§ÃƒÂµes que contribuÃƒÂ­ram para atingir a meta.</p>
               </div>
               <Button variant="outline" size="sm" onClick={addAction} className="h-7 text-xs">
-                <Plus className="h-3 w-3 mr-1" /> Ação
+                <Plus className="h-3 w-3 mr-1" /> AÃƒÂ§ÃƒÂ£o
               </Button>
             </div>
 
@@ -138,7 +138,7 @@ export function SuccessActionsDialog({
               <Card key={i} className="mb-3 border-border">
                 <CardContent className="p-3 space-y-2">
                   <div className="flex items-center justify-between">
-                    <Badge className="text-xs bg-green-100 text-green-800 border-green-200">Ação {i + 1}</Badge>
+                    <Badge className="text-xs bg-green-100 text-green-800 border-green-200">AÃƒÂ§ÃƒÂ£o {i + 1}</Badge>
                     {actions.length > 1 && (
                       <Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={() => removeAction(i)}>
                         <Trash2 className="h-3 w-3 text-muted-foreground" />
@@ -147,11 +147,11 @@ export function SuccessActionsDialog({
                   </div>
                   <div>
                     <Label className="text-xs">O que foi feito? *</Label>
-                    <Input value={action.what} onChange={e => updateAction(i, "what", e.target.value)} placeholder="Descreva a ação realizada" className="h-8 text-sm" maxLength={200} />
+                    <Input value={action.what} onChange={e => updateAction(i, "what", e.target.value)} placeholder="Descreva a aÃƒÂ§ÃƒÂ£o realizada" className="h-8 text-sm" maxLength={200} />
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <Label className="text-xs">Responsável</Label>
+                      <Label className="text-xs">ResponsÃƒÂ¡vel</Label>
                       <Input value={action.who} onChange={e => updateAction(i, "who", e.target.value)} placeholder="Quem executou?" className="h-8 text-sm" maxLength={100} />
                     </div>
                     <div>
@@ -165,7 +165,7 @@ export function SuccessActionsDialog({
           </div>
 
           <Button onClick={handleSave} disabled={saving} className="w-full bg-green-600 hover:bg-green-700 text-white">
-            {saving ? "Registrando..." : "Registrar Ações e Lançar Resultado"}
+            {saving ? "Registrando..." : "Registrar AÃƒÂ§ÃƒÂµes e LanÃƒÂ§ar Resultado"}
           </Button>
         </div>
       </DialogContent>

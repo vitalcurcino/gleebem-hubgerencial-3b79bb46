@@ -1,19 +1,19 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Checkbox } from "@/components/ui/checkbox";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { useToast } from "@/hooks/use-toast";
+import { supabase } from "../../integrations/supabase/client";
+import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
+import { Button } from "../ui/button";
+import { Badge } from "../ui/badge";
+import { Progress } from "../ui/progress";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "../ui/collapsible";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "../ui/dialog";
+import { Label } from "../ui/label";
+import { Textarea } from "../ui/textarea";
+import { Input } from "../ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import { RadioGroup, RadioGroupItem } from "../ui/radio-group";
+import { Checkbox } from "../ui/checkbox";
+import { ScrollArea } from "../ui/scroll-area";
+import { useToast } from "../../hooks/use-toast";
 import { 
   Phone, MessageCircle, X, Play, Pause, SkipForward, 
   Target, Clock, Users, Calendar, Trophy, Zap,
@@ -67,19 +67,19 @@ const DURATION_OPTIONS = [
 ];
 
 const PITCH_STAGES = [
-  { id: "inicio_pitch", label: "Início do Pitch" },
-  { id: "situacao", label: "Situação" },
+  { id: "inicio_pitch", label: "InÃƒÂ­cio do Pitch" },
+  { id: "situacao", label: "SituaÃƒÂ§ÃƒÂ£o" },
   { id: "problema", label: "Problema" },
-  { id: "implicacao", label: "Implicação do Problema" },
-  { id: "necessidade", label: "Necessidade de Solução" },
+  { id: "implicacao", label: "ImplicaÃƒÂ§ÃƒÂ£o do Problema" },
+  { id: "necessidade", label: "Necessidade de SoluÃƒÂ§ÃƒÂ£o" },
 ];
 
 const MOTIVATIONAL_MESSAGES = [
-  { threshold: 5, message: "🔥 5 ligações! Continue assim!", emoji: "💪" },
-  { threshold: 10, message: "🎯 10 ligações! Você está on fire!", emoji: "🔥" },
-  { threshold: 15, message: "⭐ 15 ligações! Incrível!", emoji: "⭐" },
-  { threshold: 20, message: "🏆 20 ligações! Você é uma máquina!", emoji: "🏆" },
-  { threshold: 25, message: "🚀 25 ligações! Imparável!", emoji: "🚀" },
+  { threshold: 5, message: "Ã°Å¸â€Â¥ 5 ligaÃƒÂ§ÃƒÂµes! Continue assim!", emoji: "Ã°Å¸â€™Âª" },
+  { threshold: 10, message: "Ã°Å¸Å½Â¯ 10 ligaÃƒÂ§ÃƒÂµes! VocÃƒÂª estÃƒÂ¡ on fire!", emoji: "Ã°Å¸â€Â¥" },
+  { threshold: 15, message: "Ã¢Â­Â 15 ligaÃƒÂ§ÃƒÂµes! IncrÃƒÂ­vel!", emoji: "Ã¢Â­Â" },
+  { threshold: 20, message: "Ã°Å¸Ââ€  20 ligaÃƒÂ§ÃƒÂµes! VocÃƒÂª ÃƒÂ© uma mÃƒÂ¡quina!", emoji: "Ã°Å¸Ââ€ " },
+  { threshold: 25, message: "Ã°Å¸Å¡â‚¬ 25 ligaÃƒÂ§ÃƒÂµes! ImparÃƒÂ¡vel!", emoji: "Ã°Å¸Å¡â‚¬" },
 ];
 
 export function ProspectingFocusMode({ onClose, onSessionEnd }: ProspectingFocusModeProps) {
@@ -207,7 +207,7 @@ export function ProspectingFocusMode({ onClose, onSessionEnd }: ProspectingFocus
       console.error("Erro ao buscar fila:", error);
       toast({
         title: "Erro",
-        description: "Não foi possível carregar os leads.",
+        description: "NÃƒÂ£o foi possÃƒÂ­vel carregar os leads.",
         variant: "destructive"
       });
     } finally {
@@ -219,7 +219,7 @@ export function ProspectingFocusMode({ onClose, onSessionEnd }: ProspectingFocus
   const startSession = async () => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Usuário não autenticado");
+      if (!user) throw new Error("UsuÃƒÂ¡rio nÃƒÂ£o autenticado");
       
       const { data: profile } = await supabase
         .from("profiles")
@@ -246,10 +246,10 @@ export function ProspectingFocusMode({ onClose, onSessionEnd }: ProspectingFocus
       
       await fetchQueue();
     } catch (error: any) {
-      console.error("Erro ao iniciar sessão:", error);
+      console.error("Erro ao iniciar sessÃƒÂ£o:", error);
       toast({
         title: "Erro",
-        description: error.message || "Não foi possível iniciar a sessão.",
+        description: error.message || "NÃƒÂ£o foi possÃƒÂ­vel iniciar a sessÃƒÂ£o.",
         variant: "destructive"
       });
     }
@@ -307,7 +307,7 @@ export function ProspectingFocusMode({ onClose, onSessionEnd }: ProspectingFocus
         setTimeout(() => setShowConfetti(false), 5000);
       }
     } catch (error) {
-      console.error("Erro ao encerrar sessão:", error);
+      console.error("Erro ao encerrar sessÃƒÂ£o:", error);
     }
   };
 
@@ -318,7 +318,7 @@ export function ProspectingFocusMode({ onClose, onSessionEnd }: ProspectingFocus
     setIsSubmitting(true);
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Usuário não autenticado");
+      if (!user) throw new Error("UsuÃƒÂ¡rio nÃƒÂ£o autenticado");
       
       const { data: profile } = await supabase
         .from("profiles")
@@ -388,8 +388,8 @@ export function ProspectingFocusMode({ onClose, onSessionEnd }: ProspectingFocus
         setShowConfetti(true);
         setTimeout(() => setShowConfetti(false), 3000);
         toast({
-          title: "🎉 Primeira reunião agendada!",
-          description: "Parabéns! Continue assim!"
+          title: "Ã°Å¸Å½â€° Primeira reuniÃƒÂ£o agendada!",
+          description: "ParabÃƒÂ©ns! Continue assim!"
         });
       }
       
@@ -398,8 +398,8 @@ export function ProspectingFocusMode({ onClose, onSessionEnd }: ProspectingFocus
         setShowConfetti(true);
         setTimeout(() => setShowConfetti(false), 5000);
         toast({
-          title: "🏆 Meta atingida!",
-          description: `Você completou ${callsGoal} ligações! Incrível!`
+          title: "Ã°Å¸Ââ€  Meta atingida!",
+          description: `VocÃƒÂª completou ${callsGoal} ligaÃƒÂ§ÃƒÂµes! IncrÃƒÂ­vel!`
         });
       }
       
@@ -409,10 +409,10 @@ export function ProspectingFocusMode({ onClose, onSessionEnd }: ProspectingFocus
       advanceToNext();
       
     } catch (error: any) {
-      console.error("Erro ao registrar ligação:", error);
+      console.error("Erro ao registrar ligaÃƒÂ§ÃƒÂ£o:", error);
       toast({
         title: "Erro",
-        description: error.message || "Não foi possível registrar a ligação.",
+        description: error.message || "NÃƒÂ£o foi possÃƒÂ­vel registrar a ligaÃƒÂ§ÃƒÂ£o.",
         variant: "destructive"
       });
     } finally {
@@ -437,7 +437,7 @@ export function ProspectingFocusMode({ onClose, onSessionEnd }: ProspectingFocus
     } else {
       toast({
         title: "Fim da fila",
-        description: "Você percorreu todos os leads disponíveis!"
+        description: "VocÃƒÂª percorreu todos os leads disponÃƒÂ­veis!"
       });
     }
   };
@@ -472,12 +472,12 @@ export function ProspectingFocusMode({ onClose, onSessionEnd }: ProspectingFocus
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Target className="h-6 w-6 text-primary" />
-              Iniciar Bloco de Prospecção
+              Iniciar Bloco de ProspecÃƒÂ§ÃƒÂ£o
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="space-y-2">
-              <Label>Duração do Bloco</Label>
+              <Label>DuraÃƒÂ§ÃƒÂ£o do Bloco</Label>
               <Select 
                 value={selectedDuration.toString()} 
                 onValueChange={(v) => setSelectedDuration(parseInt(v))}
@@ -496,7 +496,7 @@ export function ProspectingFocusMode({ onClose, onSessionEnd }: ProspectingFocus
             </div>
             
             <div className="space-y-2">
-              <Label>Meta de Ligações</Label>
+              <Label>Meta de LigaÃƒÂ§ÃƒÂµes</Label>
               <Input
                 type="number"
                 value={callsGoal}
@@ -505,7 +505,7 @@ export function ProspectingFocusMode({ onClose, onSessionEnd }: ProspectingFocus
                 max={100}
               />
               <p className="text-xs text-muted-foreground">
-                Quantas ligações você quer fazer nesse bloco?
+                Quantas ligaÃƒÂ§ÃƒÂµes vocÃƒÂª quer fazer nesse bloco?
               </p>
             </div>
             
@@ -545,14 +545,14 @@ export function ProspectingFocusMode({ onClose, onSessionEnd }: ProspectingFocus
               )}
             </div>
             <CardTitle className="text-2xl">
-              {goalReached ? "🏆 Meta Atingida!" : "Bloco Finalizado!"}
+              {goalReached ? "Ã°Å¸Ââ€  Meta Atingida!" : "Bloco Finalizado!"}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="grid grid-cols-2 gap-4">
               <div className="text-center p-4 bg-muted rounded-lg">
                 <p className="text-3xl font-bold text-primary">{metrics.callsMade}</p>
-                <p className="text-sm text-muted-foreground">Ligações</p>
+                <p className="text-sm text-muted-foreground">LigaÃƒÂ§ÃƒÂµes</p>
               </div>
               <div className="text-center p-4 bg-muted rounded-lg">
                 <p className="text-3xl font-bold text-blue-500">{metrics.answered}</p>
@@ -560,7 +560,7 @@ export function ProspectingFocusMode({ onClose, onSessionEnd }: ProspectingFocus
               </div>
               <div className="text-center p-4 bg-muted rounded-lg">
                 <p className="text-3xl font-bold text-blue-500">{metrics.meetingsScheduled}</p>
-                <p className="text-sm text-muted-foreground">Reuniões</p>
+                <p className="text-sm text-muted-foreground">ReuniÃƒÂµes</p>
               </div>
               <div className="text-center p-4 bg-muted rounded-lg">
                 <p className="text-3xl font-bold">{formatTime(elapsedSeconds)}</p>
@@ -571,7 +571,7 @@ export function ProspectingFocusMode({ onClose, onSessionEnd }: ProspectingFocus
             {avgDuration > 0 && (
               <div className="text-center p-3 bg-muted/50 rounded-lg">
                 <p className="text-sm text-muted-foreground">
-                  Tempo médio por ligação: <strong>{avgDuration} min</strong>
+                  Tempo mÃƒÂ©dio por ligaÃƒÂ§ÃƒÂ£o: <strong>{avgDuration} min</strong>
                 </p>
               </div>
             )}
@@ -634,7 +634,7 @@ export function ProspectingFocusMode({ onClose, onSessionEnd }: ProspectingFocus
       <div className="bg-card border-b px-4 py-3">
         <div className="container mx-auto space-y-2">
           <div className="flex justify-between text-sm">
-            <span>Progresso: {metrics.callsMade}/{callsGoal} ligações</span>
+            <span>Progresso: {metrics.callsMade}/{callsGoal} ligaÃƒÂ§ÃƒÂµes</span>
             <span>{Math.round(progressPercent)}%</span>
           </div>
           <Progress value={progressPercent} className="h-3" />
@@ -685,11 +685,11 @@ export function ProspectingFocusMode({ onClose, onSessionEnd }: ProspectingFocus
                   )}
                   
                   {currentProspect.contato_nome && (
-                    <p className="text-sm">👤 Contato: {currentProspect.contato_nome}</p>
+                    <p className="text-sm">Ã°Å¸â€˜Â¤ Contato: {currentProspect.contato_nome}</p>
                   )}
                   
                   {currentProspect.endereco && (
-                    <p className="text-sm text-muted-foreground">📍 {currentProspect.endereco}</p>
+                    <p className="text-sm text-muted-foreground">Ã°Å¸â€œÂ {currentProspect.endereco}</p>
                   )}
                   
                   {/* Call History for callbacks */}
@@ -699,7 +699,7 @@ export function ProspectingFocusMode({ onClose, onSessionEnd }: ProspectingFocus
                         <Button variant="ghost" size="sm" className="w-full justify-between text-muted-foreground hover:text-foreground">
                           <span className="flex items-center gap-2">
                             <History className="h-4 w-4" />
-                            Histórico ({currentLogs.length} ligação{currentLogs.length > 1 ? "ões" : ""})
+                            HistÃƒÂ³rico ({currentLogs.length} ligaÃƒÂ§ÃƒÂ£o{currentLogs.length > 1 ? "ÃƒÂµes" : ""})
                           </span>
                           <ChevronDown className="h-4 w-4" />
                         </Button>
@@ -709,16 +709,16 @@ export function ProspectingFocusMode({ onClose, onSessionEnd }: ProspectingFocus
                           {currentLogs.slice(0, 5).map(log => {
                             const statusMap: Record<string, { label: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
                               atendeu: { label: "Atendeu", variant: "default" },
-                              nao_atendeu: { label: "Não Atendeu", variant: "destructive" },
+                              nao_atendeu: { label: "NÃƒÂ£o Atendeu", variant: "destructive" },
                               ocupado: { label: "Ocupado", variant: "secondary" },
                               caixa_postal: { label: "Caixa Postal", variant: "secondary" },
-                              numero_invalido: { label: "Inválido", variant: "destructive" },
+                              numero_invalido: { label: "InvÃƒÂ¡lido", variant: "destructive" },
                             };
                             const outcomeMap: Record<string, string> = {
-                              agendou_reuniao: "📅 Reunião",
-                              enviou_material: "📱 Material",
-                              sem_interesse: "🚫 Sem interesse",
-                              callback: "🔄 Callback",
+                              agendou_reuniao: "Ã°Å¸â€œâ€¦ ReuniÃƒÂ£o",
+                              enviou_material: "Ã°Å¸â€œÂ± Material",
+                              sem_interesse: "Ã°Å¸Å¡Â« Sem interesse",
+                              callback: "Ã°Å¸â€â€ž Callback",
                             };
                             const st = statusMap[log.status] || { label: log.status, variant: "outline" as const };
                             
@@ -738,7 +738,7 @@ export function ProspectingFocusMode({ onClose, onSessionEnd }: ProspectingFocus
                                 <div className="flex items-center justify-between">
                                   <Badge variant={st.variant} className="text-xs">{st.label}</Badge>
                                   <span className="text-xs text-muted-foreground">
-                                    {logDate.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })} às {logDate.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
+                                    {logDate.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })} ÃƒÂ s {logDate.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
                                   </span>
                                 </div>
                                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -748,7 +748,7 @@ export function ProspectingFocusMode({ onClose, onSessionEnd }: ProspectingFocus
                                   {log.outcome && <span>{outcomeMap[log.outcome] || log.outcome}</span>}
                                   {log.callback_date && (
                                     <span className="text-orange-600 dark:text-orange-400">
-                                      📅 Callback: {new Date(log.callback_date).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}, {new Date(log.callback_date).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
+                                      Ã°Å¸â€œâ€¦ Callback: {new Date(log.callback_date).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}, {new Date(log.callback_date).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
                                     </span>
                                   )}
                                 </div>
@@ -796,13 +796,13 @@ export function ProspectingFocusMode({ onClose, onSessionEnd }: ProspectingFocus
                     onClick={() => setShowCallLogDialog(true)}
                   >
                     <CheckCircle className="h-5 w-5 mr-2" />
-                    Registrar Ligação
+                    Registrar LigaÃƒÂ§ÃƒÂ£o
                   </Button>
                 </CardContent>
               </Card>
             ) : (
               <Card className="p-8 text-center">
-                <p className="text-muted-foreground">Nenhum lead disponível na fila.</p>
+                <p className="text-muted-foreground">Nenhum lead disponÃƒÂ­vel na fila.</p>
               </Card>
             )}
           </div>
@@ -814,12 +814,12 @@ export function ProspectingFocusMode({ onClose, onSessionEnd }: ProspectingFocus
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm flex items-center gap-2">
                   <Zap className="h-4 w-4" />
-                  Sessão Atual
+                  SessÃƒÂ£o Atual
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
                 <div className="flex justify-between items-center">
-                  <span className="text-sm text-muted-foreground">Ligações</span>
+                  <span className="text-sm text-muted-foreground">LigaÃƒÂ§ÃƒÂµes</span>
                   <span className="font-bold text-lg">{metrics.callsMade}</span>
                 </div>
                 <div className="flex justify-between items-center">
@@ -827,7 +827,7 @@ export function ProspectingFocusMode({ onClose, onSessionEnd }: ProspectingFocus
                   <span className="font-bold text-lg text-blue-500">{metrics.answered}</span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-sm text-muted-foreground">Reuniões</span>
+                  <span className="text-sm text-muted-foreground">ReuniÃƒÂµes</span>
                   <span className="font-bold text-lg text-blue-500">{metrics.meetingsScheduled}</span>
                 </div>
               </CardContent>
@@ -838,7 +838,7 @@ export function ProspectingFocusMode({ onClose, onSessionEnd }: ProspectingFocus
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm flex items-center gap-2">
                   <Users className="h-4 w-4" />
-                  Próximos na Fila
+                  PrÃƒÂ³ximos na Fila
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -872,7 +872,7 @@ export function ProspectingFocusMode({ onClose, onSessionEnd }: ProspectingFocus
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Phone className="h-5 w-5" />
-              Registrar Ligação
+              Registrar LigaÃƒÂ§ÃƒÂ£o
             </DialogTitle>
             <DialogDescription>
               {currentProspect?.empresa}
@@ -882,17 +882,17 @@ export function ProspectingFocusMode({ onClose, onSessionEnd }: ProspectingFocus
           <ScrollArea className="max-h-[60vh] pr-4">
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label>Status da Ligação</Label>
+                <Label>Status da LigaÃƒÂ§ÃƒÂ£o</Label>
                 <Select value={callStatus} onValueChange={setCallStatus}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="atendeu">✅ Atendeu</SelectItem>
-                    <SelectItem value="nao_atendeu">❌ Não Atendeu</SelectItem>
-                    <SelectItem value="ocupado">🔴 Ocupado</SelectItem>
-                    <SelectItem value="caixa_postal">📭 Caixa Postal</SelectItem>
-                    <SelectItem value="numero_invalido">⚠️ Número Inválido</SelectItem>
+                    <SelectItem value="atendeu">Ã¢Å“â€¦ Atendeu</SelectItem>
+                    <SelectItem value="nao_atendeu">Ã¢ÂÅ’ NÃƒÂ£o Atendeu</SelectItem>
+                    <SelectItem value="ocupado">Ã°Å¸â€Â´ Ocupado</SelectItem>
+                    <SelectItem value="caixa_postal">Ã°Å¸â€œÂ­ Caixa Postal</SelectItem>
+                    <SelectItem value="numero_invalido">Ã¢Å¡Â Ã¯Â¸Â NÃƒÂºmero InvÃƒÂ¡lido</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -900,7 +900,7 @@ export function ProspectingFocusMode({ onClose, onSessionEnd }: ProspectingFocus
               {callStatus === "atendeu" && (
                 <>
                   <div className="space-y-2">
-                    <Label>Duração (minutos)</Label>
+                    <Label>DuraÃƒÂ§ÃƒÂ£o (minutos)</Label>
                     <Input
                       type="number"
                       placeholder="Ex: 5"
@@ -912,7 +912,7 @@ export function ProspectingFocusMode({ onClose, onSessionEnd }: ProspectingFocus
                   </div>
                   
                   <div className="space-y-3 p-3 bg-muted/50 rounded-lg border">
-                    <Label className="text-sm font-semibold">📊 Progresso do Pitch (SPIN)</Label>
+                    <Label className="text-sm font-semibold">Ã°Å¸â€œÅ  Progresso do Pitch (SPIN)</Label>
                     <div className="space-y-2">
                       {PITCH_STAGES.map((stage) => (
                         <div key={stage.id} className="flex items-center space-x-2">
@@ -937,25 +937,25 @@ export function ProspectingFocusMode({ onClose, onSessionEnd }: ProspectingFocus
                       <div className="flex items-center space-x-2">
                         <RadioGroupItem value="agendou_reuniao" id="focus-agendou" />
                         <Label htmlFor="focus-agendou" className="font-normal cursor-pointer">
-                          📅 Agendou reunião
+                          Ã°Å¸â€œâ€¦ Agendou reuniÃƒÂ£o
                         </Label>
                       </div>
                       <div className="flex items-center space-x-2">
                         <RadioGroupItem value="enviou_material" id="focus-material" />
                         <Label htmlFor="focus-material" className="font-normal cursor-pointer">
-                          📱 Enviou WhatsApp/Material
+                          Ã°Å¸â€œÂ± Enviou WhatsApp/Material
                         </Label>
                       </div>
                       <div className="flex items-center space-x-2">
                         <RadioGroupItem value="sem_interesse" id="focus-sem" />
                         <Label htmlFor="focus-sem" className="font-normal cursor-pointer">
-                          🚫 Sem interesse
+                          Ã°Å¸Å¡Â« Sem interesse
                         </Label>
                       </div>
                       <div className="flex items-center space-x-2">
                         <RadioGroupItem value="callback" id="focus-callback" />
                         <Label htmlFor="focus-callback" className="font-normal cursor-pointer">
-                          🔄 Callback
+                          Ã°Å¸â€â€ž Callback
                         </Label>
                       </div>
                     </RadioGroup>
@@ -984,9 +984,9 @@ export function ProspectingFocusMode({ onClose, onSessionEnd }: ProspectingFocus
               )}
               
               <div className="space-y-2">
-                <Label>Observações</Label>
+                <Label>ObservaÃƒÂ§ÃƒÂµes</Label>
                 <Textarea
-                  placeholder="Notas sobre a ligação..."
+                  placeholder="Notas sobre a ligaÃƒÂ§ÃƒÂ£o..."
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   rows={2}
@@ -1000,7 +1000,7 @@ export function ProspectingFocusMode({ onClose, onSessionEnd }: ProspectingFocus
               Cancelar
             </Button>
             <Button onClick={handleSubmitCall} disabled={isSubmitting}>
-              {isSubmitting ? "Salvando..." : "Salvar e Avançar"}
+              {isSubmitting ? "Salvando..." : "Salvar e AvanÃƒÂ§ar"}
             </Button>
           </DialogFooter>
         </DialogContent>

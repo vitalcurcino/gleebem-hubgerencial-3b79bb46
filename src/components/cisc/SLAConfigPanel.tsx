@@ -1,27 +1,27 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Badge } from "@/components/ui/badge";
-import { Calendar } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { supabase } from "../../integrations/supabase/client";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../ui/card";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
+import { Checkbox } from "../ui/checkbox";
+import { Badge } from "../ui/badge";
+import { Calendar } from "../ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 import { Settings, Save, Clock, CalendarIcon, Trash2, Plus, Users, UserCheck } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { cn } from "@/lib/utils";
+import { cn } from "../../lib/utils";
 
 const WEEKDAYS = [
   { value: 1, label: "Segunda" },
-  { value: 2, label: "Terça" },
+  { value: 2, label: "TerÃƒÂ§a" },
   { value: 3, label: "Quarta" },
   { value: 4, label: "Quinta" },
   { value: 5, label: "Sexta" },
-  { value: 6, label: "Sábado" },
+  { value: 6, label: "SÃƒÂ¡bado" },
   { value: 7, label: "Domingo" },
 ];
 
@@ -161,9 +161,9 @@ export function SLAConfigPanel() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["sla-config"] });
-      toast.success("Configuração salva!");
+      toast.success("ConfiguraÃƒÂ§ÃƒÂ£o salva!");
     },
-    onError: () => toast.error("Erro ao salvar configuração"),
+    onError: () => toast.error("Erro ao salvar configuraÃƒÂ§ÃƒÂ£o"),
   });
 
   const addHolidayMutation = useMutation({
@@ -255,15 +255,15 @@ export function SLAConfigPanel() {
 
   return (
     <div className="space-y-6">
-      {/* Horário Comercial por Dia */}
+      {/* HorÃƒÂ¡rio Comercial por Dia */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg">
             <Clock className="h-5 w-5" />
-            Horário Comercial por Dia
+            HorÃƒÂ¡rio Comercial por Dia
           </CardTitle>
           <CardDescription>
-            Defina o expediente para cada dia da semana. Dias desmarcados não são úteis.
+            Defina o expediente para cada dia da semana. Dias desmarcados nÃƒÂ£o sÃƒÂ£o ÃƒÂºteis.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -288,7 +288,7 @@ export function SLAConfigPanel() {
                   disabled={!enabled}
                   className="w-28"
                 />
-                <span className="text-muted-foreground text-sm">até</span>
+                <span className="text-muted-foreground text-sm">atÃƒÂ©</span>
                 <Input
                   type="time"
                   value={schedule.end}
@@ -330,7 +330,7 @@ export function SLAConfigPanel() {
             className="gap-2 mt-4"
           >
             <Save className="h-4 w-4" />
-            Salvar Horários e Meta
+            Salvar HorÃƒÂ¡rios e Meta
           </Button>
         </CardContent>
       </Card>
@@ -343,7 +343,7 @@ export function SLAConfigPanel() {
             Feriados
           </CardTitle>
           <CardDescription>
-            Datas que serão excluídas do cálculo de SLA
+            Datas que serÃƒÂ£o excluÃƒÂ­das do cÃƒÂ¡lculo de SLA
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -425,7 +425,7 @@ export function SLAConfigPanel() {
             Agentes de Cadastro
           </CardTitle>
           <CardDescription>
-            Selecione quais colaboradores receberão cadastros pelo round-robin
+            Selecione quais colaboradores receberÃƒÂ£o cadastros pelo round-robin
           </CardDescription>
         </CardHeader>
         <CardContent>

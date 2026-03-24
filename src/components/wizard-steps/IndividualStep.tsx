@@ -1,15 +1,15 @@
 import { UseFormReturn } from 'react-hook-form';
 import { FormData } from '../RegistrationWizard';
-import { FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { AppIcon } from '@/components/AppIcon';
+import { FormField, FormItem, FormLabel, FormControl, FormMessage } from "../ui/form";
+import { Input } from "../ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import { AppIcon } from "../AppIcon";
 import { format } from 'date-fns';
-import { cn } from '@/lib/utils';
-import { onlyDigits, isValidCPF, isValidCell, isValidEmail, formatCPF, formatPhone, formatDate, isValidDate, parseDate, formatCEP } from '@/lib/validations';
+import { cn } from "../../lib/utils";
+import { onlyDigits, isValidCPF, isValidCell, isValidEmail, formatCPF, formatPhone, formatDate, isValidDate, parseDate, formatCEP } from "../../lib/validations";
 import { useState, useCallback } from 'react';
 import { Loader2 } from 'lucide-react';
-import { fetchCep } from '@/lib/cep';
+import { fetchCep } from "../../lib/cep";
 
 interface IndividualStepProps {
   form: UseFormReturn<FormData>;

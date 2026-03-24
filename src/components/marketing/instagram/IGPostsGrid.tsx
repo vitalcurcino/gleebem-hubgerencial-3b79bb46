@@ -1,4 +1,4 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "../../ui/card";
 import { Heart, MessageCircle, ExternalLink, Image, Video, Layers } from "lucide-react";
 import type { IGPost } from "./InstagramDashboard";
 

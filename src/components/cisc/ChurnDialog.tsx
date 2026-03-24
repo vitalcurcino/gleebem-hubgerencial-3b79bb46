@@ -1,23 +1,23 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
-import { useToast } from "@/hooks/use-toast";
+import { supabase } from "../../integrations/supabase/client";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "../ui/dialog";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
+import { Textarea } from "../ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import { Switch } from "../ui/switch";
+import { useToast } from "../../hooks/use-toast";
 import { AlertTriangle } from "lucide-react";
 
 const CHURN_REASONS = [
-  "Preço",
-  "Insatisfação com serviço",
-  "Mudança de fornecedor",
+  "PreÃƒÂ§o",
+  "InsatisfaÃƒÂ§ÃƒÂ£o com serviÃƒÂ§o",
+  "MudanÃƒÂ§a de fornecedor",
   "Empresa fechou",
-  "Redução de quadro",
-  "Não renovou contrato",
+  "ReduÃƒÂ§ÃƒÂ£o de quadro",
+  "NÃƒÂ£o renovou contrato",
   "Outro",
 ];
 
@@ -43,7 +43,7 @@ export function ChurnDialog({ open, onOpenChange, companyId, companyName, vidasA
   const mutation = useMutation({
     mutationFn: async () => {
       const { data: { session } } = await supabase.auth.getSession();
-      if (!session) throw new Error("Não autenticado");
+      if (!session) throw new Error("NÃƒÂ£o autenticado");
 
       const { error } = await supabase.from("company_churns").insert({
         customer_id: companyId,
@@ -130,13 +130,13 @@ export function ChurnDialog({ open, onOpenChange, companyId, companyName, vidasA
           )}
 
           <div className="flex items-center justify-between rounded-md border px-3 py-2">
-            <Label htmlFor="recovery" className="cursor-pointer text-sm">Tentativa de recuperação?</Label>
+            <Label htmlFor="recovery" className="cursor-pointer text-sm">Tentativa de recuperaÃƒÂ§ÃƒÂ£o?</Label>
             <Switch id="recovery" checked={recoveryAttempted} onCheckedChange={setRecoveryAttempted} />
           </div>
 
           {recoveryAttempted && (
             <div className="space-y-2">
-              <Label>Notas da tentativa de recuperação</Label>
+              <Label>Notas da tentativa de recuperaÃƒÂ§ÃƒÂ£o</Label>
               <Textarea
                 placeholder="O que foi feito para tentar reter o cliente?"
                 value={recoveryNotes}

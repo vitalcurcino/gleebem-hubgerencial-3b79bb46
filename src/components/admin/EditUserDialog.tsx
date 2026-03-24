@@ -2,19 +2,19 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "../ui/form";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "../ui/alert-dialog";
 import { toast } from 'sonner';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '../../integrations/supabase/client';
 import { Trash2, Loader2 } from 'lucide-react';
 
 const userSchema = z.object({
-  name: z.string().min(1, 'Nome é obrigatório'),
-  email: z.string().email('Email inválido'),
+  name: z.string().min(1, 'Nome ÃƒÂ© obrigatÃƒÂ³rio'),
+  email: z.string().email('Email invÃƒÂ¡lido'),
   password: z.string().optional(),
   role: z.enum(['admin', 'user', 'colaborador']),
   companyId: z.string().min(1, 'Selecione uma empresa'),
@@ -68,7 +68,7 @@ export function EditUserDialog({ user, companies, open, onOpenChange, onUserUpda
 
       if (error) {
         console.error('Error updating user:', error);
-        throw new Error(error.message || 'Falha ao atualizar usuário');
+        throw new Error(error.message || 'Falha ao atualizar usuÃƒÂ¡rio');
       }
 
       if (result?.error) {
@@ -76,12 +76,12 @@ export function EditUserDialog({ user, companies, open, onOpenChange, onUserUpda
         throw new Error(result.error);
       }
 
-      toast.success('Usuário atualizado com sucesso!');
+      toast.success('UsuÃƒÂ¡rio atualizado com sucesso!');
       onOpenChange(false);
       onUserUpdated();
     } catch (error: any) {
       console.error('Error in handleSubmit:', error);
-      toast.error(error.message || 'Erro ao atualizar usuário');
+      toast.error(error.message || 'Erro ao atualizar usuÃƒÂ¡rio');
     } finally {
       setLoading(false);
     }
@@ -99,7 +99,7 @@ export function EditUserDialog({ user, companies, open, onOpenChange, onUserUpda
 
       if (error) {
         console.error('Error deleting user:', error);
-        throw new Error(error.message || 'Falha ao excluir usuário');
+        throw new Error(error.message || 'Falha ao excluir usuÃƒÂ¡rio');
       }
 
       if (result?.error) {
@@ -107,13 +107,13 @@ export function EditUserDialog({ user, companies, open, onOpenChange, onUserUpda
         throw new Error(result.error);
       }
 
-      toast.success('Usuário excluído com sucesso!');
+      toast.success('UsuÃƒÂ¡rio excluÃƒÂ­do com sucesso!');
       setShowDeleteAlert(false);
       onOpenChange(false);
       onUserUpdated();
     } catch (error: any) {
       console.error('Error in handleDelete:', error);
-      toast.error(error.message || 'Erro ao excluir usuário');
+      toast.error(error.message || 'Erro ao excluir usuÃƒÂ¡rio');
     } finally {
       setDeleting(false);
     }
@@ -124,7 +124,7 @@ export function EditUserDialog({ user, companies, open, onOpenChange, onUserUpda
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Editar Usuário</DialogTitle>
+            <DialogTitle>Editar UsuÃƒÂ¡rio</DialogTitle>
           </DialogHeader>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
@@ -164,7 +164,7 @@ export function EditUserDialog({ user, companies, open, onOpenChange, onUserUpda
                     <FormItem>
                       <FormLabel>Nova Senha (deixe em branco para manter)</FormLabel>
                       <FormControl>
-                        <Input type="password" placeholder="Mínimo 6 caracteres" {...field} />
+                        <Input type="password" placeholder="MÃƒÂ­nimo 6 caracteres" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -176,15 +176,15 @@ export function EditUserDialog({ user, companies, open, onOpenChange, onUserUpda
                   name="role"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Permissão</FormLabel>
+                      <FormLabel>PermissÃƒÂ£o</FormLabel>
                       <Select value={field.value} onValueChange={field.onChange}>
                         <FormControl>
                           <SelectTrigger>
-                            <SelectValue placeholder="Selecione a permissão" />
+                            <SelectValue placeholder="Selecione a permissÃƒÂ£o" />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="user">Usuário</SelectItem>
+                          <SelectItem value="user">UsuÃƒÂ¡rio</SelectItem>
                           <SelectItem value="colaborador">Colaborador</SelectItem>
                           <SelectItem value="admin">Admin</SelectItem>
                         </SelectContent>
@@ -228,7 +228,7 @@ export function EditUserDialog({ user, companies, open, onOpenChange, onUserUpda
                   disabled={loading}
                 >
                   <Trash2 className="w-4 h-4 mr-2" />
-                  Excluir Usuário
+                  Excluir UsuÃƒÂ¡rio
                 </Button>
 
                 <div className="flex gap-2">
@@ -236,7 +236,7 @@ export function EditUserDialog({ user, companies, open, onOpenChange, onUserUpda
                     Cancelar
                   </Button>
                   <Button type="submit" disabled={loading}>
-                    {loading ? 'Salvando...' : 'Salvar Alterações'}
+                    {loading ? 'Salvando...' : 'Salvar AlteraÃƒÂ§ÃƒÂµes'}
                   </Button>
                 </div>
               </div>
@@ -248,12 +248,12 @@ export function EditUserDialog({ user, companies, open, onOpenChange, onUserUpda
       <AlertDialog open={showDeleteAlert} onOpenChange={setShowDeleteAlert}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Excluir Usuário</AlertDialogTitle>
+            <AlertDialogTitle>Excluir UsuÃƒÂ¡rio</AlertDialogTitle>
             <AlertDialogDescription>
-              Tem certeza que deseja excluir o usuário <strong>{user.name || user.email}</strong>?
+              Tem certeza que deseja excluir o usuÃƒÂ¡rio <strong>{user.name || user.email}</strong>?
               <br />
               <br />
-              Esta ação não pode ser desfeita. O usuário perderá acesso ao sistema e todos os dados associados serão removidos.
+              Esta aÃƒÂ§ÃƒÂ£o nÃƒÂ£o pode ser desfeita. O usuÃƒÂ¡rio perderÃƒÂ¡ acesso ao sistema e todos os dados associados serÃƒÂ£o removidos.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

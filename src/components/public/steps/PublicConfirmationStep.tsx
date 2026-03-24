@@ -1,6 +1,6 @@
 import { User, Building2, Package, FileText, AlertCircle } from "lucide-react";
 import { RegistrationData } from "../PublicRegistrationWizard";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Alert, AlertDescription } from "../../ui/alert";
 
 interface PublicConfirmationStepProps {
   data: RegistrationData;

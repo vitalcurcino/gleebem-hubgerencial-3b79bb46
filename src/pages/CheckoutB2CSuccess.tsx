@@ -1,9 +1,9 @@
 import { useLocation, useNavigate } from "react-router-dom";
-import { Button } from "@/components/ui/button";
+import { Button } from "../components/ui/button";
 import { CheckCircle2, Copy, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
-import { onlyDigits } from "@/lib/validations";
-import type { Dependent } from "@/components/checkout/CheckoutOrderSummary";
+import { onlyDigits } from "../lib/validations";
+import type { Dependent } from "../components/checkout/CheckoutOrderSummary";
 
 interface SuccessState {
   cpf: string;

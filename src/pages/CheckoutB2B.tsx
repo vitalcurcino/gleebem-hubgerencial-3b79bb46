@@ -1,15 +1,15 @@
 import { useState } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
-import { CheckoutB2BStepper } from "@/components/checkout/CheckoutB2BStepper";
-import { CheckoutB2BOrderSummary } from "@/components/checkout/CheckoutB2BOrderSummary";
-import { CheckoutB2BPayment } from "@/components/checkout/CheckoutB2BPayment";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Skeleton } from "@/components/ui/skeleton";
-import { useIsMobile } from "@/hooks/use-mobile";
-import { formatCPF, formatPhone, formatDate, onlyDigits } from "@/lib/validations";
-import { useSubscriptionPlans, mapToCheckoutPlan } from "@/hooks/useSubscriptionPlans";
+import { CheckoutB2BStepper } from "../components/checkout/CheckoutB2BStepper";
+import { CheckoutB2BOrderSummary } from "../components/checkout/CheckoutB2BOrderSummary";
+import { CheckoutB2BPayment } from "../components/checkout/CheckoutB2BPayment";
+import { Button } from "../components/ui/button";
+import { Input } from "../components/ui/input";
+import { Label } from "../components/ui/label";
+import { Skeleton } from "../components/ui/skeleton";
+import { useIsMobile } from "../hooks/use-mobile";
+import { formatCPF, formatPhone, formatDate, onlyDigits } from "../lib/validations";
+import { useSubscriptionPlans, mapToCheckoutPlan } from "../hooks/useSubscriptionPlans";
 
 const inputClass = "border-border rounded-lg focus-visible:ring-primary";
 

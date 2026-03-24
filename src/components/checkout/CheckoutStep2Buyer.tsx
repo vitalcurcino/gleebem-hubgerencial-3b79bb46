@@ -1,15 +1,15 @@
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
+import { Checkbox } from "../ui/checkbox";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "../ui/select";
 import { Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -19,10 +19,10 @@ import {
   isValidCPF,
   isValidDate,
   onlyDigits,
-} from "@/lib/validations";
+} from "../../lib/validations";
 import type { Step1Data } from "./CheckoutStep1Auth";
 import type { Dependent } from "./CheckoutOrderSummary";
-import type { CheckoutPlan } from "@/lib/checkoutPlans";
+import type { CheckoutPlan } from "../../lib/checkoutPlans";
 
 interface Props {
   userData: Step1Data;

@@ -1,18 +1,18 @@
 import { useState, useEffect, useMemo } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
-import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
+import { supabase } from "../../integrations/supabase/client";
+import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
+import { Progress } from "../ui/progress";
+import { Button } from "../ui/button";
+import { Calendar } from "../ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import { Label } from "../ui/label";
+import { Badge } from "../ui/badge";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from "recharts";
 import { Users, Phone, Calendar as CalendarIcon, TrendingUp, Clock, Target, SlidersHorizontal, X, RotateCcw } from "lucide-react";
 import { format, startOfMonth, endOfMonth, isWithinInterval, parseISO, subMonths } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { cn } from "@/lib/utils";
+import { cn } from "../../lib/utils";
 
 interface CallLog {
   id: string;
@@ -38,10 +38,10 @@ interface SDRPerformance {
 }
 
 const QUICK_RANGES = [
-  { label: "Este mês", getRange: () => ({ from: startOfMonth(new Date()), to: endOfMonth(new Date()) }) },
-  { label: "Mês passado", getRange: () => ({ from: startOfMonth(subMonths(new Date(), 1)), to: endOfMonth(subMonths(new Date(), 1)) }) },
-  { label: "Últimos 7 dias", getRange: () => ({ from: new Date(Date.now() - 7 * 86400000), to: new Date() }) },
-  { label: "Últimos 30 dias", getRange: () => ({ from: new Date(Date.now() - 30 * 86400000), to: new Date() }) },
+  { label: "Este mÃƒÂªs", getRange: () => ({ from: startOfMonth(new Date()), to: endOfMonth(new Date()) }) },
+  { label: "MÃƒÂªs passado", getRange: () => ({ from: startOfMonth(subMonths(new Date(), 1)), to: endOfMonth(subMonths(new Date(), 1)) }) },
+  { label: "ÃƒÅ¡ltimos 7 dias", getRange: () => ({ from: new Date(Date.now() - 7 * 86400000), to: new Date() }) },
+  { label: "ÃƒÅ¡ltimos 30 dias", getRange: () => ({ from: new Date(Date.now() - 30 * 86400000), to: new Date() }) },
 ];
 
 export function ProspectingDashboard() {
@@ -56,7 +56,7 @@ export function ProspectingDashboard() {
   const [hourFrom, setHourFrom] = useState<string>("all");
   const [hourTo, setHourTo] = useState<string>("all");
   const [selectedSDR, setSelectedSDR] = useState<string>("all");
-  const [activeQuickRange, setActiveQuickRange] = useState("Este mês");
+  const [activeQuickRange, setActiveQuickRange] = useState("Este mÃƒÂªs");
 
   useEffect(() => {
     const fetchData = async () => {
@@ -109,7 +109,7 @@ export function ProspectingDashboard() {
     { name: "Total Leads", value: totalProspects, percent: 100 },
     { name: "Contatados", value: contactedProspects, percent: totalProspects > 0 ? (contactedProspects / totalProspects) * 100 : 0 },
     { name: "Atenderam", value: answeredProspects, percent: totalProspects > 0 ? (answeredProspects / totalProspects) * 100 : 0 },
-    { name: "Reuniões", value: meetingsScheduled, percent: totalProspects > 0 ? (meetingsScheduled / totalProspects) * 100 : 0 },
+    { name: "ReuniÃƒÂµes", value: meetingsScheduled, percent: totalProspects > 0 ? (meetingsScheduled / totalProspects) * 100 : 0 },
   ];
 
   // Calls per day
@@ -134,7 +134,7 @@ export function ProspectingDashboard() {
 
   // Calls by day of week
   const callsByDayOfWeek = useMemo(() => {
-    const dayNames = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+    const dayNames = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "SÃƒÂ¡b"];
     const counts: Record<string, number> = {};
     dayNames.forEach(d => (counts[d] = 0));
     filteredLogs.forEach(log => {
@@ -213,7 +213,7 @@ export function ProspectingDashboard() {
     setHourFrom("all");
     setHourTo("all");
     setSelectedSDR("all");
-    setActiveQuickRange("Este mês");
+    setActiveQuickRange("Este mÃƒÂªs");
     setDateRange({ from: startOfMonth(new Date()), to: endOfMonth(new Date()) });
   };
 
@@ -250,13 +250,13 @@ export function ProspectingDashboard() {
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <h2 className="text-2xl font-bold">Dashboard de Prospecção</h2>
+        <h2 className="text-2xl font-bold">Dashboard de ProspecÃƒÂ§ÃƒÂ£o</h2>
         <div className="flex items-center gap-2">
           <Badge variant="secondary" className="text-xs font-normal">
-            {filteredLogs.length} ligações
+            {filteredLogs.length} ligaÃƒÂ§ÃƒÂµes
           </Badge>
           <Badge variant="outline" className="text-xs font-normal">
-            {format(dateRange.from, "dd MMM", { locale: ptBR })} — {format(dateRange.to, "dd MMM yyyy", { locale: ptBR })}
+            {format(dateRange.from, "dd MMM", { locale: ptBR })} Ã¢â‚¬â€ {format(dateRange.to, "dd MMM yyyy", { locale: ptBR })}
           </Badge>
         </div>
       </div>
@@ -280,7 +280,7 @@ export function ProspectingDashboard() {
         <CardContent className="space-y-5">
           {/* Quick date ranges */}
           <div className="space-y-2">
-            <Label className="text-xs text-muted-foreground uppercase tracking-wider">Período</Label>
+            <Label className="text-xs text-muted-foreground uppercase tracking-wider">PerÃƒÂ­odo</Label>
             <div className="flex flex-wrap gap-2">
               {QUICK_RANGES.map(({ label, getRange }) => (
                 <Button
@@ -330,7 +330,7 @@ export function ProspectingDashboard() {
           {/* Hour + SDR filters */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground uppercase tracking-wider">Horário início</Label>
+              <Label className="text-xs text-muted-foreground uppercase tracking-wider">HorÃƒÂ¡rio inÃƒÂ­cio</Label>
               <Select value={hourFrom} onValueChange={setHourFrom}>
                 <SelectTrigger className="h-9">
                   <SelectValue />
@@ -344,7 +344,7 @@ export function ProspectingDashboard() {
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground uppercase tracking-wider">Horário fim</Label>
+              <Label className="text-xs text-muted-foreground uppercase tracking-wider">HorÃƒÂ¡rio fim</Label>
               <Select value={hourTo} onValueChange={setHourTo}>
                 <SelectTrigger className="h-9">
                   <SelectValue />
@@ -381,7 +381,7 @@ export function ProspectingDashboard() {
           { label: "Total Leads", value: totalProspects, icon: Target, color: "text-primary" },
           { label: "Contatados", value: contactedProspects, icon: Phone, color: "text-blue-500" },
           { label: "Atenderam", value: answeredProspects, icon: Users, color: "text-amber-500" },
-          { label: "Reuniões", value: meetingsScheduled, icon: CalendarIcon, color: "text-blue-500" },
+          { label: "ReuniÃƒÂµes", value: meetingsScheduled, icon: CalendarIcon, color: "text-blue-500" },
         ].map(kpi => (
           <Card key={kpi.label}>
             <CardContent className="p-4">
@@ -404,7 +404,7 @@ export function ProspectingDashboard() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Target className="h-5 w-5" />
-            Funil de Conversão
+            Funil de ConversÃƒÂ£o
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -427,12 +427,12 @@ export function ProspectingDashboard() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Phone className="h-5 w-5" />
-            Ligações por Dia
+            LigaÃƒÂ§ÃƒÂµes por Dia
           </CardTitle>
         </CardHeader>
         <CardContent>
           {callsByDate.length === 0 ? (
-            <p className="text-muted-foreground text-center py-8">Sem dados no período selecionado</p>
+            <p className="text-muted-foreground text-center py-8">Sem dados no perÃƒÂ­odo selecionado</p>
           ) : (
             <ResponsiveContainer width="100%" height={280}>
               <BarChart data={callsByDate} barGap={2}>
@@ -445,9 +445,9 @@ export function ProspectingDashboard() {
                   iconSize={8}
                   wrapperStyle={{ fontSize: 12, paddingTop: 12 }}
                 />
-                <Bar dataKey="ligacoes" name="Ligações" fill="hsl(var(--primary))" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="ligacoes" name="LigaÃƒÂ§ÃƒÂµes" fill="hsl(var(--primary))" radius={[3, 3, 0, 0]} />
                 <Bar dataKey="atenderam" name="Atenderam" fill="#f59e0b" radius={[3, 3, 0, 0]} />
-                <Bar dataKey="reunioes" name="Reuniões" fill="#0966ff" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="reunioes" name="ReuniÃƒÂµes" fill="#0966ff" radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           )}
@@ -470,7 +470,7 @@ export function ProspectingDashboard() {
                 <XAxis dataKey="name" fontSize={11} tickLine={false} axisLine={false} />
                 <YAxis fontSize={11} tickLine={false} axisLine={false} />
                 <Tooltip content={<CustomTooltip />} />
-                <Bar dataKey="ligacoes" name="Ligações" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="ligacoes" name="LigaÃƒÂ§ÃƒÂµes" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>
@@ -481,7 +481,7 @@ export function ProspectingDashboard() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
               <Clock className="h-4 w-4" />
-              Por Horário
+              Por HorÃƒÂ¡rio
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -509,7 +509,7 @@ export function ProspectingDashboard() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Clock className="h-5 w-5" />
-            Melhores Horários
+            Melhores HorÃƒÂ¡rios
             <span className="text-xs font-normal text-muted-foreground">(taxa de atendimento)</span>
           </CardTitle>
         </CardHeader>
@@ -521,10 +521,10 @@ export function ProspectingDashboard() {
               bestHours.map((item, index) => (
                 <div key={item.hour} className="flex items-center justify-between p-4 bg-muted/50 rounded-xl border">
                   <div className="flex items-center gap-3">
-                    <span className="text-2xl">{index === 0 ? "🏆" : index === 1 ? "🥈" : "🥉"}</span>
+                    <span className="text-2xl">{index === 0 ? "Ã°Å¸Ââ€ " : index === 1 ? "Ã°Å¸Â¥Ë†" : "Ã°Å¸Â¥â€°"}</span>
                     <div>
-                      <span className="font-semibold">{item.label} – {String(item.hour + 1).padStart(2, "0")}h</span>
-                      <p className="text-xs text-muted-foreground">{item.total} ligações · {item.atendeu} atendidas</p>
+                      <span className="font-semibold">{item.label} Ã¢â‚¬â€œ {String(item.hour + 1).padStart(2, "0")}h</span>
+                      <p className="text-xs text-muted-foreground">{item.total} ligaÃƒÂ§ÃƒÂµes Ã‚Â· {item.atendeu} atendidas</p>
                     </div>
                   </div>
                   <Badge variant="secondary" className="text-sm font-semibold">{item.taxa}%</Badge>
@@ -545,17 +545,17 @@ export function ProspectingDashboard() {
         </CardHeader>
         <CardContent>
           {sdrPerformance.length === 0 ? (
-            <p className="text-muted-foreground text-center py-4">Nenhuma ligação registrada</p>
+            <p className="text-muted-foreground text-center py-4">Nenhuma ligaÃƒÂ§ÃƒÂ£o registrada</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b">
                     <th className="text-left py-2.5 px-3 font-medium text-muted-foreground">SDR</th>
-                    <th className="text-center py-2.5 px-3 font-medium text-muted-foreground">Ligações</th>
+                    <th className="text-center py-2.5 px-3 font-medium text-muted-foreground">LigaÃƒÂ§ÃƒÂµes</th>
                     <th className="text-center py-2.5 px-3 font-medium text-muted-foreground">Atendidos</th>
-                    <th className="text-center py-2.5 px-3 font-medium text-muted-foreground">Reuniões</th>
-                    <th className="text-center py-2.5 px-3 font-medium text-muted-foreground">Conversão</th>
+                    <th className="text-center py-2.5 px-3 font-medium text-muted-foreground">ReuniÃƒÂµes</th>
+                    <th className="text-center py-2.5 px-3 font-medium text-muted-foreground">ConversÃƒÂ£o</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -563,7 +563,7 @@ export function ProspectingDashboard() {
                     <tr key={sdr.name} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
                       <td className="py-3 px-3 font-medium">
                         <div className="flex items-center gap-2">
-                          {index === 0 && <span>⭐</span>}
+                          {index === 0 && <span>Ã¢Â­Â</span>}
                           {sdr.name}
                         </div>
                       </td>
@@ -612,7 +612,7 @@ export function ProspectingDashboard() {
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie data={topSegments} cx="50%" cy="50%" outerRadius={80} dataKey="total" nameKey="name"
-                      label={({ name, percent }) => `${name.substring(0, 10)}… ${(percent * 100).toFixed(0)}%`}
+                      label={({ name, percent }) => `${name.substring(0, 10)}Ã¢â‚¬Â¦ ${(percent * 100).toFixed(0)}%`}
                     >
                       {topSegments.map((_, index) => (
                         <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />

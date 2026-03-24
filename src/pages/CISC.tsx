@@ -1,12 +1,12 @@
 import { useState, useEffect } from "react";
-import { useRegistrationNotifications } from "@/hooks/useRegistrationNotifications";
+import { useRegistrationNotifications } from "../hooks/useRegistrationNotifications";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { getIdealSinistralidade, getSinistralityStatus, formatSinistralidade, getEffectiveSinistralidade } from "@/lib/sinistralidade-ideal";
-import { DashboardSidebar } from "@/components/DashboardSidebar";
-import { Header } from "@/components/Header";
-import { Input } from "@/components/ui/input";
+import { supabase } from "../integrations/supabase/client";
+import { getIdealSinistralidade, getSinistralityStatus, formatSinistralidade, getEffectiveSinistralidade } from "../lib/sinistralidade-ideal";
+import { DashboardSidebar } from "../components/DashboardSidebar";
+import { Header } from "../components/Header";
+import { Input } from "../components/ui/input";
 import {
   Search,
   BarChart3,
@@ -26,27 +26,27 @@ import {
   Star,
   MoreHorizontal
 } from "lucide-react";
-import { AgentMetricsDashboard } from "@/components/cisc/AgentMetricsDashboard";
-import { NPSInput } from "@/components/cisc/NPSInput";
-import { ContactButton } from "@/components/cisc/ContactButton";
-import { SLAConfigPanel } from "@/components/cisc/SLAConfigPanel";
-import { CISCDashboard } from "@/components/cisc/CISCDashboard";
-import { RFMSAnalysis } from "@/components/cisc/RFMSAnalysis";
-import { ContactHistory } from "@/components/cisc/ContactHistory";
-import { BulkContactDialog } from "@/components/cisc/BulkContactDialog";
-import { V3Panel } from "@/components/cisc/V3Panel";
-import { VidaFormsManager } from "@/components/admin/VidaFormsManager";
-import { VidaRegistrationsPanel } from "@/components/cisc/VidaRegistrationsPanel";
-import { PartnersManager } from "@/components/admin/PartnersManager";
-import { ChurnDialog } from "@/components/cisc/ChurnDialog";
-import { useToast } from "@/hooks/use-toast";
-import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { AgentMetricsDashboard } from "../components/cisc/AgentMetricsDashboard";
+import { NPSInput } from "../components/cisc/NPSInput";
+import { ContactButton } from "../components/cisc/ContactButton";
+import { SLAConfigPanel } from "../components/cisc/SLAConfigPanel";
+import { CISCDashboard } from "../components/cisc/CISCDashboard";
+import { RFMSAnalysis } from "../components/cisc/RFMSAnalysis";
+import { ContactHistory } from "../components/cisc/ContactHistory";
+import { BulkContactDialog } from "../components/cisc/BulkContactDialog";
+import { V3Panel } from "../components/cisc/V3Panel";
+import { VidaFormsManager } from "../components/admin/VidaFormsManager";
+import { VidaRegistrationsPanel } from "../components/cisc/VidaRegistrationsPanel";
+import { PartnersManager } from "../components/admin/PartnersManager";
+import { ChurnDialog } from "../components/cisc/ChurnDialog";
+import { useToast } from "../hooks/use-toast";
+import { Button } from "../components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
+import { Switch } from "../components/ui/switch";
+import { Label } from "../components/ui/label";
+import { Badge } from "../components/ui/badge";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../components/ui/tooltip";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
 
 type CompanySummary = {
   company_id: string;
@@ -106,7 +106,7 @@ const getDaysSinceContact = (company: CompanySummary) =>
     : null;
 
 const getCompanyStage = (company: CompanySummary): CompanyStage => {
-  // Contacted this month → active
+  // Contacted this month Ã¢â€ â€™ active
   if (company.contacts_this_month > 0) return "active";
 
   // Has a previous contact but not this month
@@ -116,16 +116,16 @@ const getCompanyStage = (company: CompanySummary): CompanyStage => {
     const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
     const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
 
-    // Last contact was last month → waiting
+    // Last contact was last month Ã¢â€ â€™ waiting
     if (lastContact >= lastMonthStart && lastContact < thisMonthStart) {
       return "waiting";
     }
 
-    // More than 1 month without contact → needs attention
+    // More than 1 month without contact Ã¢â€ â€™ needs attention
     return "attention";
   }
 
-  // Never contacted → waiting
+  // Never contacted Ã¢â€ â€™ waiting
   return "waiting";
 };
 
@@ -492,7 +492,7 @@ export default function CISC() {
                                     return (
                                       <div className={`mb-3 rounded px-2 py-1.5 text-[11px] ${statusColor}`}>
                                         <span className="font-medium">Uso: {formatSinistralidade(company.sinistralidade)}</span>
-                                        {ideal != null && <span className="ml-1 opacity-70">· Ideal: ≥{ideal}%</span>}
+                                        {ideal != null && <span className="ml-1 opacity-70">Ã‚Â· Ideal: Ã¢â€°Â¥{ideal}%</span>}
                                         <span className="ml-1 opacity-60">({company.vidas_ativas} vidas)</span>
                                       </div>
                                     );

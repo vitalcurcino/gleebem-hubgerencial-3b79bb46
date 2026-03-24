@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { supabase } from "../../integrations/supabase/client";
+import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
 import {
   Users,
   Phone,
@@ -22,13 +22,13 @@ export function CISCDashboard() {
         .from("companies")
         .select("*", { count: "exact", head: true });
 
-      // Total de contatos no mês
+      // Total de contatos no mÃƒÂªs
       const { count: monthlyContacts } = await supabase
         .from("cs_contact_logs")
         .select("*", { count: "exact", head: true })
         .eq("month_key", monthKey);
 
-      // NPS médio do mês
+      // NPS mÃƒÂ©dio do mÃƒÂªs
       const { data: npsData } = await supabase
         .from("cs_nps_logs")
         .select("nps_score")
@@ -45,7 +45,7 @@ export function CISCDashboard() {
             ).toFixed(1)
           : "N/A";
 
-      // Empresas sem contato há mais de 30 dias
+      // Empresas sem contato hÃƒÂ¡ mais de 30 dias
       const thirtyDaysAgo = new Date();
       thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
@@ -70,7 +70,7 @@ export function CISCDashboard() {
         .select("*", { count: "exact", head: true })
         .gte("happened_at", todayStart.toISOString());
 
-      // Distribuição NPS
+      // DistribuiÃƒÂ§ÃƒÂ£o NPS
       const promoters = npsData?.filter((n) => n.nps_score >= 9).length || 0;
       const detractors = npsData?.filter((n) => n.nps_score <= 6).length || 0;
       const passives = (npsData?.length || 0) - promoters - detractors;
@@ -100,17 +100,17 @@ export function CISCDashboard() {
       color: "text-blue-600",
     },
     {
-      title: "Contatos no Mês",
+      title: "Contatos no MÃƒÂªs",
       value: stats?.monthlyContacts || 0,
       icon: Phone,
-      description: "Contatos realizados este mês",
+      description: "Contatos realizados este mÃƒÂªs",
       color: "text-blue-600",
     },
     {
-      title: "NPS Médio",
+      title: "NPS MÃƒÂ©dio",
       value: stats?.avgNPS || "N/A",
       icon: TrendingUp,
-      description: "Média de NPS do mês",
+      description: "MÃƒÂ©dia de NPS do mÃƒÂªs",
       color: "text-purple-600",
     },
     {
@@ -124,11 +124,11 @@ export function CISCDashboard() {
       title: "Sem Contato Recente",
       value: stats?.companiesWithoutContact || 0,
       icon: AlertTriangle,
-      description: "Empresas sem contato há +30 dias",
+      description: "Empresas sem contato hÃƒÂ¡ +30 dias",
       color: "text-red-600",
     },
     {
-      title: "Distribuição NPS",
+      title: "DistribuiÃƒÂ§ÃƒÂ£o NPS",
       value: `${stats?.npsDistribution.promoters || 0}/${stats?.npsDistribution.passives || 0}/${stats?.npsDistribution.detractors || 0}`,
       icon: Target,
       description: "Promotores/Neutros/Detratores",

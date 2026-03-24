@@ -1,12 +1,12 @@
 import { useState, useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Checkbox } from "@/components/ui/checkbox";
+import { supabase } from "../../integrations/supabase/client";
+import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
+import { Button } from "../ui/button";
+import { Badge } from "../ui/badge";
+import { Input } from "../ui/input";
+import { Textarea } from "../ui/textarea";
+import { Checkbox } from "../ui/checkbox";
 import {
   Table,
   TableBody,
@@ -14,21 +14,21 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
+} from "../ui/table";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogFooter,
-} from "@/components/ui/dialog";
+} from "../ui/dialog";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "../ui/select";
 import { 
   CheckCircle2, 
   XCircle, 
@@ -155,7 +155,7 @@ export function VidaRegistrationsPanel() {
   });
 
   const agentNameMap = new Map(
-    agentProfiles?.map((p) => [p.id, p.name || p.email || "—"]) || []
+    agentProfiles?.map((p) => [p.id, p.name || p.email || "Ã¢â‚¬â€"]) || []
   );
 
   const slaTarget = slaConfig?.sla_target_minutes || 120;
@@ -237,8 +237,8 @@ export function VidaRegistrationsPanel() {
     const rows = filteredRegistrations.filter(r => selectedIds.has(r.id));
     const headers = [
       "Tipo", "Nome", "CPF", "Empresa", "Status", "E-mail", "Celular",
-      "Data Nascimento", "Nome da Mãe", "Tipo Titular", "CPF Titular",
-      "Endereço", "Bairro", "Cidade", "Estado", "CEP", "Serviços", "Data Criação"
+      "Data Nascimento", "Nome da MÃƒÂ£e", "Tipo Titular", "CPF Titular",
+      "EndereÃƒÂ§o", "Bairro", "Cidade", "Estado", "CEP", "ServiÃƒÂ§os", "Data CriaÃƒÂ§ÃƒÂ£o"
     ];
     const csvRows = rows.map(r => [
       r.action_type === "cadastro" ? "Cadastro" : "Cancelamento",
@@ -369,7 +369,7 @@ export function VidaRegistrationsPanel() {
                 Exportar CSV
               </Button>
               <Button size="sm" variant="ghost" onClick={() => setSelectedIds(new Set())}>
-                Limpar seleção
+                Limpar seleÃƒÂ§ÃƒÂ£o
               </Button>
             </div>
           )}
@@ -403,7 +403,7 @@ export function VidaRegistrationsPanel() {
                     <TableHead className="hidden md:table-cell">Data</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead className="hidden lg:table-cell">SLA</TableHead>
-                    <TableHead className="text-right">Ações</TableHead>
+                    <TableHead className="text-right">AÃƒÂ§ÃƒÂµes</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -427,7 +427,7 @@ export function VidaRegistrationsPanel() {
                       <TableCell>
                         {reg.registration_type === 'importacao' ? (
                           <div>
-                            <p className="font-medium text-primary">Importação por planilha</p>
+                            <p className="font-medium text-primary">ImportaÃƒÂ§ÃƒÂ£o por planilha</p>
                             <p className="text-xs text-muted-foreground truncate max-w-[180px]">{reg.file_name || '-'}</p>
                           </div>
                         ) : (
@@ -446,7 +446,7 @@ export function VidaRegistrationsPanel() {
                       <TableCell className="hidden md:table-cell">
                         <div className="flex items-center gap-1">
                           <User className="h-3 w-3 text-muted-foreground" />
-                          <span className="text-sm">{reg.assigned_to ? agentNameMap.get(reg.assigned_to) || "—" : "—"}</span>
+                          <span className="text-sm">{reg.assigned_to ? agentNameMap.get(reg.assigned_to) || "Ã¢â‚¬â€" : "Ã¢â‚¬â€"}</span>
                         </div>
                       </TableCell>
                       <TableCell className="hidden md:table-cell">
@@ -461,9 +461,9 @@ export function VidaRegistrationsPanel() {
                               : `${Math.floor(reg.sla_minutes / 60)}h${reg.sla_minutes % 60 > 0 ? ` ${reg.sla_minutes % 60}m` : ""}`}
                           </Badge>
                         ) : reg.status === "pendente" ? (
-                          <span className="text-xs text-muted-foreground">—</span>
+                          <span className="text-xs text-muted-foreground">Ã¢â‚¬â€</span>
                         ) : (
-                          <span className="text-xs text-muted-foreground">—</span>
+                          <span className="text-xs text-muted-foreground">Ã¢â‚¬â€</span>
                         )}
                       </TableCell>
                       <TableCell className="text-right">
@@ -516,7 +516,7 @@ export function VidaRegistrationsPanel() {
                       <FileSpreadsheet className="h-8 w-8 text-primary shrink-0" />
                       <div className="min-w-0">
                         <p className="font-medium text-sm truncate">{selectedRegistration.file_name || 'Planilha importada'}</p>
-                        <p className="text-xs text-muted-foreground">Importação por planilha</p>
+                        <p className="text-xs text-muted-foreground">ImportaÃƒÂ§ÃƒÂ£o por planilha</p>
                       </div>
                     </div>
                     {selectedRegistration.file_url ? (
@@ -537,7 +537,7 @@ export function VidaRegistrationsPanel() {
                             if (data?.signedUrl) {
                               window.open(data.signedUrl, '_blank');
                             } else {
-                              toast.error('Não foi possível gerar o link de download');
+                              toast.error('NÃƒÂ£o foi possÃƒÂ­vel gerar o link de download');
                             }
                           } catch (err: any) {
                             console.error('Download error:', err);
@@ -550,7 +550,7 @@ export function VidaRegistrationsPanel() {
                       </Button>
                     ) : (
                       <p className="text-xs text-muted-foreground italic">
-                        Arquivo não disponível para download (upload anterior não foi salvo)
+                        Arquivo nÃƒÂ£o disponÃƒÂ­vel para download (upload anterior nÃƒÂ£o foi salvo)
                       </p>
                     )}
                   </div>
@@ -616,13 +616,13 @@ export function VidaRegistrationsPanel() {
                   </div>
                   {selectedRegistration.mother_name && (
                     <div className="col-span-2">
-                      <p className="text-muted-foreground">Nome da Mãe</p>
+                      <p className="text-muted-foreground">Nome da MÃƒÂ£e</p>
                       <p className="font-medium">{selectedRegistration.mother_name}</p>
                     </div>
                   )}
                   {(selectedRegistration.address || selectedRegistration.neighborhood || selectedRegistration.city || selectedRegistration.state || selectedRegistration.zip_code) && (
                     <div className="col-span-2 pt-2 border-t">
-                      <p className="text-muted-foreground mb-1">Endereço</p>
+                      <p className="text-muted-foreground mb-1">EndereÃƒÂ§o</p>
                       <p className="font-medium">
                         {[
                           selectedRegistration.address,
@@ -640,7 +640,7 @@ export function VidaRegistrationsPanel() {
                Array.isArray(selectedRegistration.selected_services) &&
                selectedRegistration.selected_services.length > 0 && (
                 <div>
-                  <p className="text-sm text-muted-foreground mb-2">Serviços</p>
+                  <p className="text-sm text-muted-foreground mb-2">ServiÃƒÂ§os</p>
                   <div className="flex flex-wrap gap-2">
                     {selectedRegistration.selected_services.map((service: string, idx: number) => (
                       <Badge key={idx} variant="secondary">{service}</Badge>
@@ -651,7 +651,7 @@ export function VidaRegistrationsPanel() {
 
               {selectedRegistration.rejection_reason && (
                 <div className="p-3 bg-destructive/10 rounded-lg">
-                  <p className="text-sm text-muted-foreground">Motivo da negação</p>
+                  <p className="text-sm text-muted-foreground">Motivo da negaÃƒÂ§ÃƒÂ£o</p>
                   <p className="text-sm">{selectedRegistration.rejection_reason}</p>
                 </div>
               )}
@@ -689,7 +689,7 @@ export function VidaRegistrationsPanel() {
           </DialogHeader>
           <div className="space-y-4">
             <div>
-              <p className="text-sm text-muted-foreground mb-2">Motivo da negação</p>
+              <p className="text-sm text-muted-foreground mb-2">Motivo da negaÃƒÂ§ÃƒÂ£o</p>
               <Textarea
                 placeholder="Informe o motivo..."
                 value={rejectionReason}
@@ -713,7 +713,7 @@ export function VidaRegistrationsPanel() {
               }}
               disabled={rejectMutation.isPending}
             >
-              Confirmar Negação
+              Confirmar NegaÃƒÂ§ÃƒÂ£o
             </Button>
           </DialogFooter>
         </DialogContent>

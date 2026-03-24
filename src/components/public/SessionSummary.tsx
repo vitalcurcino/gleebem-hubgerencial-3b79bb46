@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
 import { CheckCircle2, XCircle, Clock, User, ArrowRight, RotateCcw } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { WizardCard } from "@/components/ui/wizard-card";
+import { Button } from "../ui/button";
+import { WizardCard } from "../ui/wizard-card";
 
 interface PendingRegistration {
   id: string;

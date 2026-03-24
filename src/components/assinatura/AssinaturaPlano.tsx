@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Separator } from "@/components/ui/separator";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
+import { Badge } from "../ui/badge";
+import { Button } from "../ui/button";
+import { Alert, AlertDescription } from "../ui/alert";
+import { Separator } from "../ui/separator";
+import { Skeleton } from "../ui/skeleton";
 import { Check, ArrowUp, ArrowDown, AlertTriangle, Info } from "lucide-react";
-import { useSubscriptionPlans, mapToCheckoutPlan, type SubscriptionPlan } from "@/hooks/useSubscriptionPlans";
+import { useSubscriptionPlans, mapToCheckoutPlan, type SubscriptionPlan } from "../../hooks/useSubscriptionPlans";
 
 interface Props {
   onChangeTab: (tab: string) => void;

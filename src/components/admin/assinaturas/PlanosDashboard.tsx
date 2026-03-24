@@ -1,21 +1,21 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '@/integrations/supabase/client';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Switch } from '@/components/ui/switch';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Badge } from '@/components/ui/badge';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { supabase } from '../../../integrations/supabase/client';
+import { Card, CardContent, CardHeader, CardTitle } from "../../ui/card";
+import { Button } from "../../ui/button";
+import { Input } from "../../ui/input";
+import { Label } from "../../ui/label";
+import { Textarea } from "../../ui/textarea";
+import { Switch } from "../../ui/switch";
+import { Checkbox } from "../../ui/checkbox";
+import { Badge } from "../../ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../ui/select";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
-} from '@/components/ui/dialog';
+} from "../../ui/dialog";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+} from "../../ui/alert-dialog";
 import { toast } from 'sonner';
 import { Plus, Check, X, Pencil } from 'lucide-react';
 
@@ -38,12 +38,12 @@ interface Plan {
 }
 
 const STANDARD_BENEFITS = [
-  'Clínico Geral',
+  'ClÃƒÂ­nico Geral',
   'Especialistas',
-  'Saúde Mental',
+  'SaÃƒÂºde Mental',
   'Receitas Digitais',
   'Atestados Digitais',
-  'Chat com Médico',
+  'Chat com MÃƒÂ©dico',
   'Check-up Anual',
 ];
 
@@ -132,11 +132,11 @@ const PlanosDashboard = () => {
 
   const handleSave = async () => {
     if (!form.name.trim() || !form.code.trim()) {
-      toast.error('Nome e código são obrigatórios');
+      toast.error('Nome e cÃƒÂ³digo sÃƒÂ£o obrigatÃƒÂ³rios');
       return;
     }
     if (!form.price_holder || !form.price_dependent) {
-      toast.error('Preços são obrigatórios');
+      toast.error('PreÃƒÂ§os sÃƒÂ£o obrigatÃƒÂ³rios');
       return;
     }
 
@@ -213,7 +213,7 @@ const PlanosDashboard = () => {
       .eq('id', deletePlan.id);
     if (error) toast.error(error.message);
     else {
-      toast.success('Plano excluído!');
+      toast.success('Plano excluÃƒÂ­do!');
       setDialogOpen(false);
       fetchPlans();
     }
@@ -295,23 +295,23 @@ const PlanosDashboard = () => {
                   {/* Left column */}
                   <div className="space-y-2">
                     <div className="text-2xl font-bold text-foreground">
-                      {formatPrice(plan.price_holder)}<span className="text-sm font-normal text-muted-foreground">/mês</span>
+                      {formatPrice(plan.price_holder)}<span className="text-sm font-normal text-muted-foreground">/mÃƒÂªs</span>
                     </div>
                     <div className="text-base text-muted-foreground">
-                      Dependente: {formatPrice(plan.price_dependent)}/mês
+                      Dependente: {formatPrice(plan.price_dependent)}/mÃƒÂªs
                     </div>
                     <div className="text-sm text-muted-foreground">
                       Limite dependentes: {plan.max_dependents}
                     </div>
                     <div className="text-sm text-muted-foreground">
-                      Consultas/mês: {plan.max_consultations == null ? 'Ilimitadas' : plan.max_consultations}
+                      Consultas/mÃƒÂªs: {plan.max_consultations == null ? 'Ilimitadas' : plan.max_consultations}
                     </div>
                     <Badge variant="outline" className="mt-1 text-sky-600 border-sky-300">
                       {subCount} assinantes ativos
                     </Badge>
                   </div>
 
-                  {/* Right column — benefits */}
+                  {/* Right column Ã¢â‚¬â€ benefits */}
                   <div className="space-y-1.5">
                     {plan.benefits.map((b, i) => (
                       <div key={i} className="flex items-center gap-2 text-sm">
@@ -325,7 +325,7 @@ const PlanosDashboard = () => {
                 {/* Footer */}
                 <div className="mt-4 pt-4 border-t border-border/40 flex items-center justify-between">
                   <p className="text-sm text-muted-foreground truncate max-w-md">
-                    {plan.description || '—'}
+                    {plan.description || 'Ã¢â‚¬â€'}
                   </p>
                   <div className="flex items-center gap-2 shrink-0">
                     <Button variant="outline" size="sm" onClick={() => openEdit(plan)} className="gap-1.5 text-sky-600 border-sky-300 hover:bg-sky-50">
@@ -346,7 +346,7 @@ const PlanosDashboard = () => {
         })}
         {plans.length === 0 && (
           <div className="text-center py-12 text-muted-foreground">
-            Nenhum plano cadastrado. Clique em "Criar novo plano" para começar.
+            Nenhum plano cadastrado. Clique em "Criar novo plano" para comeÃƒÂ§ar.
           </div>
         )}
       </div>
@@ -357,21 +357,21 @@ const PlanosDashboard = () => {
           <DialogHeader>
             <DialogTitle>{editing ? 'Editar Plano' : 'Criar Novo Plano'}</DialogTitle>
             <DialogDescription>
-              {editing ? 'Altere as informações do plano.' : 'Preencha os dados para criar um novo plano de assinatura.'}
+              {editing ? 'Altere as informaÃƒÂ§ÃƒÂµes do plano.' : 'Preencha os dados para criar um novo plano de assinatura.'}
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-6 py-2">
-            {/* Section: Informações Básicas */}
+            {/* Section: InformaÃƒÂ§ÃƒÂµes BÃƒÂ¡sicas */}
             <fieldset className="space-y-4">
-              <legend className="text-sm font-semibold text-foreground mb-2">Informações Básicas</legend>
+              <legend className="text-sm font-semibold text-foreground mb-2">InformaÃƒÂ§ÃƒÂµes BÃƒÂ¡sicas</legend>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1.5">
                   <Label>Nome do plano *</Label>
-                  <Input value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} placeholder="Ex: Básico" />
+                  <Input value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} placeholder="Ex: BÃƒÂ¡sico" />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Código interno *</Label>
+                  <Label>CÃƒÂ³digo interno *</Label>
                   <Input
                     value={form.code}
                     onChange={e => setForm(p => ({ ...p, code: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '') }))}
@@ -379,11 +379,11 @@ const PlanosDashboard = () => {
                     readOnly={!!editing}
                     className={editing ? 'bg-muted cursor-not-allowed' : ''}
                   />
-                  {!editing && <p className="text-xs text-muted-foreground">Será usado internamente. Não poderá ser alterado depois.</p>}
+                  {!editing && <p className="text-xs text-muted-foreground">SerÃƒÂ¡ usado internamente. NÃƒÂ£o poderÃƒÂ¡ ser alterado depois.</p>}
                 </div>
               </div>
               <div className="space-y-1.5">
-                <Label>Descrição para a landing page</Label>
+                <Label>DescriÃƒÂ§ÃƒÂ£o para a landing page</Label>
                 <Textarea
                   value={form.description}
                   onChange={e => setForm(p => ({ ...p, description: e.target.value }))}
@@ -397,12 +397,12 @@ const PlanosDashboard = () => {
               </div>
             </fieldset>
 
-            {/* Section: Preços */}
+            {/* Section: PreÃƒÂ§os */}
             <fieldset className="space-y-4">
-              <legend className="text-sm font-semibold text-foreground mb-2">Preços</legend>
+              <legend className="text-sm font-semibold text-foreground mb-2">PreÃƒÂ§os</legend>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <Label>Preço mensal titular (R$) *</Label>
+                  <Label>PreÃƒÂ§o mensal titular (R$) *</Label>
                   <div className="relative">
                     <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">R$</span>
                     <Input
@@ -417,7 +417,7 @@ const PlanosDashboard = () => {
                   </div>
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Preço mensal dependente (R$) *</Label>
+                  <Label>PreÃƒÂ§o mensal dependente (R$) *</Label>
                   <div className="relative">
                     <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">R$</span>
                     <Input
@@ -439,11 +439,11 @@ const PlanosDashboard = () => {
               <legend className="text-sm font-semibold text-foreground mb-2">Limites</legend>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <Label>Máximo de dependentes *</Label>
+                  <Label>MÃƒÂ¡ximo de dependentes *</Label>
                   <Input type="number" min="0" value={form.max_dependents} onChange={e => setForm(p => ({ ...p, max_dependents: e.target.value }))} placeholder="3" />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Consultas por mês</Label>
+                  <Label>Consultas por mÃƒÂªs</Label>
                   <Input
                     type="number"
                     min="0"
@@ -463,9 +463,9 @@ const PlanosDashboard = () => {
               </div>
             </fieldset>
 
-            {/* Section: Benefícios */}
+            {/* Section: BenefÃƒÂ­cios */}
             <fieldset className="space-y-3">
-              <legend className="text-sm font-semibold text-foreground mb-2">Benefícios Inclusos</legend>
+              <legend className="text-sm font-semibold text-foreground mb-2">BenefÃƒÂ­cios Inclusos</legend>
               <div className="grid grid-cols-2 gap-2">
                 {STANDARD_BENEFITS.map(b => (
                   <label key={b} className="flex items-center gap-2 cursor-pointer text-sm">
@@ -492,7 +492,7 @@ const PlanosDashboard = () => {
                   <Input
                     value={newBenefit}
                     onChange={e => setNewBenefit(e.target.value)}
-                    placeholder="Nome do benefício"
+                    placeholder="Nome do benefÃƒÂ­cio"
                     className="h-8 text-sm"
                     onKeyDown={e => e.key === 'Enter' && addCustomBenefit()}
                     autoFocus
@@ -504,7 +504,7 @@ const PlanosDashboard = () => {
                 </div>
               ) : (
                 <Button variant="outline" size="sm" onClick={() => setAddingBenefit(true)} className="gap-1.5">
-                  <Plus className="h-3.5 w-3.5" /> Adicionar benefício personalizado
+                  <Plus className="h-3.5 w-3.5" /> Adicionar benefÃƒÂ­cio personalizado
                 </Button>
               )}
             </fieldset>
@@ -522,7 +522,7 @@ const PlanosDashboard = () => {
                   <Select value={form.highlight_color} onValueChange={v => setForm(p => ({ ...p, highlight_color: v }))}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="blue">Azul padrão</SelectItem>
+                      <SelectItem value="blue">Azul padrÃƒÂ£o</SelectItem>
                       <SelectItem value="green">Verde</SelectItem>
                       <SelectItem value="purple">Roxo</SelectItem>
                       <SelectItem value="orange">Laranja</SelectItem>
@@ -530,7 +530,7 @@ const PlanosDashboard = () => {
                   </Select>
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Ordem de exibição</Label>
+                  <Label>Ordem de exibiÃƒÂ§ÃƒÂ£o</Label>
                   <Input type="number" min="1" value={form.display_order} onChange={e => setForm(p => ({ ...p, display_order: e.target.value }))} placeholder="1" />
                 </div>
               </div>
@@ -565,9 +565,9 @@ const PlanosDashboard = () => {
               <div className="space-y-2">
                 <p>Este plano tem {getSubscriberCount(deactivatePlan?.id || '')} assinantes ativos. Desativar o plano vai:</p>
                 <ul className="space-y-1 text-sm">
-                  <li>→ Remover o plano da landing page e do checkout</li>
-                  <li>→ Impedir novas contratações</li>
-                  <li>→ Assinantes atuais <strong>MANTÊM</strong> o plano e não são afetados</li>
+                  <li>Ã¢â€ â€™ Remover o plano da landing page e do checkout</li>
+                  <li>Ã¢â€ â€™ Impedir novas contrataÃƒÂ§ÃƒÂµes</li>
+                  <li>Ã¢â€ â€™ Assinantes atuais <strong>MANTÃƒÅ M</strong> o plano e nÃƒÂ£o sÃƒÂ£o afetados</li>
                 </ul>
               </div>
             </AlertDialogDescription>
@@ -587,13 +587,13 @@ const PlanosDashboard = () => {
           <AlertDialogHeader>
             <AlertDialogTitle>
               {getSubscriberCount(deletePlan?.id || '') > 0
-                ? `Não é possível excluir ${deletePlan?.name}`
+                ? `NÃƒÂ£o ÃƒÂ© possÃƒÂ­vel excluir ${deletePlan?.name}`
                 : `Excluir ${deletePlan?.name} permanentemente?`}
             </AlertDialogTitle>
             <AlertDialogDescription>
               {getSubscriberCount(deletePlan?.id || '') > 0
                 ? `O plano ${deletePlan?.name} tem ${getSubscriberCount(deletePlan?.id || '')} assinantes ativos. Desative o plano em vez de excluir.`
-                : 'Esta ação não pode ser desfeita.'}
+                : 'Esta aÃƒÂ§ÃƒÂ£o nÃƒÂ£o pode ser desfeita.'}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

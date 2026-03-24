@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Badge } from "@/components/ui/badge";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { supabase } from "../../integrations/supabase/client";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
+import { Badge } from "../ui/badge";
+import { ScrollArea } from "../ui/scroll-area";
 import { History, Phone, Clock, User, Calendar, CheckCircle2, Circle, MessageSquare } from "lucide-react";
 
 interface SpinStages {
@@ -19,10 +19,10 @@ interface SpinData {
 }
 
 const SPIN_STAGE_LABELS: Record<string, string> = {
-  inicio_pitch: "Início do Pitch",
-  situacao: "Situação",
+  inicio_pitch: "InÃƒÂ­cio do Pitch",
+  situacao: "SituaÃƒÂ§ÃƒÂ£o",
   problema: "Problema",
-  implicacao: "Implicação",
+  implicacao: "ImplicaÃƒÂ§ÃƒÂ£o",
   necessidade: "Necessidade",
 };
 
@@ -76,7 +76,7 @@ function NotesDisplay({ notes }: { notes: string }) {
           </div>
           {spin.lost_at && (
             <p className="text-xs text-destructive mt-1">
-              ⚠ Perdeu atenção em: {SPIN_STAGE_LABELS[spin.lost_at] || spin.lost_at}
+              Ã¢Å¡Â  Perdeu atenÃƒÂ§ÃƒÂ£o em: {SPIN_STAGE_LABELS[spin.lost_at] || spin.lost_at}
             </p>
           )}
         </div>
@@ -113,17 +113,17 @@ interface ProspectCallHistoryProps {
 
 const statusLabels: Record<string, { label: string; color: string }> = {
   atendeu: { label: "Atendeu", color: "bg-blue-500" },
-  nao_atendeu: { label: "Não Atendeu", color: "bg-red-500" },
+  nao_atendeu: { label: "NÃƒÂ£o Atendeu", color: "bg-red-500" },
   ocupado: { label: "Ocupado", color: "bg-orange-500" },
   caixa_postal: { label: "Caixa Postal", color: "bg-yellow-500" },
-  numero_invalido: { label: "Número Inválido", color: "bg-gray-500" }
+  numero_invalido: { label: "NÃƒÂºmero InvÃƒÂ¡lido", color: "bg-gray-500" }
 };
 
 const outcomeLabels: Record<string, string> = {
-  agendou_reuniao: "📅 Agendou Reunião",
-  enviou_material: "📱 Enviou Material",
-  sem_interesse: "🚫 Sem Interesse",
-  callback: "🔄 Callback"
+  agendou_reuniao: "Ã°Å¸â€œâ€¦ Agendou ReuniÃƒÂ£o",
+  enviou_material: "Ã°Å¸â€œÂ± Enviou Material",
+  sem_interesse: "Ã°Å¸Å¡Â« Sem Interesse",
+  callback: "Ã°Å¸â€â€ž Callback"
 };
 
 export function ProspectCallHistory({ open, onOpenChange, prospect, logs }: ProspectCallHistoryProps) {
@@ -171,19 +171,19 @@ export function ProspectCallHistory({ open, onOpenChange, prospect, logs }: Pros
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <History className="h-5 w-5" />
-            Histórico de Ligações - {prospect.empresa}
+            HistÃƒÂ³rico de LigaÃƒÂ§ÃƒÂµes - {prospect.empresa}
           </DialogTitle>
         </DialogHeader>
 
         {prospect.telefone && (
-          <p className="text-sm text-muted-foreground">📞 {prospect.telefone}</p>
+          <p className="text-sm text-muted-foreground">Ã°Å¸â€œÅ¾ {prospect.telefone}</p>
         )}
 
         <ScrollArea className="max-h-[400px]">
           {fullLogs.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
               <Phone className="h-10 w-10 mx-auto mb-2 opacity-50" />
-              <p>Nenhuma ligação registrada ainda.</p>
+              <p>Nenhuma ligaÃƒÂ§ÃƒÂ£o registrada ainda.</p>
             </div>
           ) : (
             <div className="space-y-4">

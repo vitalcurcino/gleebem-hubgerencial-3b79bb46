@@ -1,14 +1,14 @@
 import { useState } from "react";
 import { Star, Send } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { useToast } from "@/hooks/use-toast";
-import { supabase } from "@/integrations/supabase/client";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { useToast } from "../../hooks/use-toast";
+import { supabase } from "../../integrations/supabase/client";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/ui/popover";
+} from "../ui/popover";
 
 interface NPSInputProps {
   companyId: string;
@@ -26,7 +26,7 @@ export function NPSInput({ companyId, companyName, onSuccess }: NPSInputProps) {
     const score = parseInt(npsScore);
     if (isNaN(score) || score < 0 || score > 10) {
       toast({
-        title: "NPS inválido",
+        title: "NPS invÃƒÂ¡lido",
         description: "Digite um valor entre 0 e 10.",
         variant: "destructive",
       });
@@ -38,8 +38,8 @@ export function NPSInput({ companyId, companyName, onSuccess }: NPSInputProps) {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.access_token) {
         toast({
-          title: "Sessão expirada",
-          description: "Faça login novamente para continuar.",
+          title: "SessÃƒÂ£o expirada",
+          description: "FaÃƒÂ§a login novamente para continuar.",
           variant: "destructive",
         });
         return;
@@ -72,11 +72,11 @@ export function NPSInput({ companyId, companyName, onSuccess }: NPSInputProps) {
       onSuccess();
     } catch (error: any) {
       console.error("Erro ao registrar NPS:", error);
-      const is401 = error?.message?.includes("401") || error?.message?.includes("Sessão expirada");
+      const is401 = error?.message?.includes("401") || error?.message?.includes("SessÃƒÂ£o expirada");
       toast({
-        title: is401 ? "Sessão expirada" : "Erro ao registrar NPS",
+        title: is401 ? "SessÃƒÂ£o expirada" : "Erro ao registrar NPS",
         description: is401
-          ? "Faça login novamente para continuar."
+          ? "FaÃƒÂ§a login novamente para continuar."
           : error.message || "Tente novamente mais tarde.",
         variant: "destructive",
       });

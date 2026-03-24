@@ -1,11 +1,11 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
-import { DashboardSidebar } from "@/components/DashboardSidebar";
-import { Header } from "@/components/Header";
-import { RevenueDashboard } from "@/components/receita/RevenueDashboard";
-import { MobileBottomNav } from "@/components/MobileBottomNav";
-import { PullToRefresh } from "@/components/PullToRefresh";
+import { supabase } from "../integrations/supabase/client";
+import { DashboardSidebar } from "../components/DashboardSidebar";
+import { Header } from "../components/Header";
+import { RevenueDashboard } from "../components/receita/RevenueDashboard";
+import { MobileBottomNav } from "../components/MobileBottomNav";
+import { PullToRefresh } from "../components/PullToRefresh";
 import { DollarSign } from "lucide-react";
 
 export default function Receita() {

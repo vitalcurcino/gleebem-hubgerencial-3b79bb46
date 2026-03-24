@@ -2,21 +2,21 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "../ui/dialog";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "../ui/form";
 import { toast } from 'sonner';
 import { UserPlus, Plus } from 'lucide-react';
 import { CreateCompanyDialog } from './CreateCompanyDialog';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '../../integrations/supabase/client';
 
 const userSchema = z.object({
-  name: z.string().min(1, 'Nome é obrigatório'),
-  email: z.string().email('Email inválido'),
-  password: z.string().min(6, 'Senha deve ter no mínimo 6 caracteres'),
+  name: z.string().min(1, 'Nome ÃƒÂ© obrigatÃƒÂ³rio'),
+  email: z.string().email('Email invÃƒÂ¡lido'),
+  password: z.string().min(6, 'Senha deve ter no mÃƒÂ­nimo 6 caracteres'),
   role: z.enum(['admin', 'user', 'colaborador']),
   companyId: z.string().min(1, 'Selecione uma empresa'),
 });
@@ -60,7 +60,7 @@ export function CreateUserForm({ companies, onUserCreated, onCompanyCreated }: C
 
       if (error) {
         console.error('Error creating user:', error);
-        throw new Error(error.message || 'Falha ao criar usuário');
+        throw new Error(error.message || 'Falha ao criar usuÃƒÂ¡rio');
       }
 
       if (result?.error) {
@@ -68,12 +68,12 @@ export function CreateUserForm({ companies, onUserCreated, onCompanyCreated }: C
         throw new Error(result.error);
       }
 
-      toast.success('Usuário criado com sucesso!');
+      toast.success('UsuÃƒÂ¡rio criado com sucesso!');
       form.reset();
       onUserCreated();
     } catch (error: any) {
       console.error('Error in handleSubmit:', error);
-      toast.error(error.message || 'Erro ao criar usuário');
+      toast.error(error.message || 'Erro ao criar usuÃƒÂ¡rio');
     } finally {
       setLoading(false);
     }
@@ -89,10 +89,10 @@ export function CreateUserForm({ companies, onUserCreated, onCompanyCreated }: C
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <UserPlus className="w-5 h-5" />
-          Criar Novo Usuário
+          Criar Novo UsuÃƒÂ¡rio
         </CardTitle>
         <CardDescription>
-          Crie um novo usuário e vincule a uma empresa
+          Crie um novo usuÃƒÂ¡rio e vincule a uma empresa
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -134,7 +134,7 @@ export function CreateUserForm({ companies, onUserCreated, onCompanyCreated }: C
                   <FormItem>
                     <FormLabel>Senha</FormLabel>
                     <FormControl>
-                      <Input type="password" placeholder="Mínimo 6 caracteres" {...field} />
+                      <Input type="password" placeholder="MÃƒÂ­nimo 6 caracteres" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -146,15 +146,15 @@ export function CreateUserForm({ companies, onUserCreated, onCompanyCreated }: C
                 name="role"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Permissão</FormLabel>
+                    <FormLabel>PermissÃƒÂ£o</FormLabel>
                     <Select value={field.value} onValueChange={field.onChange}>
                       <FormControl>
                         <SelectTrigger>
-                          <SelectValue placeholder="Selecione a permissão" />
+                          <SelectValue placeholder="Selecione a permissÃƒÂ£o" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="user">Usuário</SelectItem>
+                        <SelectItem value="user">UsuÃƒÂ¡rio</SelectItem>
                         <SelectItem value="colaborador">Colaborador</SelectItem>
                         <SelectItem value="admin">Admin</SelectItem>
                       </SelectContent>
@@ -208,7 +208,7 @@ export function CreateUserForm({ companies, onUserCreated, onCompanyCreated }: C
             </div>
 
             <Button type="submit" disabled={loading}>
-              {loading ? 'Criando...' : 'Criar Usuário'}
+              {loading ? 'Criando...' : 'Criar UsuÃƒÂ¡rio'}
             </Button>
           </form>
         </Form>

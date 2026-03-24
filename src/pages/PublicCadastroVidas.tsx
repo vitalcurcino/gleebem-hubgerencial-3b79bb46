@@ -1,10 +1,10 @@
 import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { BrandLogo } from "@/components/BrandLogo";
-import { PublicRegistrationWizard } from "@/components/public/PublicRegistrationWizard";
-import { CompanyIdentification } from "@/components/public/CompanyIdentification";
-import { supabase } from "@/integrations/supabase/client";
+import { BrandLogo } from "../components/BrandLogo";
+import { PublicRegistrationWizard } from "../components/public/PublicRegistrationWizard";
+import { CompanyIdentification } from "../components/public/CompanyIdentification";
+import { supabase } from "../integrations/supabase/client";
 import { Loader2 } from "lucide-react";
 
 interface Company {
@@ -30,7 +30,7 @@ export default function PublicCadastroVidas() {
   const [loading, setLoading] = useState(!!empresaParam);
   const [error, setError] = useState<string | null>(null);
 
-  // Se veio código na URL, buscar empresa automaticamente
+  // Se veio cÃƒÂ³digo na URL, buscar empresa automaticamente
   useEffect(() => {
     if (empresaParam) {
       lookupCompany(empresaParam);
@@ -54,7 +54,7 @@ export default function PublicCadastroVidas() {
       if (fetchError) throw fetchError;
       
       if (!data) {
-        setError("Empresa não encontrada. Verifique o código ou CNPJ digitado.");
+        setError("Empresa nÃƒÂ£o encontrada. Verifique o cÃƒÂ³digo ou CNPJ digitado.");
         setCompany(null);
       } else {
         setCompany(data);
@@ -128,7 +128,7 @@ export default function PublicCadastroVidas() {
       {/* Footer */}
       <footer className="fixed bottom-0 left-0 right-0 bg-background/80 backdrop-blur-md border-t border-border py-2">
         <p className="text-center text-xs text-muted-foreground">
-          © {new Date().getFullYear()} Gleebem • Portal de Cadastro de Vidas
+          Ã‚Â© {new Date().getFullYear()} Gleebem Ã¢â‚¬Â¢ Portal de Cadastro de Vidas
         </p>
       </footer>
     </div>

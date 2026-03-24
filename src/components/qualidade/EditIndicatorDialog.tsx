@@ -2,15 +2,15 @@ import { useEffect, useState } from "react";
 import { format } from "date-fns";
 import { CalendarIcon } from "lucide-react";
 
-import type { QualityIndicatorMock } from "@/data/qualidadeMockData";
-import { supabase } from "@/integrations/supabase/client";
-import { toast } from "@/hooks/use-toast";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
+import type { QualityIndicatorMock } from "../../data/qualidadeMockData";
+import { supabase } from "../../integrations/supabase/client";
+import { toast } from "../../hooks/use-toast";
+import { Button } from "../ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import { Textarea } from "../ui/textarea";
 import { MonthlyTargetsEditor } from "./MonthlyTargetsEditor";
 
 type IndicatorFormData = {
@@ -73,7 +73,7 @@ type Props = {
   onSaved: () => void;
 };
 
-// generateTargetPeriods removed — replaced by MonthlyTargetsEditor
+// generateTargetPeriods removed Ã¢â‚¬â€ replaced by MonthlyTargetsEditor
 
 function isDbInd(indicator: QualityIndicatorMock | DbIndicator, isDb: boolean): indicator is DbIndicator {
   return isDb;

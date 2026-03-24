@@ -1,12 +1,12 @@
 import { useState, useEffect } from "react";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { supabase } from "@/integrations/supabase/client";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "../ui/sheet";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
+import { Input } from "../ui/input";
+import { Button } from "../ui/button";
+import { Badge } from "../ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
+import { supabase } from "../../integrations/supabase/client";
 import { Search, Download, ChevronLeft, ChevronRight } from "lucide-react";
 import { format } from "date-fns";
 
@@ -35,15 +35,15 @@ interface SegmentBreakdown {
 }
 
 const segmentsBadges: Record<string, { emoji: string; class: string }> = {
-  "Alerta": { emoji: "⚠️", class: "bg-orange-100 text-orange-700" },
-  "Alto Risco": { emoji: "🔥", class: "bg-red-100 text-red-700" },
-  "VIP": { emoji: "🏆", class: "bg-blue-200 text-blue-900" },
-  "Campeões": { emoji: "🏆", class: "bg-blue-200 text-blue-900" },
-  "Fiéis": { emoji: "💘", class: "bg-pink-100 text-pink-700" },
-  "Promissores": { emoji: "🚀", class: "bg-blue-100 text-blue-700" },
-  "Em Potenciais": { emoji: "🌟", class: "bg-blue-100 text-blue-700" },
-  "Novos": { emoji: "🆕", class: "bg-blue-100 text-blue-700" },
-  "Hibernando": { emoji: "💤", class: "bg-zinc-100 text-zinc-700" },
+  "Alerta": { emoji: "Ã¢Å¡Â Ã¯Â¸Â", class: "bg-orange-100 text-orange-700" },
+  "Alto Risco": { emoji: "Ã°Å¸â€Â¥", class: "bg-red-100 text-red-700" },
+  "VIP": { emoji: "Ã°Å¸Ââ€ ", class: "bg-blue-200 text-blue-900" },
+  "CampeÃƒÂµes": { emoji: "Ã°Å¸Ââ€ ", class: "bg-blue-200 text-blue-900" },
+  "FiÃƒÂ©is": { emoji: "Ã°Å¸â€™Ëœ", class: "bg-pink-100 text-pink-700" },
+  "Promissores": { emoji: "Ã°Å¸Å¡â‚¬", class: "bg-blue-100 text-blue-700" },
+  "Em Potenciais": { emoji: "Ã°Å¸Å’Å¸", class: "bg-blue-100 text-blue-700" },
+  "Novos": { emoji: "Ã°Å¸â€ â€¢", class: "bg-blue-100 text-blue-700" },
+  "Hibernando": { emoji: "Ã°Å¸â€™Â¤", class: "bg-zinc-100 text-zinc-700" },
 };
 
 export const RFVCellDrawer = ({ open, onOpenChange, r, fm, total }: RFVCellDrawerProps) => {
@@ -86,7 +86,7 @@ export const RFVCellDrawer = ({ open, onOpenChange, r, fm, total }: RFVCellDrawe
       if (error) throw error;
       setSegmentBreakdown((data as any) || []);
     } catch (error) {
-      console.error('Erro ao carregar distribuição:', error);
+      console.error('Erro ao carregar distribuiÃƒÂ§ÃƒÂ£o:', error);
     }
   };
 
@@ -113,7 +113,7 @@ export const RFVCellDrawer = ({ open, onOpenChange, r, fm, total }: RFVCellDrawe
   };
 
   const exportCSV = () => {
-    const headers = ['Cliente', 'Segment', 'R', 'F', 'M', 'Valor', 'Último Evento'];
+    const headers = ['Cliente', 'Segment', 'R', 'F', 'M', 'Valor', 'ÃƒÅ¡ltimo Evento'];
     const rows = clients.map(c => [
       c.name,
       c.segment,
@@ -139,13 +139,13 @@ export const RFVCellDrawer = ({ open, onOpenChange, r, fm, total }: RFVCellDrawe
       <SheetContent className="w-full sm:max-w-2xl overflow-y-auto">
         <SheetHeader>
           <SheetTitle className="text-xl">
-            R{r} • FM{fm}
+            R{r} Ã¢â‚¬Â¢ FM{fm}
             <span className="text-sm font-normal text-muted-foreground ml-2">
               {total} clientes
             </span>
           </SheetTitle>
           <SheetDescription>
-            Detalhes da célula da matriz RFV
+            Detalhes da cÃƒÂ©lula da matriz RFV
           </SheetDescription>
         </SheetHeader>
 
@@ -157,9 +157,9 @@ export const RFVCellDrawer = ({ open, onOpenChange, r, fm, total }: RFVCellDrawe
 
           <TabsContent value="summary" className="mt-4">
             <div className="space-y-3">
-              <h4 className="font-medium text-sm">Distribuição por Segment (Top 5)</h4>
+              <h4 className="font-medium text-sm">DistribuiÃƒÂ§ÃƒÂ£o por Segment (Top 5)</h4>
               {segmentBreakdown.map((item) => {
-                const badge = segmentsBadges[item.segment] || { emoji: "📊", class: "bg-gray-100 text-gray-700" };
+                const badge = segmentsBadges[item.segment] || { emoji: "Ã°Å¸â€œÅ ", class: "bg-gray-100 text-gray-700" };
                 const percentage = ((item.qtd / total) * 100).toFixed(1);
                 
                 return (
@@ -210,9 +210,9 @@ export const RFVCellDrawer = ({ open, onOpenChange, r, fm, total }: RFVCellDrawe
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="25">25 por página</SelectItem>
-                    <SelectItem value="50">50 por página</SelectItem>
-                    <SelectItem value="100">100 por página</SelectItem>
+                    <SelectItem value="25">25 por pÃƒÂ¡gina</SelectItem>
+                    <SelectItem value="50">50 por pÃƒÂ¡gina</SelectItem>
+                    <SelectItem value="100">100 por pÃƒÂ¡gina</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -221,7 +221,7 @@ export const RFVCellDrawer = ({ open, onOpenChange, r, fm, total }: RFVCellDrawe
                 <div className="flex flex-wrap gap-2">
                   {uniqueSegments.map(seg => {
                     const isSelected = selectedSegments.includes(seg);
-                    const badge = segmentsBadges[seg] || { emoji: "📊", class: "bg-gray-100 text-gray-700" };
+                    const badge = segmentsBadges[seg] || { emoji: "Ã°Å¸â€œÅ ", class: "bg-gray-100 text-gray-700" };
                     
                     return (
                       <Badge
@@ -272,7 +272,7 @@ export const RFVCellDrawer = ({ open, onOpenChange, r, fm, total }: RFVCellDrawe
                     </TableRow>
                   ) : (
                     clients.map((client) => {
-                      const badge = segmentsBadges[client.segment] || { emoji: "📊", class: "bg-gray-100 text-gray-700" };
+                      const badge = segmentsBadges[client.segment] || { emoji: "Ã°Å¸â€œÅ ", class: "bg-gray-100 text-gray-700" };
                       
                       return (
                         <TableRow key={client.customer_id}>
@@ -314,7 +314,7 @@ export const RFVCellDrawer = ({ open, onOpenChange, r, fm, total }: RFVCellDrawe
               </Button>
               
               <span className="text-sm text-muted-foreground">
-                Página {currentPage + 1}
+                PÃƒÂ¡gina {currentPage + 1}
               </span>
 
               <Button
@@ -323,7 +323,7 @@ export const RFVCellDrawer = ({ open, onOpenChange, r, fm, total }: RFVCellDrawe
                 onClick={() => setCurrentPage(p => p + 1)}
                 disabled={clients.length < pageSize}
               >
-                Próxima
+                PrÃƒÂ³xima
                 <ChevronRight className="h-4 w-4 ml-1" />
               </Button>
             </div>
@@ -336,7 +336,7 @@ export const RFVCellDrawer = ({ open, onOpenChange, r, fm, total }: RFVCellDrawe
               disabled={clients.length === 0}
             >
               <Download className="h-4 w-4 mr-2" />
-              Exportar CSV (página atual)
+              Exportar CSV (pÃƒÂ¡gina atual)
             </Button>
           </TabsContent>
         </Tabs>

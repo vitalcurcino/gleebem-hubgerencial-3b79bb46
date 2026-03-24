@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
-import { CheckoutStepper } from "@/components/checkout/CheckoutStepper";
-import { CheckoutOrderSummary, type Dependent } from "@/components/checkout/CheckoutOrderSummary";
-import { CheckoutStep1Auth, type Step1Data } from "@/components/checkout/CheckoutStep1Auth";
-import { CheckoutStep2Buyer, type BuyerData } from "@/components/checkout/CheckoutStep2Buyer";
-import { CheckoutStep3Payment } from "@/components/checkout/CheckoutStep3Payment";
-import { useIsMobile } from "@/hooks/use-mobile";
-import { Skeleton } from "@/components/ui/skeleton";
-import { useSubscriptionPlans, mapToCheckoutPlan } from "@/hooks/useSubscriptionPlans";
+import { CheckoutStepper } from "../components/checkout/CheckoutStepper";
+import { CheckoutOrderSummary, type Dependent } from "../components/checkout/CheckoutOrderSummary";
+import { CheckoutStep1Auth, type Step1Data } from "../components/checkout/CheckoutStep1Auth";
+import { CheckoutStep2Buyer, type BuyerData } from "../components/checkout/CheckoutStep2Buyer";
+import { CheckoutStep3Payment } from "../components/checkout/CheckoutStep3Payment";
+import { useIsMobile } from "../hooks/use-mobile";
+import { Skeleton } from "../components/ui/skeleton";
+import { useSubscriptionPlans, mapToCheckoutPlan } from "../hooks/useSubscriptionPlans";
 
 export default function CheckoutB2C() {
   const [searchParams] = useSearchParams();

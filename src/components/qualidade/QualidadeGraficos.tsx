@@ -22,11 +22,11 @@ import {
   YAxis,
 } from "recharts";
 
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { getTrafficLight, qualityIndicators, trafficLightColors, type TrafficLight } from "@/data/qualidadeMockData";
-import { supabase } from "@/integrations/supabase/client";
+import { Badge } from "../ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import { getTrafficLight, qualityIndicators, trafficLightColors, type TrafficLight } from "../../data/qualidadeMockData";
+import { supabase } from "../../integrations/supabase/client";
 
 type DbIndicator = {
   id: string;

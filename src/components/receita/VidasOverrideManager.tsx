@@ -1,15 +1,15 @@
 import { useState, useEffect } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { supabase } from "../../integrations/supabase/client";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
+} from "../ui/dialog";
 import {
   Table,
   TableBody,
@@ -17,15 +17,15 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
+} from "../ui/table";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-} from "@/components/ui/collapsible";
+} from "../ui/collapsible";
 import { Users, Save, Trash2, Plus, ChevronDown, ChevronRight, Package } from "lucide-react";
 import { toast } from "sonner";
-import type { Json } from "@/integrations/supabase/types";
+import type { Json } from "../../integrations/supabase/types";
 
 interface VidasOverride {
   id: string;
@@ -163,7 +163,7 @@ export function VidasOverrideManager({ onUpdate }: { onUpdate?: () => void }) {
 
   const handleAddNew = async () => {
     if (!newClientName.trim()) {
-      toast.error("Nome do cliente é obrigatório");
+      toast.error("Nome do cliente ÃƒÂ© obrigatÃƒÂ³rio");
       return;
     }
 
@@ -176,7 +176,7 @@ export function VidasOverrideManager({ onUpdate }: { onUpdate?: () => void }) {
 
     if (error) {
       if (error.code === "23505") {
-        toast.error("Cliente já existe");
+        toast.error("Cliente jÃƒÂ¡ existe");
       } else {
         toast.error("Erro ao adicionar");
       }
@@ -209,7 +209,7 @@ export function VidasOverrideManager({ onUpdate }: { onUpdate?: () => void }) {
 
         <div className="space-y-4">
           <p className="text-sm text-muted-foreground">
-            Configure manualmente as vidas ativas para clientes. Expanda para definir vidas por serviço.
+            Configure manualmente as vidas ativas para clientes. Expanda para definir vidas por serviÃƒÂ§o.
           </p>
 
           {/* Add New Client */}
@@ -249,8 +249,8 @@ export function VidasOverrideManager({ onUpdate }: { onUpdate?: () => void }) {
                   <TableHead className="w-8"></TableHead>
                   <TableHead>Cliente</TableHead>
                   <TableHead className="w-24 text-center">Vidas Total</TableHead>
-                  <TableHead className="w-24 text-center">Serviços</TableHead>
-                  <TableHead className="w-24 text-center">Ações</TableHead>
+                  <TableHead className="w-24 text-center">ServiÃƒÂ§os</TableHead>
+                  <TableHead className="w-24 text-center">AÃƒÂ§ÃƒÂµes</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -317,7 +317,7 @@ export function VidasOverrideManager({ onUpdate }: { onUpdate?: () => void }) {
                             </TableCell>
                             <TableCell>
                               {servicosConfigured > 0 ? (
-                                <span className="text-xs text-muted-foreground" title={servicosSummary || 'Nenhum serviço com vidas'}>
+                                <span className="text-xs text-muted-foreground" title={servicosSummary || 'Nenhum serviÃƒÂ§o com vidas'}>
                                   {servicosSummary || <span className="italic">Zerado</span>}
                                 </span>
                               ) : (
@@ -352,7 +352,7 @@ export function VidasOverrideManager({ onUpdate }: { onUpdate?: () => void }) {
                               <TableCell colSpan={5} className="p-3">
                                 <div className="space-y-2">
                                   <p className="text-xs text-muted-foreground mb-2">
-                                    Defina a quantidade de vidas por serviço. Serviços com 0 usarão o total de vidas.
+                                    Defina a quantidade de vidas por serviÃƒÂ§o. ServiÃƒÂ§os com 0 usarÃƒÂ£o o total de vidas.
                                   </p>
                                   <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                                     {serviceKeys.map(({ key, name }) => (
@@ -379,7 +379,7 @@ export function VidasOverrideManager({ onUpdate }: { onUpdate?: () => void }) {
                                   </div>
                                   {serviceKeys.length === 0 && (
                                     <p className="text-xs text-muted-foreground italic">
-                                      Configure os fornecedores com service_key para definir serviços específicos.
+                                      Configure os fornecedores com service_key para definir serviÃƒÂ§os especÃƒÂ­ficos.
                                     </p>
                                   )}
                                 </div>

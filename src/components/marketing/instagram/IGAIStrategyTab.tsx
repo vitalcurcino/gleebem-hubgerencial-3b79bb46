@@ -1,13 +1,13 @@
 import { useState, useRef, useEffect, useMemo } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Badge } from "@/components/ui/badge";
-import { toast } from "@/components/ui/sonner";
+import { Card, CardContent, CardHeader, CardTitle } from "../../ui/card";
+import { Button } from "../../ui/button";
+import { Input } from "../../ui/input";
+import { Skeleton } from "../../ui/skeleton";
+import { Badge } from "../../ui/badge";
+import { toast } from "../../ui/sonner";
 import { Brain, Calendar, FileText, Sparkles, Send, Copy, MessageCircle } from "lucide-react";
 import ReactMarkdown from "react-markdown";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "../../../integrations/supabase/client";
 import type { IGProfile, IGPost } from "./InstagramDashboard";
 import {
   analyzeByFormat,
@@ -24,9 +24,9 @@ type AIAction = "analysis" | "pauta" | "report" | "chat";
 type ChatMessage = { role: "user" | "assistant"; content: string };
 
 const SUGGESTED_QUESTIONS = [
-  "Por que meus vídeos performam melhor?",
-  "Qual ângulo devo priorizar esse mês?",
-  "O que o Raimundo quer ver que ainda não estou postando?",
+  "Por que meus vÃƒÂ­deos performam melhor?",
+  "Qual ÃƒÂ¢ngulo devo priorizar esse mÃƒÂªs?",
+  "O que o Raimundo quer ver que ainda nÃƒÂ£o estou postando?",
   "Como aumentar minha taxa de engajamento em 30 dias?",
 ];
 
@@ -100,10 +100,10 @@ export function IGAIStrategyTab({ profile, posts }: { profile: IGProfile | null;
           break;
       }
 
-      if (action !== "chat") toast.success("Análise gerada com sucesso!");
+      if (action !== "chat") toast.success("AnÃƒÂ¡lise gerada com sucesso!");
     } catch (err: any) {
       console.error("AI error:", err);
-      toast.error("Erro ao gerar análise: " + (err.message || "Erro desconhecido"));
+      toast.error("Erro ao gerar anÃƒÂ¡lise: " + (err.message || "Erro desconhecido"));
       if (action === "chat") {
         setChatMessages(prev => [...prev, { role: "assistant", content: "Desculpe, ocorreu um erro. Tente novamente." }]);
       }
@@ -122,7 +122,7 @@ export function IGAIStrategyTab({ profile, posts }: { profile: IGProfile | null;
 
   function copyToClipboard(text: string) {
     navigator.clipboard.writeText(text);
-    toast.success("Copiado para a área de transferência!");
+    toast.success("Copiado para a ÃƒÂ¡rea de transferÃƒÂªncia!");
   }
 
   function downloadPDF() {
@@ -134,30 +134,30 @@ export function IGAIStrategyTab({ profile, posts }: { profile: IGProfile | null;
 
     doc.setFont("helvetica", "bold");
     doc.setFontSize(18);
-    doc.text("Gleebem — Relatório Instagram", margin, 25);
+    doc.text("Gleebem Ã¢â‚¬â€ RelatÃƒÂ³rio Instagram", margin, 25);
 
     doc.setFontSize(10);
     doc.setFont("helvetica", "normal");
     const monthLabel = new Date().toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
-    doc.text(`Período: ${monthLabel}`, margin, 33);
+    doc.text(`PerÃƒÂ­odo: ${monthLabel}`, margin, 33);
 
     doc.setDrawColor(200);
     doc.line(margin, 36, pageWidth - margin, 36);
 
     doc.setFontSize(11);
     doc.setFont("helvetica", "bold");
-    doc.text("Métricas em Destaque", margin, 44);
+    doc.text("MÃƒÂ©tricas em Destaque", margin, 44);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(10);
     const metricsLines = [
       `Posts analisados: ${posts.length}`,
       `Total de curtidas: ${metrics.totalLikes.toLocaleString("pt-BR")}`,
-      `Total de comentários: ${metrics.totalComments.toLocaleString("pt-BR")}`,
+      `Total de comentÃƒÂ¡rios: ${metrics.totalComments.toLocaleString("pt-BR")}`,
       `Taxa de engajamento: ${metrics.avgEngagement.toFixed(2)}%`,
       `Score de autoridade B2B: ${authorityScore}/100`,
-      `Melhor formato: ${bestFormat?.label || "—"}`,
-      `Melhor dia: ${timeData.bestDay?.day || "—"} | Melhor horário: ${timeData.bestHour?.hour ?? "—"}h`,
-      `Melhor ângulo: ${bestAngle?.label || "—"}`,
+      `Melhor formato: ${bestFormat?.label || "Ã¢â‚¬â€"}`,
+      `Melhor dia: ${timeData.bestDay?.day || "Ã¢â‚¬â€"} | Melhor horÃƒÂ¡rio: ${timeData.bestHour?.hour ?? "Ã¢â‚¬â€"}h`,
+      `Melhor ÃƒÂ¢ngulo: ${bestAngle?.label || "Ã¢â‚¬â€"}`,
     ];
     let y = 50;
     metricsLines.forEach(line => { doc.text(line, margin, y); y += 6; });
@@ -168,7 +168,7 @@ export function IGAIStrategyTab({ profile, posts }: { profile: IGProfile | null;
 
     doc.setFont("helvetica", "bold");
     doc.setFontSize(11);
-    doc.text("Análise Narrativa", margin, y);
+    doc.text("AnÃƒÂ¡lise Narrativa", margin, y);
     y += 6;
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
@@ -191,14 +191,14 @@ export function IGAIStrategyTab({ profile, posts }: { profile: IGProfile | null;
       <Card className="border-border/50">
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
-            <Brain className="h-5 w-5 text-primary" /> Análise Estratégica
+            <Brain className="h-5 w-5 text-primary" /> AnÃƒÂ¡lise EstratÃƒÂ©gica
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex gap-2 flex-wrap">
             <Button onClick={() => callAI("analysis")} disabled={loading !== null}>
               <Sparkles className="h-4 w-4 mr-2" />
-              {loading === "analysis" ? "Analisando dados da Gleebem..." : "Gerar Análise Estratégica"}
+              {loading === "analysis" ? "Analisando dados da Gleebem..." : "Gerar AnÃƒÂ¡lise EstratÃƒÂ©gica"}
             </Button>
             {analysisResult && (
               <Button variant="outline" size="sm" onClick={() => copyToClipboard(analysisResult)}>
@@ -226,7 +226,7 @@ export function IGAIStrategyTab({ profile, posts }: { profile: IGProfile | null;
           <div className="flex gap-2 flex-wrap">
             <Button onClick={() => callAI("pauta")} disabled={loading !== null}>
               <Sparkles className="h-4 w-4 mr-2" />
-              {loading === "pauta" ? "Analisando dados da Gleebem..." : "Gerar Pauta da Próxima Semana"}
+              {loading === "pauta" ? "Analisando dados da Gleebem..." : "Gerar Pauta da PrÃƒÂ³xima Semana"}
             </Button>
             {pautaResult && (
               <Button variant="outline" size="sm" onClick={() => copyToClipboard(pautaResult)}>
@@ -313,14 +313,14 @@ export function IGAIStrategyTab({ profile, posts }: { profile: IGProfile | null;
       <Card className="border-border/50">
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
-            <FileText className="h-5 w-5 text-primary" /> Relatório Executivo Mensal
+            <FileText className="h-5 w-5 text-primary" /> RelatÃƒÂ³rio Executivo Mensal
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex gap-2 flex-wrap">
             <Button onClick={() => callAI("report")} disabled={loading !== null}>
               <Sparkles className="h-4 w-4 mr-2" />
-              {loading === "report" ? "Analisando dados da Gleebem..." : "Gerar Relatório do Mês"}
+              {loading === "report" ? "Analisando dados da Gleebem..." : "Gerar RelatÃƒÂ³rio do MÃƒÂªs"}
             </Button>
             {reportResult && (
               <>

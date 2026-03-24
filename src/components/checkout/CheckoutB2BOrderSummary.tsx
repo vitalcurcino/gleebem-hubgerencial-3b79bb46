@@ -1,8 +1,8 @@
 import { CheckCircle2, ChevronDown, ChevronUp } from "lucide-react";
 import { useState } from "react";
-import { Badge } from "@/components/ui/badge";
-import { useIsMobile } from "@/hooks/use-mobile";
-import type { CheckoutPlan } from "@/lib/checkoutPlans";
+import { Badge } from "../ui/badge";
+import { useIsMobile } from "../../hooks/use-mobile";
+import type { CheckoutPlan } from "../../lib/checkoutPlans";
 
 interface Props {
   plan: CheckoutPlan;

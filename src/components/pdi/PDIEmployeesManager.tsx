@@ -1,11 +1,11 @@
 import { useState, useEffect } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
+import { supabase } from "../../integrations/supabase/client";
+import { useToast } from "../../hooks/use-toast";
+import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
+import { Badge } from "../ui/badge";
 import { Loader2, Plus, Trash2, Edit, UserPlus } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -14,9 +14,9 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+} from "../ui/dialog";
+import { Label } from "../ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 
 interface Employee {
   id: string;
@@ -111,7 +111,7 @@ export function PDIEmployeesManager() {
     if (!form.user_id) {
       toast({
         title: "Erro",
-        description: "Selecione um usuário",
+        description: "Selecione um usuÃƒÂ¡rio",
         variant: "destructive",
       });
       return;
@@ -154,7 +154,7 @@ export function PDIEmployeesManager() {
           if (error.code === "23505") {
             toast({
               title: "Erro",
-              description: "Este usuário já está cadastrado como colaborador",
+              description: "Este usuÃƒÂ¡rio jÃƒÂ¡ estÃƒÂ¡ cadastrado como colaborador",
               variant: "destructive",
             });
             return;
@@ -307,14 +307,14 @@ export function PDIEmployeesManager() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <Label htmlFor="user_id">Usuário *</Label>
+              <Label htmlFor="user_id">UsuÃƒÂ¡rio *</Label>
               <Select 
                 value={form.user_id} 
                 onValueChange={(v) => setForm({ ...form, user_id: v })}
                 disabled={!!editingEmployee}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Selecione um usuário" />
+                  <SelectValue placeholder="Selecione um usuÃƒÂ¡rio" />
                 </SelectTrigger>
                 <SelectContent>
                   {availableProfiles.map((profile) => (
@@ -327,7 +327,7 @@ export function PDIEmployeesManager() {
             </div>
 
             <div>
-              <Label htmlFor="role">Cargo/Função</Label>
+              <Label htmlFor="role">Cargo/FunÃƒÂ§ÃƒÂ£o</Label>
               <Input
                 id="role"
                 value={form.role}

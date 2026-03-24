@@ -3,13 +3,13 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { CalendarDays, Copy, Save } from "lucide-react";
 
-import { supabase } from "@/integrations/supabase/client";
-import { toast } from "@/hooks/use-toast";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { supabase } from "../../integrations/supabase/client";
+import { toast } from "../../hooks/use-toast";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "../ui/dialog";
 
 type MonthTarget = {
   period: string;
@@ -150,7 +150,7 @@ export function MonthlyTargetsEditor({ indicatorId, indicatorTitle, defaultTarge
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] max-w-md overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="text-base">Metas Mensais — {indicatorTitle || "Novo Indicador"}</DialogTitle>
+          <DialogTitle className="text-base">Metas Mensais Ã¢â‚¬â€ {indicatorTitle || "Novo Indicador"}</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4">

@@ -1,11 +1,11 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
-import { Header } from "@/components/Header";
-import { DashboardSidebar } from "@/components/DashboardSidebar";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { NutricaoFunil } from "@/components/marketing/NutricaoFunil";
-import { InstagramDashboard } from "@/components/marketing/instagram";
+import { supabase } from "../integrations/supabase/client";
+import { Header } from "../components/Header";
+import { DashboardSidebar } from "../components/DashboardSidebar";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
+import { NutricaoFunil } from "../components/marketing/NutricaoFunil";
+import { InstagramDashboard } from "../components/marketing/instagram";
 import { Megaphone, GitBranch, BarChart2, Instagram } from "lucide-react";
 
 export default function Marketing() {
@@ -51,7 +51,7 @@ export default function Marketing() {
                 <div>
                   <h1 className="text-3xl font-bold">Marketing</h1>
                   <p className="text-muted-foreground mt-1">
-                    Gerencie campanhas e nutrição de funil com inteligência
+                    Gerencie campanhas e nutriÃƒÂ§ÃƒÂ£o de funil com inteligÃƒÂªncia
                   </p>
                 </div>
               </div>
@@ -62,8 +62,8 @@ export default function Marketing() {
               <TabsList className="grid w-full grid-cols-3">
                 <TabsTrigger value="nutricao" className="flex items-center gap-2">
                   <GitBranch className="h-4 w-4" />
-                  <span className="hidden sm:inline">Nutrição de Funil</span>
-                  <span className="sm:hidden">Nutrição</span>
+                  <span className="hidden sm:inline">NutriÃƒÂ§ÃƒÂ£o de Funil</span>
+                  <span className="sm:hidden">NutriÃƒÂ§ÃƒÂ£o</span>
                 </TabsTrigger>
                 <TabsTrigger value="instagram" className="flex items-center gap-2">
                   <Instagram className="h-4 w-4" />
@@ -88,7 +88,7 @@ export default function Marketing() {
                   <div className="text-center space-y-2">
                     <BarChart2 className="h-12 w-12 mx-auto opacity-30" />
                     <p className="text-lg font-medium">Em breve</p>
-                    <p className="text-sm">O módulo de campanhas está em desenvolvimento.</p>
+                    <p className="text-sm">O mÃƒÂ³dulo de campanhas estÃƒÂ¡ em desenvolvimento.</p>
                   </div>
                 </div>
               </TabsContent>

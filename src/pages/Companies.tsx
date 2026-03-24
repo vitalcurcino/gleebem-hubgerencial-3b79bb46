@@ -1,14 +1,14 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { supabase } from '@/integrations/supabase/client';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { supabase } from '../integrations/supabase/client';
+import { Button } from "../components/ui/button";
+import { Input } from "../components/ui/input";
+import { Label } from "../components/ui/label";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../components/ui/table";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "../components/ui/dialog";
 import { toast } from 'sonner';
-import { Header } from '@/components/Header';
+import { Header } from "../components/Header";
 import { Building2, Plus, Pencil, Trash2 } from 'lucide-react';
 
 const Companies = () => {
@@ -37,7 +37,7 @@ const Companies = () => {
       return;
     }
 
-    // Verificar se o usuário é admin
+    // Verificar se o usuÃƒÂ¡rio ÃƒÂ© admin
     const { data: roles } = await supabase
       .from('user_roles')
       .select('role')
@@ -72,7 +72,7 @@ const Companies = () => {
 
     try {
       const { data: { session } } = await supabase.auth.getSession();
-      if (!session) throw new Error('Não autenticado');
+      if (!session) throw new Error('NÃƒÂ£o autenticado');
 
       if (editingCompany) {
         const { error } = await supabase
@@ -126,7 +126,7 @@ const Companies = () => {
         .eq('id', id);
 
       if (error) throw error;
-      toast.success('Empresa excluída com sucesso!');
+      toast.success('Empresa excluÃƒÂ­da com sucesso!');
       loadCompanies();
     } catch (error: any) {
       toast.error('Erro ao excluir empresa');
@@ -168,7 +168,7 @@ const Companies = () => {
                   {isAdmin ? 'Empresas Cadastradas' : 'Minha Empresa'}
                 </CardTitle>
                 <CardDescription>
-                  {isAdmin ? 'Gerencie suas empresas cadastradas' : 'Informações da sua empresa'}
+                  {isAdmin ? 'Gerencie suas empresas cadastradas' : 'InformaÃƒÂ§ÃƒÂµes da sua empresa'}
                 </CardDescription>
               </div>
               {isAdmin && (
@@ -256,7 +256,7 @@ const Companies = () => {
                     <TableHead>CNPJ</TableHead>
                     <TableHead>Email</TableHead>
                     <TableHead>Telefone</TableHead>
-                    {isAdmin && <TableHead className="text-right">Ações</TableHead>}
+                    {isAdmin && <TableHead className="text-right">AÃƒÂ§ÃƒÂµes</TableHead>}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
